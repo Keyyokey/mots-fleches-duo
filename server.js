@@ -1392,6 +1392,16 @@ setInterval(statFlush, 10 * 60e3).unref();
 process.on("SIGTERM", () => { try { statFlush(); } catch {} });
 if (REDIS) { const d = parisDay(); redis(["GET", "stat:" + d]).then(v => { try { const o = JSON.parse(v || "null"); if (!o) return; statDay(); for (const k in o.c || {}) STAT.c[k] = (STAT.c[k] || 0) + o.c[k]; STAT.errs = (o.errs || []).concat(STAT.errs).slice(-60); } catch {} }).catch(() => {}); }
 const errRate = new Map();   // limite : 20 erreurs par adresse et par heure (l'adresse reste en mémoire, seulement pour cette limite)
+const JRN_HASH = "d7feea7014d936e81949add5f9e27efc5003d17d86d9240ff9788d7a227613bf", JRN = [], jrnRate = new Map();
+function jrnAdd(b, ip) {
+  const now = Date.now(), r = jrnRate.get(ip) || { n: 0, t: now }; if (now - r.t > 60e3) { r.n = 0; r.t = now; } const ev = Array.isArray(b.ev) ? b.ev.slice(0, 120) : []; r.n += ev.length; jrnRate.set(ip, r); if (r.n > 600) return;
+  if (jrnRate.size > 5000) jrnRate.clear();
+  const cut = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").slice(0, n);
+  const rows = ev.map(e => ({ t: Number(e.t) || now, u: cut(b.u, 12), s: cut(b.s, 10), p: cut(b.p, 40), k: cut(e.k, 10), d: cut(e.d, 240) }));
+  if (!rows.length) return;
+  JRN.push(...rows); if (JRN.length > 3000) JRN.splice(0, JRN.length - 3000);
+  if (REDIS) { const k = "journal:" + parisDay(); redis(["LPUSH", k, ...rows.map(x => JSON.stringify(x))]).then(() => redis(["LTRIM", k, "0", "4999"])).then(() => redis(["EXPIRE", k, String(3 * 86400)])).catch(() => {}); }
+}
 function statErr(b, ip) {
   const now = Date.now(), r = errRate.get(ip) || { n: 0, t: now }; if (now - r.t > 3600e3) { r.n = 0; r.t = now; } r.n++; errRate.set(ip, r); if (r.n > 20) return;
   if (errRate.size > 5000) errRate.clear();
@@ -1625,6 +1635,19 @@ function handleHttp(req, res) {
     }
     res.writeHead(301, { location: SITE + url.pathname + url.search, "cache-control": "public, max-age=3600" }); return res.end();
   }
+  // lecture : /admin/journal?jt=… (jeton à part, seule son empreinte est ici) ; &n=300 lignes ; &u=PSEUDO pour un seul joueur
+  if (url.pathname === "/admin/journal" && req.method === "GET") { void (async () => {
+    const jt = String(url.searchParams.get("jt") || "");
+    if (crypto.createHash("sha256").update(jt).digest("hex") !== JRN_HASH) { res.writeHead(404); res.end(); return; }
+    const n = Math.max(20, Math.min(3000, Number(url.searchParams.get("n")) || 400)), qu = String(url.searchParams.get("u") || "").toUpperCase();
+    let L = JRN.slice(-3000);
+    if (REDIS) { try { const v = await redis(["LRANGE", "journal:" + parisDay(), "0", "2999"]); if (Array.isArray(v)) L = v.map(x => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean).reverse(); } catch {} }
+    if (qu) L = L.filter(e => String(e.u || "").toUpperCase() === qu);
+    L = L.slice(-n);
+    const hh = t => new Date(t).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" }) + "." + String(t % 1000).padStart(3, "0");
+    const txt = L.map(e => hh(e.t) + " | " + (e.u || "?") + " | " + e.s + " | " + e.p + " | " + e.k + " | " + e.d).join("\n");
+    res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }); res.end(txt || "(journal vide)"); })(); return;
+  }
   if (url.pathname.startsWith("/admin/")) return void adminRoute(req, res, url);
   // liens courts à donner dans les vidéos et les bios (22/11) : motipop.fr/tt → accueil, provenance comptée dans /admin/stats
   // 24/11 : liens de suivi /<canal><jeu><n> — ex. /tmd1 = TikTok, Mot du jour, vidéo 1 → /motdujour?ref=t-md-1
@@ -1657,6 +1680,12 @@ function handleHttp(req, res) {
   if (url.pathname === "/api/suivi" && req.method === "POST") {   // parcours des visiteurs venus d'un lien : arrive, joue, fini, revient
     let body = ""; req.on("data", d => { body += d; if (body.length > 400) req.destroy(); });
     req.on("end", () => { try { const o = JSON.parse(body || "{}"); suivi(String(o.r || ""), String(o.e || ""), String(o.v || "")); } catch {} res.writeHead(204); res.end(); });
+    return;
+  }
+  // 28/11 : journal des tests (appareils qui l'ont activé avec ?journal=1) : touches, échanges, erreurs, saccades — gardé 3 jours
+  if (url.pathname === "/api/journal" && req.method === "POST") {
+    let body = ""; req.on("data", d => { body += d; if (body.length > 60000) req.destroy(); });
+    req.on("end", () => { try { jrnAdd(JSON.parse(body || "{}"), clientIp(req)); } catch {} res.writeHead(204); res.end(); });
     return;
   }
   if (url.pathname === "/api/err" && req.method === "POST") {

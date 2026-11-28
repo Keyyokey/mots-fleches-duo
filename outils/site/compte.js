@@ -1,3 +1,32 @@
+/* 28/11 : journal des tests (à la demande de Juvenal). Seulement sur un appareil qui l'a activé avec ?journal=1 (?journal=0 l'arrête) ;
+   une pastille « Journal » le signale. Note les touches (élément visé), les échanges avec le serveur (adresse, code, durée),
+   les messages du multijoueur (leur type seulement), les erreurs et les saccades, pour retrouver les bugs. */
+(function(){if(window.__jrnOn)return;window.__jrnOn=1;
+  let on=false;try{const q=new URLSearchParams(location.search).get("journal");if(q==="1")localStorage.setItem("mp-journal","1");if(q==="0")localStorage.removeItem("mp-journal");on=localStorage.getItem("mp-journal")==="1"}catch(e){}
+  if(!on)return;
+  const S=Math.random().toString(36).slice(2,10),P=location.pathname.slice(0,40),buf=[];
+  const pseudo=()=>{try{return(JSON.parse(localStorage.getItem("fl-me")||"null")||{}).name||""}catch(e){return""}};
+  const J=(k,d)=>{if(buf.length<400)buf.push({t:Date.now(),k,d:String(d).slice(0,240)})};window.__journal=J;
+  const desc=e=>{if(!e||!e.tagName)return"?";let s=e.tagName.toLowerCase();if(e.id)s+="#"+e.id;const c=typeof e.className==="string"?e.className.trim().split(/\s+/).slice(0,2).join("."):"";if(c)s+="."+c;
+    const t=(e.getAttribute&&e.getAttribute("aria-label"))||(e.innerText||e.textContent||"");return s+(t?' "'+t.trim().replace(/\s+/g," ").slice(0,28)+'"':"")};
+  addEventListener("pointerdown",ev=>{const t=ev.target,b=t.closest&&t.closest("button,a,input,select,[role=button],[data-k],.mgball,.fc,.mc,.sdc");
+    J(b?"touche":"vide",desc(b||t)+" @"+Math.round(ev.clientX)+","+Math.round(ev.clientY))},{capture:true,passive:true});
+  addEventListener("keydown",ev=>{if(ev.key.length===1||ev.key==="Enter"||ev.key==="Backspace")J("clavier",ev.key)},{capture:true,passive:true});
+  addEventListener("error",e=>J("erreur",(e.message||"")+" "+String(e.filename||"").split("/").pop()+":"+e.lineno));
+  addEventListener("unhandledrejection",e=>{const r=e&&e.reason;J("erreur","promesse : "+(r&&r.message||r))});
+  const f0=window.fetch;window.fetch=function(u,o){const a=performance.now(),url=String(u&&u.url||u);if(/\/api\/journal/.test(url))return f0.apply(this,arguments);
+    return f0.apply(this,arguments).then(r=>{const ms=Math.round(performance.now()-a);if(!r.ok||ms>1500)J("serveur",url.replace(location.origin,"").slice(0,60)+" → "+r.status+" en "+ms+" ms");return r},e=>{J("serveur",url.replace(location.origin,"").slice(0,60)+" → échec "+(e&&e.message||""));throw e})};
+  const W0=window.WebSocket;if(W0){window.WebSocket=function(u,p){const w=p?new W0(u,p):new W0(u);J("ws","ouverture");
+      w.addEventListener("close",e=>J("ws","fermée ("+e.code+")"));w.addEventListener("error",()=>J("ws","erreur"));
+      w.addEventListener("message",e=>{try{const d=JSON.parse(e.data);if(d&&d.t&&!/^(pong|presence|peers|tick)$/.test(d.t))J("ws←",d.t+(d.code?" "+d.code:"")+(d.ok===false?" refusé":""))}catch(x){}});
+      const s0=w.send.bind(w);w.send=x=>{try{const d=JSON.parse(x);if(d&&d.t&&!/^(ping|presence)$/.test(d.t))J("ws→",d.t+(d.field?" "+d.field:"")+(d.key?" "+String(d.key).slice(0,12):""))}catch(e){}return s0(x)};return w};
+    window.WebSocket.prototype=W0.prototype;["CONNECTING","OPEN","CLOSING","CLOSED"].forEach(k=>window.WebSocket[k]=W0[k])}
+  let lents=0,pire=0,lt=performance.now(),fen=lt;const raf=n=>{const d=n-lt;lt=n;if(d>60&&!document.hidden){lents++;pire=Math.max(pire,d)}if(n-fen>10000){if(lents>=4)J("saccades",lents+" en 10 s, pire "+Math.round(pire)+" ms");lents=0;pire=0;fen=n}requestAnimationFrame(raf)};requestAnimationFrame(raf);
+  J("page",P+" · "+innerWidth+"×"+innerHeight+" · "+(/Android/.test(navigator.userAgent)?"Android":/iPhone|iPad/.test(navigator.userAgent)?"iOS":"ordinateur"));
+  const send=fin=>{if(!buf.length)return;const b=JSON.stringify({s:S,u:pseudo(),p:P,ev:buf.splice(0,120)});try{if(fin&&navigator.sendBeacon)navigator.sendBeacon("/api/journal",new Blob([b],{type:"application/json"}));else f0("/api/journal",{method:"POST",headers:{"content-type":"application/json"},body:b,keepalive:true}).catch(()=>{})}catch(e){}};
+  setInterval(send,4000);addEventListener("pagehide",()=>send(true));addEventListener("visibilitychange",()=>{if(document.hidden)send(true)});
+  const go=()=>{const p=document.createElement("div");p.textContent="● Journal";p.title="Journal des tests actif (motipop.fr/?journal=0 pour l'arrêter)";p.style.cssText="position:fixed;left:8px;bottom:8px;z-index:9999;font:800 11px Nunito,sans-serif;color:#2a0f1a;background:#ffd23f;border-radius:99px;padding:3px 9px;pointer-events:none;opacity:.85";document.body.appendChild(p)};
+  if(document.body)go();else addEventListener("DOMContentLoaded",go)})();
 /* Fenêtres Pseudo et Salon (Mes salons, Rejoindre, Gérer) : code unique, chargé par l'accueil et par l'en-tête des jeux (sk.js). 26/11 : sorti des deux copies. */
 window.makeAcctUI=function makeAcctUI(env){
   const RE=/^(?:[A-Z0-9@#_]{2,7}|INVITE\d{4,5})$/,ACODE=/^[A-HJ-NP-Z2-9]{6}$/;
