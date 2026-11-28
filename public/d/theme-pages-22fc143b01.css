@@ -2,8 +2,8 @@
    Chargée en dernier par regles.html et legal.html (la page « Solution » est fabriquée à partir de legal.html). */
 html:root{--bg1:#24113d;--ink:#fff;--mut:#e2d3f2;--glass:#45265f;--stroke:#6c4691;--a1:#ffd23f;--a2:#ffd23f}
 html:root[data-theme="light"]{--bg1:#f1e4fb;--ink:#2a0f3d;--mut:#5e4a75;--glass:#fff;--stroke:#d9c6ee}
-html body{background:radial-gradient(circle at 85% 0%,rgba(255,210,63,.22),transparent 42%),linear-gradient(170deg,#3b1d5c,#24113d 70%) fixed!important;background-color:#24113d!important}
-html[data-theme="light"] body{background:radial-gradient(circle at 85% 0%,rgba(255,210,63,.28),transparent 42%),linear-gradient(170deg,#fbf4ff,#f1e4fb 70%) fixed!important}
+html body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.34),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.34),transparent 38%),linear-gradient(170deg,#3b1d5c,#24113d 70%)!important;background-attachment:fixed!important;background-color:#24113d!important}
+html[data-theme="light"] body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.36),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.36),transparent 38%),linear-gradient(170deg,#fbf4ff,#f1e4fb 70%)!important;background-attachment:fixed!important}
 html .skblob,html .blob,html .hline{display:none!important}
 html header,html .card{background:var(--glass)!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:22px!important;box-shadow:0 10px 26px rgba(16,4,30,.3)}
 html h1{font-weight:900!important}

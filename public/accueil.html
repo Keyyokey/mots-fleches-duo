@@ -981,7 +981,7 @@ html.cb .mdv .v2{background:linear-gradient(135deg,#f07a2c,#d9601a)!important}ht
 </style>
 <style id="mdsol">.mdt .mdsol{order:99;display:block;text-align:center;margin:10px 0 0;font-weight:700;font-size:.92rem;color:#ffe3ee;text-decoration:underline;text-underline-offset:3px}</style>
 <style id="lisible">@media(max-width:600px){.tag{font-size:.75rem!important;letter-spacing:.04em!important}.abtn{font-size:.9rem!important;width:auto!important;min-width:132px}.abtn-s{font-size:.88rem!important}#mdtCount{font-size:.88rem}}.mdvis{max-width:100%;min-width:0}.mdv{max-width:100%;min-width:0}.mdv i{flex:0 1 44px;min-width:0;aspect-ratio:44/48;height:auto!important}@media(max-width:380px){#abTx{white-space:normal!important;text-overflow:clip!important;overflow:visible!important;line-height:1.15;font-size:.92rem}}</style>
-<style>#need .note:empty{display:none}</style><link rel="stylesheet" href="/d/theme-accueil-5b593a0fd7.css"></head>
+<style>#need .note:empty{display:none}</style><link rel="stylesheet" href="/d/theme-accueil-3a31bc7638.css"></head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
 <div class="wrap">
@@ -1697,7 +1697,7 @@ else if(!ME&&guestN()>=GUEST_MAX&&!LS.get("fl-guest-asked")){LS.set("fl-guest-as
 document.querySelectorAll(".tile").forEach(function(t){t.classList.add("zz");io.observe(t)})})();</script>
 <script>// 20/11 : mot du jour, nombre de joueurs qui l'ont trouvé aujourd'hui
 fetch("/api/p/mj",{method:"POST",headers:{"content-type":"application/json"},body:"{}"}).then(r=>r.json()).then(r=>{const e=document.getElementById("mdtCount");{const g=document.getElementById("mdtGrid"),n=+(r&&r.len)||0;if(g&&n&&r.first)g.innerHTML='<i class="v2">'+String(r.first).slice(0,1)+'</i>'+'<i class="ve"></i>'.repeat(n-1)}if(e&&r&&r.board)e.textContent=r.board.found?(r.board.found+(r.board.found>1?" joueurs l'ont trouvé aujourd'hui":" joueur l'a trouvé aujourd'hui")):"Sois le premier à le trouver aujourd'hui !"}).catch(()=>{});</script>
-<script src="/d/musique-82e455b4fc.js" defer></script><script src="/d/lettres-f707a22f0f.js" defer></script>
+<script src="/d/musique-82e455b4fc.js" defer></script>
 <script>addEventListener("DOMContentLoaded",()=>{const M=window.MotipopMusique;if(!M)return;M.bind(document.getElementById("musicBtn"));M.bind(document.getElementById("mMusic"),true)})</script>
 <!-- 22/11 : visite guidée de Pop (1re visite ; ?tuto=1 pour la revoir ; lien « Visite guidée » en bas de page) -->
 <style id="poptuto">

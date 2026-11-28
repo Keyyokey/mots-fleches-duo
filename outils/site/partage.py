@@ -13,8 +13,6 @@ def emit(prefix, ext, body):
     open(os.path.join(PUB, "d", prefix + "-" + h + "." + ext), "w", encoding="utf8").write(body)
     return "/d/" + prefix + "-" + h + "." + ext
 SK_JS, SK_CSS, JEU, ICO = src("sk.js"), src("sk.css"), src("jeu.css"), src("icones.js")
-u_let = emit("lettres", "js", src("lettres.js"))   # pluie de lettres (28/11 : allégée), chargée par sk.js et l'accueil
-SK_JS = re.sub(r"/d/lettres-[0-9a-f]{10}\.js", u_let, SK_JS)
 u_skjs, u_skcss, u_jeu, u_ico = emit("sk", "js", SK_JS), emit("sk", "css", SK_CSS), emit("jeu", "css", JEU), emit("ic", "js", ICO)
 u_theme = emit("theme", "css", src("theme.css"))   # style D (28/11) : chargé en dernier, juste avant </head>, sur les pages de jeu
 u_thac = emit("theme-accueil", "css", src("theme_accueil.css"))
@@ -74,8 +72,7 @@ s2 = re.sub(r'<script (?:id="mj-js"|src="/d/mj-' + H + r'\.js")></script>', '<sc
 s2 = re.sub(r'<script (?:id="compte-js"|src="/d/compte-' + H + r'\.js")></script>', '<script src="' + u_cpt + '"></script>', s2)
 s2 = re.sub(r'<script>// ---------- invitations : un joueur du salon.*?</script>', '<script src="' + u_inv + '"></script>', s2, count=1, flags=re.S)
 s2 = re.sub(r'<script src="/d/invit-' + H + r'\.js"></script>', '<script src="' + u_inv + '"></script>', s2)
-s2 = re.sub(r'<script src="/d/ic-' + H + r'\.js"></script>', '<script src="' + u_ico + '"></script>', s2)
-s2 = re.sub(r"/d/lettres-[0-9a-f]{10}\.js", u_let, s2)   # croix des fenêtres (même fichier que les jeux)
+s2 = re.sub(r'<script src="/d/ic-' + H + r'\.js"></script>', '<script src="' + u_ico + '"></script>', s2)   # croix des fenêtres (même fichier que les jeux)
 s2 = re.sub(r'<link rel="stylesheet" href="/d/theme-accueil-' + H + r'\.css">', '', s2)
 s2 = s2.replace('</head>', '<link rel="stylesheet" href="' + u_thac + '"></head>', 1)   # style D de l'accueil, toujours en dernier
 if s2 != s: open(p, "w", encoding="utf8").write(s2)

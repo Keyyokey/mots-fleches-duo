@@ -6,8 +6,8 @@
 html:root{--bg1:#24113d;--bg2:#3b1d5c;--glass:#45265f;--glass2:#4a2a6e;--stroke:#6c4691;--ink:#fff;--muted:#e2d3f2;--gold:#ffd23f;
   --dact:#ffd23f;--dactink:#2a0f1a;--dactedge:#c79a00}
 html:root[data-theme="light"]{--glass:#fff;--glass2:#efe3fa;--stroke:#d9c6ee;--ink:#2a0f3d;--muted:#5e4a75;--gold:#c79a00}
-html body{background:radial-gradient(circle at 85% 0%,rgba(255,210,63,.22),transparent 42%),linear-gradient(170deg,#3b1d5c,#24113d 70%) fixed!important;background-color:#24113d!important;color:var(--ink);min-height:100vh}
-html[data-theme="light"] body{background:radial-gradient(circle at 85% 0%,rgba(255,210,63,.28),transparent 42%),linear-gradient(170deg,#fbf4ff,#f1e4fb 70%) fixed!important;background-color:#f1e4fb!important}
+html body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.34),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.34),transparent 38%),linear-gradient(170deg,#3b1d5c,#24113d 70%)!important;background-attachment:fixed!important;background-color:#24113d!important;color:var(--ink);min-height:100vh}
+html[data-theme="light"] body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.36),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.36),transparent 38%),linear-gradient(170deg,#fbf4ff,#f1e4fb 70%)!important;background-attachment:fixed!important;background-color:#f1e4fb!important}
 html .blob,html .skblob,html .hline{display:none!important}
 html .glass,html .glass-pill{background:var(--glass)!important;border-color:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html .glass-pill.sq{background:var(--glass2)!important;border-radius:14px!important;box-shadow:0 3px 0 rgba(16,4,30,.45)!important;color:#fff3df}

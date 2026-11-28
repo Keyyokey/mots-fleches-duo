@@ -20,8 +20,8 @@ html:root[data-theme="light"]{
   --clue-bg:#3b1d5c;--clue-ink:#ffffff;--cell:#efe6f7;
 }
 /* fond : nuit violette avec une lueur jaune en haut à droite ; plus de taches floues */
-html body{background:radial-gradient(circle at 85% 0%,rgba(255,210,63,.22),transparent 42%),linear-gradient(170deg,#3b1d5c,#24113d 70%)!important;background-attachment:fixed!important;color:var(--ink)}
-html[data-theme="light"] body{background:radial-gradient(circle at 85% 0%,rgba(255,210,63,.28),transparent 42%),linear-gradient(170deg,#fbf4ff,#f1e4fb 70%)!important}
+html body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.34),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.34),transparent 38%),linear-gradient(170deg,#3b1d5c,#24113d 70%)!important;background-attachment:fixed!important;color:var(--ink)}
+html[data-theme="light"] body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.36),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.36),transparent 38%),linear-gradient(170deg,#fbf4ff,#f1e4fb 70%)!important}
 html .blob,html .skblob{display:none!important}
 /* cartes : surfaces pleines (plus de verre flou), coins ronds, sans liseré */
 html .glass{background:var(--glass);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--shadow)}
@@ -237,7 +237,7 @@ html .mgcore::before{display:none!important}
 html .mgcore.c0{--dg:#2ec4b6;--dd:#1a8f84;--dk:#08302c}html .mgcore.c1{--dg:#8b5cf6;--dd:#6236c9;--dk:#fff}
 html .mgcore.c2{--dg:#ffd23f;--dd:#c79a00;--dk:#3b1d5c}html .mgcore.c3{--dg:#ff6b6b;--dd:#c84a4a;--dk:#2a0f1a}
 html .mgcore.hit{box-shadow:inset 0 -6px 0 var(--dd),0 0 0 4px #fff3df,0 6px 14px rgba(16,4,30,.35)!important;animation:dsaut .5s ease!important}
-html .mgpass{background:#55327a!important;opacity:.55!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
 html .mgfield.flash{box-shadow:inset 0 0 0 4px #ff6b6b!important}
 html .mgbox{background:var(--glass)!important;border:0!important;box-shadow:0 8px 20px rgba(16,4,30,.28)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html .mgbox.ko{box-shadow:0 0 0 3px #ff6b6b!important}html .mgbox.ok{box-shadow:0 0 0 3px #2ec4b6!important}
