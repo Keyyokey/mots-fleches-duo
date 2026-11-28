@@ -1,9 +1,9 @@
 /* ===== Style D · pages autour des jeux (étape 8, 28/11/2026) : Règles, Mentions légales, Solution du jour =====
    Chargée en dernier par regles.html et legal.html (la page « Solution » est fabriquée à partir de legal.html). */
-html:root{--bg1:#24113d;--ink:#fff;--mut:#e2d3f2;--glass:#45265f;--stroke:#6c4691;--a1:#ffd23f;--a2:#ffd23f}
+html:root{--bg1:#24113d;--ink:#fff3df;--mut:#e2d3f2;--glass:#45265f;--stroke:#6c4691;--a1:#ffd23f;--a2:#ffd23f}
 html:root[data-theme="light"]{--bg1:#f1e4fb;--ink:#2a0f3d;--mut:#5e4a75;--glass:#fff;--stroke:#d9c6ee}
-html body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.34),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.34),transparent 38%),linear-gradient(170deg,#3b1d5c,#24113d 70%)!important;background-attachment:fixed!important;background-color:#24113d!important}
-html[data-theme="light"] body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.36),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.36),transparent 38%),linear-gradient(170deg,#fbf4ff,#f1e4fb 70%)!important;background-attachment:fixed!important}
+html body{background:radial-gradient(120% 80% at 50% 0%,#3b1d5c 0%,#24113d 62%)!important;background-attachment:fixed!important;background-color:#24113d!important}
+html[data-theme="light"] body{background:radial-gradient(120% 80% at 50% 0%,#fbf4ff 0%,#f1e4fb 62%)!important;background-attachment:fixed!important}
 html .skblob,html .blob,html .hline{display:none!important}
 html header,html .card{background:var(--glass)!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:22px!important;box-shadow:0 10px 26px rgba(16,4,30,.3)}
 html h1{font-weight:900!important}
@@ -18,3 +18,6 @@ html .cta,html a.cta,html .card .btn,html button.dangerbtn{background:#ffd23f!im
 html table th{color:var(--mut)}html table td,html table th{border-color:rgba(255,255,255,.12)!important}
 /* Solution du jour : les lettres du mot sur des tuiles turquoise (bonne place) */
 html .sw span{background:#2ec4b6!important;color:#08302c!important;box-shadow:inset 0 -5px 0 #1a8f84!important}
+
+/* 28/11 soir : même design que la version Reddit (texte crème, Nunito partout, boutons en relief) */
+html body,html body *:not(svg):not(svg *){font-family:Nunito,system-ui,sans-serif!important}

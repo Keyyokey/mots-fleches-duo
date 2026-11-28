@@ -289,7 +289,8 @@ function rankBar(){const box=$("#mgRank");if((G.solo&&!G.bot)||np()<2)return;con
 let rivals={};
 function render(){document.body.classList.remove("booting");if(!G)return;const s=mySeat();
   $(".gname").innerHTML='<span style="background:linear-gradient(90deg,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent">Magnético</span> '+(G.bot?"contre le robot":G.solo?"Solo":np()>2?np()+" joueurs":"Duo")+' <span class="hpill">'+LVLN[G.level]+"</span>";
-  $(".mg2").classList.toggle("multi",(!G.solo||G.bot)&&np()>=2);$(".mg2").classList.toggle("waiting",!!G.wait&&!G.solo);$("#mgScore").textContent=G.players[s===null?0:s]?G.players[s===null?0:s].score||0:0;rankBar();
+  $(".mg2").classList.toggle("multi",!!((!G.solo||G.bot)&&np()>=2));   /* 28/11 : !! — sans lui, en solo, la valeur « undefined » inversait la classe et laissait un bandeau de classement vide */
+  $(".mg2").classList.toggle("waiting",!!G.wait&&!G.solo);$("#mgScore").textContent=G.players[s===null?0:s]?G.players[s===null?0:s].score||0:0;rankBar();
   if(!G.solo&&cur>=0&&G.f){Object.keys(G.f).forEach(k=>{if(!rivals[G.gid+k]){rivals[G.gid+k]=1;const [w,i]=k.split("_").map(Number);if(w===cur&&i!==s)SFX.rival()}})}
   let sp=$("#mgSpec");const spec=!G.solo&&!G.done&&s===null&&(!G.wait||G.players.length>=MAXP);if(spec&&!sp){sp=document.createElement("div");sp.id="mgSpec";sp.className="glass mgspec";$(".mg2").prepend(sp)}if(sp){sp.style.display=spec?"":"none";if(spec)sp.innerHTML="<b>"+(G.wait?"Partie complète":"Partie déjà lancée")+" · tu regardes.</b> Reste sur la page : tu joueras la prochaine partie s'il reste une place."}
   if(G.done&&shownEnd!==G.gid){shownEnd=G.gid;markPlayed();scoreSrv();if(!G.solo)tally();if(G.duel||G.duelNew)setTimeout(duelEnd,50);const r=G.players.map((p,i)=>({p,i})).sort((a,b)=>(isOut(a.i)-isOut(b.i))||(b.p.score-a.p.score));

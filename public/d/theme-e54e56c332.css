@@ -6,8 +6,8 @@
 html:root{
   --bg1:#24113d;--bg2:#3b1d5c;--bg3:#3b1d5c;
   --glass:#45265f;--glass2:#4a2a6e;--stroke:#6c4691;
-  --ink:#ffffff;--muted:#e2d3f2;--accent:#2ec4b6;--violet:#a77bd6;--good:#2ec4b6;--bad:#ff6b6b;--gold:#ffd23f;
-  --shadow:0 10px 28px rgba(16,4,30,.35);--r:22px;
+  --ink:#fff3df;--muted:#e2d3f2;--accent:#2ec4b6;--violet:#a77bd6;--good:#2ec4b6;--bad:#ff6b6b;--gold:#ffd23f;
+  --shadow:0 8px 20px rgba(16,4,30,.28);--r:22px;
   --clue-bg:#3b1d5c;--clue-ink:#ffffff;--cell:#55327a;
   --dwood:#fff3df;--dwoodink:#5b2a91;--dwoodedge:#e2b97a;
   --dact:#ffd23f;--dactink:#2a0f1a;--dactedge:#c79a00;
@@ -20,8 +20,8 @@ html:root[data-theme="light"]{
   --clue-bg:#3b1d5c;--clue-ink:#ffffff;--cell:#efe6f7;
 }
 /* fond : nuit violette avec une lueur jaune en haut à droite ; plus de taches floues */
-html body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.22),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.34),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.34),transparent 38%),linear-gradient(170deg,#3b1d5c,#24113d 70%)!important;background-attachment:fixed!important;color:var(--ink)}
-html[data-theme="light"] body{background:radial-gradient(circle at 0% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 100% 0%,rgba(255,170,40,.28),transparent 38%),radial-gradient(circle at 0% 100%,rgba(255,170,40,.36),transparent 38%),radial-gradient(circle at 100% 100%,rgba(255,170,40,.36),transparent 38%),linear-gradient(170deg,#fbf4ff,#f1e4fb 70%)!important}
+html body{background:radial-gradient(120% 80% at 50% 0%,#3b1d5c 0%,#24113d 62%)!important;background-attachment:fixed!important;color:var(--ink)}
+html[data-theme="light"] body{background:radial-gradient(120% 80% at 50% 0%,#fbf4ff 0%,#f1e4fb 62%)!important}
 html .blob,html .skblob{display:none!important}
 /* cartes : surfaces pleines (plus de verre flou), coins ronds, sans liseré */
 html .glass{background:var(--glass);border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--shadow)}
@@ -366,3 +366,16 @@ html .cgside .scores2 .sc .cgst{flex:0 1 auto;min-width:0;overflow:hidden;text-o
 html .cgside .scores2 .sc .sv{flex:none;order:9;min-width:2ch;text-align:right;font-size:1.5rem!important}
 }
 @media (min-width:900px){html .cgside .scores2 .sc .cgst.ok{font-size:0!important;flex:none}html .cgside .scores2 .sc .cgst.ok::after{content:"✓";font-size:1.05rem;font-weight:900;color:#2ec4b6}}
+
+/* ===== 28/11 soir : même design que la version Reddit (demande de Juvenal) =====
+   fond : halo prune en haut au centre qui fond vers la nuit (plus de lueurs aux coins) ; texte crème ; tout en Nunito ;
+   boutons en relief 0 4px ; zone de jeu de Magnético creusée en prune ; score dans une pastille jaune */
+html body,html body *:not(svg):not(svg *){font-family:Nunito,system-ui,sans-serif!important}
+html .btn{font-weight:900;box-shadow:0 4px 0 #2b1442;min-height:50px}
+html .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #2b1442}
+html[data-theme="light"] .btn{box-shadow:0 4px 0 #d9c6ee}
+html .glass{border-radius:22px}
+html .mgfield{background:#3b1d5c!important;box-shadow:inset 0 4px 14px rgba(10,2,20,.35)!important}
+html[data-theme="light"] .mgfield{background:#efe3fa!important;box-shadow:inset 0 4px 14px rgba(91,42,145,.12)!important}
+html .mgsc{background:#ffd23f!important;color:#2a0f1a!important;box-shadow:0 3px 0 #c79a00!important;border:0!important;border-radius:999px!important;font-weight:900!important;padding:4px 12px!important}
+html .mgsc svg{color:#2a0f1a!important;stroke:#2a0f1a!important}
