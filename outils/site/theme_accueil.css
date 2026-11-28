@@ -143,3 +143,16 @@ html .tutodots i{background:var(--glass2)!important}html .tutodots i.on{backgrou
 /* carte du jeu : seulement « Solo » (jaune) et « À plusieurs » ; plus de bouton « Réglages » (la fenêtre de réglage s'ouvre avec Solo) */
 html .g-bot .abtn{min-height:38px!important;font-size:.9rem!important}
 html .overlay label.f{display:block;margin-top:12px}
+/* ===== Carte de jeu, disposition cible (Juvenal, 28/11 soir) : en haut le badge puis le nom sur une ligne, dessous la scène animée ;
+   quand on touche la carte, « Solo » et « À plusieurs » se posent sur la scène. */
+html .g-bot .tile .txt{order:0!important;display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:2px 2px 0!important}
+html .g-bot .tile .txt::after{display:none!important}
+html .g-bot .tile .txt::before{content:"Solo · Multi";order:0;flex:none;padding:4px 10px;border-radius:999px;background:var(--glass2);color:var(--muted);font:800 .74rem Nunito,Inter,sans-serif;letter-spacing:.02em}
+html .g-bot .tile:not([data-multi]) .txt::before{content:"Solo"}
+html .g-bot .tile[data-key=poker] .txt::before{content:"Multi"}
+html .g-bot .tile h2{order:1;font-size:1.12rem!important;white-space:normal}
+html .g-bot .tile .vis,html .g-bot .tile .illu{order:1!important}
+html .g-bot .tile .modes.acts{top:auto!important;bottom:12px!important;height:104px}
+/* téléphone : si le badge et le nom passent sur deux lignes, la scène reste calée en bas de la carte (cartes d'une même rangée alignées) */
+html .g-bot{align-items:stretch!important}
+html .g-bot .tile .vis,html .g-bot .tile .illu{margin-top:auto!important}
