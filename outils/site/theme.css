@@ -377,5 +377,39 @@ html[data-theme="light"] .btn{box-shadow:0 4px 0 #d9c6ee}
 html .glass{border-radius:22px}
 html .mgfield{background:#3b1d5c!important;box-shadow:inset 0 4px 14px rgba(10,2,20,.35)!important}
 html[data-theme="light"] .mgfield{background:#efe3fa!important;box-shadow:inset 0 4px 14px rgba(91,42,145,.12)!important}
-html .mgsc{background:#ffd23f!important;color:#2a0f1a!important;box-shadow:0 3px 0 #c79a00!important;border:0!important;border-radius:999px!important;font-weight:900!important;padding:4px 12px!important}
-html .mgsc svg{color:#2a0f1a!important;stroke:#2a0f1a!important}
+html .mginfo .mgsc,html .mgsc{background:#ffd23f!important;color:#2a0f1a!important;box-shadow:0 3px 0 #c79a00!important;border:0!important;border-radius:999px!important;font-weight:900!important;padding:4px 12px!important}
+html .mginfo .mgsc svg,html .mgsc svg{color:#2a0f1a!important;stroke:#2a0f1a!important}
+/* ===== 29/11 : contrôle des parties à plusieurs (demande de Juvenal) ===== */
+/* fenêtre « Jouer à plusieurs » (mj.js) : rubriques en cartes prune sans liseré, niveau choisi en jaune, aide et lien au style D */
+html .mjlv button{border:0!important;background:#3b1d5c!important;color:var(--ink)!important;font-weight:900!important;min-height:40px;border-radius:999px!important}
+html .mjlv button.on{background:#ffd23f!important;color:#2a0f1a!important;box-shadow:0 3px 0 #c79a00!important}
+html .mjc{border:0!important;background:#3b1d5c!important;border-radius:18px!important}
+html .mjtip>button{border:0!important;background:#4a2a6e!important;color:var(--ink)!important}
+html .mjtip .tb{background:#fff3df!important;color:#3b1d5c!important;border:0!important;font-weight:700!important}
+html .mjrow{border-top-color:#55327a!important}
+html .mjlink{background:#24113d!important;color:var(--ink)!important}
+html .mjban{background:#45265f!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#fff3df!important;box-shadow:0 14px 34px rgba(10,2,20,.5)!important}
+html .mjban .it b{color:#ffd23f!important}
+html[data-theme="light"] .mjlv button,html[data-theme="light"] .mjc{background:#efe3fa!important}
+html[data-theme="light"] .mjlink{background:#fbf4ff!important}
+html[data-theme="light"] .mjban{background:#fff!important;color:#2a0f3d!important}
+html[data-theme="light"] .mjban .it b{color:#7a4fb3!important}
+/* barre des scores à deux (mots fléchés, tourniquet…) : fond prune, le joueur dont c'est le tour en carte crème lisible
+   (avant : dégradé bleu-turquoise et score vert foncé sur fond sombre, presque illisible) */
+html .scores2.linked{background:#3b1d5c!important;border:0!important;box-shadow:inset 0 3px 10px rgba(10,2,20,.3)!important}
+html .scores2.linked .sc{background:transparent!important;color:var(--ink)!important}
+html .scores2.linked .sc .sv,html .scores2.linked .sc b{color:var(--ink)!important}
+html .scores2.linked .sc.turn,html .scores2.linked .sc.lead{background:#fff3df!important;opacity:1}
+html .scores2.linked .sc.turn b,html .scores2.linked .sc.lead b,html .scores2.linked .sc.turn .sv,html .scores2.linked .sc.lead .sv{color:#3b1d5c!important}
+html .scores2.linked .vsb{background:#4a2a6e!important;border:3px solid #24113d!important;color:#fff3df!important;box-shadow:none!important}
+html[data-theme="light"] .scores2.linked{background:#efe3fa!important}
+/* Magnético à plusieurs : cartes des joueurs pleines (prune), bande de la couleur du joueur, la mienne en crème */
+html .mgpc{background:#4a2a6e!important;border:0!important;box-shadow:inset 0 4px 0 var(--pc,#2ec4b6),0 3px 0 #2b1442!important;color:var(--ink)}
+html .mgpc .mgn{color:var(--pc,#2ec4b6)!important}
+html .mgpc.me{background:#fff3df!important;color:#3b1d5c!important}
+html .mgpc.me .mgs{color:#3b1d5c!important}html .mgpc.me .mgt{color:#5e4a75!important}html .mgpc.me .mgn{color:#5b2a91!important}
+html[data-theme="light"] .mgpc:not(.me){background:#efe3fa!important}
+/* bulle d'information en haut (toast) : carte prune pleine, comme la version Reddit */
+html #toast{background:#45265f!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#fff3df!important;box-shadow:0 10px 26px rgba(10,2,20,.45)!important}
+html #toast b{color:#ffd23f!important}
+html[data-theme="light"] #toast{background:#fff!important;color:#2a0f3d!important}html[data-theme="light"] #toast b{color:#7a4fb3!important}

@@ -10,7 +10,7 @@ const HOME=CODE?"/"+CODE:"/";
 let ME=null;try{ME=JSON.parse(LS.get("fl-me")||"null")}catch(e){}if(ME&&!/^(?:[A-Z0-9@#_]{2,7}|INVITE\d{4,5})$/.test(ME.name||""))ME=null;
 const DOC="mg",GAME="magnetico",MAXP=4,NWORDS=10,TIME=30,NEXT=10,GAP=260,R=36,VMAX=1.4,VMIN=0.5,NOISE=0.06,GRAV=0.035,VXMAX=1.8;
 const LVLN={facile:"Facile",normal:"Normal",difficile:"Difficile"},TRAPS={facile:0,normal:1,difficile:2};
-const PCOL=["#34d399","#fb7185","#a78bfa","#ff9a3c"],PBG=["rgba(16,185,129,.22)","rgba(244,63,94,.18)","rgba(167,139,250,.2)","rgba(255,154,60,.16)"];
+const PCOL=["#2ec4b6","#ff6b6b","#8b5cf6","#ffa94d"],PBG=["rgba(16,185,129,.22)","rgba(244,63,94,.18)","rgba(167,139,250,.2)","rgba(255,154,60,.16)"];
 const NOTES=[523,659,784,988,1175,1319];
 let G=null,ws=null,docs={},peers=[],reqN=0,acks={};
 
@@ -279,7 +279,7 @@ function endMulti(){if(G.done)return;if(endMulti.g===G.gid&&Date.now()-endMulti.
 /* ---------- affichage ---------- */
 let shownEnd=null;
 function rankBar(){const box=$("#mgRank");if((G.solo&&!G.bot)||np()<2)return;const w=(box.clientWidth-18)/4;
-  let els=box._els;if(!els||els.gid!==G.gid||els.n!==G.players.length){box.querySelectorAll(".mgpc").forEach(e=>e.remove());els=G.players.map((p,i)=>{const e=document.createElement("div");e.className="mgpc";e.style.borderColor=PCOL[i];e.style.background=PBG[i];e.innerHTML='<span class="mgn" style="color:'+PCOL[i]+'"></span><span class="mgs"></span><span class="mgt"></span>';box.appendChild(e);return e});els.gid=G.gid;els.n=G.players.length;box._els=els;box._rk=null}
+  let els=box._els;if(!els||els.gid!==G.gid||els.n!==G.players.length){box.querySelectorAll(".mgpc").forEach(e=>e.remove());els=G.players.map((p,i)=>{const e=document.createElement("div");e.className="mgpc";e.style.borderColor=PCOL[i];e.style.setProperty("--pc",PCOL[i]);e.style.background=PBG[i];e.innerHTML='<span class="mgn" style="color:'+PCOL[i]+'"></span><span class="mgs"></span><span class="mgt"></span>';box.appendChild(e);return e});els.gid=G.gid;els.n=G.players.length;box._els=els;box._rk=null}
   const me=mySeat(),order=G.players.map((p,i)=>i).sort((a,b)=>(isOut(a)-isOut(b))||((G.players[b].score||0)-(G.players[a].score||0))||a-b);let jumped=false;const prev=box._rk||{};
   order.forEach((i,r)=>{const e=els[i],p=G.players[i];if(prev[i]!=null&&r<prev[i]){e.classList.remove("leap");void e.offsetWidth;e.classList.add("leap");jumped=true}
     const sc=String(p.score||0);if(e.querySelector(".mgs").textContent!==sc&&e.querySelector(".mgs").textContent!==""){e.classList.remove("gain");void e.offsetWidth;e.classList.add("gain")}
@@ -295,7 +295,7 @@ function render(){document.body.classList.remove("booting");if(!G)return;const s
   let sp=$("#mgSpec");const spec=!G.solo&&!G.done&&s===null&&(!G.wait||G.players.length>=MAXP);if(spec&&!sp){sp=document.createElement("div");sp.id="mgSpec";sp.className="glass mgspec";$(".mg2").prepend(sp)}if(sp){sp.style.display=spec?"":"none";if(spec)sp.innerHTML="<b>"+(G.wait?"Partie complète":"Partie déjà lancée")+" · tu regardes.</b> Reste sur la page : tu joueras la prochaine partie s'il reste une place."}
   if(G.done&&shownEnd!==G.gid){shownEnd=G.gid;markPlayed();scoreSrv();if(!G.solo)tally();if(G.duel||G.duelNew)setTimeout(duelEnd,50);const r=G.players.map((p,i)=>({p,i})).sort((a,b)=>(isOut(a.i)-isOut(b.i))||(b.p.score-a.p.score));
     balls.forEach(b=>b.el.style.display="none");$("#mgRes").style.display="none";
-    $("#endT").textContent=G.bot?"🏆 "+(r[0].i===0?"Tu bats le robot !":"Robot Pop gagne !"):G.solo?"Partie terminée : "+(G.players[0].score||0)+" points":"🏆 "+(r[0].i===s?"Tu gagnes !":r[0].p.name+" gagne !");
+    $("#endT").textContent=G.bot?"🏆 "+(r[0].i===0?"Tu bats le robot !":"Robot Pop gagne !"):G.solo?"Partie terminée\u00a0: "+(G.players[0].score||0)+" points":"🏆 "+(r[0].i===s?"Tu gagnes !":r[0].p.name+" gagne !");
     $("#endB").innerHTML=(G.solo&&!G.bot?"<div class='note'>"+(G.found||0)+" mots trouvés sur "+G.words.length+"</div>":r.map(({p,i},k)=>'<div class="endrow"><b class="rk">'+(k+1)+'</b><span class="pi" style="background:'+PCOL[i]+';color:#0b1d2a">'+esc(p.name[0])+"</span><b>"+esc(p.name)+(isOut(i)?" (sorti)":"")+'</b><span class="sv">'+(isOut(i)?0:(Number(p.score)||0))+"</span></div>").join(""));
     const dz=$("#endDuel");if(dz)dz.style.display=G.solo&&!G.bot&&!G.duel&&!G.duelNew?"":"none";endSound();$("#endWin").classList.add("on");duelPaint()}
   tick()}
