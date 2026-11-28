@@ -8,7 +8,7 @@ const Q=new URLSearchParams(location.search);
 const CODE=((location.pathname.match(/^\/([A-Za-z0-9]{5})\//)||[])[1]||"").toUpperCase()||null;
 const HOME=CODE?"/"+CODE:"/";
 let ME=null;try{ME=JSON.parse(LS.get("fl-me")||"null")}catch(e){}if(ME&&!/^(?:[A-Z0-9@#_]{2,7}|INVITE\d{4,5})$/.test(ME.name||""))ME=null;
-const DOC="mg",GAME="magnetico",MAXP=4,NWORDS=10,TIME=30,NEXT=10,GAP=1000,R=36,VMAX=1.4,VMIN=0.5,NOISE=0.06;
+const DOC="mg",GAME="magnetico",MAXP=4,NWORDS=10,TIME=30,NEXT=10,GAP=1000,R=36,VMAX=1.4,VMIN=0.5,NOISE=0.06,GRAV=0.035,VXMAX=1.8;
 const LVLN={facile:"Facile",normal:"Normal",difficile:"Difficile"},TRAPS={facile:0,normal:1,difficile:2};
 const PCOL=["#34d399","#fb7185","#a78bfa","#ff9a3c"],PBG=["rgba(16,185,129,.22)","rgba(244,63,94,.18)","rgba(167,139,250,.2)","rgba(255,154,60,.16)"];
 const NOTES=[523,659,784,988,1175,1319];
@@ -154,14 +154,17 @@ function startEntry(b,now){side=(side+1)%4;const u=.25+Math.random()*.5;let P,n;
   const col=getComputedStyle(b.core).getPropertyValue("--g").trim()||"#19e3ec",gt=document.createElement("span");gt.className="mggate";gt.style.background="radial-gradient(circle,"+col+" 0%,rgba(255,255,255,0) 65%)";field.insertBefore(gt,$("#mgRes"));
   gt.animate([{transform:"translate("+P.x+"px,"+P.y+"px) scale(.4)",opacity:0},{transform:"translate("+P.x+"px,"+P.y+"px) scale(1)",opacity:.75,offset:.35},{transform:"translate("+P.x+"px,"+P.y+"px) scale(1.25)",opacity:0}],{duration:900,easing:"ease-out"}).onfinish=()=>gt.remove();
   SFX.enter()}
-function placeNow(b){const u=.2+Math.random()*.6,v=.2+Math.random()*.6;b.x=R+u*(W-2*R);b.y=R+v*(H-2*R);const a=Math.random()*Math.PI*2;b.vx=Math.cos(a)*VMAX;b.vy=Math.sin(a)*VMAX;b.on=true;b.entering=false;b.el.style.display=""}
+function placeNow(b){const u=.2+Math.random()*.6,v=.2+Math.random()*.5;b.x=R+u*(W-2*R);b.y=R+v*(H-2*R);b.vx=(Math.random()<.5?-1:1)*(.6+Math.random()*.7);b.vy=-Math.random()*Math.sqrt(2*GRAV*Math.max(60,H*.4));b.on=true;b.entering=false;b.el.style.display=""}
 function updEntry(dt){if(!ent)return;const b=ent.b;if(!b.on){ent=null;return}
   const s=Math.hypot(b.vx,b.vy)||.01;if(s>VMAX){const f=Math.max(VMAX/s,.975);b.vx*=f;b.vy*=f}b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(b.x>R+2&&b.x<W-R-2&&b.y>R+2&&b.y<H-R-2){b.entering=false;ent=null}}
+/* 28/11 (retour de Juvenal) : mouvement balistique, plus fluide que l'ancienne marche au hasard.
+   Chaque bulle suit une parabole (pesanteur douce GRAV), rebondit sur les côtés et au plafond, et au sol repart vers une hauteur
+   tirée au hasard entre 45 % et 85 % du terrain : les trajectoires restent lisibles et les bulles jamais immobiles. */
 function step(dt,now){const on=balls.filter(b=>b.on);
-  on.forEach(b=>{if(b.entering)return;b.vx+=randn()*NOISE*dt;b.vy+=randn()*NOISE*dt;const s=Math.hypot(b.vx,b.vy)||.01;
-    if(s>VMAX){const f=Math.max(VMAX/s,.985);b.vx*=f;b.vy*=f}else if(s<VMIN){b.vx*=VMIN/s;b.vy*=VMIN/s}
-    b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<R){b.x=R;b.vx=Math.abs(b.vx)}if(b.x>W-R){b.x=W-R;b.vx=-Math.abs(b.vx)}if(b.y<R){b.y=R;b.vy=Math.abs(b.vy)}if(b.y>H-R){b.y=H-R;b.vy=-Math.abs(b.vy)}});
+  on.forEach(b=>{if(b.entering)return;b.vy+=GRAV*dt;if(Math.abs(b.vx)>VXMAX)b.vx*=.97;
+    b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<R){b.x=R;b.vx=Math.abs(b.vx)}if(b.x>W-R){b.x=W-R;b.vx=-Math.abs(b.vx)}if(b.y<R){b.y=R;b.vy=Math.abs(b.vy)*.9}
+    if(b.y>H-R){b.y=H-R;const h=Math.max(60,(H-2*R)*(.45+Math.random()*.4));b.vy=-Math.sqrt(2*GRAV*h);if(Math.abs(b.vx)<.45)b.vx=(b.vx<0?-1:1)*(.6+Math.random()*.6)}});
   for(let p=0;p<on.length;p++)for(let q=p+1;q<on.length;q++){const a=on[p],c=on[q],dx=c.x-a.x,dy=c.y-a.y,d=Math.hypot(dx,dy);if(d>=2*R||d===0)continue;
     const nx=dx/d,ny=dy/d,ov=2*R-d,rel=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;
     if(a.entering||c.entering){const o=a.entering?c:a,sg=a.entering?1:-1,vn=o.vx*nx*sg+o.vy*ny*sg;if(vn<0){o.vx-=2*vn*nx*sg;o.vy-=2*vn*ny*sg}o.x+=nx*sg*ov;o.y+=ny*sg*ov;continue}

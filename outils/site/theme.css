@@ -181,8 +181,8 @@ html .rdclue .note,html .flclue .note{color:#5e4a75!important}
 html .rdclue .btn:not(.primary),html .flclue .btn:not(.primary){background:#f1dfc0!important;color:#3b1d5c!important;box-shadow:0 3px 0 #e2b97a!important}
 html .rdclue .btn.primary,html .flclue .btn.primary{background:#3b1d5c!important;color:var(--dact)!important;box-shadow:0 4px 0 #24113d!important}
 /* mot mystère : cases de bois */
-html .slots span{background:#fff3df!important;color:#5b2a91!important;border:0!important;box-shadow:inset 0 -3px 0 #e2b97a!important;border-radius:8px!important}
-html .slots span.on{box-shadow:inset 0 -3px 0 #e2b97a,0 0 0 3px var(--dact)!important}
+html .slots.myst span{background:#fff3df!important;color:#5b2a91!important;border:0!important;box-shadow:inset 0 -3px 0 #e2b97a!important;border-radius:8px!important}
+html .slots.myst span.on{box-shadow:inset 0 -3px 0 #e2b97a,0 0 0 3px var(--dact)!important}
 html .slots.myst span.got{background:var(--dact)!important;color:#2a0f1a!important;box-shadow:inset 0 -3px 0 #c79a00!important}
 html .flbar{background:var(--glass)!important}
 /* ===== Étape 6.1 · Mots fléchés « bois sur nuit » (planche D-Fleches-Bois) =====
@@ -340,3 +340,15 @@ html #endWin .sheet h3,html .overlay .sheet>h3{font:900 1.35rem/1.2 Nunito,Inter
 html #endWin .sheet .endrow .sv,html #endWin .sheet b.pts{color:var(--dact)}
 html .endrow{background:var(--glass2);border-radius:14px;padding:6px 10px;display:flex;align-items:center;gap:10px}
 html .endrow .pi{border-radius:9px!important;color:#08302c!important}
+/* ===== Retours de Juvenal (28/11 soir) =====
+   Mots fléchés : flèches d'indication en orange (lisibles sur le prune comme sur le crème).
+   Mot trouvé : la case prend la couleur du joueur (assombrie pour le contraste), la lettre est crème — même dans le mot en cours (anneau jaune). */
+html .fc .ar,html .fc.q .ar{color:#f97316!important;text-shadow:none!important}
+html .fc.jp,html .fc.jp.cur,html .fc.jp.cur.caret{background:color-mix(in srgb,var(--fc) 62%,#1a0b2e)!important;box-shadow:none!important}
+html .fc.jp .L,html .fc.jp.cur .L{color:#fff3df!important;text-shadow:none!important}
+html .fc.jp.cur{box-shadow:inset 0 0 0 3px var(--dact)!important}
+html .fc.jp.cur.caret{box-shadow:inset 0 0 0 3px #2a0f1a,inset 0 0 0 5px var(--dact)!important}
+/* Tourniquet : les cases de la réponse (dans la barre crème) n'ont rien d'un « mot mystère » : cases prune bien visibles, lettre crème, case en cours entourée de jaune */
+html .rdclue .slots span{background:#3b1d5c!important;color:#fff3df!important;border:0!important;border-radius:10px!important;box-shadow:inset 0 -3px 0 #24113d!important}
+html .rdclue .slots span.on,html .rdclue .slots span.cur{box-shadow:inset 0 -3px 0 #24113d,0 0 0 3px var(--dact)!important}
+html .rdclue .slots span.f1,html .rdclue .slots span.ok{background:#267a80!important}

@@ -115,3 +115,31 @@ html .tile .fan .cd{background:#fff3df!important;color:#5b2a91!important;border:
 @media (prefers-reduced-motion:reduce){html *,html *::before,html *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 html .papy .phead b,html .papy .pq,html .papy p,html .papy .phead{font-family:Nunito,Inter,system-ui,sans-serif!important}
 html .papy .phead b{font-weight:900!important;font-size:1.15rem}
+/* ===== fenêtres de l'accueil (réglages de partie, compte, tutoriel, skins…) : mêmes règles que dans les jeux (28/11 soir) =====
+   voile nuit sans flou, carte pleine qui « pope », boutons en pilule (principal jaune, secondaire prune, discret texte),
+   choix en pastilles (l'actif en jaune), listes déroulantes en case prune. */
+@keyframes dvoile{from{opacity:0}to{opacity:1}}
+@keyframes dfen{0%{transform:scale(.9);opacity:0}60%{transform:scale(1.03);opacity:1}100%{transform:scale(1);opacity:1}}
+html .overlay{background:rgba(26,11,46,.72)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-theme="light"] .overlay{background:rgba(59,29,92,.35)!important}
+html .overlay.on{animation:dvoile .2s ease-out}
+html .overlay .sheet{background:var(--glass)!important;border:0!important;border-radius:24px!important;box-shadow:0 18px 50px rgba(16,4,30,.5)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html .overlay.on>.sheet{animation:dfen .32s cubic-bezier(.2,.9,.3,1.25) both}
+html .overlay .sheet h3{font:900 1.3rem/1.2 Nunito,Inter,sans-serif!important;color:var(--ink)}
+html .overlay .note,html .overlay label.f{color:var(--muted)!important}
+html .overlay label.f{font-weight:800}
+html .btn{min-height:48px;border-radius:999px!important;border:0!important;background:var(--glass2)!important;color:var(--ink)!important;font:800 1rem/1.1 Nunito,Inter,sans-serif!important;box-shadow:0 3px 0 rgba(16,4,30,.45)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-theme="light"] .btn{box-shadow:0 3px 0 #d9c6ee!important}
+html .btn.primary{background:var(--dact)!important;color:var(--dactink)!important;box-shadow:0 4px 0 var(--dactedge)!important}
+html .btn:active{transform:translateY(3px);box-shadow:none!important}
+html .btn[style*="transparent"],html .btn.ghost{background:transparent!important;box-shadow:none!important;color:var(--muted)!important}
+html .overlay .seg{background:transparent!important;border:0!important;gap:6px!important;padding:0!important;flex-wrap:wrap}
+html .overlay .seg button{min-height:44px;border-radius:999px!important;border:0!important;background:var(--glass2)!important;color:var(--ink)!important;font:800 .95rem Nunito,Inter,sans-serif!important;box-shadow:0 3px 0 rgba(16,4,30,.4)!important;backdrop-filter:none!important}
+html .overlay .seg button.on{background:var(--dact)!important;color:var(--dactink)!important;box-shadow:0 3px 0 var(--dactedge)!important}
+html .overlay select,html .overlay input:not([type=checkbox]):not([type=radio]){background:#55327a!important;border:0!important;border-radius:14px!important;color:var(--ink)!important;min-height:46px;font:700 1rem Nunito,Inter,sans-serif!important}
+html[data-theme="light"] .overlay select,html[data-theme="light"] .overlay input:not([type=checkbox]):not([type=radio]){background:#efe6f7!important}
+html .overlay .xbtn{background:var(--glass2)!important;border:0!important;border-radius:12px!important;color:#fff3df!important;backdrop-filter:none!important}
+html .tutodots i{background:var(--glass2)!important}html .tutodots i.on{background:var(--dact)!important}
+/* carte du jeu : seulement « Solo » (jaune) et « À plusieurs » ; plus de bouton « Réglages » (la fenêtre de réglage s'ouvre avec Solo) */
+html .g-bot .abtn{min-height:38px!important;font-size:.9rem!important}
+html .overlay label.f{display:block;margin-top:12px}
