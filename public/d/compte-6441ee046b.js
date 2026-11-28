@@ -1,8 +1,10 @@
 /* 28/11 : journal des tests (à la demande de Juvenal). Seulement sur un appareil qui l'a activé avec ?journal=1 (?journal=0 l'arrête) ;
    une pastille « Journal » le signale. Note les touches (élément visé), les échanges avec le serveur (adresse, code, durée),
    les messages du multijoueur (leur type seulement), les erreurs et les saccades, pour retrouver les bugs. */
-(function(){if(window.__jrnOn)return;window.__jrnOn=1;
-  let on=false;try{const q=new URLSearchParams(location.search).get("journal");if(q==="1")localStorage.setItem("mp-journal","1");if(q==="0")localStorage.removeItem("mp-journal");on=localStorage.getItem("mp-journal")==="1"}catch(e){}
+(function(){if(window.__jrnOn)return;window.__jrnOn=1;const TESTEURS=["JUV"];
+  let on=false;try{const q=new URLSearchParams(location.search).get("journal");if(q==="1")localStorage.setItem("mp-journal","1");if(q==="0")localStorage.removeItem("mp-journal");on=localStorage.getItem("mp-journal")==="1";
+    // 28/11 : sans lien à ouvrir (appli installée, téléphone) : toujours actif pour le compte de Juvenal, sauf s'il l'a coupé (?journal=0)
+    const me=(JSON.parse(localStorage.getItem("fl-me")||"null")||{}).name;if(!on&&q!=="0"&&localStorage.getItem("mp-journal-off")!=="1"&&TESTEURS.includes(me))on=true;if(q==="0")localStorage.setItem("mp-journal-off","1");if(q==="1")localStorage.removeItem("mp-journal-off")}catch(e){}
   if(!on)return;
   const S=Math.random().toString(36).slice(2,10),P=location.pathname.slice(0,40),buf=[];
   const pseudo=()=>{try{return(JSON.parse(localStorage.getItem("fl-me")||"null")||{}).name||""}catch(e){return""}};
