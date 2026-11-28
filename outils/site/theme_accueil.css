@@ -156,3 +156,5 @@ html .g-bot .tile .modes.acts{top:auto!important;bottom:12px!important;height:10
 /* téléphone : si le badge et le nom passent sur deux lignes, la scène reste calée en bas de la carte (cartes d'une même rangée alignées) */
 html .g-bot{align-items:stretch!important}
 html .g-bot .tile .vis,html .g-bot .tile .illu{margin-top:auto!important}
+
+html{background-color:#24113d}html[data-theme="light"]{background-color:#f1e4fb}

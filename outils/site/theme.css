@@ -352,3 +352,5 @@ html .fc.jp.cur.caret{box-shadow:inset 0 0 0 3px #2a0f1a,inset 0 0 0 5px var(--d
 html .rdclue .slots span{background:#3b1d5c!important;color:#fff3df!important;border:0!important;border-radius:10px!important;box-shadow:inset 0 -3px 0 #24113d!important}
 html .rdclue .slots span.on,html .rdclue .slots span.cur{box-shadow:inset 0 -3px 0 #24113d,0 0 0 3px var(--dact)!important}
 html .rdclue .slots span.f1,html .rdclue .slots span.ok{background:#267a80!important}
+/* bas de page : plus de bande blanche quand la page est plus courte que l'écran ou qu'on tire en bas (28/11) */
+html{background-color:#24113d}html[data-theme="light"]{background-color:#f1e4fb}

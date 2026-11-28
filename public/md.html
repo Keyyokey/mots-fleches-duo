@@ -153,7 +153,7 @@ body.tj .mdrow{gap:6px}
 body.mdpc .mdhead small,body.mdpc .mdhead br,body.mdpc #mdNote,body.mdpc #mdDel,body.mdpc #mdOk{display:none!important}
 
 body.mdpc .md>.card{min-height:0!important}body.mdpc .mdgrid{padding:12px 10px;gap:8px}body.mdpc .mdrow{gap:8px}body.mdpc .mdc{border-radius:14px}
-body.mdpc #seoTxt{display:none}
+
 .mdinfo{display:none}body.mdpc .mdinfo{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:12px;border:1px solid var(--stroke);background:rgba(255,255,255,.08);color:inherit;font:700 .85rem Nunito,Inter,sans-serif;cursor:pointer;margin-left:8px}
 .mdinfo svg{width:18px;height:18px}
 #mdInfoBox{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(5,8,20,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -163,7 +163,7 @@ body.mdpc #seoTxt{display:none}
 #mdInfoBox #seoTxt{display:block!important;margin:0;padding:0;background:none;border:0}
 #mdInfoBox .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit;font-size:1.1rem;cursor:pointer}
 [data-theme=light] #mdInfoBox .in{background:#fff;color:#14202b;border-color:rgba(15,25,40,.15)}
-</style><link rel="stylesheet" href="/d/theme-82349e74fe.css"></head>
+</style><link rel="stylesheet" href="/d/theme-6d22e6dc0e.css"></head>
 <body class="sk-new g-md">
 <div id="skTop" class="skph"></div>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
@@ -427,6 +427,6 @@ if(location.hostname==="localhost")window.__t=c=>eval(c);
  box.innerHTML='<div class="in"><button class="x" type="button" aria-label="Fermer">✕</button><p class="r">Le même mot pour tout le monde · 6 essais · nouveau mot à minuit.</p><p>Tape ton mot, puis Entrée. Retour arrière efface une lettre.</p></div>';
  document.body.appendChild(box);var inn=box.querySelector(".in");
  function open(on){var seo=document.getElementById("seoTxt");if(on&&seo&&seo.parentNode!==inn)inn.appendChild(seo);box.classList.toggle("on",on);if(on)box.querySelector(".x").focus();else{var i=document.getElementById("mdIn");if(i)i.focus()}}
- b.addEventListener("mousedown",function(e){e.preventDefault()});b.onclick=function(){open(true)};box.querySelector(".x").onclick=function(){open(false)};
+ b.addEventListener("mousedown",function(e){e.preventDefault()});b.onclick=function(){var h=document.getElementById("seoHowB");if(h){h.click();return}open(true)};   /* 28/11 : « Infos » ouvre la même fenêtre « Comment jouer » que les autres jeux */box.querySelector(".x").onclick=function(){open(false)};
  box.addEventListener("click",function(e){if(e.target===box)open(false)});addEventListener("keydown",function(e){if(e.key==="Escape"&&box.classList.contains("on"))open(false)})})();
 </script></body></html>
