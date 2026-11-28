@@ -29,7 +29,9 @@ var css=".ic[data-e^=\"🥇\"]{color:#f5c542}.ic[data-e^=\"🥈\"]{color:#cfd6e0
 var DEFS='<defs><linearGradient id="icg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs>';
 function equip(r,host){var st=document.createElement("style");st.textContent=css;(r.head||r).appendChild(st);
   var d=document.createElementNS("http://www.w3.org/2000/svg","svg");d.setAttribute("width","0");d.setAttribute("height","0");d.setAttribute("aria-hidden","true");d.style.position="absolute";d.innerHTML=DEFS;(r.body||r).appendChild(d)}
-var obs=new MutationObserver(function(ms){var sh=false;for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==="characterData")scan(m.target);else for(var j=0;j<m.addedNodes.length;j++){var a=m.addedNodes[j];scan(a);if(a.nodeType===1){sh=true}}}if(sh){addBtn(document);shadows()}});
+/* 28/11 : les petits éléments décoratifs vides (particules, étincelles des jeux) ne déclenchent plus le tour complet de la page ; ce tour est regroupé (au plus un toutes les 250 ms) */
+var shT=0;function shLater(){if(shT)return;shT=setTimeout(function(){shT=0;addBtn(document);shadows()},250)}
+var obs=new MutationObserver(function(ms){var sh=false;for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==="characterData")scan(m.target);else for(var j=0;j<m.addedNodes.length;j++){var a=m.addedNodes[j];if(a.nodeType===1&&!a.firstChild)continue;scan(a);if(a.nodeType===1){sh=true}}}if(sh)shLater()});
 // menus des jeux : composant isolé (shadow DOM), à équiper à part
 function shadows(){var L=document.querySelectorAll("*");for(var i=0;i<L.length;i++){var r=L[i].shadowRoot;if(r&&!r.__ic){r.__ic=1;L[i].setAttribute("data-ic",mode);equip(r);scan(r);addBtn(r);obs.observe(r,{childList:true,subtree:true,characterData:true})}}}
 function boot(){equip(document);scan(document.body);addBtn(document);shadows();

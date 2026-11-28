@@ -29,7 +29,8 @@ function popIn(sh,txt){if(!sh)return;let im=sh.querySelector(":scope>img.dpop");
   if(im.getAttribute("src")!==src)im.setAttribute("src",src)}
 function popEnd(){const w=document.getElementById("endWin");if(w&&w.classList.contains("on"))popIn(w.querySelector(".sheet"),(document.getElementById("endT")||{}).textContent);}
 function scan(){document.querySelectorAll(".overlay").forEach(cross);popEnd()}
-let busy=false;const mo=new MutationObserver(()=>{if(busy)return;busy=true;requestAnimationFrame(()=>{mo.disconnect();try{scan()}finally{busy=false;mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]})}})});
+let busy=false;const utile=ms=>ms.some(m=>m.type==="characterData"||(m.type==="childList"&&[...m.addedNodes].some(n=>n.nodeType!==1||n.firstChild))||(m.target.classList&&(m.target.classList.contains("overlay")||m.target.id==="endWin")));   // 28/11 : un changement de classe ailleurs (bulles des jeux) ne relance plus la recherche
+const mo=new MutationObserver(ms=>{if(busy||!utile(ms))return;busy=true;requestAnimationFrame(()=>{mo.disconnect();try{scan()}finally{busy=false;mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]})}})});
 const st=document.createElement("style");st.textContent=".bico{display:inline-flex;width:1.35em;height:1.35em;vertical-align:-.32em;margin-right:.3em;flex:none}.bico svg{width:100%;height:100%;display:block}"
   +".bico.only{margin-right:0}h3 .bico{width:1.45em;height:1.45em;vertical-align:-.36em}"
   +".overlay .sheet{position:relative}.xbtn{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;color:inherit;"

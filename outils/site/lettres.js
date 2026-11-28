@@ -33,9 +33,17 @@
     // accueil sur téléphone : vrai filigrane, par-dessus les cartes (très pâle, ne capte pas le toucher) ; jeux : toujours derrière
     // les cartes (jeux, classements, en-tête) masquent complètement les lettres : rien ne transparaît sous le verre
     masks = [...document.querySelectorAll(".glass, .tile, #skTop, #hdr, .wrap canvas, .sitefoot a")].filter(e => getComputedStyle(e).position !== "fixed");
+    rects();
     drops = drops.filter(d => zones.some(z => d.x >= z[0] && d.x <= z[1]));
   }
-  const active = () => zones.length && !RM.matches && !document.body.classList.contains("nodeco") && !document.hidden;
+  // 28/11 : les cadres des cartes sont mesurés ici (toutes les 2 s, au défilement, au redimensionnement), plus à chaque image :
+  // relire leur position à chaque image obligeait le navigateur à recalculer toute la page pendant les jeux animés
+  let mr = [];
+  function rects() { mr = masks.map(e => e.getBoundingClientRect()).filter(r => r.width >= 2); }
+  addEventListener("scroll", () => { if (masks.length) rects(); }, { passive: true });
+  // un jeu très animé (Magnético) peut mettre la pluie en pause pendant qu'on joue : window.__lettresPause = true
+  let vide = false;
+  const active = () => !window.__lettresPause && zones.length && !RM.matches && !document.body.classList.contains("nodeco") && !document.hidden;
   function spawn(top) {
     const z = zones[Math.floor(Math.random() * zones.length)], s = full ? 22 + Math.random() * 16 : 26 + Math.random() * 18;
     drops.push({ x: z[0] + s / 2 + Math.random() * Math.max(1, z[1] - z[0] - s), y: top ? Math.random() * H : -40, s,
@@ -56,15 +64,15 @@
     raf = requestAnimationFrame(frame);
     if (t - last < 33) return;                              // ~30 images/s : largement assez pour une chute lente
     const dt = Math.min(.1, (t - last) / 1000); last = t;
-    ctx.clearRect(0, 0, W, H);
-    if (!active()) { drops.length = 0; return; }
+    if (!active()) { drops.length = 0; if (!vide) { ctx.clearRect(0, 0, W, H); vide = true; } return; }   // rien à redessiner : le calque reste tel quel
+    ctx.clearRect(0, 0, W, H); vide = false;
     const want = full ? Math.max(8, Math.round(W * H / 24000)) : zones.reduce((n, z) => n + Math.round((z[1] - z[0]) * H / 15000), 0);
     while (drops.length < want) spawn(drops.length < want / 2 && t < 4000);
     const light = document.documentElement.dataset.theme === "light";
     drops.forEach(d => { d.y += d.v * dt; d.a += d.va * dt; d.sw += dt * .6; tile(d, light); });
     drops = drops.filter(d => d.y < H + 40);
     ctx.globalCompositeOperation = "destination-out"; ctx.globalAlpha = 1; ctx.beginPath();
-    for (const e of masks) { const r = e.getBoundingClientRect(); if (r.width < 2 || r.bottom < 0 || r.top > H) continue; const rad = Math.min(24, r.height / 2, r.width / 2); if (ctx.roundRect) ctx.roundRect(r.left - 3, r.top - 3, r.width + 6, r.height + 6, rad); else ctx.rect(r.left - 3, r.top - 3, r.width + 6, r.height + 6); }
+    for (const r of mr) { if (r.bottom < 0 || r.top > H) continue; const rad = Math.min(24, r.height / 2, r.width / 2); if (ctx.roundRect) ctx.roundRect(r.left - 3, r.top - 3, r.width + 6, r.height + 6, rad); else ctx.rect(r.left - 3, r.top - 3, r.width + 6, r.height + 6); }
     ctx.fill(); ctx.globalCompositeOperation = "source-over";
   }
   measure(); setInterval(() => { if (!document.hidden) measure(false); }, 2000);   // le jeu change de taille en cours de partie
