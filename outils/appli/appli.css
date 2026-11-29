@@ -2696,3 +2696,115 @@ body.plein #v-ml .zone {
 
 /* 29/11 : compte à rebours de la course centré sur toute la page (comme les autres parties à plusieurs), plus seulement sur la grille */
 #v-ml .depart{position:fixed;inset:0;z-index:150;border-radius:0;font:1000 7rem/1 Nunito,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;background:rgba(14,4,26,.55);text-align:center;padding-bottom:8vh}
+
+/* ===== 29/11 : illustrations animées des cartes de l'accueil (une scène qui montre le jeu) ===== */
+.an { position: relative; z-index: 1; margin-top: 18px; pointer-events: none; }
+.an-abs { position: absolute; inset: 26px 0 0; margin: 0; }
+.an i, .an b { font-style: normal; }
+
+/* Mot du jour : MOTIPOP se retourne lettre à lettre (vert, orange, gris), puis tout passe au vert */
+.an-md { display: flex; gap: 5px; perspective: 500px; }
+.an-md .t { width: 34px; height: 38px; border-radius: 9px; display: grid; place-items: center; font: 1000 1.15rem Nunito, sans-serif;
+  background: var(--bois); color: var(--boisL); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); animation: anMd 7s calc(var(--i) * .14s) infinite both; }
+@keyframes anMd {
+  0%, 6% { transform: none; background: var(--bois); color: var(--boisL); }
+  10% { transform: rotateX(90deg); background: var(--bois); color: var(--boisL); }
+  10.5% { transform: rotateX(90deg); background: var(--c); color: var(--k); }
+  15%, 50% { transform: none; background: var(--c); color: var(--k); }
+  54% { transform: rotateX(90deg); background: var(--c); color: var(--k); }
+  54.5% { transform: rotateX(90deg); background: var(--ok); color: #fff; }
+  59% { transform: none; background: var(--ok); color: #fff; }
+  64% { transform: translateY(-9px); background: var(--ok); color: #fff; }
+  69%, 90% { transform: none; background: var(--ok); color: #fff; }
+  96%, 100% { transform: none; background: var(--bois); color: var(--boisL); }
+}
+
+/* Mot libre : un escalier de mots (4, 5, 6 lettres) qui s'allume marche après marche */
+.an-ml { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; margin-top: 26px; }
+.an-ml .r { display: flex; gap: 2px; }
+.an-ml i { width: 14px; height: 14px; border-radius: 4px; display: grid; place-items: center; font: 1000 .62rem Nunito, sans-serif; color: transparent; background: rgba(255, 243, 223, .38); }
+.an-ml .r0 i { animation: anMl0 6s infinite both; }
+.an-ml .r1 i { animation: anMl1 6s infinite both; }
+.an-ml .r2 i { animation: anMl2 6s infinite both; }
+@keyframes anMl0 { 0%, 6% { background: rgba(255,243,223,.38); color: transparent; } 10% { transform: translateY(-3px); } 13%, 84% { transform: none; background: var(--ok); color: #fff; } 92%, 100% { background: rgba(255,243,223,.38); color: transparent; } }
+@keyframes anMl1 { 0%, 24% { background: rgba(255,243,223,.38); color: transparent; } 28% { transform: translateY(-3px); } 31%, 84% { transform: none; background: var(--ok); color: #fff; } 92%, 100% { background: rgba(255,243,223,.38); color: transparent; } }
+@keyframes anMl2 { 0%, 42% { background: rgba(255,243,223,.38); color: transparent; } 46% { transform: translateY(-3px); } 49%, 84% { transform: none; background: var(--ok); color: #fff; } 60% { background: #ffd23f; color: #3b1d5c; } 92%, 100% { background: rgba(255,243,223,.38); color: transparent; } }
+
+/* Magnético : les syllabes flottent puis viennent se coller dans l'ordre (MA, GNÉ, TI) */
+.an-mg .slots { position: absolute; left: 50%; top: 50%; transform: translate(-50%, calc(16px - 50%)); display: flex; gap: 2px; padding: 3px; border-radius: 14px; animation: anMgOk 6s infinite both; }
+.an-mg .slots i { width: 36px; height: 28px; border-radius: 11px; border: 2px dashed rgba(255, 243, 223, .55); box-sizing: border-box; }
+.an-mg .b { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; display: grid; place-items: center;
+  font: 1000 .78rem Nunito, sans-serif; background: var(--g); color: var(--k); box-shadow: inset 0 -4px 0 var(--d); animation-duration: 6s; animation-iteration-count: infinite; animation-fill-mode: both; animation-timing-function: ease-in-out;
+  transform: translate(var(--ax), var(--ay)); }
+@keyframes anMg0 { 0% { opacity: 0; transform: translate(var(--ax), var(--ay)) scale(.6); } 5% { opacity: 1; transform: translate(var(--ax), var(--ay)); } 12% { transform: translate(var(--ax), calc(var(--ay) - 5px)); } 18% { transform: translate(var(--ax), var(--ay)); } 26%, 86% { opacity: 1; transform: translate(var(--bx), var(--by)) scale(.9); } 94%, 100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(.6); } }
+@keyframes anMg1 { 0% { opacity: 0; transform: translate(var(--ax), var(--ay)) scale(.6); } 5% { opacity: 1; transform: translate(var(--ax), var(--ay)); } 14% { transform: translate(var(--ax), calc(var(--ay) + 5px)); } 24%, 30% { transform: translate(var(--ax), var(--ay)); } 40%, 86% { opacity: 1; transform: translate(var(--bx), var(--by)) scale(.9); } 94%, 100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(.6); } }
+@keyframes anMg2 { 0% { opacity: 0; transform: translate(var(--ax), var(--ay)) scale(.6); } 5% { opacity: 1; transform: translate(var(--ax), var(--ay)); } 16% { transform: translate(var(--ax), calc(var(--ay) - 6px)); } 30%, 44% { transform: translate(var(--ax), var(--ay)); } 54%, 86% { opacity: 1; transform: translate(var(--bx), var(--by)) scale(.9); } 94%, 100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(.6); } }
+@keyframes anMgOk { 0%, 54% { box-shadow: none; } 58%, 84% { box-shadow: 0 0 0 3px #ffd23f, 0 0 18px rgba(255, 210, 63, .6); } 92%, 100% { box-shadow: none; } }
+
+/* Tranche-mots : une bulle monte, la lame passe, la bulle se coupe en deux */
+.an-tm .tb { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; animation: anTmUp 3.2s var(--d) infinite both; }
+.an-tm .tb b { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; font: 1000 .8rem Nunito, sans-serif; background: var(--g); color: var(--k); box-shadow: inset 0 -4px 0 var(--d); }
+.an-tm .h1 { clip-path: inset(0 50% 0 0); animation: anTmG 3.2s var(--d) infinite both; }
+.an-tm .h2 { clip-path: inset(0 0 0 50%); animation: anTmD 3.2s var(--d) infinite both; }
+.an-tm .sl { position: absolute; left: 50%; top: 50%; width: 110px; height: 4px; margin: -6px 0 0 -55px; border-radius: 4px; background: linear-gradient(90deg, transparent, #fff 40%, #fff 60%, transparent);
+  transform: translateX(var(--x)) rotate(-28deg) scaleX(0); opacity: 0; animation: anTmS 3.2s var(--d) infinite both; }
+@keyframes anTmUp { 0% { opacity: 0; transform: translate(var(--x), 70px); } 8% { opacity: 1; } 38% { transform: translate(var(--x), -6px); } 46%, 100% { opacity: 1; transform: translate(var(--x), -4px); } }
+@keyframes anTmG { 0%, 44% { transform: none; opacity: 1; } 78%, 100% { transform: translate(-16px, 34px) rotate(-30deg); opacity: 0; } }
+@keyframes anTmD { 0%, 44% { transform: none; opacity: 1; } 78%, 100% { transform: translate(16px, 34px) rotate(30deg); opacity: 0; } }
+@keyframes anTmS { 0%, 38% { opacity: 0; transform: translateX(var(--x)) rotate(-28deg) scaleX(0); } 41% { opacity: 1; } 46% { opacity: 1; transform: translateX(var(--x)) rotate(-28deg) scaleX(1); } 56%, 100% { opacity: 0; transform: translateX(var(--x)) rotate(-28deg) scaleX(1); } }
+
+/* Vrai ou faux : un mot s'affiche, le temps file, verdict (BATEAU juste, BATTEAU faux) */
+.an-vf .cd { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 8px; padding: 11px 12px 9px; border-radius: 13px; background: #fff3df; color: #3b1d5c;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, .16); font: 1000 1rem Nunito, sans-serif; letter-spacing: .03em; opacity: 0; transform: translate(-50%, -50%); animation: anVfC 6s var(--d) infinite both; }
+.an-vf .tm { position: absolute; left: 10px; right: 10px; top: 4px; height: 3px; border-radius: 3px; background: #ffa94d; transform-origin: left; animation: anVfT 6s var(--d) infinite both; }
+.an-vf .vd { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; transform: scale(0); animation: anVfV 6s var(--d) infinite both; }
+.an-vf .ok .vd { background: var(--ok); }
+.an-vf .ko .vd { background: #ff6b6b; }
+.an-vf .vd svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.an-vf .ko b { animation: anVfK 6s var(--d) infinite both; }
+@keyframes anVfC { 0% { opacity: 0; transform: translate(-50%, -38%) scale(.9); } 6%, 42% { opacity: 1; transform: translate(-50%, -50%); } 48%, 100% { opacity: 0; transform: translate(-50%, -58%) scale(.95); } }
+@keyframes anVfT { 0%, 6% { transform: scaleX(1); } 26%, 100% { transform: scaleX(.3); } }
+@keyframes anVfV { 0%, 25% { transform: scale(0); } 30% { transform: scale(1.3); } 34%, 44% { transform: scale(1); } 48%, 100% { transform: scale(0); } }
+@keyframes anVfK { 0%, 27% { transform: none; } 29% { transform: translateX(-3px); } 31% { transform: translateX(3px); } 33% { transform: translateX(-2px); } 35%, 100% { transform: none; } }
+
+/* Serpent des mots : le serpent ondule et mange les lettres dans l'ordre */
+.an-sp .sn { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 0; margin-top: -8px; animation: anSpX 5s linear infinite; z-index: 2; }
+.an-sp .sn i { width: 15px; height: 15px; margin-left: -3px; border-radius: 50%; background: #2ec4b6; box-shadow: inset 0 -3px 0 #1a8f84; animation: anSpW .9s calc(var(--i) * -.15s) ease-in-out infinite alternate; }
+.an-sp .sn .tete { width: 20px; height: 18px; background: #5b2a91; box-shadow: inset 0 -3px 0 #3b1d5c; display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding-right: 3px; box-sizing: border-box; }
+.an-sp .tete u { width: 4px; height: 5px; border-radius: 50%; background: #fff; }
+.an-sp .l { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 7px; display: grid; place-items: center; font: 1000 .8rem Nunito, sans-serif;
+  background: #fff3df; color: #3b1d5c; box-shadow: inset 0 -3px 0 #e2b97a; transform: translateX(var(--x)); animation-duration: 5s; animation-iteration-count: infinite; animation-fill-mode: both; }
+@keyframes anSpX { from { transform: translateX(-150px); } to { transform: translateX(100px); } }
+@keyframes anSpW { from { transform: translateY(-5px); } to { transform: translateY(5px); } }
+@keyframes anSpE { 0%, 28% { opacity: 1; transform: translateX(var(--x)) scale(1); } 33% { opacity: 0; transform: translateX(var(--x)) scale(1.6); } 88% { opacity: 0; transform: translateX(var(--x)) scale(0); } 96%, 100% { opacity: 1; transform: translateX(var(--x)) scale(1); } }
+@keyframes anSpR { 0%, 48% { opacity: 1; transform: translateX(var(--x)) scale(1); } 53% { opacity: 0; transform: translateX(var(--x)) scale(1.6); } 88% { opacity: 0; transform: translateX(var(--x)) scale(0); } 96%, 100% { opacity: 1; transform: translateX(var(--x)) scale(1); } }
+@keyframes anSpP { 0%, 67% { opacity: 1; transform: translateX(var(--x)) scale(1); } 72% { opacity: 0; transform: translateX(var(--x)) scale(1.6); } 88% { opacity: 0; transform: translateX(var(--x)) scale(0); } 96%, 100% { opacity: 1; transform: translateX(var(--x)) scale(1); } }
+
+/* Mots fléchés : une petite grille (même style que le jeu), FLÉCHÉS s'écrit lettre à lettre après la flèche */
+.an-fl { display: grid; grid-template-columns: repeat(8, 15px); gap: 2px; padding: 4px; border-radius: 8px; background: #f4effa; box-shadow: 0 4px 0 rgba(0, 0, 0, .15); margin-top: 28px; }
+.an-fl i { width: 15px; height: 15px; border-radius: 3px; background: #fff; display: grid; place-items: center; font: 1000 .62rem Nunito, sans-serif; color: #3b1d5c; }
+.an-fl .d { background: #ddd0f2; }
+.an-fl .d.a { background: #ffd23f; }
+.an-fl .d svg { width: 11px; height: 11px; fill: none; stroke: #e8590c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.an-fl .L { color: transparent; animation: anFl 6s calc(var(--i) * .32s) infinite both; }
+@keyframes anFl { 0%, 4% { color: transparent; transform: none; background: #fff; } 6% { color: #3b1d5c; transform: scale(1.35); } 9%, 52% { color: #3b1d5c; transform: none; background: #fff; } 58%, 80% { color: #fff; background: var(--ok); } 88%, 100% { color: transparent; background: #fff; } }
+
+/* Mots mêlés : le doigt glisse sur MÊLÉS, le mot se surligne */
+.an-mm .g { position: relative; display: grid; grid-template-columns: repeat(7, 16px); gap: 2px; padding: 4px; border-radius: 8px; background: rgba(36, 17, 61, .28); margin-top: 22px; }
+.an-mm .g i { position: relative; z-index: 2; width: 16px; height: 15px; border-radius: 4px; background: #fff3df; color: #3b1d5c; display: grid; place-items: center; font: 1000 .62rem Nunito, sans-serif; }
+.an-mm .pi { position: absolute; z-index: 3; left: 21px; top: 20px; width: 90px; height: 19px; margin: 0; border-radius: 10px; border: 2.5px solid #ffd23f; background: rgba(255, 210, 63, .28); box-sizing: border-box; transform-origin: 9px 50%; animation: anMmP 5s infinite both; }
+.an-mm .dg { position: absolute; z-index: 4; left: 24px; top: 27px; width: 14px; height: 14px; border-radius: 50%; background: rgba(255, 255, 255, .9); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); animation: anMmD 5s infinite both; }
+@keyframes anMmP { 0%, 12% { transform: scaleX(.2); opacity: 0; } 15% { opacity: 1; transform: scaleX(.2); } 45%, 82% { opacity: 1; transform: scaleX(1); } 90%, 100% { opacity: 0; transform: scaleX(1); } }
+@keyframes anMmD { 0%, 8% { opacity: 0; transform: translate(0, 8px); } 14% { opacity: 1; transform: none; } 45% { opacity: 1; transform: translateX(72px); } 55%, 100% { opacity: 0; transform: translateX(72px) translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .an, .an * { animation: none !important; }
+  .an-ml i { background: var(--ok); color: #fff; }
+  .an-mg .b { transform: translate(var(--bx), var(--by)); }
+  .an-tm .tb { transform: translate(var(--x), 0); }
+  .an-vf .ok { opacity: 1; } .an-vf .ok .vd { transform: none; }
+  .an-sp .sn { transform: translateX(-70px); }
+  .an-fl .L { color: #3b1d5c; }
+  .an-mm .pi { transform: none; }
+  .an-mm .dg { display: none; }
+}

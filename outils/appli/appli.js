@@ -133,15 +133,32 @@
   async function chargeMoi() { if (!ME) { peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
 
   // ---------- accueil ----------
+  // 29/11 (dernier acte de la soirée) : illustrations animées de l'accueil, une petite scène qui montre comment on joue (CSS seul, voir « an- » dans appli.css)
+  const t7 = (w, c) => [...w].map((l, i) => '<span class="t" style="--i:' + i + ";--c:" + c[i][0] + ";--k:" + c[i][1] + '">' + l + "</span>").join("");
+  const VE = ["var(--ok)", "#fff"], JA = ["var(--mal)", "var(--malI)"], GR = ["rgba(36,17,61,.55)", "#fff3df"];
+  const SC = {
+    md: () => '<div class="an an-md">' + t7("MOTIPOP", [VE, JA, VE, GR, VE, JA, VE]) + "</div>",
+    ml: () => '<div class="an an-ml">' + ["JEUX", "LIBRE", "MARCHE"].map((w, r) => '<div class="r r' + r + '">' + [...w].map(l => "<i>" + l + "</i>").join("") + "</div>").join("") + "</div>",
+    mg: () => '<div class="an an-abs an-mg"><div class="slots"><i></i><i></i><i></i></div>' +
+      '<span class="b c0" style="--ax:4px;--ay:-15px;--bx:-38px;--by:16px;animation-name:anMg0">MA</span>' +
+      '<span class="b c1" style="--ax:48px;--ay:-12px;--bx:0px;--by:16px;animation-name:anMg1">GNÉ</span>' +
+      '<span class="b c2" style="--ax:-42px;--ay:-6px;--bx:38px;--by:16px;animation-name:anMg2">TI</span></div>',
+    tm: () => '<div class="an an-abs an-tm">' + [["TRAN", "-36px", "0s", "c0"], ["CHE", "36px", "1.6s", "c2"]].map(([w, x, d, c]) => '<span class="tb ' + c + '" style="--x:' + x + ";--d:" + d + '"><b class="h1">' + w + '</b><b class="h2">' + w + '</b></span><i class="sl" style="--x:' + x + ";--d:" + d + '"></i>').join("") + "</div>",
+    vf: () => '<div class="an an-abs an-vf">' + [["BATEAU", "ok", "juste", "0s"], ["BATTEAU", "ko", "faux", "3s"]].map(([w, k, ic, d]) => '<div class="cd ' + k + '" style="--d:' + d + '"><i class="tm"></i><b>' + w + '</b><span class="vd">' + RT.icone(ic) + "</span></div>").join("") + "</div>",
+    sp: () => '<div class="an an-abs an-sp"><b class="l" style="--x:-10px;animation-name:anSpE">E</b><b class="l" style="--x:40px;animation-name:anSpR">R</b><b class="l" style="--x:88px;animation-name:anSpP">P</b><div class="sn">' + [0, 1, 2, 3, 4].map(i => '<i style="--i:' + i + '"></i>').join("") + '<i class="tete" style="--i:5"><u></u><u></u></i></div></div>',
+    fl: () => { const R = (m, row) => [...m].map((c, i) => c === "d" ? '<i class="d"></i>' : c === "a" ? '<i class="d a">' + '<svg viewBox="0 0 10 10"><path d="M2 5h5M5 2.5 7.5 5 5 7.5"/></svg></i>' : c === "w" ? "<i></i>" : '<i class="L" style="--i:' + (i - 1) + '">' + c + "</i>").join("");
+      return '<div class="an an-fl">' + R("dwwdwwwd") + R("aFLÉCHÉS") + R("wwdwwwdw") + "</div>"; },
+    mm: () => '<div class="an an-mm"><div class="g">' + ["RANOTUB", "KMÊLÉST", "OPLIVEA"].map(r => [...r].map(l => "<i>" + l + "</i>").join("")).join("") + '<b class="pi"></b><b class="dg"></b></div></div>',
+  };
   const JEUX = [
-    { id: "md", nom: "Mot du jour", c: "#ff6b6b", txt: "Un mot de 6 lettres, le même pour tous", badge: "Chaque jour", large: true, scene: () => '<div class="rangee"><span class="tuile v">M</span><span class="tuile">O</span><span class="tuile j">T</span><span class="tuile v">I</span><span class="tuile">P</span><span class="tuile v">O</span></div>' },
-    { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres : jusqu'où iras-tu" + N + "?", badge: "Solo · Défi", scene: () => '<div class="rangee"><span class="tuile v">J</span><span class="tuile">E</span><span class="tuile v">U</span></div>' },
-    { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes dans l'ordre", badge: "Solo · Défi", scene: () => '<span class="bul c0" style="left:10%;top:42%">MA</span><span class="bul c1" style="left:40%;top:30%;animation-delay:.6s">GNÉ</span><span class="bul c2" style="left:68%;top:46%;animation-delay:1.2s">TI</span>' },
-    { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes au vol pour écrire le mot", url: "/tranche", act: true, badge: "Action · Défi", scene: () => '<span class="bul c0" style="left:8%;top:52%">TRAN</span><span class="bul c1" style="left:60%;top:44%;animation-delay:.7s">CHE</span><i class="lame" aria-hidden="true"></i>' },
-    { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas ? Réponds vite !", url: "/vraifaux", act: true, badge: "Action · Défi", scene: () => '<div class="rangee vf2"><span class="tuile ok2">' + RT.icone("juste") + '</span><span class="tuile ko2">' + RT.icone("faux") + "</span></div>" },
-    { id: "sp", nom: "Serpent des mots", c: "#8cc63f", txt: "Mange les lettres dans l'ordre, seul ou en duel", url: "/serpent", act: true, badge: "Action · Duel", scene: () => '<div class="serp" aria-hidden="true"><i></i><i></i><i></i><i></i><b>S</b><span class="lt">E</span><span class="lt l2">R</span></div>' },
-    { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", badge: "Solo · Défi", scene: () => '<div class="rangee"><span class="tuile">F</span><span class="tuile">L</span><span class="tuile v">È</span><span class="tuile">C</span><span class="tuile">H</span></div>' },
-    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", badge: "Solo · Défi", scene: () => '<div class="rangee"><span class="tuile">M</span><span class="tuile v">Ê</span><span class="tuile v">L</span><span class="tuile v">É</span><span class="tuile">S</span></div>' },
+    { id: "md", nom: "Mot du jour", c: "#ff6b6b", txt: "Un mot de 6 lettres, le même pour tous", badge: "Chaque jour", large: true, scene: SC.md },
+    { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres : jusqu'où iras-tu" + N + "?", badge: "Solo · Défi", scene: SC.ml },
+    { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes dans l'ordre", badge: "Solo · Défi", scene: SC.mg },
+    { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes au vol pour écrire le mot", url: "/tranche", act: true, badge: "Action · Défi", scene: SC.tm },
+    { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas ? Réponds vite !", url: "/vraifaux", act: true, badge: "Action · Défi", scene: SC.vf },
+    { id: "sp", nom: "Serpent des mots", c: "#8cc63f", txt: "Mange les lettres dans l'ordre, seul ou en duel", url: "/serpent", act: true, badge: "Action · Duel", scene: SC.sp },
+    { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", badge: "Solo · Défi", scene: SC.fl },
+    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", badge: "Solo · Défi", scene: SC.mm },
   ];
   $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc"><span class="badge">' + esc(j.badge) + "</span>" + j.scene() + '</div><div class="tx"><b>' + esc(j.nom) + "</b><span>" + esc(j.txt) + "</span></div></button>").join("");
   $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.id === "md") return jouerMd(); ouvreJeu(j); });
