@@ -1590,7 +1590,18 @@ const CONTACT_HTML = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(CEMAIL) ? '<a hr
 const EDITEUR_HTML = envClean(process.env.EDITEUR_NOM)
   ? "<b>" + escH(envClean(process.env.EDITEUR_NOM)) + "</b>" + (envClean(process.env.EDITEUR_ADRESSE) ? " — " + escH(envClean(process.env.EDITEUR_ADRESSE)) : "")
   : "Motipop est édité à titre non professionnel par un particulier. Conformément à l'article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, ses coordonnées ont été communiquées à l'hébergeur.";
-const SITEMAP_PATHS = ["/", "/motdujour", "/fleches", "/rond", "/meles", "/magnetico", "/culture", "/poker", "/regles", "/mentions-legales"];
+const SITEMAP_PATHS = ["/appli", "/mentions-legales"];
+// pages de l'ancien site → appli. Renvoie l'adresse où aller, ou null si la page reste servie.
+function versAppli(url, enAppli) {
+  const p = url.pathname.replace(/\/+$/, "") || "/", m = p.match(/^\/([A-Za-z0-9]{5})(\/.*)?$/), salon = m && !/^(appli|poker|meles|legal|admin|serie)$/i.test(m[1]) ? m[1] : "";
+  const reste = salon ? (m[2] || "/") : p, q = salon ? "?salon=" + salon : "";
+  if (reste === "/") return "/appli" + q;
+  if (/^\/(?:motlibre|mot-libre)$/.test(reste)) return "/appli" + q + "#motlibre";
+  if (/^\/(?:regles)$/.test(reste)) return "/appli#regles";
+  if (/^\/(?:motdujour|mot-du-jour|defi|magnetico|fleches|meles)$/.test(reste)) return enAppli ? null : "/appli" + q;
+  if (/^\/(?:culture|poker|wordflush|sudoku|rond|mot|maquette|direct|direct\/serie|solution(?:\/[\d-]+)?|duel\/[a-z2-9]{7})$/.test(reste)) return "/appli" + q;
+  return null;
+}
 
 // 23/11/2026 : « Solution du mot du jour » — une page par jour PASSÉ (jamais le mot du jour ni un mot à venir), du 20/11/2026 à hier
 function solDays() { const out = [], today = parisDay(); for (let t = Date.UTC(2026, 10, 20); ; t += 864e5) { const d = new Date(t).toISOString().slice(0, 10); if (d.replace(/-/g, "") >= today) break; out.push(d); } return out.reverse(); }
@@ -1988,10 +1999,14 @@ function handleHttp(req, res) {
   // images des skins (fichiers binaires, gardées en mémoire après la 1re lecture)
   { const sm = url.pathname.match(/^\/d\/skins\/([a-z0-9-]{3,80})\.(jpg|png|webp)$/); if (sm) return sendSkin(req, res, sm[1] + "." + sm[2], sm[2]); }
   if (url.pathname.startsWith("/d/")) return sendStatic(req, res, url.pathname.slice(3));
+  // 29/11 (Juvenal) : le site motipop.fr est fermé, tout le monde va dans l'appli (/appli). Restent ouverts : l'appli, ses jeux
+  // d'action, les informations légales (exigées par le Play Store), les fichiers et l'API. Les anciennes pages de jeu ne s'ouvrent
+  // plus que depuis l'appli (cookie mp_appli posé à l'ouverture de /appli), le temps qu'elles soient recréées dans l'appli.
+  if (req.method === "GET" || req.method === "HEAD") { const vers = versAppli(url, cookieOf(req, "mp_appli") === "1"); if (vers) { res.writeHead(302, { location: vers, "cache-control": "no-store" }); return res.end(); } }
   if (url.pathname === "/solution" || url.pathname === "/solution/") { const d = solDays()[0]; res.writeHead(302, { location: "/solution/" + d, "cache-control": "no-store" }); return res.end(); }
   { const sm = url.pathname.match(/^\/solution\/(\d{4}-\d{2}-\d{2})\/?$/); if (sm) { if (!solDays().includes(sm[1])) { res.writeHead(302, { location: "/solution", "cache-control": "no-store" }); return res.end(); }
     solHtml(sm[1]).then(html => sendBody(req, res, pack(Buffer.from(html)), "text/html; charset=utf-8", "no-cache")).catch(e => { console.error("solution :", e.message); res.writeHead(500); res.end("Erreur"); }); return; } }
-  if (url.pathname === "/robots.txt") { res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" }); return res.end("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /maquette\nDisallow: /healthz\n\nSitemap: " + SITE + "/sitemap.xml\n"); }
+  if (url.pathname === "/robots.txt") { res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=86400" }); return res.end("User-agent: *\nAllow: /appli\nAllow: /mentions-legales\nDisallow: /api/\nDisallow: /maquette\nDisallow: /healthz\n\nSitemap: " + SITE + "/sitemap.xml\n"); }
   if (url.pathname === "/sitemap.xml") {
     const day = new Date().toISOString().slice(0, 10);
     res.writeHead(200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=86400" });

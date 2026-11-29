@@ -218,7 +218,6 @@
       try { await api("skin", { skin: b.dataset.id }); moiSkin = b.dataset.id; peintMoi(); $$("#skins button").forEach(x => x.classList.toggle("on", x === b)); const a = $("#pAv"); if (a) avatar(a, ME.name, moiSkin); bulle("Skin choisi."); } catch (e) { bulle(e.message); }
     });
   }
-  $("#versSite").onclick = () => { document.cookie = "mp_appli=; Path=/; Max-Age=0"; location.href = "/?site=1"; };
 
   // ---------- fenêtres ----------
   function ouvreFen(s) { $$(".voile").forEach(v => v.hidden = true); $(s).hidden = false; }

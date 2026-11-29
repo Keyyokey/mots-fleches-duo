@@ -48,7 +48,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(/gagnes/.test(await a.textContent('#finT')), 'abandon de B : A gagne (' + await a.textContent('#finT') + ')');
   // mode appli : l'accueil du site ramène à l'appli
   await a.goto(U + '/'); await sleep(800); ok(/\/appli/.test(a.url()), 'l\'accueil du site renvoie vers l\'appli');
-  await a.goto(U + '/?site=1'); await sleep(800); await a.goto(U + '/'); await sleep(800); ok(!/\/appli/.test(a.url()), '/?site=1 rend le site normal');
+  { const c2 = await br.newContext(); const n = await c2.newPage(); const vu = [];
+    for (const u of ['/', '/?site=1', '/ABCDE', '/poker', '/culture', '/regles', '/magnetico', '/ABCDE/fleches']) { await c2.clearCookies(); await n.goto(U + u); vu.push(u + ' → ' + new URL(n.url()).pathname + new URL(n.url()).search); }
+    ok(vu.every(x => /→ \/appli/.test(x)), 'site fermé : toutes les pages mènent à l\'appli (' + vu.join(', ') + ')');
+    await n.goto(U + '/mentions-legales'); ok(/mentions-legales/.test(n.url()), 'les informations légales restent ouvertes'); await c2.close(); }
   ok(!errs.length, 'aucune erreur JavaScript ' + (errs.length ? JSON.stringify(errs) : ''));
   console.log(res.join('\n')); await br.close(); process.exit(res.some(r => r.startsWith('❌')) ? 1 : 0);
 })();
