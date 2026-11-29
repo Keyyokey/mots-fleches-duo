@@ -61,7 +61,7 @@
   function choisit(k, toucheCase, force) {
     if (toucheCase && sel === k) { const o = sens === "h" ? "v" : "h"; if (motsDe(k).some(m => m.sens === o)) sens = o; }
     else if (!force && !motsDe(k).some(m => m.sens === sens)) sens = sens === "h" ? "v" : "h";
-    sel = k; C.SONS.touche(); peint();
+    sel = k; C.SONS.choix(); peint();
   }
   function avance(d) { const w = motCourant(); if (!w) return; let i = w.cases.indexOf(sel) + d; while (i >= 0 && i < w.cases.length && P.rempli[w.cases[i]]) i += d; if (i >= 0 && i < w.cases.length) sel = w.cases[i]; }
   function touche(k) {

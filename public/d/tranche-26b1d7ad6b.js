@@ -109,7 +109,7 @@
       $("#temps").style.transform = "scaleX(" + (m ? reste / m.duree : 0) + ")"; $("#temps").classList.toggle("urge", reste < 6);
       if (G.mot && !G.attente && G.t >= G.prochaine && G.bulles.filter(b => !b.mort).length < G.c.nb) { lance(choisit()); if (Math.random() < 0.4) lance(choisit()); G.prochaine = G.t + G.c.tous / G.vit * hasard(0.8, 1.2); }
     } else if (!G.fini && A.en() && !A.fige()) {
-      G.t += dt; const reste = Math.max(0, DUREE - G.t); $("#temps").style.transform = "scaleX(" + reste / DUREE + ")"; $("#temps").classList.toggle("urge", reste < 10);
+      G.t += dt; const reste = Math.max(0, DUREE - G.t); $("#temps").style.transform = "scaleX(" + reste / DUREE + ")"; $("#temps").classList.toggle("urge", reste < 10); if (reste < 10 && !G.tictac) { G.tictac = 1; A.SON.tictac(); } if (reste < 4 && G.tictac === 1) { G.tictac = 2; A.SON.tictac(); }
       if (reste <= 0) termine();
       if (!(G.pause > G.t) && G.t >= G.prochaine && G.bulles.filter(b => !b.mort).length < G.c.nb) { lance(choisit()); if (Math.random() < 0.4) lance(choisit()); G.prochaine = G.t + G.c.tous / G.vit * hasard(0.8, 1.2); }
     }

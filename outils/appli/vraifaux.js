@@ -43,7 +43,7 @@
     const ok = dit !== null && dit === G.cur.juste, carte = $("#carte");
     if (ok) {
       G.suite++; G.bons++; G.score += mult(); A.score(G.score); A.SON.bon(); G.t = Math.max(G.c.tmin, G.t * 0.97);
-      carte.className = "vf-carte bien"; verdict(true); peintCombo();
+      carte.className = "vf-carte bien"; verdict(true); peintCombo(); if (G.suite % 5 === 0) setTimeout(A.SON.serie, 180);   // multiplicateur gagné : cloche
       // mot mal écrit bien repéré : on montre quand même la bonne orthographe, un peu plus longtemps
       if (!G.cur.juste) { $("#cor").innerHTML = "On écrit : <b>" + G.cur.bon + "</b>"; setTimeout(suivant, 1000); } else setTimeout(suivant, 450);
     } else {

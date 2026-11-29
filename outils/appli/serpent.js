@@ -200,7 +200,7 @@
       else {
         $("#decompte").hidden = true; G.t += dt;
         const lim = G.duel ? DUREE_DUEL : DUREE, reste = Math.max(0, lim - G.t);
-        if (now - (G.domT || 0) > 100) { G.domT = now; $("#temps").style.transform = "scaleX(" + (reste / lim).toFixed(3) + ")"; $("#temps").classList.toggle("urge", reste < 15); peintCache(); }
+        if (now - (G.domT || 0) > 100) { G.domT = now; $("#temps").style.transform = "scaleX(" + (reste / lim).toFixed(3) + ")"; $("#temps").classList.toggle("urge", reste < 15); peintCache(); if (reste < 15 && !G.tictac) { G.tictac = 1; A.SON.tictac(); } if (reste < 5 && G.tictac === 1) { G.tictac = 2; A.SON.tictac(); } }
         if (reste <= 0) termine(); else if (G.t >= G.pause) { const n = Math.ceil(dt / 0.02); for (let i = 0; i < n && !G.fini; i++) etape(dt / n); }
       }
     }

@@ -87,6 +87,9 @@ u_alogo = emit("logo-motipop", "svg", _logo) if _logo else "/favicon.svg"
 _AP = os.path.join(os.path.dirname(__file__), "..", "appli")
 u_rt = emit("rt", "js", open(os.path.join(_AP, "rt.js"), encoding="utf8").read())           # 29/11 : présence, défis (appli + jeux d'action)
 u_pa = emit("partie", "js", open(os.path.join(_AP, "partie.js"), encoding="utf8").read())    # 29/11 : parties à plusieurs (moteur commun)
+import glob as _gs
+_sons = sorted(_gs.glob(os.path.join(PUB, "d", "sons-" + "[0-9a-f]" * 10 + ".js")), key=os.path.getmtime)
+u_sons = emit("sons-appli", "js", open(os.path.join(_AP, "sons_appli.js"), encoding="utf8").read().replace("{{SONSJS}}", "/d/" + os.path.basename(_sons[-1]) if _sons else ""))   # 29/11 : vrais bruitages (banque de Juvenal)
 u_acss = emit("appli", "css", open(os.path.join(_AP, "appli.css"), encoding="utf8").read())
 u_ajs = emit("appli", "js", open(os.path.join(_AP, "appli.js"), encoding="utf8").read())
 # 29/11 : jeux recréés dans l'appli (Magnético, Mots mêlés, Mots fléchés) + leurs données, chargées à l'ouverture du jeu
@@ -97,7 +100,7 @@ def _dernier(motif):
     return "/d/" + os.path.basename(l[-1]) if l else ""
 _adata = {"mgmots": _mgm2.group(0) if _mgm2 else "", "fl": {l: _dernier("gl-" + l + "-t-??????????.js") for l in ("facile", "moyen", "difficile")}}
 u_jeux = [emit(n.replace("_", "-"), "js", open(os.path.join(_AP, n + ".js"), encoding="utf8").read()) for n in ("meles_gen", "fleches_mots", "jeu_mg", "jeu_mm", "jeu_fl")]
-_h = open(os.path.join(_AP, "appli.html"), encoding="utf8").read().replace("{{DATA}}", _json2.dumps(_adata)).replace("{{JEUX}}", "\n".join('<script src="' + u + '"></script>' for u in u_jeux)).replace("{{CSS}}", u_acss).replace("{{JS}}", u_ajs).replace("{{LOGO}}", u_alogo).replace("{{RT}}", u_rt).replace("{{PA}}", u_pa)
+_h = open(os.path.join(_AP, "appli.html"), encoding="utf8").read().replace("{{DATA}}", _json2.dumps(_adata)).replace("{{JEUX}}", "\n".join('<script src="' + u + '"></script>' for u in u_jeux)).replace("{{CSS}}", u_acss).replace("{{JS}}", u_ajs).replace("{{LOGO}}", u_alogo).replace("{{RT}}", u_rt).replace("{{PA}}", u_pa).replace("{{SONS}}", u_sons)
 _h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", "\u00a0\\1", _h)   # espaces insécables avant ! ? : ; dans les textes
 open(os.path.join(PUB, "appli.html"), "w", encoding="utf8").write(_h)
 print("appli :", u_acss, u_ajs, u_alogo)
@@ -170,7 +173,7 @@ _EXTRA = {"serpent": """<div class="voile" id="duel" hidden><div class="fen">
 for _cle, (_nom, _data, _corps) in _CORPS.items():
     _js = emit(_cle, "js", open(os.path.join(_AP, _cle + ".js"), encoding="utf8").read())
     _h = (_ATPL.replace("{{CORPS}}", _corps).replace("{{NOM}}", _nom).replace("{{CLE}}", _cle).replace("{{CSS}}", u_acss).replace("{{CSS2}}", u_actcss)
-          .replace("{{JSC}}", u_actjs).replace("{{RT}}", u_rt).replace("{{PA}}", u_pa).replace("{{EXTRA}}", _EXTRA.get(_cle, "")).replace("{{JS}}", _js).replace("{{DATA}}", "".join('<script src="' + d + '"></script>' for d in ([_data] + ([u_spia] if _cle == "serpent" else [])) if d)))
+          .replace("{{JSC}}", u_actjs).replace("{{RT}}", u_rt).replace("{{PA}}", u_pa).replace("{{SONS}}", u_sons).replace("{{EXTRA}}", _EXTRA.get(_cle, "")).replace("{{JS}}", _js).replace("{{DATA}}", "".join('<script src="' + d + '"></script>' for d in ([_data] + ([u_spia] if _cle == "serpent" else [])) if d)))
     _h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", " \\1", _h)
     open(os.path.join(PUB, _cle + ".html"), "w", encoding="utf8").write(_h)
 print("jeux d'action :", u_actcss, u_actjs, u_vfmots, u_mgmots)

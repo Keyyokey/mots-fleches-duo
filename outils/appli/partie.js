@@ -43,10 +43,12 @@
     el.innerHTML = v.joueurs.map(j => '<span class="pa-j' + (j.name === m ? " moi" : "") + (j.parti ? " parti" : "") + (avant[j.name] !== undefined && avant[j.name] < j.pts ? " pop" : "") + '" style="--pc:' + couleur(j.name) + '">' + RT.av(j.name, j.skin, 26) + esc(j.name === m ? "Toi" : j.name) + "<b>" + j.pts + "</b></span>").join("");
     P.pts = Object.fromEntries(v.joueurs.map(j => [j.name, j.pts]));
   }
+  // bruitages (sons_appli.js), en respectant le son coupé de l'appli et des jeux d'action
+  const bruit = (n, v) => { try { if (localStorage.getItem("fl-sound") === "off" || localStorage.getItem("mp-act-muet") === "1") return; if (window.BRUIT) BRUIT.play(n, v); } catch (e) {} };
   function compte(ms) {
-    let e = $("#paCpt"); if (ms <= 0) { if (e) e.remove(); return; }
+    let e = $("#paCpt"); if (ms <= 0) { if (e) { e.remove(); bruit("ding"); } return; }
     if (!e) { e = document.createElement("div"); e.id = "paCpt"; e.className = "pa-cpt"; document.body.appendChild(e); }
-    const n = Math.ceil(ms / 1000); if (e.dataset.n !== String(n)) { e.dataset.n = n; e.innerHTML = "<div>" + n + "<small>" + esc(P.v ? P.v.nom : "") + " · prêt" + N + "?</small></div>"; if (P.cb.tic) P.cb.tic(n); }
+    const n = Math.ceil(ms / 1000); if (e.dataset.n !== String(n)) { e.dataset.n = n; e.innerHTML = "<div>" + n + "<small>" + esc(P.v ? P.v.nom : "") + " · prêt" + N + "?</small></div>"; bruit("tic", 0.8); if (P.cb.tic) P.cb.tic(n); }
   }
   function revele(r, v) {
     const m = moi(); let e = $("#paRev"); if (e) e.remove();
@@ -59,7 +61,7 @@
   function fin(v) {
     clearTimeout(P.poll); const m = moi(); P.fini = true; compte(0);
     if (P.cb.fin) P.cb.fin(v);
-    const tri = v.joueurs.slice().sort((a, b) => b.pts - a.pts), gagne = v.gagnant === m;
+    const tri = v.joueurs.slice().sort((a, b) => b.pts - a.pts), gagne = v.gagnant === m; bruit(gagne ? "victoire" : "perdu");
     let v2 = $("#paFin"); if (!v2) { v2 = document.createElement("div"); v2.id = "paFin"; v2.className = "rt-voile"; document.body.appendChild(v2); }
     v2.hidden = false;
     v2.innerHTML = '<div class="rt-f pa-fin"><div class="rt-tete"><img src="' + (gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp") + '" alt="" width="96" height="96"><h2>' +

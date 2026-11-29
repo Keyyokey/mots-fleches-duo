@@ -27,9 +27,20 @@
   // ---------- sons (comme l'appli Reddit) ----------
   let AC = null; const coupe = () => LS.get("fl-sound") === "off";
   function ton(f, d, type, vol, apres) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime + (apres || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .15)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (d || .15) + .03); } catch (e) {} }
-  const SONS = { pop: k => ton(520 + k * 90, .12, "triangle", .1), retour: () => ton(420, .08, "triangle", .06), touche: () => ton(1180, .05, "triangle", .05),
-    ok: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { ton(f, .5, "sine", .12, i * .08) }), faux: () => { ton(233, .16, "triangle", .1); ton(220, .2, "triangle", .1, .09) },
-    perdu: () => [659.25, 587.33, 523.25, 392].forEach((f, i) => { ton(f, .6, "triangle", .09, i * .14) }) };
+  // vrais bruitages (banque de Juvenal, sons_appli.js) choisis pour chaque jeu ; le petit son fabriqué reste en secours
+  const jeuSon = () => VUE === "jeu" && JEU_ACTIF ? JEU_ACTIF.id : mode === "md" ? "md" : "ml";
+  const joue = (nom, secours, v, vit) => { if (coupe()) return; if (!(window.BRUIT && BRUIT.play(nom, v, vit))) secours(); };
+  const SONS = {
+    pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
+    place: () => joue("tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
+    retour: () => joue("efface", () => ton(420, .08, "triangle", .06)),                                     // effacer
+    touche: () => { const j = jeuSon(); joue(j === "mm" || j === "mg" ? "pop" : "tuile", () => ton(1180, .05, "triangle", .05), j === "mm" ? .45 : undefined); },   // lettre tapée (bulle aux mots mêlés et à Magnético)
+    choix: () => joue("pop", () => ton(1180, .05, "triangle", .04), .3, 1.25),                            // case choisie (mots fléchés)
+    tic: () => joue("tic", () => ton(1500, .04, "sine", .06), .8),                                           // dernières secondes
+    ok: () => joue("mot", () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { ton(f, .5, "sine", .12, i * .08) })),   // mot trouvé
+    faux: () => joue("faux", () => { ton(233, .16, "triangle", .1); ton(220, .2, "triangle", .1, .09) }, .8),
+    perdu: () => joue("perdu", () => [659.25, 587.33, 523.25, 392].forEach((f, i) => { ton(f, .6, "triangle", .09, i * .14) })),
+    victoire: () => joue("victoire", () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => { ton(f, .55, "sine", .12, i * .09) })) };
   function confettis(n) { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const cols = ["#ffd23f", "#2ec4b6", "#ff6b6b", "#8b5cf6", "#fff3df"];
     for (let i = 0; i < (n || 60); i++) { const s = document.createElement("i"); s.className = "cf"; s.style.background = cols[i % 5]; s.style.left = Math.random() * 100 + "vw"; document.body.appendChild(s);
       s.animate([{ transform: "translate(0,-20px) rotate(0)" }, { transform: "translate(" + ((Math.random() - .5) * 200) + "px," + (innerHeight + 40) + "px) rotate(" + Math.random() * 720 + "deg)" }], { duration: 1600 + Math.random() * 1400, easing: "cubic-bezier(.2,.6,.4,1)", delay: Math.random() * 300 }).onfinish = () => s.remove(); } }
@@ -224,7 +235,7 @@
     SS.set("mp-jeu-encours", "");
     $("#finPop").src = o.bon ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp";
     $("#finT").textContent = o.titre; $("#finS").textContent = o.score != null ? pts(o.score) : ""; $("#finN").innerHTML = o.texte || ""; $("#finM").innerHTML = o.detail || "";
-    $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv }); if (o.bon) confettis(80);
+    $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv }); if (o.bon) { confettis(80); SONS.victoire(); } else SONS.perdu();
     ouvreFen("#fin");
   }
   let FIN_REJOUER = null;
@@ -478,7 +489,7 @@
     const nouv = mode === "solo" || mode === "md" ? (mode === "md" ? r.moi : r) : r.moi; if (mode === "solo") TOK = r.tok; else if (mode === "course") majCourse(r);
     const essai = r.last || (nouv.essais[nouv.essais.length - 1]); const essais = r.trouve || r.rate ? avant.concat([essai]) : nouv.essais;
     actif = false; grille(L, essais, essais.length - 1);
-    essai.c.forEach((c, i) => { setTimeout(() => { if (c === 2) SONS.pop(i); else if (c === 1) SONS.retour(); }, i * DELAI); });
+    essai.c.forEach((c, i) => { setTimeout(() => { if (c === 2) SONS.pop(i); else if (c === 1) SONS.place(); }, i * DELAI); });
     E = nouv;
     setTimeout(() => { occupe = false;
       if (r.trouve) return reussi(r.trouve, r.gain || 0, r.gained);
@@ -486,7 +497,7 @@
       saisie = E.premiere; actif = true; echelle(); grille(E.L, E.essais); clavier(); }, L * DELAI + 450);
   }
   function reussi(mot, gain, gagne) {
-    SONS.ok(); echelle();
+    if (mode === "md" || E.fini) SONS.victoire(); else SONS.ok(); echelle();
     if (mode === "md") { confettis(90); return void setTimeout(fin, 700); }
     if (E.fini) { confettis(90); return void fin(); }
     if (mode === "course") { bulle("Bravo" + N + "! " + mot + " · +" + gain + N + "pts. Marche suivante" + N + "!"); return marche(); }
@@ -506,7 +517,7 @@
     }
     if (mode === "course" && COURSE) {
       const gagne = COURSE.gagnant === ME.name; titre = gagne ? "Tu gagnes la course" + N + "!" : COURSE.gagnant ? COURSE.gagnant + " gagne la course" : "Course terminée";
-      pop = gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; if (gagne) { confettis(90); sous = " · +10" + N + "pts de victoire"; }
+      pop = gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; if (gagne) { confettis(90); SONS.victoire(); sous = " · +10" + N + "pts de victoire"; } else SONS.perdu();
     } else { titre = ok === n ? "Sans faute, bravo" + N + "!" : "Parcours terminé"; pop = ok === n ? "/d/pop-victoire-d9b3c764d3.webp" : ok >= 3 ? "/d/pop-saut-097d07117c.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; }
     $("#finPop").src = pop; $("#finT").textContent = titre; $("#finS").textContent = pts(E.pts);
     $("#finN").textContent = ok + " marche" + (ok > 1 ? "s" : "") + " sur " + n + sous;

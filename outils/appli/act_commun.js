@@ -21,12 +21,21 @@
       o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
     } catch (e) {}
   }
+  // vrais bruitages (banque de Juvenal, sons_appli.js) choisis pour chaque jeu ; le bip fabriqué reste en secours
+  //  Tranche-mots : syllabe juste = tuile, coup de lame « pas encore » = pop, mot = mot ; Vrai ou faux : juste = ok, série = ding ;
+  //  Serpent : lettre mangée = pop, mot = mot ; tous : erreur = faux, dernières secondes = tic-tac, record = victoire, fin = ding
+  const CARTE = { tranche: { bon: "tuile", coupe: "pop" }, vraifaux: { bon: "ok", coupe: "efface" }, serpent: { bon: "pop", coupe: "efface" } };
+  const vrai = (k, secours, v) => { if (muet) return; const n = (CARTE[CFG && CFG.cle] || {})[k] || k; if (!(window.BRUIT && BRUIT.play(n, v))) secours(); };
   const SON = {
-    bon: () => { bip(660, 0.09, "triangle", 0.14); setTimeout(() => bip(990, 0.12, "triangle", 0.12), 70); },
-    mot: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => bip(f, 0.14, "triangle", 0.12), i * 80)),
-    faux: () => bip(180, 0.25, "sawtooth", 0.09, 90),
-    coupe: () => bip(900, 0.07, "square", 0.04, 300),
-    tic: () => bip(1200, 0.03, "sine", 0.05),
+    bon: () => vrai("bon", () => { bip(660, 0.09, "triangle", 0.14); setTimeout(() => bip(990, 0.12, "triangle", 0.12), 70); }),
+    mot: () => vrai("mot", () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => bip(f, 0.14, "triangle", 0.12), i * 80))),
+    faux: () => vrai("faux", () => bip(180, 0.25, "sawtooth", 0.09, 90), 0.8),
+    coupe: () => vrai("coupe", () => bip(900, 0.07, "square", 0.04, 300), 0.5),
+    tic: () => vrai("tic", () => bip(1200, 0.03, "sine", 0.05)),
+    tictac: () => vrai("tictac", () => [0, 300, 600, 900].forEach(t => setTimeout(() => bip(1200, 0.03, "sine", 0.05), t)), 0.8),
+    serie: () => vrai("ding", () => bip(1320, 0.2, "sine", 0.1)),
+    victoire: () => vrai("victoire", () => [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => bip(f, 0.16, "triangle", 0.12), i * 90))),
+    fin: () => vrai("ding", () => bip(784, 0.3, "sine", 0.1)),
     turbo: () => { bip(140, 0.35, "sawtooth", 0.05, 520); bip(300, 0.3, "triangle", 0.04, 900); },
   };
   // icône au trait arrondi, comme les autres icônes de l'appli (haut-parleur + ondes, ou barré quand le son est coupé)
@@ -124,7 +133,7 @@
     $("#finRec").innerHTML = nouveau && sc > 0 ? (window.RT ? RT.icone("trophee") + " " : "") + "Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
     $("#finPop").src = sc > 0 ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp";
     $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo dans l'appli (Profil) pour gagner des points au classement.";
-    ouvre("fin"); if (nouveau && sc > 0) SON.mot();
+    ouvre("fin"); if (nouveau && sc > 0) SON.victoire(); else SON.fin();
     if (!ME) return;
     // la partie doit avoir été ouverte au serveur ; on attend un instant si la réponse de départ n'est pas encore arrivée
     for (let i = 0; i < 20 && !GID; i++) await new Promise(r => setTimeout(r, 150));
