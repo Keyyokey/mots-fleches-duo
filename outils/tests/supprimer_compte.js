@@ -18,18 +18,16 @@ const api = async (r, b) => (await fetch(U + '/api/p/' + r, { method: 'POST', he
   const rank = await api('rank', {}); chk(!JSON.stringify(rank).includes('"' + A.name + '"'), 'absent du classement');
   const lb = await api('salons', B); chk(!(lb.salons || []).some(x => x.code === code), 'le salon du responsable a disparu pour son membre');
   const j2 = await api('sjoin', { ...B, code: acode }); chk(!!j2.error || !!j2.msg && !(j2.salons || []).some(x => x.code === code), 'le code d\'accès du salon ne marche plus');
-  // dans l'appli : accueil → Ma page → Supprimer mon compte
+  // dans l'appli : Profil → Supprimer mon compte (29/11 : l'ancien menu du site a disparu)
   const br = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium' });
   const C = { name: 'DC' + s }; C.token = (await api('create', { name: C.name, pin: '9753' })).token;
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(U + '/fleches'); await p.evaluate(c => localStorage.setItem('fl-me', JSON.stringify({ name: c.name, token: c.token, salons: [] })), C);
-  await p.reload(); await p.waitForTimeout(2200);
-  await p.click('.gtop .gmenu'); await p.waitForTimeout(300);
-  await p.evaluate(() => document.getElementById('skTop').shadowRoot.querySelector('.mi[data-act=pseudo]').click()); await p.waitForTimeout(400);
-  const R = 'document.getElementById("skTop").shadowRoot';
-  const hasDel = await p.evaluate(R + '.querySelector("#meDel")!==null'); chk(hasDel, 'Ma page : lien « Supprimer mon compte »');
-  await p.evaluate(R + '.querySelector("#meDel").click()'); await p.waitForTimeout(200);
-  await p.evaluate(R + '.querySelector("#dmPin").value="9753"'); await p.evaluate(R + '.querySelector("#dmGo").click()'); await p.waitForTimeout(1200);
+  await p.goto(U + '/mentions-legales'); await p.evaluate(c => localStorage.setItem('fl-me', JSON.stringify({ name: c.name, token: c.token })), C);
+  await p.goto(U + '/appli'); await p.waitForTimeout(2000);
+  await p.click('#nav [data-v=profil]'); await p.waitForTimeout(600);
+  chk(await p.isVisible('#vaSuppr'), 'Profil : lien « Supprimer mon compte »');
+  await p.click('#vaSuppr'); await p.waitForTimeout(200);
+  await p.fill('#fdPin', '9753'); await p.click('#fdGo'); await p.waitForTimeout(1500);
   const me = await p.evaluate(() => localStorage.getItem('fl-me')); const lc = await api('login', { name: C.name, pin: '9753' });
   chk(!me && lc.error === 'ident', 'appli : compte supprimé et joueur déconnecté');
   // page web

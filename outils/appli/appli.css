@@ -2808,3 +2808,12 @@ body.plein #v-ml .zone {
   .an-mm .pi { transform: none; }
   .an-mm .dg { display: none; }
 }
+
+/* 29/11 : suppression du compte */
+.lien.suppr { color: #ff8c8c; font-size: .85rem; }
+.btn.rouge { background: #ff6b6b; color: #2a0f1a; box-shadow: 0 4px 0 #c84a4a; }
+#vaSuppr[hidden] { display: none; }
+/* 29/11 : « Valider » ne déborde plus de sa touche sur les écrans de 360 px */
+#v-ml .k.ok-k, .jeu-fl .k.ok-k { font-size: clamp(.72rem, 3.3vw, .95rem); padding: 0 2px; min-width: 0; overflow: hidden; }
+/* 29/11 : la ligne sous « Crée ou rejoins un salon » passe sur deux lignes au lieu d'être coupée */
+.salon-mini .t span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }

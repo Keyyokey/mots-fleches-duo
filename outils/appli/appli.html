@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#24113d">
-<meta name="robots" content="noindex">
-<title>Motipop — l'appli</title>
+<meta name="description" content="Motipop : 8 jeux de mots gratuits, en solo ou entre amis. Mot du jour, Mot libre, Magnético, Mots fléchés, Mots mêlés, Tranche-mots, Vrai ou faux et Serpent des mots.">
+<link rel="canonical" href="https://motipop.fr/appli">
+<title>Motipop — jeux de mots en solo ou entre amis</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="{{CSS}}">
@@ -55,6 +56,7 @@
     <div id="maFiche"></div>
     <div class="ligne-btn" style="margin-top:14px"><button class="btn" id="vaRegles" type="button" data-ic="livre">Les règles des jeux</button></div>
     <p class="muet" style="text-align:center"><a class="lien" href="/mentions-legales">Informations légales et confidentialité</a></p>
+    <p class="muet" style="text-align:center;margin-top:18px"><button class="lien suppr" id="vaSuppr" type="button" hidden>Supprimer mon compte</button></p>
   </main>
 
   <!-- ===== Règles ===== -->
@@ -71,7 +73,7 @@
     <section class="carte regle" style="--jc:#ffd23f"><h3><i></i>Vrai ou faux express</h3>
       <ul><li>Un mot s'affiche : est-il bien écrit ? Réponds Juste ou Faux avant la fin de la barre.</li><li>3 vies. 5 bonnes réponses d'affilée : tes points comptent double, jusqu'à ×4.</li><li>Après une erreur, la bonne orthographe s'affiche.</li><li><b>À plusieurs</b> : même mot pour tous ; le premier qui répond juste gagne le point et tout le monde passe au mot suivant. Une erreur te bloque jusqu'au mot suivant.</li></ul></section>
     <section class="carte regle" style="--jc:#ff6b6b"><h3><i></i>Mot du jour</h3>
-      <ul><li>Un mot de 6 lettres par jour, le même pour tous. La première lettre est donnée.</li><li>6 essais : turquoise = bien placée, jaune = mal placée, gris = absente.</li><li>Classement du jour : mots trouvés, puis essais, puis temps.</li></ul></section>
+      <ul><li>Un mot par jour (6 ou 7 lettres), le même pour tous. La première lettre est donnée.</li><li>6 essais : turquoise = bien placée, orange = mal placée, gris = absente.</li><li>Classement du jour : mots trouvés, puis essais, puis temps.</li></ul></section>
     <section class="carte regle" style="--jc:#ff6b6b"><h3><i></i>Mot libre : jusqu'où iras-tu ?</h3>
       <ul><li>6 marches : des mots de 4, 5, 6, 7, 8 puis 9 lettres. La première lettre est donnée, 6 essais par mot.</li><li>Un mot raté et le parcours s'arrête.</li><li>Points : longueur du mot + 2 par essai non utilisé.</li><li><b>Course à deux</b> : les deux joueurs ont les mêmes mots. Le premier arrivé en haut gagne (+10 points). Si personne n'arrive en haut, le plus avancé gagne.</li></ul></section>
     <section class="carte regle" style="--jc:#8b5cf6"><h3><i></i>Magnético</h3>
@@ -184,6 +186,16 @@
     <label class="champt">Code d'accès (6 caractères)<input id="fsCode" maxlength="6" autocomplete="off" autocapitalize="characters"></label>
     <p class="muet" id="fsErr" role="alert"></p>
     <button class="btn jaune" id="fsGo" type="button">OK</button>
+    <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Annuler</button>
+  </div>
+</div></div>
+<div class="voile" id="fenSuppr" hidden><div class="fen" role="alertdialog" aria-labelledby="fdT">
+  <h2 id="fdT">Supprimer mon compte ?</h2>
+  <p class="muet">Ton pseudo, tes points, ton historique, ton skin et tes salons (ceux dont tu es responsable) seront effacés. <b>C'est définitif.</b></p>
+  <div class="actions">
+    <label class="champt">Ton code secret (4 chiffres)<input id="fdPin" maxlength="4" inputmode="numeric" autocomplete="current-password" type="password"></label>
+    <p class="muet" id="fdErr" role="alert"></p>
+    <button class="btn rouge" id="fdGo" type="button">Supprimer définitivement</button>
     <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Annuler</button>
   </div>
 </div></div>

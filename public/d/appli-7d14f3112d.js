@@ -151,7 +151,7 @@
     mm: () => '<div class="an an-mm"><div class="g">' + ["RANOTUB", "KMÊLÉST", "OPLIVEA"].map(r => [...r].map(l => "<i>" + l + "</i>").join("")).join("") + '<b class="pi"></b><b class="dg"></b></div></div>',
   };
   const JEUX = [
-    { id: "md", nom: "Mot du jour", c: "#ff6b6b", txt: "Un mot de 6 lettres, le même pour tous", badge: "Chaque jour", large: true, scene: SC.md },
+    { id: "md", nom: "Mot du jour", c: "#ff6b6b", txt: "Un nouveau mot chaque jour, le même pour tous", badge: "Chaque jour", large: true, scene: SC.md },
     { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres : jusqu'où iras-tu" + N + "?", badge: "Solo · Défi", scene: SC.ml },
     { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes dans l'ordre", badge: "Solo · Défi", scene: SC.mg },
     { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes au vol pour écrire le mot", url: "/tranche", act: true, badge: "Action · Défi", scene: SC.tm },
@@ -200,7 +200,7 @@
 
   // ---------- fenêtre d'un jeu : reprendre, niveau (seul), défier des joueurs de son salon ----------
   const CONF = {
-    md: { txt: "Un mot de 6 lettres par jour, le même pour tous. La première lettre est donnée, 6 essais.", seul: "Jouer au Mot du jour", regle: 5 },
+    md: { txt: "Un mot par jour (6 ou 7 lettres), le même pour tous. La première lettre est donnée, 6 essais.", seul: "Jouer au Mot du jour", regle: 5 },
     ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.", seul: "Jouer seul", multi: "ml", rapide: "Course contre un inconnu", regle: 6 },
     mg: { txt: "Lis la définition, puis attrape les syllabes dans l'ordre pour former le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
     fl: { txt: "Remplis la grille à l'aide des définitions.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", save: "mp-fl-partie", regle: 8 },
@@ -427,8 +427,17 @@
     const o = (SK.LIST || []).find(x => x.id === moiSkin); $("#skinNom").textContent = o ? o.skinNom : "Choisis ton personnage";
     $("#skinAp").innerHTML = o ? '<img src="/d/skins/' + esc(o.file) + '" alt="">' : RT.icone("plus");
   }
+  // 29/11 : suppression du compte dans l'appli (exigée par Google Play pour une appli avec comptes) — même route que la page /supprimer-compte
+  $("#vaSuppr").onclick = () => { $("#fdPin").value = ""; $("#fdErr").textContent = ""; ouvreFen("#fenSuppr"); setTimeout(() => $("#fdPin").focus(), 50); };
+  $("#fdGo").onclick = async () => {
+    const pin = $("#fdPin").value.trim(); if (!/^\d{4}$/.test(pin)) { $("#fdErr").textContent = "Tape ton code secret à 4 chiffres."; return; }
+    const b = $("#fdGo"); b.disabled = true;
+    try { const r = await api("delme", { pin }); ME = null; LS.del("fl-me"); moiSkin = ""; MES_SALONS = null; fermeFens(); peintMoi(); chargeProfil(); chargeAccueil(); bulle(r.msg || "Compte supprimé.", 4500); }
+    catch (e) { $("#fdErr").textContent = e.status === 401 ? "Code secret incorrect." : e.message; }
+    finally { b.disabled = false; }
+  };
   function chargeProfil() {
-    const c = $("#compte");
+    const c = $("#compte"); $("#vaSuppr").hidden = !ME;
     if (ME) {
       c.classList.add("macarte");
       c.innerHTML = '<div class="mc-h"><span class="av gros" id="pAv"></span><div class="mc-l"><b>' + esc(ME.name) + '</b><span id="pPlace">Ton pseudo est enregistré sur cet appareil.</span></div></div><button class="lien" id="pSortir" type="button">Se déconnecter</button>';
