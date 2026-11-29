@@ -14,7 +14,7 @@
 <body class="act act-{{CLE}}">
 <div id="ecran">
   <header class="act-h">
-    <a class="ico" href="/appli" aria-label="Retour à l'accueil de l'appli"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></a>
+    <a class="ico" id="maison" href="/appli" aria-label="Retour à l'accueil de l'appli"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></a>
     <div class="act-t"><b id="titre">{{NOM}}</b><span id="niv"></span></div>
     <div class="act-s"><span class="vies" id="vies" role="img"></span><b class="sc" id="score" aria-live="polite">0</b></div>
     <button class="ico son" id="son" type="button" aria-label="Couper le son"></button>
@@ -43,6 +43,14 @@
     <button class="btn jaune" id="rejouer" type="button">Rejouer</button>
     <button class="btn" id="autreNiv" type="button">Changer de niveau</button>
     <a class="lien" href="/appli">Retour à l'accueil</a>
+  </div>
+</div></div>
+<div class="voile" id="quitter" hidden><div class="fen" role="alertdialog" aria-labelledby="quitT">
+  <h2 id="quitT">Quitter la partie ?</h2>
+  <p class="muet">Le jeu est en pause. Si tu quittes, cette partie est perdue.</p>
+  <div class="actions">
+    <button class="btn jaune" id="quitNon" type="button">Continuer la partie</button>
+    <button class="btn" id="quitOui" type="button">Quitter</button>
   </div>
 </div></div>
 <script src="{{JSC}}"></script>

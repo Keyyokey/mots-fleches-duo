@@ -194,7 +194,7 @@
   }
   function boucle(now) {
     if (!G) return; const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!G.fini && A.en()) {
+    if (!G.fini && A.en() && !A.fige()) {
       const attente = G.duel && DUEL && DUEL.depart && Date.now() + DUEL.decal < DUEL.depart;
       if (attente) { $("#decompte").hidden = false; $("#decompte").textContent = Math.ceil((DUEL.depart - Date.now() - DUEL.decal) / 1000); }
       else {

@@ -22,6 +22,15 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await a.click('#niveaux button[data-v=facile]'); await sleep(800);
   const e0 = await a.evaluate(() => { const G = __sp.etat(); return { mot: G.mot.w, lettres: G.lettres.length, def: document.querySelector('#def').textContent }; });
   ok(e0.mot.length >= 4 && e0.lettres === 3 && e0.def.length > 2, 'Facile : la prochaine lettre et 2 pièges (' + e0.mot + ', « ' + e0.def + ' »)');
+  await a.click('#maison'); await sleep(300);
+  const q0 = await a.evaluate(() => ({ vu: !document.querySelector('#quitter').hidden, fige: ACT.fige(), t: __sp.etat().t, url: location.pathname }));
+  await sleep(600); const q1 = await a.evaluate(() => __sp.etat().t);
+  ok(q0.vu && q0.fige && q0.url === '/serpent' && q1 === q0.t, 'accueil pendant la partie : « Quitter la partie ? », jeu en pause');
+  await a.click('#quitNon'); await sleep(400); ok(await a.evaluate(() => document.querySelector('#quitter').hidden && !ACT.fige() && __sp.etat().t > 0), '« Continuer la partie » : la partie reprend');
+  await a.evaluate(() => history.back()); await sleep(500); ok(await a.evaluate(() => !document.querySelector('#quitter').hidden && location.pathname === '/serpent'), 'retour arrière pendant la partie : la même fenêtre de décision');
+  await a.click('#quitNon'); await sleep(200);
+  { let vu = ''; const h = d => { vu = d.type(); d.dismiss().catch(() => {}); }; a.on('dialog', h); await a.reload({ timeout: 3000 }).catch(() => {}); await sleep(500); a.off('dialog', h);
+    ok(vu === 'beforeunload' && await a.evaluate(() => ACT.en()), 'actualiser pendant la partie : le navigateur demande confirmation (' + vu + ')'); }
   ok(await a.evaluate(() => __sp.etat().robots.length === 1 && !!window.SERPENT_POIDS && window.SERPENT_POIDS.length === window.SERPENT_IA.TAILLE), 'Facile : un serpent-robot piloté par son réseau de neurones');
   const p0 = await a.evaluate(() => { const r = __sp.etat().robots[0]; return [r.x, r.y]; }); await sleep(1500);
   const p1 = await a.evaluate(() => { const r = __sp.etat().robots[0]; return [r.x, r.y, r.vivant]; });
@@ -32,12 +41,12 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await a.evaluate(() => { clearInterval(__pilote); __sp.vise(50, 75); __sp.etat().robots.forEach(r => { r.vivant = false; r.mort = 999; }); });
   await sleep(900);
   { const bj = await a.locator('#joy').boundingBox(), cx = bj.x + bj.width / 2, cy = bj.y + bj.height / 2;
-    await a.evaluate(() => { const g = __sp.etat(); g.moi.invul = 9; g.pause = 0; g.moi.x = 50; g.moi.y = 55; g.moi.energie = 1; });   // pas de choc pendant la mesure
+    await a.evaluate(() => { const g = __sp.etat(); g.moi.invul = 9; g.pause = 0; g.moi.x = 50; g.moi.y = 55; g.moi.energie = 1; g.gardeL = g.lettres; g.lettres = []; });   // pas de choc ni de lettre pendant la mesure
     await a.mouse.move(cx, cy); await a.mouse.down(); await a.mouse.move(cx + bj.width * 0.38, cy, { steps: 3 });
     ok(!(await a.evaluate(() => document.querySelector('#joy').classList.contains('turbo'))), 'joystick : grand disque de direction (jusqu\'à 38 % de la largeur) sans turbo');
     await a.mouse.move(cx + bj.width * 0.47, cy, { steps: 3 }); await sleep(700);
     ok(await a.evaluate(() => document.querySelector('#joy').classList.contains('turbo') && __sp.etat().moi.energie < 0.9 && __sp.etat().moi.turbo > 0.5), 'turbo : anneau extérieur du joystick, la jauge se vide, la vitesse monte en douceur');
-    await a.mouse.up(); await sleep(900); ok(await a.evaluate(() => __sp.etat().moi.turbo < 0.2 && !document.querySelector('#joy').classList.contains('turbo')), 'turbo : relâché, la vitesse redescend'); }
+    await a.mouse.up(); await sleep(900); await a.evaluate(() => { const g = __sp.etat(); g.lettres = g.gardeL; }); ok(await a.evaluate(() => __sp.etat().moi.turbo < 0.2 && !document.querySelector('#joy').classList.contains('turbo')), 'turbo : relâché, la vitesse redescend'); }
   { const pj = await a.locator('#joy').boundingBox(), pc = await a.locator('#bC').boundingBox(); ok(pj.x > pc.x + pc.width, 'joystick à droite, Cacher à gauche'); ok(!(await a.$('#bT')), 'plus de bouton Turbo séparé'); }
   const jb = await a.locator('#joy').boundingBox(), x0 = await a.evaluate(() => __sp.etat().moi.x);
   await a.evaluate(() => __sp.vise(null)); await a.mouse.move(jb.x + jb.width / 2, jb.y + jb.height / 2); await a.mouse.down(); await a.mouse.move(jb.x + 4, jb.y + jb.height / 2, { steps: 4 }); await sleep(1000);

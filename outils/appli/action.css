@@ -1,3 +1,8 @@
+/* 29/11 : pas d'actualisation par glisser vers le bas pendant le jeu (Chrome Android) */
+html,
+body {
+  overscroll-behavior: none;
+}
 /* 29/11 : jeux d'action de l'appli (Tranche-mots, Vrai ou faux express) — s'ajoute à appli.css */
 #ecran {
   height: 100dvh;

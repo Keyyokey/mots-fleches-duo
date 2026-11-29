@@ -100,7 +100,7 @@
   // ---------- boucle ----------
   function boucle(now) {
     if (!G) return; const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!G.fini && A.en()) {
+    if (!G.fini && A.en() && !A.fige()) {
       G.t += dt; const reste = Math.max(0, DUREE - G.t); $("#temps").style.transform = "scaleX(" + reste / DUREE + ")"; $("#temps").classList.toggle("urge", reste < 10);
       if (reste <= 0) termine();
       if (!(G.pause > G.t) && G.t >= G.prochaine && G.bulles.filter(b => !b.mort).length < G.c.nb) { lance(choisit()); if (Math.random() < 0.4) lance(choisit()); G.prochaine = G.t + G.c.tous / G.vit * hasard(0.8, 1.2); }

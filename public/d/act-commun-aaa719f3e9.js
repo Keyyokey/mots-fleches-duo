@@ -35,7 +35,7 @@
   function peintSon() { const b = $("#son"); if (b) { b.innerHTML = muet ? IC_MUET : IC_SON; b.setAttribute("aria-label", muet ? "Remettre le son" : "Couper le son"); b.classList.toggle("coupe", muet); } }
   const vibre = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
-  let CFG = null, NIV = null, GID = null, enCours = false;
+  let CFG = null, NIV = null, GID = null, enCours = false, fige = false, arme = false;
   function vies(n, max) { $("#vies").innerHTML = Array.from({ length: max }, (_, i) => '<i class="' + (i < n ? "on" : "") + '"></i>').join(""); $("#vies").setAttribute("aria-label", n + " vie" + (n > 1 ? "s" : "")); }
   function score(n) { const s = $("#score"); s.textContent = n; s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop"); }
   function ouvre(id) { $$(".voile").forEach(v => v.hidden = v.id !== id); }
@@ -53,11 +53,23 @@
     $("#rejouer").onclick = () => lance(NIV);
     $("#autreNiv").onclick = () => montreDebut();
     $("#debutInvite").hidden = !!ME;
+    // 29/11 (Juvenal : « l'actualisation fait quitter la partie sans fenêtre de décision ») : pendant une partie, l'accueil
+    // et le retour arrière ouvrent « Quitter la partie ? » (jeu en pause) ; actualiser ou fermer l'onglet affiche l'alerte
+    // du navigateur ; le glisser vers le bas qui actualise la page est coupé (overscroll-behavior dans action.css)
+    $("#maison").addEventListener("click", e => { if (enCours) { e.preventDefault(); demandeQuitter(); } });
+    $("#quitNon").onclick = reprendre;
+    $("#quitOui").onclick = () => { enCours = false; fige = false; if (CFG.quitte) try { CFG.quitte(); } catch (x) {} location.href = "/appli"; };
     montreDebut();
   }
+  function demandeQuitter() { if (!enCours || fige) return; fige = true; ouvre("quitter"); $("#quitNon").focus(); }
+  function reprendre() { fige = false; ferme(); }
+  addEventListener("beforeunload", e => { if (enCours) { e.preventDefault(); e.returnValue = ""; } });
+  addEventListener("popstate", () => { if (enCours) { history.pushState({ partie: 1 }, ""); demandeQuitter(); } else if (arme) { arme = false; history.back(); } });
+  addEventListener("keydown", e => { if (e.key === "Escape" && enCours) { e.preventDefault(); fige ? reprendre() : demandeQuitter(); } });
   function montreDebut() { const r = LS.get("mp-act-niv-" + CFG.cle); $$("#niveaux button").forEach(b => b.classList.toggle("jaune", b.dataset.v === (r || CFG.niveaux[0][0]))); ouvre("debut"); }
   async function lance(niv, opts) {
-    NIV = niv; $("#finT").textContent = "Partie terminée"; $("#niv").textContent = (CFG.niveaux.find(x => x[0] === niv) || [, ""])[1]; ferme(); enCours = true; GID = null;
+    NIV = niv; $("#finT").textContent = "Partie terminée"; $("#niv").textContent = (CFG.niveaux.find(x => x[0] === niv) || [, ""])[1]; ferme(); enCours = true; fige = false; GID = null;
+    if (!arme) { arme = true; try { history.pushState({ partie: 1 }, ""); } catch (e) {} }
     if (ME) api("act", { op: "start", jeu: CFG.cle, niv }).then(r => { GID = r.gid; }).catch(() => {});
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {}
     CFG.demarre(niv, opts || {});
@@ -79,6 +91,7 @@
       $("#finPts").textContent = r.gain > 0 ? "+" + r.gain + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Plafond du jour atteint pour ce jeu : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
     } catch (e) { $("#finPts").textContent = e.message; }
   }
-  window.ACT = { init, fin, vies, score, SON, vibre, LS, N, api, lance, ouvre, ferme, moi: () => ME, en: () => enCours, niveau: () => NIV, quitte: () => { enCours = false; } };
+  window.ACT = { init, fin, vies, score, SON, vibre, LS, N, api, lance, ouvre, ferme, moi: () => ME, en: () => enCours, fige: () => fige, pause: demandeQuitter, niveau: () => NIV, quitte: () => { enCours = false; } };
   addEventListener("pagehide", () => { enCours = false; });
+  addEventListener("pageshow", e => { if (e.persisted) location.reload(); });   // retour par le cache du navigateur : page propre
 })();

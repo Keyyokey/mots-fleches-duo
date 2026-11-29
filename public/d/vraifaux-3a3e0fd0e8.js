@@ -22,12 +22,14 @@
   function suivant() {
     if (!G || !A.en()) return;
     const [bon, faux] = pioche(), juste = Math.random() < 0.5;
-    G.cur = { bon, faux, juste, montre: juste ? bon : faux, t0: performance.now() }; G.attente = false; G.total++;
+    G.cur = { bon, faux, juste, montre: juste ? bon : faux, t0: performance.now() }; G.der = 0; G.attente = false; G.total++;
     const carte = $("#carte"); carte.className = "vf-carte entre"; $("#verdict").className = "vf-verdict"; $("#mot").textContent = G.cur.montre; $("#cor").textContent = "";
     $("#dessin").innerHTML = (window.VF_IMG || {})[bon] || "";   // dessin de l'objet (toujours celui du bon mot : il oriente sans trahir l'orthographe)
     $("#mot").style.fontSize = G.cur.montre.length > 13 ? "clamp(1.6rem, 8vw, 2.6rem)" : "";
     cancelAnimationFrame(raf); const tick = () => {
       if (!G || G.attente || !A.en()) return;
+      const n = performance.now(); if (A.fige()) G.cur.t0 += n - (G.der || n); G.der = n;   // pause « Quitter la partie ? » : la barre s'arrête
+      if (A.fige()) { raf = requestAnimationFrame(tick); return; }
       const r = 1 - (performance.now() - G.cur.t0) / (G.t * 1000), b = $("#barre");
       b.style.transform = "scaleX(" + Math.max(0, r) + ")"; b.classList.toggle("urge", r < 0.3);
       if (r <= 0) return repond(null); raf = requestAnimationFrame(tick);
@@ -36,7 +38,7 @@
   // retour doux : un liseré de couleur et une pastille ✓ / ✗ qui apparaît en fondu (plus de flash plein écran)
   function verdict(bon) { const v = $("#verdict"); v.textContent = bon ? "Bravo" + A.N + "!" : "Raté"; v.className = "vf-verdict " + (bon ? "bon" : "faux"); }
   function repond(dit) {
-    if (!G || G.attente || !A.en()) return; G.attente = true; cancelAnimationFrame(raf);
+    if (!G || G.attente || !A.en() || A.fige()) return; G.attente = true; cancelAnimationFrame(raf);
     const ok = dit !== null && dit === G.cur.juste, carte = $("#carte");
     if (ok) {
       G.suite++; G.bons++; G.score += mult(); A.score(G.score); A.SON.bon(); G.t = Math.max(G.c.tmin, G.t * 0.97);
