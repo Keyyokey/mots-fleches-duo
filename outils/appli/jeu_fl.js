@@ -9,7 +9,13 @@
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   const NIVL = { facile: "facile", normal: "moyen", difficile: "difficile" };
   const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"];
-  const AR = { R: "▸", D: "▾", RD: "↴", DR: "↳" };
+  // flèches dessinées (et non des caractères, dont le rendu change d'un téléphone à l'autre)
+  const AR = {
+    R: '<svg viewBox="0 0 12 12"><path d="M3 1.2 11 6 3 10.8z" fill="currentColor"/></svg>',
+    D: '<svg viewBox="0 0 12 12"><path d="M1.2 3 6 11 10.8 3z" fill="currentColor"/></svg>',
+    RD: '<svg viewBox="0 0 12 12"><path d="M-1 3h8v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M3.2 6.5 7 12l3.8-5.5z" fill="currentColor"/></svg>',
+    DR: '<svg viewBox="0 0 12 12"><path d="M3 -1v8h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M6.5 3.2 12 7l-5.5 3.8z" fill="currentColor"/></svg>',
+  };
   let C = null, P = null, D = null, F = null, sel = null, sens = "h", pend = {}, gel = 0, RO = null;
   const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
   const garde = () => { if (!P || P.multi) return; try { C.LS.set("mp-fl-partie", JSON.stringify(P)); } catch (e) {} };
@@ -34,8 +40,15 @@
     if (window.ResizeObserver) { RO = new ResizeObserver(() => taille()); RO.observe($("#flZone")); }   // la grille tient toujours en entier à l'écran
   }
   // une définition trop longue pour sa case : le texte rapetisse jusqu'à tenir en entier (rien de coupé)
-  function ajusteTextes() { $$(".fl-q .h").forEach(h => { h.style.fontSize = ""; let f = parseFloat(getComputedStyle(h).fontSize); for (let n = 0; n < 12 && (h.scrollHeight > h.clientHeight + 1 || h.scrollWidth > h.clientWidth + 1) && f > 5; n++) { f -= 0.5; h.style.fontSize = f + "px"; } }); }
-  function taille() { const z = $("#flZone"); if (!z) return; const s = Math.max(22, Math.min(64, Math.floor((z.clientWidth - 24 - (F.NC - 1) * 3) / F.NC), Math.floor((z.clientHeight - 22 - (F.NR - 1) * 3) / F.NR) || 52)); $("#flGrille").style.setProperty("--s", s + "px");  requestAnimationFrame(ajusteTextes); }
+  function ajusteTextes() { $$(".fl-q .h").forEach(h => { h.style.fontSize = ""; let f = parseFloat(getComputedStyle(h).fontSize); for (let n = 0; n < 24 && (h.scrollHeight > h.clientHeight + 1 || h.scrollWidth > h.clientWidth + 1) && f > 5; n++) { f -= 0.5; h.style.fontSize = f + "px"; } }); }
+  // grille la plus grande possible : toute la largeur, et des cases un peu plus hautes que larges quand la hauteur le permet
+  function taille() {
+    const z = $("#flZone"); if (!z) return; const g = F.NC > 9 ? 3 : 5, cadre = 18;
+    const fw = Math.floor((z.clientWidth - 16 - cadre - (F.NC - 1) * g) / F.NC), fh = Math.floor((z.clientHeight - 16 - cadre - (F.NR - 1) * g) / F.NR) || 60;
+    let sw = Math.min(72, fw), sh = Math.min(Math.round(sw * 1.3), fh); if (sh < sw) sw = sh; sw = Math.max(22, sw); sh = Math.max(sw, sh);
+    const G = $("#flGrille"); G.style.setProperty("--sw", sw + "px"); G.style.setProperty("--sh", sh + "px"); G.style.setProperty("--g", g + "px");
+    requestAnimationFrame(ajusteTextes);
+  }
   const motsDe = k => F.mots.filter(m => m.cases.includes(k));
   function motCourant() { if (!sel) return null; const ms = motsDe(sel); return ms.find(m => m.sens === sens) || ms[0] || null; }
   function choisit(k, toucheCase, force) {
@@ -84,7 +97,7 @@
     if (P.multi && P.trouves) for (const t of P.trouves) { const m = F.mots[t.i]; if (m && t.g) m.cases.forEach(k => { if (!proprio[k]) proprio[k] = couleur(t.g); }); }
     $$(".fl-c").forEach(e => { const k = e.dataset.k, l = P.rempli[k] || pend[k] || ""; e.querySelector(".L").textContent = l;
       e.classList.toggle("ok", !!P.rempli[k]); e.classList.toggle("dans", dans.has(k)); e.classList.toggle("sel", k === sel); e.style.setProperty("--k", P.rempli[k] ? proprio[k] || couleur(null) : ""); });
-    $$(".fl-q").forEach(e => e.classList.toggle("dans", !!(w && w.q === e.dataset.k)));
+    $$(".fl-q").forEach(e => { const on = !!(w && w.q === e.dataset.k); e.classList.toggle("dans", on); e.querySelectorAll(".h").forEach(h => h.classList.toggle("on", on && (+h.dataset.i === (w.qi || 0) || e.querySelectorAll(".h").length === 1))); });
     if (!$("#flDef").classList.contains("msg")) $("#flDef").innerHTML = w ? '<span class="fl-sens">' + RT.icone(w.sens === "h" ? "droite" : "bas") + "</span><b>" + C.esc(w.def) + "</b><small>" + w.cases.length + " lettres</small>" : "Touche une case pour commencer";
     const my = $("#flMyst"); if (my && D.myst) { const ns = Object.entries(D.nums || {}).sort((a, b) => a[1] - b[1]); my.innerHTML = "<small>Mot mystère" + (D.hint ? " · " + C.esc(D.hint.replace(/^Indice : /, "")) : "") + "</small>" + ns.map(([k]) => "<span>" + C.esc(P.rempli[k] || "") + "</span>").join(""); }
   }

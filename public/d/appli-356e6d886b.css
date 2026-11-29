@@ -2042,7 +2042,10 @@ body.plein #app {
   text-decoration: line-through;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
-/* ----- Mots fléchés dans l'appli (29/11, grille retravaillée : plateau prune, tuiles crème, définitions sur fond prune) ----- */
+/* ----- Mots fléchés dans l'appli (29/11, 3e version : « aérée », format mots fléchés classique)
+   Feuille claire posée sur le fond prune, cases lettres blanches, cases définitions lilas à texte prune foncé,
+   flèches orange dans l'espace entre les cases (elles ne recouvrent plus le texte), cases un peu plus hautes que larges
+   pour utiliser toute la hauteur libre (taille calculée dans jeu_fl.js : --sw largeur, --sh hauteur, --g espace). ----- */
 .jeu-fl .fl-zone {
   flex: 1;
   min-height: 0;
@@ -2050,130 +2053,167 @@ body.plein #app {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 2px 6px 8px;
+  padding: 6px 8px 10px;
 }
 .jeu-fl .fl-grille {
-  --s: 36px;
+  --sw: 40px;
+  --sh: 48px;
+  --g: 5px;
   display: grid;
-  grid-template-columns: repeat(var(--nc), var(--s));
-  grid-auto-rows: var(--s);
-  gap: 3px;
-  padding: 5px;
-  background: #2b1442;
-  border-radius: 16px;
-  box-shadow: 0 0 0 2px #6c4691, 0 12px 28px rgba(10, 2, 20, 0.45);
+  grid-template-columns: repeat(var(--nc), var(--sw));
+  grid-auto-rows: var(--sh);
+  gap: var(--g);
+  padding: 9px;
+  background: #f4effa;
+  border-radius: 22px;
+  box-shadow: 0 14px 34px rgba(10, 2, 20, 0.45), inset 0 0 0 1px #fff;
 }
 .jeu-fl .fl-c,
 .jeu-fl .fl-q,
 .jeu-fl .fl-pic {
   position: relative;
-  border-radius: 7px;
+  border-radius: 9px;
 }
 .jeu-fl .fl-c {
-  background: #fff8ec;
-  box-shadow: inset 0 -3px 0 #ead6b4;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #e4daf1, 0 2px 0 #e4daf1;
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: background 0.15s, box-shadow 0.15s;
+  transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 .jeu-fl .fl-c .L {
-  font: 1000 calc(var(--s) * 0.58) Nunito, sans-serif;
-  color: #3b1d5c;
+  font: 1000 calc(var(--sw) * 0.62) Nunito, sans-serif;
+  color: #2e1450;
   line-height: 1;
 }
 .jeu-fl .fl-c .n {
   position: absolute;
-  right: 1px;
-  bottom: 1px;
-  min-width: calc(var(--s) * 0.32);
-  height: calc(var(--s) * 0.32);
+  right: 3px;
+  bottom: 3px;
+  min-width: calc(var(--sw) * 0.34);
+  height: calc(var(--sw) * 0.34);
   border-radius: 99px;
   display: grid;
   place-items: center;
-  font: 1000 calc(var(--s) * 0.2) Nunito, sans-serif;
-  color: #2a0f1a;
-  background: #ffd23f;
+  font: 1000 calc(var(--sw) * 0.22) Nunito, sans-serif;
+  color: #fff;
+  background: #ff7a00;
 }
 .jeu-fl .fl-c.dans {
-  background: #fff0b8;
-  box-shadow: inset 0 -3px 0 #e8cf72;
+  background: #fff3c4;
+  box-shadow: inset 0 0 0 1.5px #f3d97a, 0 2px 0 #f3d97a;
 }
 .jeu-fl .fl-c.sel {
   background: #ffd23f;
-  box-shadow: inset 0 -3px 0 #c79a00, 0 0 0 2px #fff3df;
+  box-shadow: inset 0 0 0 2px #e0a800, 0 2px 0 #c79a00;
   z-index: 1;
 }
 /* lettres justes : surlignées (vert seul, couleur du joueur à plusieurs), lettres en blanc */
 .jeu-fl .fl-c.ok {
   background: var(--k, #2ec4b6);
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16);
 }
 .jeu-fl .fl-c.ok .L {
   color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
 }
-.jeu-fl .fl-c.ok.sel,
 .jeu-fl .fl-c.ok.dans {
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 0 0 2px #ffd23f;
+  box-shadow: 0 0 0 2.5px #ffd23f;
+}
+.jeu-fl .fl-c.ok.sel {
+  box-shadow: 0 0 0 3px #ff7a00;
+  z-index: 1;
 }
 .jeu-fl .fl-c.ko {
   animation: secoue 0.4s;
   background: #ff6b6b;
-  box-shadow: inset 0 -3px 0 #c94a4a;
+  box-shadow: 0 2px 0 #c94a4a;
 }
 .jeu-fl .fl-c.ko .L {
   color: #fff;
 }
-.jeu-fl .fl-c.db {
-  box-shadow: inset 0 -3px 0 #ead6b4, 0 3px 0 -1px #ff7a00;
+.jeu-fl .fl-c.db::after,
+.jeu-fl .fl-c.dr::after {
+  content: "";
+  position: absolute;
+  background: #ff7a00;
+  border-radius: 2px;
 }
-.jeu-fl .fl-c.dr {
-  box-shadow: inset 0 -3px 0 #ead6b4, 3px 0 0 -1px #ff7a00;
+.jeu-fl .fl-c.db::after {
+  left: 20%;
+  right: 20%;
+  bottom: calc(var(--g) / -2 - 1.5px);
+  height: 3px;
 }
+.jeu-fl .fl-c.dr::after {
+  top: 20%;
+  bottom: 20%;
+  right: calc(var(--g) / -2 - 1.5px);
+  width: 3px;
+}
+/* cases définitions : lilas, texte prune foncé, deux définitions séparées par un trait fin */
 .jeu-fl .fl-q {
-  background: #4a2a6e;
+  background: #ddd0f2;
   display: flex;
   flex-direction: column;
   cursor: pointer;
   overflow: visible;
+  transition: background 0.15s;
 }
 .jeu-fl .fl-q.dans {
-  background: #6c4691;
-  box-shadow: 0 0 0 2px #ffd23f;
   z-index: 1;
 }
 .jeu-fl .fl-q .h {
   flex: 1;
+  min-height: 0;
   display: grid;
   place-items: center;
   text-align: center;
-  font: 900 calc(var(--s) * 0.17) / 1.08 Nunito, sans-serif;
-  color: #fff3df;
-  letter-spacing: -0.01em;
-  padding: 1px;
+  font: 900 calc(var(--sw) * 0.2) / 1.05 Nunito, sans-serif;
+  color: #2a1048;
+  letter-spacing: -0.015em;
+  padding: 2px 3px;
   overflow: hidden;
-  word-break: break-word;
+  overflow-wrap: normal;
+  word-break: normal;
   hyphens: auto;
+  -webkit-hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+  border-radius: 8px;
+  transition: background 0.15s;
 }
 .jeu-fl .fl-q.n2 .h:first-of-type {
-  border-bottom: 1px solid rgba(255, 243, 223, 0.22);
+  border-bottom: 1.5px solid #b9a5de;
+  border-radius: 8px 8px 0 0;
 }
+.jeu-fl .fl-q.n2 .h:last-of-type {
+  border-radius: 0 0 8px 8px;
+}
+/* la définition en cours (et elle seule, quand la case en contient deux) passe en jaune */
+.jeu-fl .fl-q .h.on {
+  background: #ffd23f;
+}
+/* flèches : posées dans l'espace entre la définition et la première case du mot */
 .jeu-fl .fl-q .ar {
   position: absolute;
-  font-style: normal;
-  font-size: calc(var(--s) * 0.36);
-  line-height: 1;
-  color: #ffd23f;
+  width: calc(var(--sw) * 0.3);
+  height: calc(var(--sw) * 0.3);
   z-index: 2;
   pointer-events: none;
-  text-shadow: 0 1px 0 #2b1442;
+  color: #ff7a00;
+}
+.jeu-fl .fl-q .ar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 .jeu-fl .fl-q .ar.aR,
 .jeu-fl .fl-q .ar.aRD {
-  right: -7px;
+  left: calc(100% + var(--g) / 2);
   top: 50%;
-  transform: translateY(-50%);
+  transform: translate(-50%, -50%);
 }
 .jeu-fl .fl-q .ar.i0 {
   top: 25%;
@@ -2183,15 +2223,21 @@ body.plein #app {
 }
 .jeu-fl .fl-q .ar.aD,
 .jeu-fl .fl-q .ar.aDR {
-  bottom: -7px;
+  top: calc(100% + var(--g) / 2);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
+}
+.jeu-fl .fl-q .ar.aD.i0,
+.jeu-fl .fl-q .ar.aD.i1,
+.jeu-fl .fl-q .ar.aDR.i0,
+.jeu-fl .fl-q .ar.aDR.i1 {
+  top: calc(100% + var(--g) / 2);
 }
 .jeu-fl .fl-pic {
-  background: #3b1d5c;
+  background: #e9e1f5;
 }
 .jeu-fl .fl-def {
-  margin: 0 10px 6px;
+  margin: 2px 12px 8px;
   padding: 10px 14px;
   border-radius: 18px;
   background: var(--bois);

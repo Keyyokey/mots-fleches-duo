@@ -12,7 +12,7 @@
   const RT = window.RT, esc = RT.esc, N = " ";
   const css = document.createElement("style");
   css.textContent = `
-.pa-bande{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;min-height:46px;scrollbar-width:none}
+.pa-bande[hidden]{display:none!important}.pa-bande{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;min-height:46px;scrollbar-width:none}
 .pa-j{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:#3b1d5c;font:900 .92rem Nunito,system-ui,sans-serif;color:#fff3df;transition:transform .25s;box-shadow:inset 0 0 0 2px var(--pc)}
 .pa-j .rt-av{background:var(--pc)}
 .pa-j.moi{background:#55327a;box-shadow:inset 0 0 0 3px var(--pc)}
