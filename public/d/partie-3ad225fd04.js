@@ -22,6 +22,7 @@
 @keyframes paPop{40%{transform:scale(1.18)}}
 .pa-cpt{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:rgba(14,4,26,.55);font:1000 7rem Nunito,system-ui,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;pointer-events:none}
 .pa-cpt small{display:block;font-size:1.2rem;color:#fff3df;text-align:center;text-shadow:none}
+.pa-cpt>div{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1;transform:translateY(-4vh)}.pa-cpt small{margin-top:14px;font-weight:900;max-width:80vw}
 .pa-rev{position:fixed;left:50%;top:calc(90px + env(safe-area-inset-top));transform:translateX(-50%);z-index:160;padding:12px 20px;border-radius:20px;background:#2b1442;color:#fff3df;font:900 1.1rem Nunito,system-ui,sans-serif;box-shadow:0 12px 34px rgba(10,2,20,.55);text-align:center;max-width:calc(100vw - 24px);animation:rtIn .3s}
 .pa-rev b{color:#ffd23f}.pa-rev.moi{background:#2ec4b6;color:#fff}.pa-rev.moi b{color:#fff}
 .pa-rev .m{display:block;font-size:1.5rem;letter-spacing:.06em;margin-top:2px}

@@ -2693,3 +2693,6 @@ body.plein #v-ml .zone {
     transform: rotate(360deg);
   }
 }
+
+/* 29/11 : compte à rebours de la course centré sur toute la page (comme les autres parties à plusieurs), plus seulement sur la grille */
+#v-ml .depart{position:fixed;inset:0;z-index:150;border-radius:0;font:1000 7rem/1 Nunito,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;background:rgba(14,4,26,.55);text-align:center;padding-bottom:8vh}
