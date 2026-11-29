@@ -1,0 +1,260 @@
+/* Motipop — l'appli (Play Store), 29/11/2026. Même design que l'appli Reddit.
+   Accueil : champion du moment, ta place au classement, les 5 jeux. Classement, profil (pseudo + skins offerts), règles.
+   Mot libre « Jusqu'où iras-tu ? » est joué ici (solo et course à deux) ; les autres jeux s'ouvrent dans leur page,
+   en mode appli (le retour ramène ici). */
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const N = " ";
+  const pts = n => (Math.round(n * 10) / 10).toLocaleString("fr-FR") + N + "pt" + (Math.abs(n) >= 2 ? "s" : "");
+  const LS = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} }, del: k => { try { localStorage.removeItem(k) } catch (e) {} } };
+  let ME = null; try { ME = JSON.parse(LS.get("fl-me") || "null"); } catch (e) {} if (ME && !(ME.name && ME.token)) ME = null;
+  // salon : /CODE (5 caractères) ; les jeux s'ouvrent alors dans le salon
+  let SALON = new URLSearchParams(location.search).get("salon") || LS.get("mp-appli-salon") || "";
+  if (!/^[A-Za-z0-9]{5}$/.test(SALON)) SALON = ""; else LS.set("mp-appli-salon", SALON);
+
+  async function api(route, body) {
+    let r; try { r = await fetch("/api/p/" + route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign(ME ? { name: ME.name, token: ME.token } : {}, body || {})) }); }
+    catch (e) { throw new Error("Pas de connexion. Réessaie dans un instant."); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.msg || j.detail || j.error || "Petit souci. Réessaie."); e.status = r.status; e.field = j.field; throw e; }
+    return j;
+  }
+  function bulle(t, d) { let e = $("#toast"); if (!e) { e = document.createElement("div"); e.id = "toast"; e.setAttribute("role", "status"); document.body.appendChild(e); } e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); clearTimeout(bulle.t); bulle.t = setTimeout(() => e.classList.remove("on"), d || 2800); }
+
+  // ---------- sons (comme l'appli Reddit) ----------
+  let AC = null; const coupe = () => LS.get("fl-sound") === "off";
+  function ton(f, d, type, vol, apres) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime + (apres || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .15)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (d || .15) + .03); } catch (e) {} }
+  const SONS = { pop: k => ton(520 + k * 90, .12, "triangle", .1), retour: () => ton(420, .08, "triangle", .06), touche: () => ton(1180, .05, "triangle", .05),
+    ok: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { ton(f, .5, "sine", .12, i * .08) }), faux: () => { ton(233, .16, "triangle", .1); ton(220, .2, "triangle", .1, .09) },
+    perdu: () => [659.25, 587.33, 523.25, 392].forEach((f, i) => { ton(f, .6, "triangle", .09, i * .14) }) };
+  function confettis(n) { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const cols = ["#ffd23f", "#2ec4b6", "#ff6b6b", "#8b5cf6", "#fff3df"];
+    for (let i = 0; i < (n || 60); i++) { const s = document.createElement("i"); s.className = "cf"; s.style.background = cols[i % 5]; s.style.left = Math.random() * 100 + "vw"; document.body.appendChild(s);
+      s.animate([{ transform: "translate(0,-20px) rotate(0)" }, { transform: "translate(" + ((Math.random() - .5) * 200) + "px," + (innerHeight + 40) + "px) rotate(" + Math.random() * 720 + "deg)" }], { duration: 1600 + Math.random() * 1400, easing: "cubic-bezier(.2,.6,.4,1)", delay: Math.random() * 300 }).onfinish = () => s.remove(); } }
+
+  // ---------- skins ----------
+  const SK = window.SKINS || { LIST: [], BY: {} };
+  const skinImg = id => { const o = SK.BY && SK.BY[id]; return o ? "/d/skins/" + o.file : ""; };
+  function avatar(el, nom, skin) { const src = skinImg(skin); el.innerHTML = src ? '<img src="' + src + '" alt="">' : esc((nom || "?").slice(0, 1)); }
+
+  // ---------- navigation ----------
+  const VUES = ["accueil", "classement", "profil", "regles", "ml"];
+  function montre(v, push) {
+    if (!VUES.includes(v)) v = "accueil";
+    VUES.forEach(x => { $("#v-" + x).hidden = x !== v; });
+    $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+    $("#nav").hidden = v === "ml"; $(".barre-h").hidden = v === "ml";
+    if (push !== false && location.hash !== "#" + v) history.pushState(null, "", "#" + v);
+    scrollTo(0, 0);
+    if (v === "accueil") chargeAccueil(); if (v === "classement") chargeClassement(); if (v === "profil") chargeProfil();
+  }
+  $$("#nav button").forEach(b => b.onclick = () => montre(b.dataset.v));
+  $("#moi").onclick = () => montre("profil");
+  addEventListener("popstate", () => { const h = location.hash.slice(1); if (h.startsWith("course/")) return ouvreCourse(h.slice(7)); if (VUES.includes(h) && h !== "ml") montre(h, false); else if (!h) montre("accueil", false); });
+
+  // ---------- en-tête : mon pseudo ----------
+  let moiSkin = "";
+  function peintMoi() { $("#moiNom").textContent = ME ? ME.name : "Mon pseudo"; avatar($("#moiAv"), ME ? ME.name : "?", moiSkin); }
+  async function chargeMoi() { if (!ME) { peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
+
+  // ---------- accueil ----------
+  const JEUX = [
+    { id: "md", nom: "Mot du jour", c: "#ff6b6b", txt: "Un mot de 6 lettres, le même pour tous", url: "/motdujour", badge: "Chaque jour", large: true, scene: () => '<div class="rangee"><span class="tuile v">M</span><span class="tuile">O</span><span class="tuile j">T</span><span class="tuile v">I</span><span class="tuile">P</span><span class="tuile v">O</span></div>' },
+    { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres : jusqu'où iras-tu" + N + "?", badge: "Solo · Course", ml: true, scene: () => '<div class="rangee"><span class="tuile v">J</span><span class="tuile">E</span><span class="tuile v">U</span></div>' },
+    { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes dans l'ordre", url: "/magnetico", badge: "Solo · Multi", scene: () => '<span class="bul c0" style="left:10%;top:42%">MA</span><span class="bul c1" style="left:40%;top:30%;animation-delay:.6s">GNÉ</span><span class="bul c2" style="left:68%;top:46%;animation-delay:1.2s">TI</span>' },
+    { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", url: "/fleches", badge: "Solo · Multi", scene: () => '<div class="rangee"><span class="tuile">F</span><span class="tuile">L</span><span class="tuile v">È</span><span class="tuile">C</span><span class="tuile">H</span></div>' },
+    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", url: "/meles", badge: "Solo · Multi", scene: () => '<div class="rangee"><span class="tuile">M</span><span class="tuile v">Ê</span><span class="tuile v">L</span><span class="tuile v">É</span><span class="tuile">S</span></div>' },
+  ];
+  function lien(u) { return (SALON ? "/" + SALON : "") + u + "?app=1"; }
+  $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc"><span class="badge">' + esc(j.badge) + "</span>" + j.scene() + '</div><div class="tx"><b>' + esc(j.nom) + "</b><span>" + esc(j.txt) + "</span></div></button>").join("");
+  $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.ml) return ouvreFen("#fenCourse"); location.href = lien(j.url); });
+
+  async function chargeAccueil() {
+    let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
+    const c = r.champion;
+    if (c) { avatar($("#champAv"), c.name, c.skin); $("#champNom").textContent = c.name + (ME && c.name === ME.name ? " (toi" + N + "!)" : ""); $("#champPts").textContent = pts(c.pts) + " · " + r.joueurs + " joueurs au classement"; }
+    else { $("#champNom").textContent = "Personne encore"; $("#champPts").textContent = "Joue une partie et prends la place" + N + "!"; }
+    const m = r.me;
+    if (!ME) { $("#placeRg").textContent = "?"; $("#placeT").textContent = "Ta place au classement"; $("#placeS").innerHTML = 'Choisis un pseudo pour entrer au classement. <button class="lien" id="vaProfil" type="button">C\'est ici</button>'; $("#vaProfil").onclick = () => montre("profil"); $("#placeJ").hidden = true; return; }
+    if (!m) { $("#placeRg").textContent = "—"; $("#placeT").textContent = ME.name + ", à toi de jouer" + N + "!"; $("#placeS").textContent = "Ta première partie te fait entrer au classement."; $("#placeJ").hidden = true; return; }
+    $("#placeRg").textContent = m.rank + (m.rank === 1 ? "er" : "e");
+    $("#placeT").textContent = m.rank === 1 ? "Tu es le champion du moment" + N + "!" : pts(m.pts) + " au classement";
+    if (r.devant) { $("#placeS").textContent = "Encore " + pts(r.ecart) + " pour dépasser " + r.devant.name; $("#placeJ").hidden = false; $("#placeJi").style.width = Math.max(4, Math.min(100, 100 * m.pts / Math.max(1, r.devant.pts))) + "%"; }
+    else { $("#placeS").textContent = "Défends ta place : les autres joueurs te suivent de près."; $("#placeJ").hidden = true; }
+  }
+
+  // ---------- classement ----------
+  async function chargeClassement() {
+    const box = $("#clt"); let r; try { r = await api("champ"); } catch (e) { box.innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
+    const ligne = (l, rang, moi) => '<li class="' + (moi ? "moi" : "") + (rang <= 3 ? " r" + rang : "") + '"><span class="rg">' + rang + '</span><span class="av" style="width:32px;height:32px">' + (skinImg(l.skin) ? '<img src="' + skinImg(l.skin) + '" alt="">' : esc(l.name.slice(0, 1))) + '</span><span class="nm">' + esc(l.name) + (rang === 1 ? " 👑" : "") + "</span><b>" + pts(l.pts) + "</b></li>";
+    let h = r.top.map((l, i) => ligne(l, i + 1, ME && l.name === ME.name)).join("");
+    if (r.me && r.me.rank > r.top.length) h += '<li class="sep" aria-hidden="true">…</li>' + (r.devant ? ligne(r.devant, r.me.rank - 1, false) : "") + ligne(r.me, r.me.rank, true);
+    box.innerHTML = r.top.length ? '<ol class="clt">' + h + '</ol><p class="nb">' + r.joueurs + " joueurs au classement</p>" : '<p class="vide">Le classement est vide : sois le premier' + N + "!</p>";
+  }
+
+  // ---------- profil : pseudo et skins ----------
+  function chargeProfil() {
+    const c = $("#compte");
+    if (ME) {
+      c.innerHTML = '<div class="place"><span class="av gros" id="pAv"></span><div class="t"><b style="font-size:1.4rem">' + esc(ME.name) + '</b><span>Ton pseudo est enregistré sur cet appareil.</span></div></div><div class="ligne-btn" style="margin-top:12px"><button class="btn" id="pSortir" type="button">Se déconnecter</button></div>';
+      avatar($("#pAv"), ME.name, moiSkin);
+      $("#pSortir").onclick = () => { ME = null; LS.del("fl-me"); moiSkin = ""; peintMoi(); chargeProfil(); bulle("Déconnecté."); };
+    } else {
+      c.innerHTML = '<div class="onglets" id="pOng"><button type="button" class="on" data-m="create">Nouveau pseudo</button><button type="button" data-m="login">J\'ai déjà un pseudo</button></div>' +
+        '<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><label class="champt">Pseudo (2 à 7 lettres ou chiffres)<input id="pNom" maxlength="7" autocomplete="username" autocapitalize="characters"></label>' +
+        '<label class="champt">Code secret (4 chiffres)<input id="pPin" maxlength="4" inputmode="numeric" autocomplete="current-password" type="password"></label>' +
+        '<p class="muet" id="pErr" role="alert"></p><button class="btn jaune" id="pGo" type="button">Créer mon pseudo</button></div>';
+      let mode = "create";
+      $$("#pOng button").forEach(b => b.onclick = () => { mode = b.dataset.m; $$("#pOng button").forEach(x => x.classList.toggle("on", x === b)); $("#pGo").textContent = mode === "create" ? "Créer mon pseudo" : "Me connecter"; });
+      $("#pNom").oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9@#_]/g, ""); };
+      $("#pPin").oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
+      $("#pGo").onclick = async () => {
+        const name = $("#pNom").value, pin = $("#pPin").value; $("#pErr").textContent = "";
+        try { const r = await (async () => { const sav = ME; ME = null; try { return await api(mode, { name, pin }); } finally { ME = sav; } })(); ME = { name: r.name, token: r.token }; LS.set("fl-me", JSON.stringify(ME)); await chargeMoi(); chargeProfil(); bulle("Bienvenue " + r.name + N + "!"); }
+        catch (e) { $("#pErr").textContent = e.message; }
+      };
+    }
+    const sk = $("#skins");
+    sk.innerHTML = (SK.LIST || []).map(o => '<button type="button" data-id="' + esc(o.id) + '" class="' + (o.id === moiSkin ? "on" : "") + '"><img loading="lazy" src="/d/skins/' + esc(o.file) + '" alt="">' + esc(o.skinNom) + "</button>").join("");
+    $$("#skins button").forEach(b => b.onclick = async () => {
+      if (!ME) { bulle("Choisis d'abord ton pseudo."); return; }
+      try { await api("skin", { skin: b.dataset.id }); moiSkin = b.dataset.id; peintMoi(); $$("#skins button").forEach(x => x.classList.toggle("on", x === b)); const a = $("#pAv"); if (a) avatar(a, ME.name, moiSkin); bulle("Skin choisi."); } catch (e) { bulle(e.message); }
+    });
+  }
+  $("#versSite").onclick = () => { document.cookie = "mp_appli=; Path=/; Max-Age=0"; location.href = "/?site=1"; };
+
+  // ---------- fenêtres ----------
+  function ouvreFen(s) { $$(".voile").forEach(v => v.hidden = true); $(s).hidden = false; }
+  const fermeFens = () => $$(".voile").forEach(v => v.hidden = true);
+  $("#fenCourseX").onclick = fermeFens;
+  $$(".voile").forEach(v => v.addEventListener("click", e => { if (e.target === v && v.id !== "fin") v.hidden = true; }));
+
+  // =====================================================================================
+  // Mot libre « Jusqu'où iras-tu ? » — solo et course à deux (écran de l'appli Reddit)
+  // =====================================================================================
+  const ESSAIS = 6, DELAI = 140;
+  let E = null, TOK = null, saisie = "", occupe = false, actif = false, COURSE = null, poll = 0, mode = "solo";
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"];
+  function echelle() {
+    $("#echelle").innerHTML = E.longueurs.map((L, k) => { const m = E.marches[k]; const cl = m ? (m.ok ? "ok" : "ko") : k === E.etape && !E.fini ? "ici" : ""; return (k ? "<i></i>" : "") + '<span class="m ' + cl + '" aria-label="' + L + ' lettres">' + L + "</span>"; }).join("");
+    $("#num").textContent = E.fini ? "Terminé" : "Marche " + (E.etape + 1) + "/" + E.longueurs.length;
+    $("#score").textContent = pts(E.pts);
+    const r = ESSAIS - E.essais.length; $("#essais").textContent = E.fini ? "" : r + " essai" + (r > 1 ? "s" : "") + " restant" + (r > 1 ? "s" : "");
+  }
+  function ajuste(L) { const g = $("#grille"), gap = L > 7 ? 4 : 6, z = $("#zone"); let c = Math.floor((z.clientWidth - 20 - (L - 1) * gap) / L); c = Math.min(c, Math.floor((z.clientHeight - 40 - 5 * gap) / ESSAIS)); c = Math.max(28, Math.min(62, c)); g.style.setProperty("--gap", gap + "px"); g.style.setProperty("--c", c + "px"); g.style.setProperty("--f", Math.round(c * .55) + "px"); }
+  function grille(L, essais, anime) {
+    ajuste(L); const R = [];
+    essais.forEach((e, r) => R.push('<div class="rang">' + [...e.g].map((l, i) => '<span class="c s' + e.c[i] + (r === anime ? " flip" : "") + '" style="' + (r === anime ? "animation-delay:" + i * DELAI + "ms" : "") + '">' + esc(l) + "</span>").join("") + "</div>"));
+    if (!E.fini && actif && essais.length < ESSAIS && L === E.L) { let h = ""; for (let i = 0; i < L; i++) h += saisie[i] ? '<span class="c tape">' + esc(saisie[i]) + "</span>" : '<span class="c"></span>'; R.push('<div class="rang" id="enCours">' + h + "</div>"); }
+    while (R.length < ESSAIS) R.push('<div class="rang">' + '<span class="c"></span>'.repeat(L) + "</div>");
+    $("#grille").innerHTML = R.join("");
+  }
+  function clavier() {
+    const st = {}; E.essais.forEach(e => [...e.g].forEach((l, i) => { st[l] = Math.max(st[l] == null ? -1 : st[l], e.c[i]); }));
+    $("#clavier").innerHTML = LIGNES.map(li => "<div>" + [...li].map(k => k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : '<button class="k' + (st[k] == null ? "" : " s" + st[k]) + '" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("");
+  }
+  function marche() { saisie = E.premiere; actif = !E.fini && (mode === "solo" || (COURSE && COURSE.depart === 0)); echelle(); grille(E.L, E.essais); clavier(); $("#msg").textContent = ""; }
+  function touche(k) {
+    if (!actif || occupe || E.fini) return;
+    if (k === "Enter") return void envoie();
+    if (k === "Backspace") { if (saisie.length > 1) saisie = saisie.slice(0, -1); SONS.touche(); }
+    else if (/^[A-Z]$/.test(k) && saisie.length < E.L) { saisie += k; SONS.touche(); } else return;
+    $("#msg").textContent = ""; grille(E.L, E.essais);
+  }
+  function secoue(m) { $("#msg").textContent = m; SONS.faux(); const r = $("#enCours"); if (!r) return; r.classList.remove("secoue"); void r.offsetWidth; r.classList.add("secoue"); }
+  async function envoie() {
+    if (saisie.length < E.L) return secoue("Le mot fait " + E.L + " lettres.");
+    occupe = true; const avant = E.essais, L = E.L; let r;
+    try { r = mode === "solo" ? await api("mlp", { op: "essai", tok: TOK, g: saisie }) : await api("mlp", { op: "cessai", code: COURSE.code, g: saisie }); }
+    catch (e) { occupe = false; return bulle(e.message); }
+    if (r.refus) { occupe = false; return secoue(r.refus); }
+    const nouv = mode === "solo" ? r : r.moi; if (mode === "solo") TOK = r.tok; else majCourse(r);
+    const essai = r.last || (nouv.essais[nouv.essais.length - 1]); const essais = r.trouve || r.rate ? avant.concat([essai]) : nouv.essais;
+    actif = false; grille(L, essais, essais.length - 1);
+    essai.c.forEach((c, i) => { setTimeout(() => { if (c === 2) SONS.pop(i); else if (c === 1) SONS.retour(); }, i * DELAI); });
+    E = nouv;
+    setTimeout(() => { occupe = false;
+      if (r.trouve) return reussi(r.trouve, r.gain || 0, r.gained);
+      if (r.rate) return rate(r.rate);
+      saisie = E.premiere; actif = true; echelle(); grille(E.L, E.essais); clavier(); }, L * DELAI + 450);
+  }
+  function reussi(mot, gain, gagne) {
+    SONS.ok(); echelle();
+    if (E.fini) { confettis(90); return void fin(); }
+    if (mode === "course") { bulle("Bravo" + N + "! " + mot + " · +" + gain + N + "pts. Marche suivante" + N + "!"); return marche(); }
+    const z = $("#entre"); z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Tu as trouvé <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + (gagne ? " au classement" : "") + '</div><button class="btn jaune" id="suite" type="button">Marche suivante' + N + ": " + E.L + " lettres</button>";
+    z.hidden = false; $("#suite").onclick = () => { z.hidden = true; marche(); }; $("#suite").focus();
+  }
+  function rate(mot) { SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; if (mode === "solo") setTimeout(() => void fin(), 1600); else { actif = false; clavier(); $("#msg").innerHTML += " · tu attends la fin de la course"; } }
+  function fin() {
+    actif = false; clearTimeout(poll); echelle();
+    const n = E.longueurs.length, ok = E.marches.filter(m => m.ok).length;
+    let titre, pop, sous = "";
+    if (mode === "course" && COURSE) {
+      const gagne = COURSE.gagnant === ME.name; titre = gagne ? "Tu gagnes la course" + N + "!" : COURSE.gagnant ? COURSE.gagnant + " gagne la course" : "Course terminée";
+      pop = gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; if (gagne) { confettis(90); sous = " · +10" + N + "pts de victoire"; }
+    } else { titre = ok === n ? "Sans faute, bravo" + N + "!" : "Parcours terminé"; pop = ok === n ? "/d/pop-victoire-d9b3c764d3.webp" : ok >= 3 ? "/d/pop-saut-097d07117c.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; }
+    $("#finPop").src = pop; $("#finT").textContent = titre; $("#finS").textContent = pts(E.pts);
+    $("#finN").textContent = ok + " marche" + (ok > 1 ? "s" : "") + " sur " + n + sous;
+    $("#finM").innerHTML = E.marches.map(m => '<div class="' + (m.ok ? "ok" : "ko") + '"><span>' + m.L + " lettres</span><b>" + esc(m.mot) + "</b><span>" + (m.ok ? m.essais + " essai" + (m.essais > 1 ? "s" : "") : "raté") + "</span></div>").join("");
+    $("#finRejouer").textContent = mode === "course" ? "Nouvelle course" : "Rejouer";
+    ouvreFen("#fin");
+  }
+  $("#finRejouer").onclick = () => { fermeFens(); if (mode === "course") ouvreFen("#fenCourse"); else jouerSolo(); };
+  $("#finAccueil").onclick = () => { fermeFens(); quitteCourse(); montre("accueil"); };
+  $("#mlRetour").onclick = () => { quitteCourse(); montre("accueil"); };
+  $("#clavier").addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (b) touche(b.dataset.k); });
+  addEventListener("keydown", ev => { if ($("#v-ml").hidden || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.tagName === "INPUT") return; if (ev.key === "Enter" || ev.key === "Backspace") { ev.preventDefault(); return touche(ev.key); } const k = ev.key.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase(); if (/^[A-Z]$/.test(k)) touche(k); });
+  addEventListener("resize", () => { if (E && !$("#v-ml").hidden) grille(E.L, E.essais); });
+
+  async function jouerSolo() {
+    fermeFens(); mode = "solo"; COURSE = null; $("#adv").hidden = true; $("#depart").hidden = true; $("#entre").hidden = true;
+    try { const r = await api("mlp", { op: "new" }); TOK = r.tok; E = r; } catch (e) { return bulle(e.message); }
+    montre("ml"); marche();
+  }
+  $("#mlSolo").onclick = jouerSolo;
+
+  // ---- course à deux
+  function majCourse(c) {
+    COURSE = c; const adv = $("#adv"); adv.hidden = false; const n = 6;
+    adv.innerHTML = c.joueurs.map(j => { const moi = j.nom === ME.name, pc = Math.max(4, Math.round(100 * (j.fin ? n : j.etape) / n)); return '<div class="lg ' + (moi ? "moi" : "lui") + '"><span>' + esc(moi ? "Toi" : j.nom) + '</span><i><b style="width:' + pc + '%"></b></i><span style="width:auto">' + (j.fin ? "arrivé" : j.out ? "arrêté" : (j.etape + 1) + "/6") + "</span></div>"; }).join("");
+  }
+  function quitteCourse() { clearTimeout(poll); if (mode === "course" && COURSE && !COURSE.fini) api("mlp", { op: "cquit", code: COURSE.code }).catch(() => {}); COURSE = null; }
+  async function suisCourse() {
+    clearTimeout(poll); if (!COURSE) return;
+    let c; try { c = await api("mlp", { op: "cget", code: COURSE.code }); } catch (e) { bulle(e.message); return; }
+    majCourse(c);
+    if (c.attente) { $("#attS").innerHTML = c.pub ? "Partie rapide : on te trouve un adversaire." : "Envoie ce code à ton adversaire" + N + ": <b style=\"font-size:1.6rem;letter-spacing:.15em;color:var(--act)\">" + c.code + "</b>"; poll = setTimeout(suisCourse, 1500); return; }
+    if (!$("#fenAttente").hidden) { fermeFens(); montre("ml"); }
+    if (c.depart > 0) { $("#depart").hidden = false; $("#depart").textContent = Math.ceil(c.depart / 1000); actif = false; poll = setTimeout(suisCourse, Math.min(500, c.depart)); return; }
+    if (!$("#depart").hidden) { $("#depart").hidden = true; E = c.moi; marche(); }
+    if (c.fini) { E = c.moi; return fin(); }
+    poll = setTimeout(suisCourse, 2000);
+  }
+  async function lanceCourse(op, code) {
+    if (!ME) { fermeFens(); montre("profil"); bulle("Choisis d'abord ton pseudo pour faire une course."); return; }
+    mode = "course"; $("#entre").hidden = true;
+    let c; try { c = await api("mlp", { op, code }); } catch (e) { mode = "solo"; return bulle(e.message); }
+    COURSE = c; E = c.moi; history.replaceState(null, "", "#course/" + c.code);
+    $("#attT").textContent = c.attente ? "En attente d'un adversaire…" : "C'est parti" + N + "!";
+    $("#attA").innerHTML = (c.pub ? "" : '<button class="btn jaune" id="attPartage" type="button">Envoyer le lien</button>') + '<button class="btn" id="attX" type="button">Annuler</button>';
+    const pa = $("#attPartage"); if (pa) pa.onclick = async () => { const url = location.origin + "/appli#course/" + c.code, t = "Viens faire une course de Mot libre contre moi sur Motipop" + N + "! Code " + c.code; try { if (navigator.share) await navigator.share({ title: "Motipop", text: t, url }); else { await navigator.clipboard.writeText(t + " " + url); bulle("Lien copié."); } } catch (e) {} };
+    $("#attX").onclick = () => { quitteCourse(); mode = "solo"; fermeFens(); montre("accueil"); };
+    if (c.attente) ouvreFen("#fenAttente"); else { fermeFens(); montre("ml"); marche(); }
+    suisCourse();
+  }
+  $("#mlRapide").onclick = () => lanceCourse("cquick");
+  $("#mlCree").onclick = () => lanceCourse("cnew");
+  $("#mlRejoindre").onclick = () => { const k = $("#mlCode").value.toUpperCase().replace(/[^A-Z]/g, ""); if (k.length !== 4) return bulle("Le code fait 4 lettres."); lanceCourse("cjoin", k); };
+  $("#mlCode").oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); };
+  function ouvreCourse(code) { if (/^[A-Z]{4}$/.test(code)) lanceCourse("cjoin", code); }
+
+  // ---------- démarrage ----------
+  chargeMoi().then(() => {
+    const h = location.hash.slice(1);
+    if (h.startsWith("course/")) { montre("accueil", false); ouvreCourse(h.slice(7).toUpperCase()); }
+    else if (h === "motlibre") { montre("accueil", false); ouvreFen("#fenCourse"); }
+    else montre(VUES.includes(h) && h !== "ml" ? h : "accueil", false);
+  });
+})();

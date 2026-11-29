@@ -916,6 +916,112 @@ const MJ = (() => {
 const ML = require("./motlibre")({ redis, REDIS, KEY: process.env.ML_KEY || RTOK || process.env.ADMIN_KEY || "" });
 ML.setOld(MJ.oldUntil("20261231")); MJ.setHook(ML);
 const mlGiven = new Map();                // partie → déjà payée (secours sans Redis)
+// ========== 29/11 : appli Play Store (modèle Reddit) ==========
+// Mot libre « Jusqu'où iras-tu ? » : 6 marches de 4 à 9 lettres, 6 essais par mot, la 1re lettre donnée, un mot raté arrête le parcours.
+// En solo, la partie voyage dans un jeton chiffré (comme le Mot libre du site). En course à deux, la partie vit sur le serveur :
+// les deux joueurs ont les mêmes mots ; le premier qui finit les 6 marches gagne ; si personne ne finit, le plus avancé gagne
+// (puis le moins d'essais, puis le plus rapide). Points : longueur + 2 par essai non utilisé (plafond du jour du Mot libre), +10 au vainqueur.
+const MLP_L = [4, 5, 6, 7, 8, 9], COURSES = new Map();
+const mlpPts = (L, n) => L + 2 * (ML.TRIES - n);
+const mlpNew = () => MLP_L.map(L => ML.pick(L, parisDay()));
+async function mlWho(b) { const name = normPseudo(b.name); if (PSEUDO_RE.test(name) && b.token) { try { const p = await getPlayer(name); if (tokOk(p, b.token)) return { who: name, pl: p }; } catch {} } return { who: null, pl: null }; }
+async function mlAward(who, pl, id, pts) {
+  if (!pl || !pts) return 0;
+  if (REDIS) { try { if (await redis(["SET", "ml:paid:" + id, "1", "NX", "EX", "172800"]) !== "OK") return 0; } catch (e) { return 0; } } else { if (mlGiven.has(id)) return 0; mlGiven.set(id, 1); if (mlGiven.size > 5000) mlGiven.delete(mlGiven.keys().next().value); }
+  const day = DAYKEY(); pl.mlday = pl.mlday && pl.mlday.d === day ? pl.mlday : { d: day, p: 0, n: 0 };
+  const add = Math.max(0, Math.min(pts, ML.DAY_CAP - pl.mlday.p)); pl.mlday.p += add; pl.mlday.n++;
+  pl.ml = pl.ml || { found: 0, words: 0 }; pl.ml.found++;
+  let real = 0; if (add) real = await addPoints(who, pl, "motlibre", add); statAdd("motlibre:trouve"); savePlayer(who); return Math.round(real * 10) / 10;
+}
+// un essai sur une marche : renvoie { refus } ou met à jour l'état (s : { w, e, t, pts, m, fin, out })
+function mlpEssai(s, g0) {
+  const w = s.w[s.e], L = w.length, g = ML.strip(g0);
+  if (g.length !== L) return { refus: "Le mot fait " + L + " lettres." };
+  if (g[0] !== w[0]) return { refus: "Le mot commence par " + w[0] + "." };
+  if (s.t.includes(g)) return { refus: "Mot déjà essayé." };
+  if (!ML.valid.has(g)) return { refus: "« " + g + " » n'est pas dans le dictionnaire." };
+  s.t.push(g); s.n = (s.n || 0) + 1;
+  if (g === w) { const pts = mlpPts(L, s.t.length); s.m.push({ L, ok: true, essais: s.t.length, mot: w }); s.last = { g, c: ML.colors(g, w) }; s.e++; s.t = []; if (s.e >= s.w.length) s.fin = 1; return { trouve: w, gain: pts, L }; }
+  if (s.t.length >= ML.TRIES) { s.m.push({ L, ok: false, essais: ML.TRIES, mot: w }); s.last = { g, c: ML.colors(g, w) }; s.out = 1; return { rate: w, L }; }
+  return {};
+}
+function mlpView(s) {
+  const fini = !!(s.fin || s.out), w = s.w[Math.min(s.e, s.w.length - 1)];
+  return { longueurs: MLP_L, etape: s.e, L: w.length, premiere: w[0], essais: fini ? [] : s.t.map(g => ({ g, c: ML.colors(g, w) })), pts: s.pts || 0, fini, gagne: !!s.fin, marches: s.m };
+}
+function courseView(c, me) {
+  const now = Date.now(), P = c.order.map(n => { const s = c.p[n]; return { nom: n, etape: s.e, essais: s.t.length, out: !!s.out, fin: !!s.fin, pts: s.pts || 0, robot: !!s.robot }; });
+  const fin = !!c.win || c.order.every(n => c.p[n].fin || c.p[n].out);
+  return { code: c.code, pub: !!c.pub, joueurs: P, depart: c.go ? Math.max(0, c.go - now) : null, attente: !c.go, gagnant: c.win || null, fini: fin,
+    moi: me && c.p[me] ? mlpView(c.p[me]) : null, ...(fin ? { mots: c.w } : {}) };
+}
+function courseJudge(c) {
+  if (c.win) return; const fin = c.order.find(n => c.p[n].fin); if (fin) { c.win = fin; return; }
+  const live = c.order.filter(n => !c.p[n].out), gone = c.order.filter(n => c.p[n].out);
+  // un seul joueur encore en course : il gagne si l'autre a abandonné, ou dès qu'il a dépassé la marche où l'autre s'est arrêté
+  if (live.length === 1 && gone.length) { const L = live[0], top = Math.max(...gone.map(n => c.p[n].e)); if (gone.every(n => c.p[n].quit) || c.p[L].e > top) c.win = L; return; }
+  if (live.length) return;
+  const best = c.order.slice().sort((a, b) => ((c.p[a].quit ? 1 : 0) - (c.p[b].quit ? 1 : 0)) || (c.p[b].e - c.p[a].e) || ((c.p[a].n || 0) - (c.p[b].n || 0)) || ((c.p[a].at || 0) - (c.p[b].at || 0)));
+  c.win = best[0];
+}
+function courseCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (;;) { let k = ""; for (let i = 0; i < 4; i++) k += A[crypto.randomInt(A.length)]; if (!COURSES.has(k)) return k; } }
+function courseSweep() { const now = Date.now(); for (const [k, c] of COURSES) if (now - c.at > 2 * 3600e3) COURSES.delete(k); }
+// prime du vainqueur (+10 au classement général), donnée une seule fois par course
+async function courseBonus(c) { if (!c.win || c.paid) return 0; c.paid = 1; statAdd("appli:course:gagnee"); try { const p = await getPlayer(c.win); const g = await addPoints(c.win, p, "motlibre", 10); savePlayer(c.win); return g; } catch { return 0; } }
+const mlpPlayer = w => ({ w, e: 0, t: [], m: [], pts: 0, n: 0 });
+async function mlpApi(b, out, ip) {
+  const { who, pl } = await mlWho(b);
+  // ---- solo
+  if (b.op === "new") {
+    const k = "mlp:" + ip, f = fails.get(k); if (f && f.until > Date.now()) return out(429, { error: "trop", msg: "Trop de parcours d'affilée : souffle un instant." }); fail(k, 120, 3600e3);
+    const s = { ...mlpPlayer(mlpNew()), id: crypto.randomBytes(8).toString("hex"), u: who || "" }; statAdd("appli:motlibre");
+    return out(200, { tok: ML.seal(s), ...mlpView(s) });
+  }
+  if (b.op === "essai") {
+    const s = ML.open(b.tok); if (!s || !Array.isArray(s.w)) return out(400, { error: "jeton", msg: "Parcours introuvable : relance une partie." });
+    if (s.u && s.u !== (who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
+    if (s.fin || s.out) return out(200, { tok: b.tok, ...mlpView(s) });
+    const r = mlpEssai(s, b.g); if (r.refus) return out(200, { refus: r.refus });
+    let gained = 0; if (r.trouve) { s.pts = (s.pts || 0) + r.gain; if (who) gained = await mlAward(who, pl, s.id + ":" + (s.e - 1), r.gain); }
+    return out(200, { tok: ML.seal(s), ...mlpView(s), last: s.last, ...r, gained });
+  }
+  // ---- course à deux (compte obligatoire : les deux joueurs sont nommés au classement)
+  if (!/^c/.test(String(b.op || ""))) return out(400, { error: "op" });
+  if (!who) return out(401, { error: "compte", msg: "Choisis d'abord ton pseudo pour faire une course." });
+  courseSweep();
+  if (b.op === "cnew" || b.op === "cquick") {
+    if (b.op === "cquick") { const now = Date.now(); for (const c of COURSES.values()) if (c.pub && !c.go && c.order.length === 1 && c.order[0] !== who && now - c.at < 180e3) { c.p[who] = mlpPlayer(c.w); c.order.push(who); c.go = now + 3500; statAdd("appli:course"); return out(200, courseView(c, who)); } }
+    const c = { code: courseCode(), w: mlpNew(), p: { [who]: mlpPlayer(null) }, order: [who], go: null, at: Date.now(), pub: b.op === "cquick", win: null, id: crypto.randomBytes(6).toString("hex") };
+    c.p[who].w = c.w; COURSES.set(c.code, c); return out(200, courseView(c, who));
+  }
+  const c = COURSES.get(String(b.code || "").toUpperCase()); if (!c) return out(404, { error: "course", msg: "Course introuvable ou terminée." });
+  if (b.op === "cjoin") {
+    if (!c.p[who]) { if (c.go || c.order.length >= 2) return out(409, { error: "pleine", msg: "Cette course a déjà ses deux joueurs." }); c.p[who] = mlpPlayer(c.w); c.order.push(who); c.go = Date.now() + 3500; statAdd("appli:course"); }
+    return out(200, courseView(c, who));
+  }
+  if (!c.p[who]) return out(403, { error: "joueur", msg: "Tu ne fais pas partie de cette course." });
+  if (b.op === "cget") return out(200, courseView(c, who));
+  if (b.op === "cquit") { const s = c.p[who]; if (!c.go) { COURSES.delete(c.code); return out(200, { ok: 1 }); } if (!s.fin && !s.out) { s.out = 1; s.quit = 1; s.at = Date.now(); } courseJudge(c); await courseBonus(c); return out(200, courseView(c, who)); }
+  if (b.op === "cessai") {
+    if (!c.go || Date.now() < c.go) return out(200, { refus: "La course n'a pas encore commencé." });
+    const s = c.p[who]; if (s.fin || s.out || c.win) return out(200, courseView(c, who));
+    const r = mlpEssai(s, b.g); if (r.refus) return out(200, { refus: r.refus });
+    s.at = Date.now(); let gained = 0;
+    if (r.trouve) { s.pts = (s.pts || 0) + r.gain; gained = await mlAward(who, pl, c.id + ":" + who + ":" + (s.e - 1), r.gain); }
+    courseJudge(c); const bonus = await courseBonus(c); if (c.win === who) gained += bonus;
+    return out(200, { ...courseView(c, who), last: s.last, ...r, gained: Math.round(gained * 10) / 10 });
+  }
+  return out(400, { error: "op" });
+}
+// champion du moment (1er du classement général) et ta place : qui est juste devant toi, combien il te manque
+async function champInfo(me) {
+  const r = await topRank(me); const champ = r.top[0] || null; let devant = null, total = 0;
+  try {
+    if (REDIS) { total = Number(await redis(["ZCARD", "rank"])) || 0; if (r.me && r.me.rank > 1) { const v = await redis(["ZREVRANGE", "rank", String(r.me.rank - 2), String(r.me.rank - 2), "WITHSCORES"]); if (v && v.length) devant = { name: v[0], pts: Math.round(Number(v[1])) }; } }
+    else { const all = [...rankMem].sort((a, b) => b[1] - a[1]); total = all.length; if (r.me && r.me.rank > 1) { const x = all[r.me.rank - 2]; devant = { name: x[0], pts: Math.round(x[1]) }; } }
+  } catch {}
+  return { champion: champ, top: r.top, me: r.me, devant, ecart: devant && r.me ? Math.max(1, devant.pts - r.me.pts + 1) : null, joueurs: total };
+}
 async function mlApi(b, out, ip) {
   let who = null, pl = null; const name = normPseudo(b.name);
   if (PSEUDO_RE.test(name) && b.token) { try { const p = await getPlayer(name); if (tokOk(p, b.token)) { who = name; pl = p; } } catch {} }
@@ -1128,6 +1234,8 @@ async function api(req, res, route) {
   if (route === "rank") return out(200, await topRank(PSEUDO_RE.test(name) ? name : null));
   if (route === "mj") return mjApi(b, out, clientIp(req));
   if (route === "ml") return mlApi(b, out, clientIp(req));
+  if (route === "mlp") return mlpApi(b, out, clientIp(req));
+  if (route === "champ") return out(200, await champInfo(PSEUDO_RE.test(name) ? name : null));
   if (route === "en") return enApi(b, out, clientIp(req));
   const bad = (field, detail) => out(400, { error: "saisie", field, msg: "Vérifie les informations saisies.", detail });
   if (route === "guest") return guestApi(ip, out);
@@ -1420,7 +1528,7 @@ function sendPage(req, res, file) {
         if (!cookieOf(req, "mp_n")) { statAdd("n:" + src); statAdd("n:tous"); }
         const sec = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
         ck.push("mp_j=" + day + "; Max-Age=172800; Path=/; SameSite=Lax" + sec, "mp_n=1; Max-Age=31536000; Path=/; SameSite=Lax" + sec, "mp_src=" + src + "; Path=/; SameSite=Lax" + sec);
-        res.setHeader("Set-Cookie", ck); } } }
+        res.setHeader("Set-Cookie", [].concat(res.getHeader("Set-Cookie") || [], ck)); } } }
     if (req.method === "GET" && !BOT_RE.test(req.headers["user-agent"] || "") && cookieOf(req, "mp_moi") !== "1") { const f = path.basename(file), g = { "fl.html": "fleches", "sd.html": "sudoku", "ml.html": "motlibre", "rd.html": "rond", "mm.html": "meles", "mg.html": "magnetico", "md.html": "motdujour", "cg.html": "culture", "poker.html": "poker" }[f]; const q = String(req.url || ""); const rf = (q.match(/[?&]ref=([a-z0-9-]{2,20})(?:&|$)/) || [])[1]; if (rf) statAdd("ref:" + rf); if (f === "accueil.html") statAdd("accueil"); else if (g) statAdd(g + ":" + (/[?&]go=multi/.test(q) ? "ouverte-multi" : /[?&]go=/.test(q) ? "ouverte-solo" : "ouverte")); } } catch {}
   sendBody(req, res, p, "text/html; charset=utf-8", "no-cache");
 }
@@ -1673,7 +1781,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
   if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }
@@ -1742,7 +1850,7 @@ function handleHttp(req, res) {
   // icônes Motipop : onglet (SVG) et écran d'accueil du téléphone (PNG)
   if (url.pathname === "/favicon.ico" || url.pathname === "/favicon.svg") { res.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" }); return res.end(FAVICON); }
   // 20/11 : manifeste d'application (Motipop s'installe sur l'écran d'accueil du téléphone, plein écran, sans barre du navigateur)
-  if (url.pathname === "/manifest.webmanifest") { res.writeHead(200, { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" }); return res.end(JSON.stringify({ id: "/", screenshots: [{ src: "/d/appli-accueil-9a180cb2fd.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "L'accueil : le mot du jour et tous les jeux" }, { src: "/d/appli-motdujour-09922e9f68.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Le mot du jour : 6 essais pour trouver le mot" }, { src: "/d/appli-fleches-0eaedd651e.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Les mots fléchés, seul ou à plusieurs" }], display_override: ["standalone"], launch_handler: { client_mode: "navigate-existing" }, name: "Motipop — jeux de mots entre amis", short_name: "Motipop", description: "Mot du jour, mots fléchés, Magnético, Wordflush, culture générale : jeux de mots en solo ou entre amis.", lang: "fr", dir: "ltr", start_url: "/?app=1", scope: "/", display: "standalone", orientation: "portrait", background_color: "#24113d", theme_color: "#24113d", categories: ["games", "education"], icons: [{ src: "/motipop-app-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/motipop-app-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/motipop-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }], shortcuts: [{ name: "Mot du jour", url: "/motdujour", icons: [{ src: "/motipop-app-192.png", sizes: "192x192" }] }] })); }
+  if (url.pathname === "/manifest.webmanifest") { res.writeHead(200, { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" }); return res.end(JSON.stringify({ id: "/", screenshots: [{ src: "/d/appli-accueil-9a180cb2fd.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "L'accueil : le mot du jour et tous les jeux" }, { src: "/d/appli-motdujour-09922e9f68.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Le mot du jour : 6 essais pour trouver le mot" }, { src: "/d/appli-fleches-0eaedd651e.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Les mots fléchés, seul ou à plusieurs" }], display_override: ["standalone"], launch_handler: { client_mode: "navigate-existing" }, name: "Motipop — jeux de mots entre amis", short_name: "Motipop", description: "Mot du jour, mots fléchés, Magnético, Wordflush, culture générale : jeux de mots en solo ou entre amis.", lang: "fr", dir: "ltr", start_url: "/appli", scope: "/", display: "standalone", orientation: "portrait", background_color: "#24113d", theme_color: "#24113d", categories: ["games", "education"], icons: [{ src: "/motipop-app-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/motipop-app-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/motipop-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }], shortcuts: [{ name: "Mot du jour", url: "/motdujour", icons: [{ src: "/motipop-app-192.png", sizes: "192x192" }] }, { name: "Mot libre", url: "/appli#motlibre", icons: [{ src: "/motipop-app-192.png", sizes: "192x192" }] }] })); }
   if (/^\/motipop-(app-192|app-512|maskable-512)\.png$/.test(url.pathname)) { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); return res.end(fs.readFileSync(path.join(__dirname, "public", "d", url.pathname.slice(1)))); }
   // application installée (et future appli Android) : service worker minimal = écran « hors connexion » aux couleurs de Motipop
   if (url.pathname === "/sw.js") { res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache", "service-worker-allowed": "/" }); return res.end(SW_JS); }
@@ -1754,6 +1862,13 @@ function handleHttp(req, res) {
   if (/^\/(?:[A-Za-z0-9]{5}\/)?culture\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "cg.html"));
   if (/^\/(?:[A-Za-z0-9]{5}\/)?fleches\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "fl.html"));
   if (/^\/(?:[A-Za-z0-9]{5}\/)?poker\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "poker.html"));
+  // 29/11 : l'appli du Play Store (design de l'appli Reddit). Une fois ouverte, l'appareil reste « en mode appli » : l'accueil du site
+  // (et celui d'un salon) renvoie vers elle, pour que le bouton Accueil des jeux y ramène. /?site=1 rend le site normal.
+  if (url.pathname === "/appli" || url.pathname === "/appli/") { res.setHeader("Set-Cookie", "mp_appli=1; Path=/; Max-Age=31536000; SameSite=Lax"); statAdd("appli:ouverture"); return sendPage(req, res, path.join(__dirname, "public", "appli.html")); }
+  if ((url.pathname === "/" || /^\/[A-Za-z0-9]{5}\/?$/.test(url.pathname)) && req.method === "GET") {
+    if (url.searchParams.get("site") === "1") res.setHeader("Set-Cookie", "mp_appli=; Path=/; Max-Age=0; SameSite=Lax");
+    else if (cookieOf(req, "mp_appli") === "1" && !/[?&]join=/.test(url.search)) { const c = url.pathname.replace(/\//g, ""); res.writeHead(302, { location: "/appli" + (c ? "?salon=" + c : ""), "cache-control": "no-store" }); return res.end(); }
+  }
   if (url.pathname === "/" || /^\/[A-Za-z0-9]{5}\/?$/.test(url.pathname)) {
     // anciens liens d'invitation vers une partie de mots fléchés : on garde le chemin du jeu
     if (/[?&]join=/.test(url.search) && !/[?&]join=1\b/.test(url.search) && url.pathname !== "/") { res.writeHead(302, { location: url.pathname.replace(/\/$/, "") + "/fleches" + url.search }); return res.end(); }

@@ -27,7 +27,16 @@ const LOSE=/arrêtée|Robot Pop gagne|n'est pas arrivé|n'existe plus|[Pp]erdu|[
 function popIn(sh,txt){if(!sh)return;let im=sh.querySelector(":scope>img.dpop");const src=LOSE.test(txt||"")?POPP:POPJ;
   if(!im){im=document.createElement("img");im.className="dpop";im.alt="";im.setAttribute("aria-hidden","true");im.decoding="async";sh.prepend(im)}
   if(im.getAttribute("src")!==src)im.setAttribute("src",src)}
-function popEnd(){const w=document.getElementById("endWin");if(w&&w.classList.contains("on"))popIn(w.querySelector(".sheet"),(document.getElementById("endT")||{}).textContent);}
+function popEnd(){const w=document.getElementById("endWin");if(w&&w.classList.contains("on")){popIn(w.querySelector(".sheet"),(document.getElementById("endT")||{}).textContent);champEnd(w.querySelector(".sheet"))}}
+/* 29/11 (Juvenal : « le classement général doit avoir un gros impact ») : en fin de partie, le champion du moment et ta place.
+   Une seule demande au serveur par ouverture de la fenêtre ; la ligne se place sous le titre. */
+let champAt=0;function champEnd(sh){if(!sh||sh.querySelector(".dchamp")||Date.now()-champAt<4000)return;champAt=Date.now();
+  let me=null;try{me=JSON.parse(localStorage.getItem("fl-me")||"null")}catch(e){}
+  fetch("/api/p/champ",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(me&&me.name?{name:me.name}:{})}).then(r=>r.json()).then(r=>{
+    if(!r||!r.champion||sh.querySelector(".dchamp"))return;const N="\u00a0",e=document.createElement("div");e.className="dchamp";
+    const c=r.champion,moi=r.me,esc=v=>String(v).replace(/[&<>"]/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[x]);
+    e.innerHTML="<span>👑 Champion du moment"+N+": <b>"+esc(c.name)+"</b> ("+Math.round(c.pts)+N+"pts)</span>"+(moi?(moi.rank===1?"<span>C'est toi"+N+"! Défends ta place.</span>":"<span>Tu es <b>"+moi.rank+"e</b>"+(r.devant?" · encore <b>"+r.ecart+N+"pts</b> pour dépasser "+esc(r.devant.name):"")+"</span>"):"");
+    const t=document.getElementById("endT");if(t&&t.parentNode===sh)t.after(e);else sh.prepend(e)}).catch(()=>{})}
 function scan(){document.querySelectorAll(".overlay").forEach(cross);popEnd()}
 let busy=false;const utile=ms=>ms.some(m=>m.type==="characterData"||(m.type==="childList"&&[...m.addedNodes].some(n=>n.nodeType!==1||n.firstChild))||(m.target.classList&&(m.target.classList.contains("overlay")||m.target.id==="endWin")));   // 28/11 : un changement de classe ailleurs (bulles des jeux) ne relance plus la recherche
 const mo=new MutationObserver(ms=>{if(busy||!utile(ms))return;busy=true;requestAnimationFrame(()=>{mo.disconnect();try{scan()}finally{busy=false;mo.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]})}})});

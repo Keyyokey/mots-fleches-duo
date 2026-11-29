@@ -77,3 +77,17 @@ s2 = re.sub(r'<link rel="stylesheet" href="/d/theme-accueil-' + H + r'\.css">', 
 s2 = s2.replace('</head>', '<link rel="stylesheet" href="' + u_thac + '"></head>', 1)   # style D de l'accueil, toujours en dernier
 if s2 != s: open(p, "w", encoding="utf8").write(s2)
 print(u_skjs, u_skcss, u_jeu, u_ico, u_icons)
+
+# ---------- 29/11 : l'appli du Play Store (/appli), au design de l'appli Reddit ----------
+import re as _re
+_acc = open(os.path.join(PUB, "accueil.html"), encoding="utf8").read()
+_m = _re.search(r'<svg[^>]*viewBox="0 0 850 188".*?</svg>', _acc, _re.S)
+_logo = _re.sub(r'^<svg style="[^"]*"', "<svg", _m.group(0)) if _m else ""
+u_alogo = emit("logo-motipop", "svg", _logo) if _logo else "/favicon.svg"
+_AP = os.path.join(os.path.dirname(__file__), "..", "appli")
+u_acss = emit("appli", "css", open(os.path.join(_AP, "appli.css"), encoding="utf8").read())
+u_ajs = emit("appli", "js", open(os.path.join(_AP, "appli.js"), encoding="utf8").read())
+_h = open(os.path.join(_AP, "appli.html"), encoding="utf8").read().replace("{{CSS}}", u_acss).replace("{{JS}}", u_ajs).replace("{{LOGO}}", u_alogo)
+_h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", "\u00a0\\1", _h)   # espaces insécables avant ! ? : ; dans les textes
+open(os.path.join(PUB, "appli.html"), "w", encoding="utf8").write(_h)
+print("appli :", u_acss, u_ajs, u_alogo)

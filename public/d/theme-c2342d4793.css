@@ -413,3 +413,7 @@ html[data-theme="light"] .mgpc:not(.me){background:#efe3fa!important}
 html #toast{background:#45265f!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#fff3df!important;box-shadow:0 10px 26px rgba(10,2,20,.45)!important}
 html #toast b{color:#ffd23f!important}
 html[data-theme="light"] #toast{background:#fff!important;color:#2a0f3d!important}html[data-theme="light"] #toast b{color:#7a4fb3!important}
+
+/* fin de partie : champion du moment et ta place (icones.js) */
+html .dchamp{display:flex;flex-direction:column;gap:2px;margin:6px 0 10px;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,#ffd23f,#ffa94d);color:#2a0f1a;font-weight:800;font-size:.92rem;text-align:center}
+html .dchamp b{color:#2a0f1a}

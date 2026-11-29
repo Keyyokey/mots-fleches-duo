@@ -1,0 +1,40 @@
+// Appli Play Store (/appli, 29/11) : accueil (champion du moment, ta place, 5 jeux), pseudo, skins offerts, classement, règles,
+// Mot libre « Jusqu'où iras-tu ? » en solo, course à deux (partie rapide, compte à rebours, abandon = victoire de l'autre),
+// mode appli : l'accueil du site renvoie vers l'appli.
+const { chromium } = require(process.env.PW || 'playwright');
+const U = process.env.U || 'http://localhost:3999'; const res = []; const ok = (c, l) => { res.push((c ? '✅ ' : '❌ ') + l); return c };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const br = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' }); const errs = [];
+  const sfx = Math.floor(Math.random() * 900 + 100);
+  const mk = async () => { const c = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.route(/fonts\./, r => r.abort()); return p };
+  const a = await mk();
+  await a.goto(U + '/appli'); await sleep(1500);
+  ok(await a.locator('#jeux .jeu').count() === 5, '5 jeux sur l\'accueil');
+  ok(/./.test(await a.textContent('#champNom')), 'champion du moment affiché (' + await a.textContent('#champNom') + ')');
+  await a.click('#moi'); await sleep(400); await a.fill('#pNom', 'AQ' + sfx); await a.fill('#pPin', '1357'); await a.click('#pGo'); await sleep(1200);
+  ok((await a.textContent('#moiNom')) === 'AQ' + sfx, 'pseudo créé depuis l\'appli');
+  const nsk = await a.locator('#skins button').count(); await a.click('#skins button:nth-child(' + nsk + ')'); await sleep(800);
+  ok(await a.locator('#skins button.on').count() === 1 && await a.locator('#moiAv img').count() === 1, 'skin rare choisi sans condition (' + nsk + ' skins offerts)');
+  await a.click('#nav [data-v=classement]'); await sleep(900); ok(await a.locator('#clt li').count() >= 1, 'classement général affiché');
+  await a.click('#nav [data-v=regles]'); await sleep(300); ok(await a.locator('#v-regles .regle').count() >= 6, 'règles des jeux');
+  await a.click('#nav [data-v=accueil]'); await sleep(500); await a.click('[data-j=ml]'); await a.click('#mlSolo'); await sleep(1200);
+  ok(!(await a.isHidden('#v-ml')) && /Marche 1\/6/.test(await a.textContent('#num')), 'Mot libre solo : marche 1/6');
+  await a.keyboard.press('Z'); await a.keyboard.press('Z'); await a.keyboard.press('Z'); await a.keyboard.press('Enter'); await sleep(600);
+  ok(/dictionnaire|commence/.test(await a.textContent('#msg')), 'mot refusé expliqué : ' + await a.textContent('#msg'));
+  // course à deux
+  const b = await mk(); await b.goto(U + '/appli#profil'); await sleep(800); await b.fill('#pNom', 'BQ' + sfx); await b.fill('#pPin', '1357'); await b.click('#pGo'); await sleep(1000);
+  await b.click('#nav [data-v=accueil]'); await sleep(300); await b.click('[data-j=ml]'); await b.click('#mlRapide'); await sleep(1200);
+  ok(!(await b.isHidden('#fenAttente')), 'B attend un adversaire');
+  await a.click('#mlRetour'); await sleep(300); await a.click('[data-j=ml]'); await a.click('#mlRapide'); await sleep(1500);
+  ok(!(await a.isHidden('#depart')), 'A rejoint : compte à rebours');
+  await sleep(4000); ok(await a.locator('#adv .lg').count() === 2, 'barres de progression des deux joueurs');
+  ok(!(await b.isHidden('#v-ml')), 'B est passé à la course');
+  await b.click('#mlRetour'); await sleep(3500);
+  ok(/gagnes/.test(await a.textContent('#finT')), 'abandon de B : A gagne (' + await a.textContent('#finT') + ')');
+  // mode appli : l'accueil du site ramène à l'appli
+  await a.goto(U + '/'); await sleep(800); ok(/\/appli/.test(a.url()), 'l\'accueil du site renvoie vers l\'appli');
+  await a.goto(U + '/?site=1'); await sleep(800); await a.goto(U + '/'); await sleep(800); ok(!/\/appli/.test(a.url()), '/?site=1 rend le site normal');
+  ok(!errs.length, 'aucune erreur JavaScript ' + (errs.length ? JSON.stringify(errs) : ''));
+  console.log(res.join('\n')); await br.close(); process.exit(res.some(r => r.startsWith('❌')) ? 1 : 0);
+})();

@@ -61,16 +61,9 @@
     });
   });
   // débloqué ? tot = points au total du joueur ; mois = 1..12 (mois en cours, heure de Paris)
-  function unlocked(id, tot, mois) {
-    var o = BY[id]; if (!o) return false; var r = RAR[o.rar];
-    if (r.mois) return mois === r.mois;
-    return (Number(tot) || 0) >= r.pts;
-  }
-  function condition(id) {
-    var o = BY[id]; if (!o) return ""; var r = RAR[o.rar];
-    if (r.mois) return "Seulement en décembre";
-    return r.pts ? "Dès " + r.pts.toLocaleString("fr-FR") + " points" : "Offert";
-  }
+  // 29/11 (décision de Juvenal) : tous les skins sont offerts à tout le monde, sans condition de points ni de mois
+  function unlocked(id, tot, mois) { return !!BY[id]; }
+  function condition(id) { return BY[id] ? "Offert" : ""; }
   var api = { RAR: RAR, LIST: LIST, BY: BY, unlocked: unlocked, condition: condition };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.SKINS = api;
 })(this);

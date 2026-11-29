@@ -99,5 +99,7 @@ module.exports = function makeMotLibre(D) {
     if (st.done && st.ok && who) { pts = points(st); gained = await award(st.id, pts); }
     return [200, { tok: seal(st), ...view(st), late: !!st.late, pts, gained, cap: DAY_CAP }];
   }
-  return { peek: t => open(t), api, dailyWord, dailyDef, reserved, setOld: l => { OLD2026 = l; yearCache.clear(); POOL = null; }, LENS, PROG, DAY_CAP, sizes: () => Object.fromEntries(LENS.map(L => [L, (data.pool[String(L)] || { n: [] }).n.length])), valid: VALID };
+  // 29/11 : appli Play Store — tirage d'un mot « normal » de L lettres (hors mots réservés), outils partagés avec la course à deux
+  const pick = (L, day) => { const list = (pools(day)[L] || { n: [] }).n; const i = draw(list, []); return i < 0 ? "" : list[i]; };
+  return { pick, seal, open, colors, strip, TRIES, peek: t => open(t), api, dailyWord, dailyDef, reserved, setOld: l => { OLD2026 = l; yearCache.clear(); POOL = null; }, LENS, PROG, DAY_CAP, sizes: () => Object.fromEntries(LENS.map(L => [L, (data.pool[String(L)] || { n: [] }).n.length])), valid: VALID };
 };
