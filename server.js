@@ -507,11 +507,11 @@ async function salonApi(route, name, p, b, ip, out, bad) {
       if (m.members[name]) { addMember(m, name, p); savePlayer(name); return out(200, { already: true, msg: "Tu as déjà accès à ce salon.", salon: { code: m.id, name: m.name }, salons: await salonList(name, p) }); }
       // 26/11 : le nom et le code ne suffisent plus — le responsable accepte ou refuse depuis sa boîte (un code qui circule ne fait entrer personne)
       m.pend = m.pend || {};
-      if (m.pend[name]) return out(200, { pending: true, msg: "Demande déjà envoyée. Le responsable te répondra dans ta boîte 📨.", salons: await salonList(name, p) });
+      if (m.pend[name]) return out(200, { pending: true, msg: "Demande déjà envoyée : le responsable va te répondre.", salons: await salonList(name, p) });
       if (Object.keys(m.pend).length >= 30) return out(429, { error: "trop", msg: "Trop de demandes en attente pour ce salon. Réessaie plus tard." });
       m.pend[name] = Date.now(); saveAcc(m);
       await LOBBY.boxAdd(m.owner, { kind: "dem", salon: m.id, sname: m.name, from: name });
-      return out(200, { pending: true, msg: "Demande envoyée au responsable de « " + m.name + " ». Sa réponse arrivera dans ta boîte 📨.", salons: await salonList(name, p) });
+      return out(200, { pending: true, msg: "Demande envoyée au responsable de « " + m.name + " ». Dès qu'il accepte, le salon apparaît dans ton onglet Salon.", salons: await salonList(name, p) });
     }
     // un membre quitte un salon : il n'en est plus membre (pour revenir : nom + code d'accès, ou lien du responsable)
     if (route === "sleave") {
@@ -1108,7 +1108,7 @@ async function champInfo(me) {
 // ===== 29/11 : jeux d'action de l'appli (Tranche-mots, Vrai ou faux express) =====
 // « start » ouvre une partie (jeton gardé en mémoire, 30 min) ; « fin » donne les points une seule fois par partie.
 // Contrôles : partie d'au moins 8 s, score plafonné selon la durée réelle, 150 pts par jour et par jeu au plus.
-const ACT_JEUX = { tranche: { parSec: 1.6 }, vraifaux: { parSec: 2.2 }, serpent: { parSec: 1.2 } }, ACT_CAP = 150, ACTS = new Map();
+const ACT_JEUX = { tranche: { parSec: 1.6 }, vraifaux: { parSec: 2.2 }, serpent: { parSec: 1.2 }, magnetico: { parSec: 0.5 }, meles: { parSec: 0.3 }, fleches: { parSec: 0.2 } }, ACT_CAP = 150, ACTS = new Map();
 async function actApi(b, out) {
   const jeu = String(b.jeu || ""), cfg = ACT_JEUX[jeu]; if (!cfg) return out(400, { error: "jeu" });
   const name = normPseudo(b.name); let p = null;
@@ -1412,6 +1412,8 @@ async function api(req, res, route) {
   if (route === "champ") return out(200, await champInfo(PSEUDO_RE.test(name) ? name : null));
   if (route === "act") return actApi(b, out);
   if (route === "snk") return snkApi(b, out);
+  if (route === "sal") return RT.salApi(b, out);
+  if (route === "pt") return RT.partieApi(b, out);
   if (route === "stats") return out(200, await statsInfo(PSEUDO_RE.test(name) ? name : null, ["g", "w", "d"].includes(b.periode) ? b.periode : "g"));
   if (route === "en") return enApi(b, out, clientIp(req));
   const bad = (field, detail) => out(400, { error: "saisie", field, msg: "Vérifie les informations saisies.", detail });
@@ -1591,14 +1593,15 @@ const EDITEUR_HTML = envClean(process.env.EDITEUR_NOM)
   ? "<b>" + escH(envClean(process.env.EDITEUR_NOM)) + "</b>" + (envClean(process.env.EDITEUR_ADRESSE) ? " — " + escH(envClean(process.env.EDITEUR_ADRESSE)) : "")
   : "Motipop est édité à titre non professionnel par un particulier. Conformément à l'article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, ses coordonnées ont été communiquées à l'hébergeur.";
 const SITEMAP_PATHS = ["/appli", "/mentions-legales"];
-// pages de l'ancien site → appli. Renvoie l'adresse où aller, ou null si la page reste servie.
+// pages de l'ancien site → appli. Renvoie l'adresse où aller, ou null si la page reste servie. (enAppli ne sert plus : gardé pour l'appel)
 function versAppli(url, enAppli) {
   const p = url.pathname.replace(/\/+$/, "") || "/", m = p.match(/^\/([A-Za-z0-9]{5})(\/.*)?$/), salon = m && !/^(appli|poker|meles|legal|admin|serie)$/i.test(m[1]) ? m[1] : "";
   const reste = salon ? (m[2] || "/") : p, q = salon ? "?salon=" + salon : "";
   if (reste === "/") return "/appli" + q;
   if (/^\/(?:motlibre|mot-libre)$/.test(reste)) return "/appli" + q + "#motlibre";
   if (/^\/(?:regles)$/.test(reste)) return "/appli#regles";
-  if (/^\/(?:motdujour|mot-du-jour|defi|magnetico|fleches|meles)$/.test(reste)) return enAppli ? null : "/appli" + q;
+  if (/^\/(?:motdujour|mot-du-jour|defi)$/.test(reste)) return "/appli" + q + "#motdujour";   // 29/11 : tous les jeux sont recréés dans l'appli
+  if (/^\/(?:magnetico|fleches|meles)$/.test(reste)) return "/appli" + q;
   if (/^\/(?:culture|poker|wordflush|sudoku|rond|mot|maquette|direct|direct\/serie|solution(?:\/[\d-]+)?|duel\/[a-z2-9]{7})$/.test(reste)) return "/appli" + q;
   return null;
 }
@@ -1969,7 +1972,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|act|snk|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|act|snk|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
   if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }
@@ -2070,6 +2073,9 @@ function handleHttp(req, res) {
   res.writeHead(404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
   res.end(NOTFOUND_HTML);
 }
+const RT = require("./appli_rt")({ getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, savePlayer, statAdd, DAYKEY,
+  creeCourse: name => { const c = { code: courseCode(), w: mlpNew(), p: { [name]: mlpPlayer(null) }, order: [name], go: null, at: Date.now(), pub: false, win: null, id: crypto.randomBytes(6).toString("hex") }; c.p[name].w = c.w; COURSES.set(c.code, c); return c.code; },
+  creeDuel: (name, niv) => snkNouveau(name, SNK_NIV.includes(niv) ? niv : "facile", true).code });
 const LOBBY = require("./lobby")({ send, getPlayer, tokOk, normPseudo, PSEUDO_RE, accs, getAcc, saveAcc, redis, REDIS, CAT });
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: MAX_DOC + 4096 });
 // garde-fous (test de charge du 2/11/2026) : connexions par adresse, total, et débit de messages par connexion

@@ -1,0 +1,273 @@
+// ===== 29/11 : l'appli Motipop « temps réel » (demande de Juvenal) =====
+// 1. Présence dans les salons : l'appli signale toutes les 4 s où se trouve le joueur (accueil, un jeu…) ; l'onglet Salon
+//    montre les membres connectés.
+// 2. Défis ciblés : un joueur choisit qui défier (1 à 5 membres connectés de son salon) ; chacun reçoit l'invitation
+//    (accepter / refuser) ; dès que tout le monde a répondu (ou que celui qui défie lance), la partie démarre pour ceux qui ont accepté.
+// 3. Parties à plusieurs, moteur commun « le plus rapide gagne le point » : Vrai ou faux, Tranche-mots, Magnético (manches
+//    l'une après l'autre : dès qu'un joueur trouve, tout le monde passe à la suivante), Mots mêlés et Mots fléchés (une grille
+//    commune : le premier qui trouve un mot le prend). Le serveur garde les réponses et vérifie chaque coup.
+// Tout vit en mémoire (une partie dure quelques minutes) ; un redémarrage du serveur arrête les parties en cours.
+"use strict";
+const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto");
+const MELES = require("./outils/appli/meles_gen.js"), FLECHES = require("./outils/appli/fleches_mots.js");
+
+module.exports = function (D) {
+  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, savePlayer, statAdd, DAYKEY, creeCourse, creeDuel } = D;
+  const DIR = path.join(__dirname, "public", "d");
+  const fichier = prefixe => { const f = fs.readdirSync(DIR).filter(x => x.startsWith(prefixe) && /-[0-9a-f]{10}\.js$/.test(x)).sort(); return f.length ? path.join(DIR, f[f.length - 1]) : null; };
+  const charge = (f, cle) => { const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(f, "utf8"), sb); return sb.window[cle]; };
+  let MG = null; const mg = () => MG || (MG = charge(fichier("magnetico-"), "MG_MOTS") || {});
+  let VF = null, VFIMG = null;
+  const vf = () => VF || (VF = JSON.parse(fs.readFileSync(path.join(__dirname, "outils", "appli", "vraifaux_mots.json"), "utf8")));
+  const vfImg = () => { if (VFIMG) return VFIMG; try { VFIMG = JSON.parse(fs.readFileSync(path.join(__dirname, "outils", "appli", "vf_dessins.json"), "utf8")); } catch (e) { VFIMG = {}; } return VFIMG; };
+  const GRILLES = {}; const grilles = lvl => GRILLES[lvl] || (GRILLES[lvl] = charge(fichier("gl-" + lvl + "-c-"), "__GRIDS") || []);
+
+  const hasard = seed => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const melange = (a, R) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const strip = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
+
+  async function qui(b) {
+    const name = normPseudo(b.name); if (!PSEUDO_RE.test(name) || !b.token || isGuest(name)) return null;
+    try { const p = await getPlayer(name); return tokOk(p, b.token) ? { name, p } : null; } catch (e) { return null; }
+  }
+
+  // ---------------------------------------------------------------- présence
+  const PRES = new Map();          // pseudo → { t, salon, ou, skin }
+  const EN_LIGNE = 25e3;
+  const enLigne = n => { const x = PRES.get(n); return !!(x && Date.now() - x.t < EN_LIGNE); };
+  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", sp: "Serpent des mots", md: "Mot du jour" };
+  const MOTEUR = { vf: 1, tm: 1, mg: 1, mm: 1, fl: 1 };     // jeux joués avec le moteur commun (les autres ont leur propre course / duel)
+  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, sp: 2 };
+
+  // ---------------------------------------------------------------- défis
+  const DEFIS = new Map();         // id → { id, de, a:[…], jeu, niv, salon, t, rep:{pseudo: true|false}, etat, go }
+  const DEFI_TTL = 75e3;
+  function nettoie() {
+    const now = Date.now();
+    for (const [k, d] of DEFIS) if (now - d.t > (d.etat === "lance" ? 10 * 60e3 : DEFI_TTL + 30e3)) DEFIS.delete(k);
+    for (const [k, x] of PARTIES) if (now - x.cree > 60 * 60e3 || (x.etat === "fin" && now - x.fin > 15 * 60e3)) PARTIES.delete(k);
+    for (const [k, x] of PRES) if (now - x.t > 10 * 60e3) PRES.delete(k);
+  }
+  setInterval(nettoie, 30e3).unref();
+  const vueDefi = (d, moi) => ({ id: d.id, de: d.de, a: d.a, jeu: d.jeu, nom: JEUX[d.jeu], niv: d.niv, rep: d.rep, etat: d.etat, reste: Math.max(0, Math.round((d.t + DEFI_TTL - Date.now()) / 1000)), go: d.go && (d.go.joueurs.includes(moi) ? d.go : null) });
+  function expire(d) { if (d.etat === "attente" && Date.now() - d.t > DEFI_TTL) { d.etat = "expire"; } return d; }
+
+  async function salonMembres(salon, name) {
+    if (!/^[A-Za-z0-9]{5}$/.test(String(salon || ""))) return null;
+    const m = await getAcc(String(salon).toUpperCase()); if (!m || !m.members || !m.members[name]) return null;
+    return m;
+  }
+
+  async function salApi(b, out) {
+    const moi = await qui(b); if (!moi) return out(401, { error: "auth", msg: "Choisis d'abord ton pseudo (onglet Profil)." });
+    const { name, p } = moi, op = String(b.op || "pres"), now = Date.now();
+    if (op === "pres") {
+      const ou = /^[a-z]{2,10}$/.test(String(b.ou || "")) ? String(b.ou) : "accueil";
+      const salon = String(b.salon || "").toUpperCase();
+      PRES.set(name, { t: now, salon, ou, skin: p.skin || "" });
+      const r = { moi: name, invits: [], defis: [] };
+      for (const d of DEFIS.values()) {
+        expire(d);
+        if (d.a.includes(name) && d.etat === "attente" && d.rep[name] === undefined) r.invits.push(vueDefi(d, name));
+        if (d.de === name && (d.etat === "attente" || (d.etat === "lance" && now - d.lanceA < 20e3) || (d.etat !== "lance" && now - d.t < DEFI_TTL + 8e3))) r.defis.push(vueDefi(d, name));
+        if (d.etat === "lance" && d.go && d.go.joueurs.includes(name) && d.de !== name && now - d.lanceA < 30e3) r.go = d.go;
+      }
+      if (salon) {
+        const m = await salonMembres(salon, name);
+        if (!m) r.salonRefus = true;
+        else {
+          r.salon = { code: m.id, nom: m.name, resp: m.owner, membres: [] };
+          for (const n of Object.keys(m.members)) {
+            const x = PRES.get(n); let skin = x && x.skin;
+            if (skin === undefined) { try { const q = await getPlayer(n); skin = q && q.skin || ""; } catch (e) { skin = ""; } }
+            const occ = [...PARTIES.values()].find(y => y.etat !== "fin" && y.joueurs.some(j => j.name === n && !j.parti));
+            r.salon.membres.push({ name: n, skin: skin || "", enLigne: enLigne(n), ici: !!(x && x.salon === m.id && enLigne(n)), ou: x && enLigne(n) ? x.ou : "", joue: occ ? JEUX[occ.jeu] : "" });
+          }
+          r.salon.membres.sort((a, c) => (c.enLigne - a.enLigne) || (a.name === name ? -1 : c.name === name ? 1 : a.name.localeCompare(c.name)));
+        }
+      }
+      return out(200, r);
+    }
+    if (op === "defie") {
+      const jeu = String(b.jeu || ""); if (!JEUX[jeu] || jeu === "md") return out(400, { error: "jeu", msg: "Ce jeu ne se joue pas à plusieurs." });
+      const m = await salonMembres(b.salon, name); if (!m) return out(403, { error: "salon", msg: "Tu ne fais pas partie de ce salon." });
+      const a = [...new Set((Array.isArray(b.a) ? b.a : []).map(normPseudo))].filter(n => n !== name && m.members[n]);
+      if (!a.length) return out(400, { error: "qui", msg: "Choisis au moins un joueur à défier." });
+      if (a.length + 1 > MAXJ[jeu]) return out(400, { error: "trop", msg: JEUX[jeu] + " : " + MAXJ[jeu] + " joueurs au plus." });
+      for (const d of DEFIS.values()) if (d.de === name && d.etat === "attente") d.etat = "annule";   // un seul défi en attente à la fois
+      const niv = ["facile", "normal", "difficile"].includes(b.niv) ? b.niv : "normal";
+      const d = { id: crypto.randomBytes(6).toString("base64url"), de: name, a, jeu, niv, salon: m.id, t: now, rep: {}, etat: "attente" };
+      DEFIS.set(d.id, d); statAdd("defi:" + jeu);
+      return out(200, { defi: vueDefi(d, name) });
+    }
+    const d = DEFIS.get(String(b.id || "")); if (!d) return out(404, { error: "defi", msg: "Ce défi n'existe plus." });
+    expire(d);
+    if (op === "repond") {
+      if (!d.a.includes(name)) return out(403, { error: "defi" });
+      if (d.etat !== "attente") return out(200, { defi: vueDefi(d, name), msg: d.etat === "annule" ? d.de + " a annulé son défi." : d.etat === "expire" ? "Trop tard : le défi a expiré." : "La partie a déjà commencé sans toi." });
+      d.rep[name] = !!b.ok;
+      if (d.a.every(n => d.rep[n] !== undefined) && d.a.some(n => d.rep[n])) lance(d);   // tout le monde a répondu : on lance
+      return out(200, { defi: vueDefi(d, name) });
+    }
+    if (op === "annule") { if (d.de !== name) return out(403, { error: "defi" }); if (d.etat === "attente") d.etat = "annule"; return out(200, { defi: vueDefi(d, name) }); }
+    if (op === "lance") {
+      if (d.de !== name) return out(403, { error: "defi" });
+      if (d.etat === "lance") return out(200, { defi: vueDefi(d, name) });
+      if (d.etat !== "attente" || !d.a.some(n => d.rep[n])) return out(400, { error: "personne", msg: "Personne n'a encore accepté ton défi." });
+      lance(d);
+      return out(200, { defi: vueDefi(d, name) });
+    }
+    return out(400, { error: "op" });
+  }
+  function lance(d) {
+    const joueurs = [d.de].concat(d.a.filter(n => d.rep[n]));
+    // Mot libre et Serpent ont leur propre course / duel : on le crée au nom de celui qui défie, les autres le rejoignent par son code
+    const code = d.jeu === "ml" ? creeCourse(d.de) : d.jeu === "sp" ? creeDuel(d.de, d.niv) : nouvellePartie(d.jeu, d.niv, joueurs, d.salon).code;
+    d.etat = "lance"; d.lanceA = Date.now(); d.go = { jeu: d.jeu, code, niv: d.niv, joueurs, id: d.id };
+    for (const n of d.a) if (d.rep[n] === undefined) d.rep[n] = false;
+  }
+
+  // ---------------------------------------------------------------- parties (moteur commun)
+  const PARTIES = new Map();
+  const COMPTE = 3500, REVELE = 2200;
+  const DUREE = { vf: 7e3, tm: 30e3, mg: 35e3 }, LIBRE = { mm: 8 * 60e3, fl: 12 * 60e3 }, NB = { vf: 12, tm: 8, mg: 8 };
+  const CLE_JEU = { vf: "vraifaux", tm: "tranche", mg: "magnetico", mm: "meles", fl: "fleches" };
+  const nouveauCode = () => { for (;;) { const c = Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[crypto.randomInt(24)]).join(""); if (!PARTIES.has(c)) return c; } };
+
+  function contenu(jeu, niv, R) {
+    if (jeu === "vf") {
+      const L = vf(), pool = (niv === "facile" ? ["facile"] : niv === "normal" ? ["facile", "normal"] : ["normal", "difficile"]).flatMap(k => L[k] || []);
+      return melange(pool.slice(), R).slice(0, NB.vf).map(([bon, faux]) => { const juste = R() < 0.5; return { rep: juste, bon, pub: { montre: juste ? bon : faux, svg: vfImg()[bon] || "" } }; });
+    }
+    if (jeu === "tm" || jeu === "mg") {
+      const M = mg(), src = niv === "facile" ? ["facile"] : niv === "normal" ? ["normal"] : ["difficile", "normal"];
+      const min = jeu === "tm" ? (niv === "difficile" ? 3 : 2) : 2, max = jeu === "tm" ? (niv === "facile" ? 3 : niv === "normal" ? 4 : 5) : (niv === "facile" ? 3 : 4);
+      const tout = []; for (const k of src) for (const e of M[k] || []) { const x = e.split("|"), s = x[0].split("-"); if (s.length >= min && s.length <= max && s.every(y => y.length <= 4)) tout.push({ s, def: x[1] || "" }); }
+      const syl = [...new Set(tout.flatMap(m => m.s))];
+      return melange(tout, R).slice(0, NB[jeu]).map((m, k) => {
+        const mot = m.s.join(""), pub = { def: m.def, n: m.s.length };
+        if (jeu === "tm") pub.s = m.s;
+        else {   // Magnético : les syllabes du mot + 1 ou 2 pièges, mélangées
+          const pieges = []; for (let t = 0; t < 400 && pieges.length < (k < 4 ? 1 : 2); t++) { const base = m.s[Math.floor(R() * m.s.length)], c = syl[Math.floor(R() * syl.length)]; if (!c || m.s.includes(c) || pieges.includes(c) || Math.abs(c.length - base.length) > 1) continue; if (t < 250 && c[0] !== base[0] && c.slice(-1) !== base.slice(-1)) continue; pieges.push(c); }
+          pub.bulles = melange(m.s.concat(pieges), R);
+        }
+        return { rep: mot, s: m.s, pub };
+      });
+    }
+    return null;
+  }
+
+  function nouvellePartie(jeu, niv, noms, salon) {
+    const seed = crypto.randomInt(1, 2 ** 31), R = hasard(seed), now = Date.now();
+    const x = { code: nouveauCode(), jeu, niv, salon, seed, cree: now, debut: 0, etat: "attente", joueurs: noms.map(n => ({ name: n, pts: 0, vu: 0, parti: false })), journal: [] };
+    if (MOTEUR[jeu] && (jeu === "vf" || jeu === "tm" || jeu === "mg")) { x.mode = "seq"; x.items = contenu(jeu, niv, R); x.i = 0; x.rates = {}; x.gagnes = {}; }
+    else if (jeu === "mm") {
+      const n = 1 + Math.floor(R() * MELES.NMELES), lvl = niv === "normal" ? "moyen" : niv, g = MELES.grille(n, lvl);
+      x.mode = "libre"; x.pub = { n, lvl }; x.mots = g.words.map(w => ({ w: w.w, a: [w.r, w.c], b: [w.r + w.dr * (w.w.length - 1), w.c + w.dc * (w.w.length - 1)] })); x.gagnes = {};
+    } else if (jeu === "fl") {
+      const lvl = niv === "normal" ? "moyen" : niv, L = grilles(lvl), def = L[Math.floor(R() * L.length)], F = FLECHES.lit(def);
+      x.mode = "libre"; x.pub = { id: def.id, lvl }; x.F = F; x.rempli = {}; x.gagnes = {};
+    }
+    PARTIES.set(x.code, x); statAdd(CLE_JEU[jeu] + ":ouverte-multi");
+    return x;
+  }
+
+  // fait avancer la partie selon l'heure (compte à rebours, manche expirée, révélation, fin)
+  function avance(x) {
+    const now = Date.now();
+    if (x.etat === "attente") {
+      const tous = x.joueurs.every(j => j.vu); if (tous || now - x.cree > 12e3) { x.etat = "jeu"; x.debut = now + COMPTE; if (x.mode === "seq") x.tItem = x.debut; }
+    }
+    if (x.etat !== "jeu" || now < x.debut) return;
+    const actifs = x.joueurs.filter(j => !j.parti);
+    if (actifs.length < (x.joueurs.length > 1 ? 2 : 1) && x.joueurs.length > 1) return termine(x, "seul");
+    if (x.mode === "seq") {
+      if (x.revele && now >= x.revele.jusqua) { x.revele = null; x.i++; x.tItem = now; if (x.i >= x.items.length) return termine(x); }
+      if (!x.revele && now - x.tItem > DUREE[x.jeu]) revele(x, null);
+    } else if (now - x.debut > LIBRE[x.jeu]) termine(x, "temps");
+  }
+  function revele(x, gagnant) {
+    const it = x.items[x.i]; if (gagnant) { x.gagnes[x.i] = gagnant; x.joueurs.find(j => j.name === gagnant).pts++; }
+    x.revele = { i: x.i, gagnant, rep: x.jeu === "vf" ? { juste: it.rep, bon: it.bon } : { mot: it.rep, s: it.s }, jusqua: Date.now() + REVELE };
+  }
+  async function termine(x, pourquoi) {
+    if (x.etat === "fin") return; x.etat = "fin"; x.fin = Date.now(); x.pourquoi = pourquoi || "";
+    const max = Math.max(...x.joueurs.map(j => j.pts)), gagnants = x.joueurs.filter(j => j.pts === max && max > 0);
+    x.gagnant = gagnants.length === 1 ? gagnants[0].name : null;
+    if (pourquoi === "seul") { const reste = x.joueurs.filter(j => !j.parti); if (reste.length === 1) x.gagnant = reste[0].name; }
+    statAdd(CLE_JEU[x.jeu] + ":finie-multi");
+    const cle = CLE_JEU[x.jeu], day = DAYKEY();
+    for (const j of x.joueurs) {   // points au classement : 1 par point gagné, +5 au vainqueur ; 80 pts par jour et par jeu à plusieurs
+      const brut = j.pts + (x.gagnant === j.name ? 5 : 0); if (!brut) continue;
+      try { const p = await getPlayer(j.name); if (!p) continue; p.mp = p.mp && typeof p.mp === "object" ? p.mp : {}; const m = p.mp[cle] && p.mp[cle].d === day ? p.mp[cle] : { d: day, p: 0 };
+        const add = Math.max(0, Math.min(brut, 80 - m.p)); m.p += add; p.mp[cle] = m; if (add) j.gain = await addPoints(j.name, p, cle, add); savePlayer(j.name); } catch (e) {}
+    }
+  }
+
+  function vuePartie(x, moi) {
+    avance(x); const now = Date.now();
+    const v = { code: x.code, jeu: x.jeu, nom: JEUX[x.jeu], niv: x.niv, etat: x.etat, mode: x.mode, joueurs: x.joueurs.map(j => ({ name: j.name, pts: j.pts, parti: j.parti, skin: (PRES.get(j.name) || {}).skin || "" })), now };
+    if (x.etat === "jeu") v.depart = Math.max(0, x.debut - now);
+    if (x.mode === "seq") {
+      v.n = x.items.length; v.i = x.i;
+      if (x.etat === "jeu" && now >= x.debut && x.i < x.items.length) { v.item = x.items[x.i].pub; v.depuis = now - x.tItem; v.duree = DUREE[x.jeu]; v.rate = !!(x.rates[x.i] && x.rates[x.i].includes(moi)); }
+      if (x.revele) v.revele = { i: x.revele.i, gagnant: x.revele.gagnant, rep: x.revele.rep, reste: Math.max(0, x.revele.jusqua - now) };
+      v.histo = x.items.slice(0, Math.min(x.i + (x.revele ? 1 : 0), x.items.length)).map((it, k) => ({ i: k, gagnant: x.gagnes[k] || null, mot: x.jeu === "vf" ? it.pub.montre : it.rep }));
+    } else if (x.mode === "libre") {
+      v.pub = x.pub; v.trouves = Object.entries(x.gagnes).map(([i, g]) => ({ i: +i, g: g.name, l: g.l }));
+      if (x.jeu === "fl") v.rempli = x.rempli;
+      if (x.etat === "jeu") v.reste = Math.max(0, x.debut + LIBRE[x.jeu] - now);
+    }
+    if (x.etat === "fin") { v.gagnant = x.gagnant; v.pourquoi = x.pourquoi; v.gains = Object.fromEntries(x.joueurs.map(j => [j.name, j.gain || 0])); }
+    return v;
+  }
+
+  async function partieApi(b, out) {
+    const moi = await qui(b); if (!moi) return out(401, { error: "auth", msg: "Choisis d'abord ton pseudo (onglet Profil)." });
+    const x = PARTIES.get(String(b.code || "").toUpperCase()); if (!x) return out(404, { error: "partie", msg: "Cette partie n'existe plus." });
+    const j = x.joueurs.find(y => y.name === moi.name); if (!j) return out(403, { error: "partie", msg: "Tu ne fais pas partie de cette partie." });
+    const op = String(b.op || "etat"); j.vu = Date.now();
+    if (op === "quitte") { j.parti = true; avance(x); return out(200, vuePartie(x, moi.name)); }
+    if (op === "seul") { avance(x); return out(200, vuePartie(x, moi.name)); }
+    if (op === "joue") {
+      avance(x); const now = Date.now();
+      if (x.etat !== "jeu" || now < x.debut) return out(200, { refus: "pas encore", ...vuePartie(x, moi.name) });
+      if (x.mode === "seq") {
+        const i = Number(b.i); if (i !== x.i || x.revele) return out(200, { tard: true, ...vuePartie(x, moi.name) });
+        const it = x.items[i]; x.rates[i] = x.rates[i] || [];
+        if (x.rates[i].includes(moi.name)) return out(200, { faux: true, ...vuePartie(x, moi.name) });
+        const ok = x.jeu === "vf" ? (!!b.rep) === it.rep : strip(b.rep) === it.rep;
+        if (!ok) {
+          x.rates[i].push(moi.name);
+          if (x.jeu === "vf" && x.joueurs.filter(y => !y.parti).every(y => x.rates[i].includes(y.name))) revele(x, null);   // tout le monde s'est trompé
+          return out(200, { faux: true, ...vuePartie(x, moi.name) });
+        }
+        revele(x, moi.name); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
+      }
+      if (x.jeu === "mm") {
+        const i = Number(b.i), m = x.mots[i]; if (!m) return out(400, { error: "mot" });
+        if (x.gagnes[i]) return out(200, { tard: true, ...vuePartie(x, moi.name) });
+        const c = Array.isArray(b.c) ? b.c.map(Number) : [], eq = (p, q) => p[0] === q[0] && p[1] === q[1];
+        const a = [c[0], c[1]], z = [c[2], c[3]];
+        if (!((eq(a, m.a) && eq(z, m.b)) || (eq(a, m.b) && eq(z, m.a)))) return out(200, { faux: true, ...vuePartie(x, moi.name) });
+        x.gagnes[i] = { name: moi.name }; j.pts++;
+        if (x.mots.every((_, k) => x.gagnes[k])) await termine(x);
+        return out(200, { gagne: true, ...vuePartie(x, moi.name) });
+      }
+      if (x.jeu === "fl") {
+        const F = x.F, m = F.mots[Number(b.i)]; if (!m) return out(400, { error: "mot" });
+        if (x.gagnes[m.id] || m.cases.every(k => x.rempli[k])) return out(200, { tard: true, ...vuePartie(x, moi.name) });
+        const rep = strip(b.rep); if (rep.length !== m.cases.length || !m.cases.every((k, n) => x.rempli[k] || F.juste(k, rep[n]))) return out(200, { faux: true, ...vuePartie(x, moi.name) });
+        m.cases.forEach((k, n) => { if (!x.rempli[k]) x.rempli[k] = F.sol[k] || rep[n]; });
+        x.gagnes[m.id] = { name: moi.name }; j.pts++;
+        for (const w of F.mots) if (!x.gagnes[w.id] && w.cases.every(k => x.rempli[k])) x.gagnes[w.id] = { name: null };   // mot complété par les croisements : personne ne le gagne
+        if (F.toutes.every(k => x.rempli[k])) await termine(x);
+        return out(200, { gagne: true, ...vuePartie(x, moi.name) });
+      }
+      return out(400, { error: "jeu" });
+    }
+    return out(200, vuePartie(x, moi.name));
+  }
+
+  return { salApi, partieApi, stats: () => ({ presents: [...PRES.keys()].filter(enLigne).length, defis: DEFIS.size, parties: PARTIES.size }) };
+};

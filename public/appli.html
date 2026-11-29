@@ -8,7 +8,7 @@
 <title>Motipop — l'appli</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-0ae32d4253.css">
+<link rel="stylesheet" href="/d/appli-1d7f3c821c.css">
 </head>
 <body>
 <div id="app">
@@ -28,6 +28,7 @@
       <span class="rgb" id="placeRg">—</span>
       <div class="t"><b id="placeT">Ta place au classement</b><span id="placeS">Choisis un pseudo pour entrer au classement.</span><div class="jauge" id="placeJ" hidden><i id="placeJi"></i></div></div>
     </section>
+    <button class="carte salon-mini" id="salonMini" type="button" hidden></button>
     <h2 class="titre-s">Nos jeux</h2>
     <div class="jeux" id="jeux"></div>
   </main>
@@ -49,6 +50,7 @@
     <h2 class="titre-s">Skins</h2>
     <p class="muet">Tous les skins sont offerts : choisis celui qui te représente au classement.</p>
     <div class="skins" id="skins"></div>
+    <div class="ligne-btn" style="margin-top:14px"><button class="btn" id="vaRegles" type="button">📖 Les règles des jeux</button></div>
     <p class="muet" style="text-align:center"><a class="lien" href="/mentions-legales">Informations légales et confidentialité</a></p>
   </main>
 
@@ -79,6 +81,22 @@
       <ul><li>Bouton « À plusieurs » dans chaque jeu : partie rapide, joueurs en ligne, lien à envoyer à un proche, défi différé.</li><li>Les salons (Menu, puis Salon) gardent ton groupe d'amis et vos classements.</li></ul></section>
   </main>
 
+  <!-- ===== Salon (29/11) : les joueurs connectés de ton salon, défis ===== -->
+  <main class="vue" id="v-salon" hidden>
+    <div id="salonCorps"></div>
+  </main>
+
+  <!-- ===== Jeux recréés dans l'appli (29/11) : Magnético, Mots mêlés, Mots fléchés ===== -->
+  <main class="vue" id="v-jeu" hidden>
+    <div class="haut">
+      <button class="ico" id="jeuRetour" type="button" aria-label="Retour à l'accueil"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="mid"><span id="jeuT">Jeu</span><small id="jeuS">&nbsp;</small></div>
+      <span class="score" id="jeuScore">0</span>
+    </div>
+    <div class="pa-bande" id="jeuBande" hidden></div>
+    <div class="jeu-corps" id="jeuCorps"></div>
+  </main>
+
   <!-- ===== Mot libre (écran de l'appli Reddit) ===== -->
   <main class="vue" id="v-ml" hidden>
     <div class="haut">
@@ -99,25 +117,13 @@
 </div>
 
 <nav class="nav" id="nav"><div>
-  <button type="button" data-v="accueil" class="on"><svg viewBox="0 0 24 24"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 10v9.2h4.8v-5.6h3.4v5.6h4.8V10"/></svg>Accueil</button>
+  <button type="button" data-v="accueil" class="on"><svg viewBox="0 0 24 24"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 10v9.2h4.8v-5.6h3.4v5.6h4.8V10"/></svg>Jeux</button>
+  <button type="button" data-v="salon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>Salon<i class="pt-rouge nav-pt" id="ptSalon" hidden></i></button>
   <button type="button" data-v="classement"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Classement</button>
   <button type="button" data-v="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
-  <button type="button" data-v="regles"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>Règles</button>
 </div></nav>
 
 <!-- fenêtres -->
-<div class="voile" id="fenCourse" hidden><div class="fen">
-  <img class="pop" src="/d/pop-explique-171569b04b.webp" alt="" width="112" height="112">
-  <h2>Mot libre</h2>
-  <p class="muet">De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.</p>
-  <div class="actions">
-    <button class="btn jaune" id="mlSolo" type="button">Jouer seul</button>
-    <button class="btn" id="mlRapide" type="button">Course : partie rapide</button>
-    <button class="btn" id="mlCree" type="button">Course : inviter un proche</button>
-    <div class="ligne-btn"><label class="champt" style="flex:1"><input id="mlCode" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Code de la course"></label><button class="btn" id="mlRejoindre" type="button">Rejoindre</button></div>
-    <button class="lien" id="fenCourseX" type="button">Fermer</button>
-  </div>
-</div></div>
 <div class="voile" id="fenEnig" hidden>
   <section class="carte enigme" id="enig" aria-live="polite" role="dialog" aria-label="Énigme du jour">
       <div class="en-h"><span class="en-ic" aria-hidden="true">🧩</span><div><small>Énigme du jour <span id="enN"></span></small><b>Qui suis-je ?</b></div></div>
@@ -129,14 +135,33 @@
     </section>
 </div>
 <div class="voile" id="fenJeu" hidden><div class="fen">
+  <img class="pop" id="fjPop" src="/d/pop-explique-171569b04b.webp" alt="" width="96" height="96">
   <h2 id="fjT">Jeu</h2>
   <p class="muet" id="fjP"></p>
   <div class="actions">
     <button class="btn jaune" id="fjReprendre" type="button" hidden>Reprendre ma partie</button>
-    <p class="fj-s">Seul : choisis le niveau</p>
+    <p class="fj-s" id="fjNivT">Seul : choisis le niveau</p>
     <div class="niveaux" id="fjNiv"></div>
-    <button class="btn" id="fjMulti" type="button">👥 Jouer à plusieurs</button>
+    <button class="btn" id="fjMulti" type="button">👥 Défier des joueurs de mon salon</button>
+    <button class="btn" id="fjRapide" type="button" hidden>⚡ Course rapide contre un inconnu</button>
+    <button class="lien" id="fjRegles" type="button">Comment jouer ?</button>
     <button class="lien" id="fenJeuX" type="button">Fermer</button>
+  </div>
+</div></div>
+<div class="voile" id="fenChoixJeu" hidden><div class="fen">
+  <h2>À quel jeu ?</h2>
+  <p class="muet">Choisis le jeu du défi, puis les joueurs.</p>
+  <div class="actions" id="cjListe"></div>
+  <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Annuler</button>
+</div></div>
+<div class="voile" id="fenSalon" hidden><div class="fen">
+  <h2 id="fsT">Salon</h2>
+  <div class="actions">
+    <label class="champt">Nom du salon<input id="fsNom" maxlength="40" autocomplete="off"></label>
+    <label class="champt">Code d'accès (6 caractères)<input id="fsCode" maxlength="6" autocomplete="off" autocapitalize="characters"></label>
+    <p class="muet" id="fsErr" role="alert"></p>
+    <button class="btn jaune" id="fsGo" type="button">OK</button>
+    <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Annuler</button>
   </div>
 </div></div>
 <div class="voile" id="fenAttente" hidden><div class="fen">
@@ -157,6 +182,14 @@
   </div>
 </div></div>
 <script src="/d/skins.js"></script>
-<script src="/d/appli-0d346bc74d.js"></script>
+<script>window.APPLI_D = {"mgmots": "/d/magnetico-bf00c0ed3b.js", "fl": {"facile": "/d/gl-facile-c-8c331430ec.js", "moyen": "/d/gl-moyen-c-503708d3c9.js", "difficile": "/d/gl-difficile-c-3492584bfb.js"}};</script>
+<script src="/d/rt-c580abb82f.js"></script>
+<script src="/d/partie-0d6810676d.js"></script>
+<script src="/d/appli-04b05fd61c.js"></script>
+<script src="/d/meles-gen-1fb7a5895d.js"></script>
+<script src="/d/fleches-mots-1b3eb60da3.js"></script>
+<script src="/d/jeu-mg-6272e5f041.js"></script>
+<script src="/d/jeu-mm-c3ec464436.js"></script>
+<script src="/d/jeu-fl-c473b2aa01.js"></script>
 </body>
 </html>

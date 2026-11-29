@@ -58,10 +58,27 @@
     // du navigateur ; le glisser vers le bas qui actualise la page est coupé (overscroll-behavior dans action.css)
     $("#maison").addEventListener("click", e => { if (enCours) { e.preventDefault(); demandeQuitter(); } });
     $("#quitNon").onclick = reprendre;
-    $("#quitOui").onclick = () => { enCours = false; fige = false; if (CFG.quitte) try { CFG.quitte(); } catch (x) {} location.href = "/appli"; };
+    $("#quitOui").onclick = () => { enCours = false; fige = false; if (CFG.quitte) try { CFG.quitte(); } catch (x) {} if (MULTI && window.PARTIE) PARTIE.quitte(); location.href = "/appli"; };
+    // 29/11 : jouer à plusieurs — on choisit qui défier parmi les membres connectés de son salon (l'invité reçoit le défi)
+    if (CFG.multi && window.RT) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.id = "defierSalon"; b.textContent = "👥 Défier des joueurs de mon salon";
+      $("#niveaux").after(b); b.onclick = () => RT.choisir(CFG.multi, LS.get("mp-act-niv-" + cfg.cle) || "normal");
+    }
+    if (window.RT) RT.ou(cfg.cle === "vraifaux" ? "vf" : cfg.cle === "tranche" ? "tm" : "sp");
+    const mp = location.hash.match(/^#partie\/([A-Z]{6})$/);
+    if (mp && CFG.joueMulti) { history.replaceState(null, "", location.pathname); return multi(mp[1]); }
     montreDebut();
   }
-  function demandeQuitter() { if (!enCours || fige) return; fige = true; ouvre("quitter"); $("#quitNon").focus(); }
+  // partie à plusieurs (moteur commun) : pas de vies, une bande avec les joueurs et leurs points ; la fin est montrée par partie.js
+  let MULTI = false;
+  function multi(code) {
+    MULTI = true; NIV = "multi"; $("#niv").textContent = "À plusieurs"; document.body.classList.add("act-multi"); ferme(); enCours = true; fige = false;
+    if (!arme) { arme = true; try { history.pushState({ partie: 1 }, ""); } catch (e) {} }
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    const bd = document.createElement("div"); bd.className = "pa-bande act-bande"; $(".act-h").after(bd);
+    CFG.joueMulti(code, bd, () => { enCours = false; });
+  }
+  function demandeQuitter() { if (!enCours || fige) return; fige = !MULTI; $("#quitter .muet").textContent = MULTI ? "La partie continue pendant ce temps. Si tu quittes, tu laisses les autres finir sans toi." : "Le jeu est en pause. Si tu quittes, cette partie est perdue."; ouvre("quitter"); $("#quitNon").focus(); }
   function reprendre() { fige = false; ferme(); }
   addEventListener("beforeunload", e => { if (enCours) { e.preventDefault(); e.returnValue = ""; } });
   addEventListener("popstate", () => { if (enCours) { history.pushState({ partie: 1 }, ""); demandeQuitter(); } else if (arme) { arme = false; history.back(); } });
@@ -91,7 +108,7 @@
       $("#finPts").textContent = r.gain > 0 ? "+" + r.gain + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Plafond du jour atteint pour ce jeu : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
     } catch (e) { $("#finPts").textContent = e.message; }
   }
-  window.ACT = { init, fin, vies, score, SON, vibre, LS, N, api, lance, ouvre, ferme, moi: () => ME, en: () => enCours, fige: () => fige, pause: demandeQuitter, niveau: () => NIV, quitte: () => { enCours = false; } };
+  window.ACT = { multi: () => MULTI, init, fin, vies, score, SON, vibre, LS, N, api, lance, ouvre, ferme, moi: () => ME, en: () => enCours, fige: () => fige, pause: demandeQuitter, niveau: () => NIV, quitte: () => { enCours = false; } };
   addEventListener("pagehide", () => { enCours = false; });
   addEventListener("pageshow", e => { if (e.persisted) location.reload(); });   // retour par le cache du navigateur : page propre
 })();

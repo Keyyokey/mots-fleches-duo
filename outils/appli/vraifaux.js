@@ -38,6 +38,7 @@
   // retour doux : un liseré de couleur et une pastille ✓ / ✗ qui apparaît en fondu (plus de flash plein écran)
   function verdict(bon) { const v = $("#verdict"); v.textContent = bon ? "Bravo" + A.N + "!" : "Raté"; v.className = "vf-verdict " + (bon ? "bon" : "faux"); }
   function repond(dit) {
+    if (G && G.multi) return repondMulti(dit);
     if (!G || G.attente || !A.en() || A.fige()) return; G.attente = true; cancelAnimationFrame(raf);
     const ok = dit !== null && dit === G.cur.juste, carte = $("#carte");
     if (ok) {
@@ -54,6 +55,34 @@
       setTimeout(suivant, 1700);
     }
   }
+  // ---------- 29/11 : à plusieurs — mêmes mots pour tous, le premier qui répond juste gagne le point, puis tout le monde passe au mot suivant.
+  // Une mauvaise réponse bloque le joueur jusqu'au mot suivant. Si tout le monde se trompe (ou le temps passe), personne ne marque.
+  function joueMulti(code, bande, fini) {
+    G = { multi: true, i: -1, attente: true, score: 0 }; $("#combo").textContent = ""; $("#mot").textContent = "…"; $("#cor").textContent = "";
+    PARTIE.ouvre(code, { bande, ou: "vf",
+      manche(item, i, v) {
+        G.i = i; G.attente = false; G.rate = false; G.cur = { t0: performance.now() - (v.depuis || 0), duree: v.duree || 7000 };
+        const carte = $("#carte"); carte.className = "vf-carte entre"; $("#verdict").className = "vf-verdict"; $("#mot").textContent = item.montre; $("#cor").textContent = "";
+        $("#dessin").innerHTML = item.svg || ""; $("#mot").style.fontSize = item.montre.length > 13 ? "clamp(1.6rem, 8vw, 2.6rem)" : "";
+        $("#combo").textContent = "Mot " + (i + 1) + "/" + v.n; cancelAnimationFrame(raf);
+        const tick = () => { if (!G || G.attente || G.i !== i) return; const r = 1 - (performance.now() - G.cur.t0) / G.cur.duree, b = $("#barre"); b.style.transform = "scaleX(" + Math.max(0, r) + ")"; b.classList.toggle("urge", r < 0.3); if (r > 0) raf = requestAnimationFrame(tick); };
+        raf = requestAnimationFrame(tick);
+      },
+      revele(r) {
+        G.attente = true; cancelAnimationFrame(raf); const moi = (A.moi() || {}).name, bien = r.gagnant === moi, carte = $("#carte");
+        if (bien) { carte.className = "vf-carte bien"; verdict(true); A.SON.bon(); G.score++; A.score(G.score); }
+        else if (!G.rate) { carte.className = "vf-carte"; if (r.gagnant) A.SON.coupe(); }
+        $("#cor").innerHTML = r.rep.juste ? "Ce mot était <b>bien écrit</b>." : "On écrit : <b>" + r.rep.bon + "</b>";
+      },
+      fin() { cancelAnimationFrame(raf); fini(); },
+    });
+  }
+  async function repondMulti(dit) {
+    if (G.attente || G.rate || G.i < 0) return; G.attente = true;
+    const r = await PARTIE.joue(G.i, dit);
+    if (r.faux) { G.rate = true; G.attente = false; $("#carte").className = "vf-carte rate"; verdict(false); A.SON.faux(); A.vibre(120); $("#cor").textContent = "Raté : attends le mot suivant."; }
+    else if (!r.gagne) G.attente = false;
+  }
   $("#bJuste").onclick = () => repond(true); $("#bFaux").onclick = () => repond(false);
   addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "j" || e.key === "J") repond(true); if (e.key === "ArrowLeft" || e.key === "f" || e.key === "F") repond(false); });
   window.__vf = { etat: () => G };   // pour les tests automatiques
@@ -61,6 +90,6 @@
     cle: "vraifaux", nom: "Vrai ou faux express",
     regles: ["Un mot s'affiche : est-il <b>bien écrit</b>" + A.N + "?", "Touche <b>✓ Juste</b> ou <b>✗ Faux</b> avant la fin de la barre.", "3 vies. 5 bonnes réponses d'affilée : tes points comptent double, jusqu'à ×4."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
-    demarre,
+    demarre, multi: "vf", joueMulti,
   });
 })();

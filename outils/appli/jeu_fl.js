@@ -1,0 +1,129 @@
+/* Mots fléchés dans l'appli (29/11) : touche une case (ou une définition), la définition s'affiche en grand au-dessus du clavier,
+   tape le mot puis Valider. Les lettres justes restent, les fausses s'effacent.
+   Seul : grilles 13 × 10 du niveau choisi (Facile : quelques lettres offertes). Points : 1 par lettre, 3 par mot complet.
+   À plusieurs (défi) : la même grille pour tous ; le premier qui valide un mot juste le prend (ses lettres apparaissent chez tout le monde). */
+(function () {
+  "use strict";
+  const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
+  const COUL = ["#2ec4b6", "#ff6b6b", "#8b5cf6", "#ffa94d", "#8cc63f", "#5fa8ff"];
+  const NIVL = { facile: "facile", normal: "moyen", difficile: "difficile" };
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"];
+  const AR = { R: "▸", D: "▾", RD: "↴", DR: "↳" };
+  let C = null, P = null, D = null, F = null, sel = null, sens = "h", pend = {}, gel = 0;
+  const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
+  const garde = () => { if (!P || P.multi) return; try { C.LS.set("mp-fl-partie", JSON.stringify(P)); } catch (e) {} };
+  const grillesDe = lvl => (window.__GRIDS || []).filter(g => g.lvl === lvl || (g.id && g.id[0] === { facile: "F", moyen: "M", difficile: "D" }[lvl]));
+
+  function ecran() {
+    const NC = F.NC, NR = F.NR;
+    let h = '<div class="fl-zone" id="flZone"><div class="fl-grille" id="flGrille" style="--nc:' + NC + '">';
+    for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
+      const k = r + "," + c, ch = F.case(r, c), dash = (D.dash || []).filter(([rr, cc]) => rr === r && cc === c).map(x => x[2] === "b" ? " db" : " dr").join("");
+      if (ch === "#") { const cl = D.clues[k] || []; h += '<div class="fl-q n' + cl.length + '" data-k="' + k + '">' + cl.map((x, i) => '<span class="h" data-i="' + i + '">' + C.esc(x[0].replace(/-\n/g, "").replace(/\n/g, " ")) + '</span><i class="ar a' + x[1] + (cl.length === 2 ? " i" + i : "") + '">' + AR[x[1]] + "</i>").join("") + "</div>"; }
+      else if (ch === "@") h += '<div class="fl-pic"></div>';
+      else h += '<div class="fl-c' + dash + '" data-k="' + k + '"><span class="L"></span>' + (D.nums && D.nums[k] ? '<span class="n">' + D.nums[k] + "</span>" : "") + "</div>";
+    }
+    h += '</div></div><div class="fl-def" id="flDef" aria-live="polite">Touche une case pour commencer</div>' + (D.myst ? '<div class="fl-myst" id="flMyst"></div>' : "") +
+      '<div class="fl-clavier" id="flClavier">' + LIGNES.map(li => "<div>" + [...li].map(k => k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : '<button class="k" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("") + "</div>";
+    C.corps.innerHTML = h;
+    $$(".fl-c").forEach(e => e.onclick = () => choisit(e.dataset.k, true));
+    $$(".fl-q").forEach(e => e.onclick = ev => { const hh = ev.target.closest(".h"), i = hh ? +hh.dataset.i : 0, w = F.mots.find(m => m.q === e.dataset.k && m.qi === i) || F.mots.find(m => m.q === e.dataset.k); if (w) { sens = w.sens; choisit(w.cases.find(k => !P.rempli[k]) || w.cases[0], false, w); } });
+    $("#flClavier").addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (b) touche(b.dataset.k); });
+    taille(); addEventListener("resize", taille); peint();
+  }
+  function taille() { const z = $("#flZone"); if (!z) return; const s = Math.max(24, Math.min(52, Math.floor((z.clientWidth - 12) / F.NC), Math.floor((z.clientHeight - 10) / F.NR) || 52)); $("#flGrille").style.setProperty("--s", s + "px"); }
+  const motsDe = k => F.mots.filter(m => m.cases.includes(k));
+  function motCourant() { if (!sel) return null; const ms = motsDe(sel); return ms.find(m => m.sens === sens) || ms[0] || null; }
+  function choisit(k, toucheCase, force) {
+    if (toucheCase && sel === k) { const o = sens === "h" ? "v" : "h"; if (motsDe(k).some(m => m.sens === o)) sens = o; }
+    else if (!force && !motsDe(k).some(m => m.sens === sens)) sens = sens === "h" ? "v" : "h";
+    sel = k; C.SONS.touche(); peint();
+  }
+  function avance(d) { const w = motCourant(); if (!w) return; let i = w.cases.indexOf(sel) + d; while (i >= 0 && i < w.cases.length && P.rempli[w.cases[i]]) i += d; if (i >= 0 && i < w.cases.length) sel = w.cases[i]; }
+  function touche(k) {
+    if (!jouable() || !sel) return; if (performance.now() < gel) return;
+    if (k === "Enter") return valide();
+    if (k === "Backspace") { if (pend[sel]) delete pend[sel]; else { const w = motCourant(); if (w) { const i = w.cases.indexOf(sel); if (i > 0) { sel = w.cases[i - 1]; delete pend[sel]; } } } C.SONS.retour(); peint(); return; }
+    if (!/^[A-Z]$/.test(k)) return;
+    if (P.rempli[sel]) { avance(1); if (P.rempli[sel]) return; }
+    pend[sel] = k; C.SONS.touche(); const w = motCourant(); if (w) { const i = w.cases.indexOf(sel); if (i < w.cases.length - 1) sel = w.cases[i + 1]; if (P.rempli[sel]) avance(1); } peint();
+  }
+  const jouable = () => P && !P.fini && (!P.multi || P.lance);
+  async function valide() {
+    const w = motCourant(); if (!w) return;
+    if (P.multi) {
+      const rep = w.cases.map(k => P.rempli[k] || pend[k] || "").join(""); if (rep.length < w.cases.length) { C.bulle("Complète le mot avant de valider."); return; }
+      const r = await PARTIE.joue(w.id, rep);
+      if (r.faux) { w.cases.forEach(k => delete pend[k]); gel = performance.now() + 1500; secoue(w); C.SONS.faux(); C.bulle("Raté : 1,5 s de pause"); }
+      else if (r.tard) { C.bulle("Trop tard, ce mot est déjà pris" + C.N + "!"); w.cases.forEach(k => delete pend[k]); }
+      else if (r.gagne) C.SONS.ok();
+      peint(); return;
+    }
+    const ks = w.cases.filter(k => pend[k] && !P.rempli[k]); if (!ks.length) { C.bulle("Écris au moins une lettre avant de valider."); return; }
+    const bons = ks.filter(k => F.juste(k, pend[k])), faux = ks.filter(k => !F.juste(k, pend[k])), avant = F.mots.filter(m => m.cases.every(k => P.rempli[k])).length;
+    bons.forEach(k => { P.rempli[k] = pend[k]; P.score += 1 + (D.nums && D.nums[k] ? 2 : 0); delete pend[k]; });
+    faux.forEach(k => delete pend[k]);
+    const finis = F.mots.filter(m => m.cases.every(k => P.rempli[k])).length - avant; P.score += 3 * finis; C.score(P.score);
+    if (faux.length) { secoue(w, faux); C.SONS.faux(); C.bulle((bons.length ? bons.length + " lettre" + (bons.length > 1 ? "s" : "") + " juste" + (bons.length > 1 ? "s" : "") + ", " : "") + faux.length + " fausse" + (faux.length > 1 ? "s" : "") + "."); }
+    else C.SONS.ok();
+    garde(); peint();
+    if (F.toutes.every(k => P.rempli[k])) fin();
+  }
+  function secoue(w, ks) { (ks || w.cases).forEach(k => { const e = C.corps.querySelector('.fl-c[data-k="' + k + '"]'); if (e) { e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); } }); }
+  const couleur = qui => { if (!P.multi || !qui) return ""; const v = PARTIE.etat(), k = v ? v.joueurs.findIndex(j => j.name === qui) : 0; return COUL[Math.max(0, k) % COUL.length]; };
+  function peint() {
+    const w = motCourant(), dans = new Set(w ? w.cases : []), proprio = {};
+    if (P.multi && P.trouves) for (const t of P.trouves) { const m = F.mots[t.i]; if (m && t.g) m.cases.forEach(k => { proprio[k] = couleur(t.g); }); }
+    $$(".fl-c").forEach(e => { const k = e.dataset.k, l = P.rempli[k] || pend[k] || ""; e.querySelector(".L").textContent = l;
+      e.classList.toggle("ok", !!P.rempli[k]); e.classList.toggle("dans", dans.has(k)); e.classList.toggle("sel", k === sel); e.style.setProperty("--k", proprio[k] || ""); e.classList.toggle("pris", !!proprio[k]); });
+    $$(".fl-q").forEach(e => e.classList.toggle("dans", !!(w && w.q === e.dataset.k)));
+    $("#flDef").innerHTML = w ? '<span class="fl-sens">' + (w.sens === "h" ? "➡" : "⬇") + "</span><b>" + C.esc(w.def) + "</b><small>" + w.cases.length + " lettres</small>" : "Touche une case pour commencer";
+    const my = $("#flMyst"); if (my && D.myst) { const ns = Object.entries(D.nums || {}).sort((a, b) => a[1] - b[1]); my.innerHTML = "<small>Mot mystère" + (D.hint ? " · " + C.esc(D.hint.replace(/^Indice : /, "")) : "") + "</small>" + ns.map(([k]) => "<span>" + C.esc(P.rempli[k] || "") + "</span>").join(""); }
+  }
+  async function fin() {
+    P.fini = true; C.LS.set("mp-fl-partie", ""); const nm = F.mots.length;
+    let txt = "Grille complète" + C.N + "! " + nm + " mots";
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "fleches", gid: P.gid, score: Math.min(40, Math.round(P.score / 6)) }); if (r.gain > 0) txt += "<br><b>+" + r.gain + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; } } catch (e) {}
+    C.confettis(80); setTimeout(() => C.fin({ titre: "Bravo" + C.N + "!", score: P.score, texte: txt, bon: true, niv: P.niv }), 700);
+  }
+  function offre(niv) {   // Facile : quelques lettres offertes au départ
+    const part = niv === "facile" ? 0.25 : niv === "normal" ? 0.08 : 0; F.toutes.forEach(k => { if (Math.random() < part) P.rempli[k] = F.sol[k]; });
+  }
+
+  J.fl = {
+    async donnees(opts) {
+      const Dd = window.APPLI_D || {}, lvl = opts.partie ? null : NIVL[opts.niv || "normal"];
+      const charge = l => (grillesDe(l).length ? Promise.resolve() : new Promise((ok, ko) => { const e = document.createElement("script"); e.src = Dd.fl[l]; e.onload = ok; e.onerror = () => ko(new Error("Pas de connexion. Réessaie.")); document.head.appendChild(e); }));
+      if (opts.reprendre) { let g = null; try { g = JSON.parse(localStorage.getItem("mp-fl-partie") || "null"); } catch (e) {} if (g) return charge(g.lvl); }
+      if (lvl) return charge(lvl);
+      J.fl.charge = charge;
+    },
+    ouvre(ctx, opts) {
+      C = ctx; pend = {}; sel = null; sens = "h";
+      if (opts.partie) {
+        P = { multi: true, rempli: {}, trouves: [], lance: false }; C.corps.innerHTML = '<p class="vide">La grille arrive…</p>';
+        const prepare = async v => { if (D) return; await J.fl.charge(v.pub.lvl); D = (window.__GRIDS || []).find(g => g.id === v.pub.id); F = window.FLECHES.lit(D); P.lance = true; ecran(); };
+        PARTIE.ouvre(opts.partie, { bande: ctx.bande, ou: "fl",
+          demarre: v => prepare(v),
+          async libre(v) { await prepare(v); P.rempli = Object.assign({}, v.rempli); P.trouves = v.trouves; Object.keys(pend).forEach(k => { if (P.rempli[k]) delete pend[k]; }); const moi = (ctx.moi() || {}).name, j = v.joueurs.find(x => x.name === moi); ctx.score(j ? j.pts : 0); peint(); },
+          fin() { P.fini = true; }, accueil: () => ctx.accueil() });
+        return;
+      }
+      let g = null; if (opts.reprendre) { try { g = JSON.parse(ctx.LS.get("mp-fl-partie") || "null"); } catch (e) {} }
+      if (g && !g.fini) P = g;
+      else {
+        const niv = opts.niv || "normal", lvl = NIVL[niv], L = grillesDe(lvl); let deja = {}; try { deja = JSON.parse(ctx.LS.get("mp-fl-joues") || "{}"); } catch (e) {}
+        let d = L[0]; for (let t = 0; t < 60; t++) { d = L[Math.floor(Math.random() * L.length)]; if (!deja[d.id]) break; } deja[d.id] = 1; ctx.LS.set("mp-fl-joues", JSON.stringify(deja));
+        P = { niv, lvl, id: d.id, rempli: {}, score: 0, gid: null };
+        if (ctx.moi()) ctx.api("act", { op: "start", jeu: "fleches", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
+      }
+      D = grillesDe(P.lvl).find(x => x.id === P.id); F = window.FLECHES.lit(D);
+      if (!g) offre(P.niv);
+      ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || "") + " · " + (D.name || "")); ctx.score(P.score); ecran(); garde();
+      const k0 = F.mots[0] && F.mots[0].cases.find(k => !P.rempli[k]); if (k0) { sens = F.mots[0].sens; sel = k0; peint(); }
+    },
+    enCours: () => !!(P && !P.fini && (P.multi || Object.keys(P.rempli).length)),
+    quitte() { removeEventListener("resize", taille); if (P && !P.multi && !P.fini) garde(); C = null; P = null; D = null; F = null; },
+  };
+  addEventListener("keydown", ev => { if (!C || !P || ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target && ev.target.tagName === "INPUT")) return; if (ev.key === "Enter" || ev.key === "Backspace") { ev.preventDefault(); return touche(ev.key); } const k = ev.key.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase(); if (/^[A-Z]$/.test(k)) touche(k); });
+})();

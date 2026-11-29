@@ -1,0 +1,108 @@
+/* Mots mêlés dans l'appli (29/11) : glisse le doigt d'une lettre à l'autre pour entourer un mot caché (8 sens possibles).
+   Seul : une grille du niveau choisi (même générateur que l'ancien site, meles_gen.js), la liste des mots reste toujours affichée.
+   À plusieurs (défi) : la même grille pour tous ; le premier qui entoure un mot le prend (sa couleur), le serveur vérifie. */
+(function () {
+  "use strict";
+  const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
+  const COUL = ["#2ec4b6", "#ff6b6b", "#8b5cf6", "#ffa94d", "#8cc63f", "#5fa8ff"];
+  let C = null, P = null, G = null, sel = null, raf = 0;
+  const $ = s => C.corps.querySelector(s);
+  const NIVL = { facile: "facile", normal: "moyen", difficile: "difficile" };
+  const garde = () => { if (!P || P.multi) return; try { C.LS.set("mp-mm-partie", JSON.stringify(P)); } catch (e) {} };
+  const fin2 = w => [w.r + w.dr * (w.w.length - 1), w.c + w.dc * (w.w.length - 1)];
+
+  function ecran() {
+    C.corps.innerHTML = '<div class="mm-haut"><span id="mmInfo"></span><span id="mmTemps"></span></div><div class="mm-zone" id="mmZone"><div class="mm-grille" id="mmGrille"></div></div><div class="mm-mots" id="mmMots" aria-live="polite"></div>';
+    const g = $("#mmGrille"), N = G.size;
+    g.style.setProperty("--n", N);
+    g.innerHTML = G.grid.map((ligne, r) => [...ligne].map((l, c) => '<span class="mm-c" data-r="' + r + '" data-c="' + c + '">' + l + "</span>").join("")).join("") + '<div class="mm-caps" id="mmCaps"></div><div class="mm-sel" id="mmSel" hidden></div>';
+    taille(); addEventListener("resize", taille);
+    g.addEventListener("pointerdown", bas); g.addEventListener("pointermove", bouge); g.addEventListener("pointerup", haut); g.addEventListener("pointercancel", () => { sel = null; $("#mmSel").hidden = true; });
+    mots(); caps();
+  }
+  function taille() { const z = $("#mmZone"); if (!z) return; const s = Math.max(20, Math.min(46, Math.floor((z.clientWidth - 16) / G.size))); $("#mmGrille").style.setProperty("--s", s + "px"); caps(); }
+  function cellule(e) {
+    const g = $("#mmGrille"), r = g.getBoundingClientRect(), s = r.width / G.size;
+    return [Math.max(0, Math.min(G.size - 1, Math.floor((e.clientY - r.top) / s))), Math.max(0, Math.min(G.size - 1, Math.floor((e.clientX - r.left) / s)))];
+  }
+  function bas(e) { if (!jouable()) return; e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} const a = cellule(e); sel = { a, b: a }; dessineSel(); }
+  function bouge(e) {
+    if (!sel) return; let [r, c] = cellule(e); const dr = r - sel.a[0], dc = c - sel.a[1];
+    // on accroche la direction la plus proche (horizontale, verticale ou diagonale)
+    const ang = Math.atan2(dr, dc), pas = Math.round(ang / (Math.PI / 4)), dir = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]][(pas + 8) % 8];
+    const L = Math.max(Math.abs(dr), Math.abs(dc)); r = sel.a[0] + dir[0] * L; c = sel.a[1] + dir[1] * L;
+    while ((r < 0 || r >= G.size || c < 0 || c >= G.size) && (r !== sel.a[0] || c !== sel.a[1])) { r -= dir[0]; c -= dir[1]; }
+    if (r !== sel.b[0] || c !== sel.b[1]) { sel.b = [r, c]; C.SONS.touche(); dessineSel(); }
+  }
+  function haut() {
+    if (!sel) return; const { a, b } = sel; sel = null; $("#mmSel").hidden = true;
+    if (a[0] === b[0] && a[1] === b[1]) return;
+    const i = G.words.findIndex((w, k) => !pris(k) && (eq([w.r, w.c], a) && eq(fin2(w), b) || eq([w.r, w.c], b) && eq(fin2(w), a)));
+    if (i < 0) { C.SONS.faux(); secoueGrille(); return; }
+    if (P.multi) { PARTIE.joue(i, [a[0], a[1], b[0], b[1]]).then(r => { if (r.tard) C.bulle("Trop tard, ce mot est déjà pris" + C.N + "!"); }); trouve(i, (C.moi() || {}).name, true); return; }
+    trouve(i, null, false);
+  }
+  const eq = (p, q) => p[0] === q[0] && p[1] === q[1];
+  const pris = k => P.trouves.some(x => x.i === k);
+  const jouable = () => P && !P.fini && (!P.multi || P.lance);
+  function secoueGrille() { const g = $("#mmZone"); g.classList.remove("ko"); void g.offsetWidth; g.classList.add("ko"); }
+  function trouve(i, qui, provisoire) {
+    if (pris(i)) return; P.trouves.push({ i, g: qui, prov: provisoire }); C.SONS.ok(); caps(); mots();
+    if (!P.multi) { P.score = P.trouves.length; C.score(P.score); garde(); if (P.trouves.length === G.words.length) fin(); }
+  }
+  function centre(r, c) { const s = $("#mmGrille").getBoundingClientRect().width / G.size; return [c * s + s / 2, r * s + s / 2, s]; }
+  function capsule(a, b, coul, cls) {
+    const [x1, y1, s] = centre(a[0], a[1]), [x2, y2] = centre(b[0], b[1]), L = Math.hypot(x2 - x1, y2 - y1), H = s * 0.78, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+    return '<i class="' + cls + '" style="left:' + ((x1 + x2) / 2 - (L + H) / 2) + "px;top:" + ((y1 + y2) / 2 - H / 2) + "px;width:" + (L + H) + "px;height:" + H + "px;border-radius:" + H / 2 + "px;transform:rotate(" + ang + "deg);--k:" + coul + '"></i>';
+  }
+  const couleur = qui => { if (!P.multi || !qui) return COUL[0]; const v = PARTIE.etat(), k = v ? v.joueurs.findIndex(j => j.name === qui) : 0; return COUL[Math.max(0, k) % COUL.length]; };
+  function caps() { const e = $("#mmCaps"); if (!e || !G) return; e.innerHTML = P.trouves.map(x => { const w = G.words[x.i]; return capsule([w.r, w.c], fin2(w), couleur(x.g), "mm-cap"); }).join(""); }
+  function dessineSel() { const e = $("#mmSel"); e.hidden = false; e.outerHTML = capsule(sel.a, sel.b, "#ffd23f", "mm-sel").replace('<i class="mm-sel"', '<i class="mm-sel" id="mmSel"'); }
+  function mots() {
+    const tot = G.words.length, n = P.trouves.length;
+    $("#mmInfo").innerHTML = "<b>" + n + "/" + tot + "</b> mots · " + C.esc(G.theme);
+    $("#mmMots").innerHTML = G.words.map((w, k) => { const x = P.trouves.find(y => y.i === k); return '<span class="' + (x ? "ok" : "") + '"' + (x ? ' style="--k:' + couleur(x.g) + '"' : "") + ">" + C.esc(w.w) + "</span>"; }).join("");
+  }
+  function chrono() {
+    cancelAnimationFrame(raf); const tic = () => { if (!P || !C) return; if (!P.fini) { const s = P.multi ? Math.ceil((P.reste || 0) / 1000) : Math.floor((Date.now() - P.t0) / 1000); const e = $("#mmTemps"); if (e) e.textContent = (P.multi ? "⏳ " : "⏱ ") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (P.multi) P.reste = Math.max(0, (P.reste || 0) - 1000 / 60); } raf = requestAnimationFrame(tic); }; raf = requestAnimationFrame(tic);
+  }
+  async function fin() {
+    P.fini = true; C.LS.set("mp-mm-partie", ""); const sec = Math.round((Date.now() - P.t0) / 1000);
+    let txt = "Tous les mots trouvés en " + Math.floor(sec / 60) + " min " + String(sec % 60).padStart(2, "0") + " s";
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "meles", gid: P.gid, score: G.words.length + (sec < 180 ? 5 : 0) }); if (r.gain > 0) txt += "<br><b>+" + r.gain + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; } } catch (e) {}
+    setTimeout(() => C.fin({ titre: "Grille terminée" + C.N + "!", score: null, texte: txt, bon: true, niv: P.niv }), 600);
+  }
+
+  J.mm = {
+    ouvre(ctx, opts) {
+      C = ctx; const M = window.MELES;
+      if (opts.partie) {
+        P = { multi: true, trouves: [], lance: false, reste: 0 }; C.corps.innerHTML = '<p class="vide">La grille arrive…</p>';
+        PARTIE.ouvre(opts.partie, { bande: ctx.bande, ou: "mm",
+          demarre(v) { G = M.grille(v.pub.n, v.pub.lvl); P.lance = true; ecran(); chrono(); },
+          libre(v) {
+            if (!G) { G = M.grille(v.pub.n, v.pub.lvl); P.lance = true; ecran(); chrono(); }
+            P.reste = v.reste || 0; const moi = (ctx.moi() || {}).name;
+            const avant = new Set(P.trouves.filter(x => !x.prov).map(x => x.i));
+            P.trouves = v.trouves.map(t => ({ i: t.i, g: t.g })).concat(P.trouves.filter(x => x.prov && !v.trouves.some(t => t.i === x.i) && Date.now() - (x.at || (x.at = Date.now())) < 3000));
+            v.trouves.forEach(t => { if (!avant.has(t.i) && t.g !== moi) ctx.SONS.retour(); });
+            caps(); mots(); ctx.score(v.joueurs.find(j => j.name === moi) ? v.joueurs.find(j => j.name === moi).pts : 0);
+          },
+          fin() { P.fini = true; }, accueil: () => ctx.accueil() });
+        return;
+      }
+      let g = null; if (opts.reprendre) { try { g = JSON.parse(ctx.LS.get("mp-mm-partie") || "null"); } catch (e) {} }
+      if (g && !g.fini) { P = g; P.t0 = Date.now() - (g.ecoule || 0); }
+      else {
+        const niv = opts.niv || "normal", lvl = NIVL[niv] || "moyen"; let deja = {}; try { deja = JSON.parse(ctx.LS.get("mp-mm-joues") || "{}"); } catch (e) {}
+        let n = 1; for (let t = 0; t < 50; t++) { n = 1 + Math.floor(Math.random() * M.NMELES); if (!deja[lvl + n]) break; } deja[lvl + n] = 1; ctx.LS.set("mp-mm-joues", JSON.stringify(deja));
+        P = { niv, lvl, n, trouves: [], score: 0, t0: Date.now(), gid: null };
+        if (ctx.moi()) ctx.api("act", { op: "start", jeu: "meles", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
+      }
+      G = M.grille(P.n, P.lvl); ctx.sous({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); ecran(); C.score(P.trouves.length); chrono(); garde();
+      P.ecoule = 0; P.tick = setInterval(() => { if (P && !P.fini) { P.ecoule = Date.now() - P.t0; garde(); } }, 5000);
+    },
+    enCours: () => !!(P && !P.fini && (P.multi || P.trouves.length)),
+    quitte() { cancelAnimationFrame(raf); removeEventListener("resize", taille); if (P) { clearInterval(P.tick); if (!P.multi && !P.fini) { P.ecoule = Date.now() - P.t0; garde(); } } C = null; P = null; G = null; },
+  };
+})();

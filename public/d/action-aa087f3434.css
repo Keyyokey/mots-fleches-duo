@@ -742,3 +742,11 @@ body {
   stroke: #2a0f1a;
   stroke-width: 1.5;
 }
+
+/* 29/11 : partie à plusieurs — pas de vies, bande des joueurs sous l'en-tête */
+.act-multi #vies {
+  display: none;
+}
+.act-bande {
+  margin: 0 10px 4px;
+}

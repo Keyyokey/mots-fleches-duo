@@ -61,9 +61,10 @@
     if (!reduit) for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, sp = hasard(80, 260); G.morceaux.push({ pt: 1, x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: b.g * 0.5, r: hasard(2, 5), co: (teinte || b.co)[0], v: 1 }); }
   }
   function coupe(b) {
-    if (b.mort || G.fini) return; const att = attendue();
+    if (b.mort || G.fini) return; if (G.multi && (G.attente || !G.mot || G.gel > G.t)) return; const att = attendue();
     if (b.txt === att) {
       eclate(b); A.SON.bon(); G.k++; G.score += 1; G.dernierBon = G.t; A.score(G.score); texte(b.x, b.y - b.r, "+1", "#ffd23f"); peintSlots();
+      if (G.k >= G.mot.s.length && G.multi) { G.attente = true; A.SON.mot(); message("Envoyé" + A.N + "!"); PARTIE.joue(G.i, G.mot.s.join("")); return; }
       if (G.k >= G.mot.s.length) {
         const bonus = G.mot.s.length * 2; G.score += bonus; G.nbMots++; A.score(G.score); A.SON.mot();
         message("Bravo" + A.N + "! " + G.mot.s.join("") + " +" + bonus); G.vit = Math.min(G.c.vit * 1.45, G.vit * 1.04);
@@ -72,6 +73,9 @@
       }
     } else if (G.mot.s.includes(b.txt)) {
       eclate(b, ["#7d6a92", "#5a4870", "#fff"]); A.SON.coupe(); texte(b.x, b.y - b.r, "Pas encore" + A.N + "!", "#e2d3f2");
+    } else if (G.multi) {   // à plusieurs : pas de vies, mais 1,5 s sans pouvoir trancher
+      eclate(b, ["#ff2d2d", "#a31616", "#fff"]); A.SON.faux(); A.vibre(140); G.gel = G.t + 1.5; texte(b.x, b.y - b.r, "Raté : 1,5 s de pause", "#ff8f8f");
+      zone.classList.remove("aie"); void zone.offsetWidth; zone.classList.add("aie");
     } else {
       eclate(b, ["#ff2d2d", "#a31616", "#fff"]); A.SON.faux(); A.vibre(140); G.vies--; A.vies(G.vies, 3); texte(b.x, b.y - b.r, "−1 ❤", "#ff8f8f");
       zone.classList.remove("aie"); void zone.offsetWidth; zone.classList.add("aie");
@@ -100,7 +104,11 @@
   // ---------- boucle ----------
   function boucle(now) {
     if (!G) return; const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!G.fini && A.en() && !A.fige()) {
+    if (G.multi) {
+      G.t += dt; const m = G.manche, reste = m ? Math.max(0, m.duree - (G.t - m.t0)) : 0;
+      $("#temps").style.transform = "scaleX(" + (m ? reste / m.duree : 0) + ")"; $("#temps").classList.toggle("urge", reste < 6);
+      if (G.mot && !G.attente && G.t >= G.prochaine && G.bulles.filter(b => !b.mort).length < G.c.nb) { lance(choisit()); if (Math.random() < 0.4) lance(choisit()); G.prochaine = G.t + G.c.tous / G.vit * hasard(0.8, 1.2); }
+    } else if (!G.fini && A.en() && !A.fige()) {
       G.t += dt; const reste = Math.max(0, DUREE - G.t); $("#temps").style.transform = "scaleX(" + reste / DUREE + ")"; $("#temps").classList.toggle("urge", reste < 10);
       if (reste <= 0) termine();
       if (!(G.pause > G.t) && G.t >= G.prochaine && G.bulles.filter(b => !b.mort).length < G.c.nb) { lance(choisit()); if (Math.random() < 0.4) lance(choisit()); G.prochaine = G.t + G.c.tous / G.vit * hasard(0.8, 1.2); }
@@ -138,11 +146,32 @@
     }
     for (const t of G.textes) { ctx.save(); ctx.globalAlpha = Math.max(0, t.v); ctx.fillStyle = t.coul; ctx.font = "1000 22px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.shadowColor = "rgba(20,8,40,.6)"; ctx.shadowBlur = 4; ctx.fillText(t.t, t.x, t.y); ctx.restore(); }
   }
+  // ---------- 29/11 : à plusieurs — même définition pour tous ; le premier qui écrit le mot gagne le point, puis tout le monde passe au suivant
+  function joueMulti(code, bande, fini) {
+    taille(); const c = NIV.normal, mots = liste(NIV.difficile).concat(liste(NIV.facile));
+    G = { multi: true, c, mots: [], toutes: [...new Set(mots.flatMap(m => m.s))], i: -1, bulles: [], morceaux: [], textes: [], trace: [], vies: 0, score: 0, nbMots: 0, t: 0, prochaine: 0, dernierBon: 0, vit: c.vit, fini: false, attente: true, gel: 0 };
+    $("#def").textContent = "Prépare-toi…"; $("#slots").innerHTML = "";
+    last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
+    PARTIE.ouvre(code, { bande, ou: "tm",
+      manche(item, i, v) {
+        G.c = NIV[v.niv] || NIV.normal; G.vit = G.c.vit; G.i = i; G.mot = { s: item.s, def: item.def }; G.k = 0; G.attente = false; G.gel = 0;
+        G.bulles.forEach(x => { if (!x.mort) x.fuit = true; }); G.prochaine = G.t + 0.3; G.dernierBon = G.t;
+        G.manche = { t0: G.t - (v.depuis || 0) / 1000, duree: (v.duree || 30000) / 1000 };
+        $("#def").textContent = item.def || "Trouve le mot"; peintSlots();
+      },
+      revele(r) {
+        G.attente = true; G.bulles.forEach(x => { if (!x.mort) x.fuit = true; });
+        const moi = (A.moi() || {}).name; if (r.gagnant === moi) { G.score++; A.score(G.score); A.SON.mot(); }
+        G.k = G.mot ? G.mot.s.length : 0; if (G.mot && r.rep && r.rep.s) G.mot.s = r.rep.s; peintSlots();
+      },
+      fin() { G.fini = true; fini(); },
+    });
+  }
   window.__tm = { etat: () => G };   // pour les tests automatiques
   A.init({
     cle: "tranche", nom: "Tranche-mots",
     regles: ["Lis la définition : il faut écrire le mot qui va avec.", "<b>Tranche</b> les bulles (glisse le doigt) ou <b>touche-les</b>, syllabe par syllabe, dans l'ordre.", "Une syllabe qui n'est pas dans le mot : une vie en moins. 3 vies, 90 secondes."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
-    demarre,
+    demarre, multi: "tm", joueMulti,
   });
 })();

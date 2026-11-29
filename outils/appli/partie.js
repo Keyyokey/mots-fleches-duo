@@ -1,0 +1,102 @@
+/* Motipop — partie à plusieurs, côté joueur (29/11) : moteur commun « le plus rapide gagne le point ».
+   Utilisé par les jeux de l'appli (Magnético, Mots mêlés, Mots fléchés) et par Vrai ou faux / Tranche-mots.
+   PARTIE.ouvre(code, jeu) avec les rappels du jeu :
+     manche(item, i, v)   nouvelle manche (jeux « l'un après l'autre ») : afficher le mot / la définition
+     revele(r, v)         quelqu'un a trouvé (ou personne) : r = { gagnant, rep }
+     libre(v)             grille commune : v.trouves (mots pris), v.rempli (lettres posées, Mots fléchés)
+     demarre(v)           fin du compte à rebours (grille commune)
+   PARTIE.joue(i, rep) → réponse du serveur ({ gagne } | { faux } | { tard }). */
+(function () {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const RT = window.RT, esc = RT.esc, N = " ";
+  const css = document.createElement("style");
+  css.textContent = `
+.pa-bande{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px 8px}
+.pa-j{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:#3b1d5c;font:900 .92rem Nunito,system-ui,sans-serif;color:#fff3df;transition:transform .25s}
+.pa-j.moi{background:#55327a;box-shadow:inset 0 0 0 2px #ffd23f}
+.pa-j.parti{opacity:.45}
+.pa-j b{color:#ffd23f;min-width:1.2em;text-align:center}
+.pa-j.pop{animation:paPop .5s}
+@keyframes paPop{40%{transform:scale(1.18)}}
+.pa-cpt{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:rgba(14,4,26,.55);font:1000 7rem Nunito,system-ui,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;pointer-events:none}
+.pa-cpt small{display:block;font-size:1.2rem;color:#fff3df;text-align:center;text-shadow:none}
+.pa-rev{position:fixed;left:50%;top:calc(90px + env(safe-area-inset-top));transform:translateX(-50%);z-index:160;padding:12px 20px;border-radius:20px;background:#2b1442;color:#fff3df;font:900 1.1rem Nunito,system-ui,sans-serif;box-shadow:0 12px 34px rgba(10,2,20,.55);text-align:center;max-width:calc(100vw - 24px);animation:rtIn .3s}
+.pa-rev b{color:#ffd23f}.pa-rev.moi{background:#2ec4b6;color:#fff}.pa-rev.moi b{color:#fff}
+.pa-rev .m{display:block;font-size:1.5rem;letter-spacing:.06em;margin-top:2px}
+.pa-fin .cl{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.pa-fin .cl div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#3b1d5c}
+.pa-fin .cl div.g{background:#55327a;box-shadow:inset 0 0 0 2px #ffd23f}
+.pa-fin .cl .r{font:1000 1.2rem Nunito;width:1.6em;text-align:center}.pa-fin .cl .nm{flex:1;font-weight:1000}.pa-fin .cl .pt{font:1000 1.2rem Nunito;color:#ffd23f}
+`;
+  document.head.appendChild(css);
+
+  let P = null;   // { code, jeu, cb, v, poll, i, rev, depart }
+  const moi = () => (RT.dernier && RT.dernier.moi) || (() => { try { return JSON.parse(localStorage.getItem("fl-me") || "{}").name; } catch (e) { return ""; } })();
+
+  function bande(v) {
+    const el = P.cb.bande; if (!el) return;
+    const m = moi(), avant = P.pts || {};
+    el.innerHTML = v.joueurs.map(j => '<span class="pa-j' + (j.name === m ? " moi" : "") + (j.parti ? " parti" : "") + (avant[j.name] !== undefined && avant[j.name] < j.pts ? " pop" : "") + '">' + RT.av(j.name, j.skin, 26) + esc(j.name === m ? "Toi" : j.name) + "<b>" + j.pts + "</b></span>").join("");
+    P.pts = Object.fromEntries(v.joueurs.map(j => [j.name, j.pts]));
+  }
+  function compte(ms) {
+    let e = $("#paCpt"); if (ms <= 0) { if (e) e.remove(); return; }
+    if (!e) { e = document.createElement("div"); e.id = "paCpt"; e.className = "pa-cpt"; document.body.appendChild(e); }
+    const n = Math.ceil(ms / 1000); if (e.dataset.n !== String(n)) { e.dataset.n = n; e.innerHTML = "<div>" + n + "<small>" + esc(P.v ? P.v.nom : "") + " · prêt" + N + "?</small></div>"; if (P.cb.tic) P.cb.tic(n); }
+  }
+  function revele(r, v) {
+    const m = moi(); let e = $("#paRev"); if (e) e.remove();
+    e = document.createElement("div"); e.id = "paRev"; e.className = "pa-rev" + (r.gagnant === m ? " moi" : "");
+    const mot = r.rep && (r.rep.mot || (r.rep.bon !== undefined ? (r.rep.juste ? "Bien écrit" : "On écrit : " + r.rep.bon) : ""));
+    e.innerHTML = (r.gagnant ? (r.gagnant === m ? "Tu gagnes le point" + N + "!" : "<b>" + esc(r.gagnant) + "</b> a été le plus rapide") : "Personne n'a trouvé") + (mot ? '<span class="m">' + esc(mot) + "</span>" : "");
+    document.body.appendChild(e); setTimeout(() => e.remove(), Math.max(900, (r.reste || 2000) - 150));
+    if (P.cb.revele) P.cb.revele(r, v);
+  }
+  function fin(v) {
+    clearTimeout(P.poll); const m = moi(); P.fini = true; compte(0);
+    if (P.cb.fin) P.cb.fin(v);
+    const tri = v.joueurs.slice().sort((a, b) => b.pts - a.pts), gagne = v.gagnant === m;
+    let v2 = $("#paFin"); if (!v2) { v2 = document.createElement("div"); v2.id = "paFin"; v2.className = "rt-voile"; document.body.appendChild(v2); }
+    v2.hidden = false;
+    v2.innerHTML = '<div class="rt-f pa-fin"><div class="rt-tete"><img src="' + (gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp") + '" alt="" width="96" height="96"><h2>' +
+      (v.gagnant ? (gagne ? "Tu gagnes" + N + "!" : esc(v.gagnant) + " gagne" + N + "!") : "Égalité" + N + "!") + "</h2></div>" +
+      (v.pourquoi === "seul" ? "<p>Les autres joueurs sont partis.</p>" : v.pourquoi === "temps" ? "<p>Temps écoulé.</p>" : "") +
+      '<div class="cl">' + tri.map((j, k) => '<div class="' + (j.name === v.gagnant ? "g" : "") + '"><span class="r">' + (k + 1) + "</span>" + RT.av(j.name, j.skin, 36) + '<span class="nm">' + esc(j.name === m ? "Toi" : j.name) + (j.parti ? " (parti)" : "") + '</span><span class="pt">' + j.pts + "</span></div>").join("") + "</div>" +
+      (v.gains && v.gains[m] ? "<p><b>+" + v.gains[m] + N + "pts</b> au classement</p>" : "") +
+      '<button class="rt-b j" id="paRev2" type="button">Revanche</button><button class="rt-b" id="paAcc" type="button">Accueil</button></div>';
+    $("#paRev2").onclick = async () => {
+      const autres = v.joueurs.filter(j => j.name !== m && !j.parti).map(j => j.name); if (!autres.length) { v2.hidden = true; return RT.choisir(v.jeu, v.niv); }
+      try { await RT.api("sal", { op: "defie", salon: RT.salon(), a: autres, jeu: v.jeu, niv: v.niv }); v2.hidden = true; RT.maj(); RT.toast("Revanche proposée à " + autres.join(", ") + "."); } catch (e) { RT.toast(e.message); }
+    };
+    $("#paAcc").onclick = () => { v2.hidden = true; if (P.cb.accueil) P.cb.accueil(); else location.href = "/appli"; };
+  }
+  function maj(v) {
+    if (!P) return; P.v = v; bande(v);
+    if (v.etat === "attente") { compte(4000); return; }
+    if (v.etat === "fin") { if (!P.fini) fin(v); return; }
+    compte(v.depart || 0);
+    if (v.depart > 0) return;
+    if (!P.lance) { P.lance = true; if (P.cb.demarre) P.cb.demarre(v); }
+    if (v.mode === "seq") {
+      if (v.revele && P.rev !== v.revele.i) { P.rev = v.revele.i; revele(v.revele, v); }
+      if (v.item && !v.revele && P.i !== v.i) { P.i = v.i; if (P.cb.manche) P.cb.manche(v.item, v.i, v); }
+    } else if (P.cb.libre) P.cb.libre(v);
+  }
+  async function tire() {
+    if (!P || P.fini) return; clearTimeout(P.poll);
+    try { maj(await RT.api("pt", { code: P.code })); } catch (e) { if (e.status === 404 || e.status === 403) { RT.toast(e.message); if (P.cb.accueil) P.cb.accueil(); return; } }
+    if (P && !P.fini) P.poll = setTimeout(tire, document.hidden ? 2000 : 650);
+  }
+  window.PARTIE = {
+    ouvre(code, cb) { if (P) clearTimeout(P.poll); P = { code, cb: cb || {}, i: -1, rev: -1, pts: {} }; RT.ou(cb && cb.ou || "jeu"); tire(); },
+    async joue(i, rep) {
+      if (!P || P.fini) return {}; const b = { op: "joue", code: P.code, i }; if (rep && typeof rep === "object" && Array.isArray(rep)) b.c = rep; else b.rep = rep;
+      let r; try { r = await RT.api("pt", b); } catch (e) { RT.toast(e.message); return {}; }
+      maj(r); return r;
+    },
+    quitte() { if (!P) return; clearTimeout(P.poll); if (!P.fini) RT.api("pt", { op: "quitte", code: P.code }).catch(() => {}); const e = $("#paCpt"); if (e) e.remove(); P = null; },
+    etat: () => P && P.v, actif: () => !!(P && !P.fini),
+  };
+  addEventListener("pagehide", () => { if (P && !P.fini) navigator.sendBeacon && navigator.sendBeacon("/api/p/pt", new Blob([JSON.stringify(Object.assign({ op: "quitte", code: P.code }, (() => { try { return JSON.parse(localStorage.getItem("fl-me") || "{}"); } catch (e) { return {}; } })()))], { type: "application/json" })); });
+})();
