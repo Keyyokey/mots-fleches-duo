@@ -152,7 +152,8 @@ _EXTRA = {"serpent": """<div class="voile" id="duel" hidden><div class="fen">
   <p class="muet">Mêmes mots pour vous deux. Le serpent de l'autre passe en transparence : le premier à 5 mots gagne (+10 pts).</p>
   <p class="fj-s" id="dNiv"></p>
   <div class="actions">
-    <button class="btn jaune" id="dRapide" type="button">Partie rapide</button>
+    <button class="btn jaune" id="dSalon" type="button">👥 Défier un joueur de mon salon</button>
+    <button class="btn" id="dRapide" type="button">Partie rapide contre un inconnu</button>
     <button class="btn" id="dInvite" type="button">Inviter un proche</button>
     <div class="ligne-code"><input id="dCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Code du duel"><button class="btn" id="dRejoindre" type="button">Rejoindre</button></div>
     <p class="muet" id="duelErr" role="alert"></p>

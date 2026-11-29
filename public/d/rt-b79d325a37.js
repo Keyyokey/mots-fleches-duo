@@ -91,6 +91,7 @@
   function traite(r) {
     // 1. une partie lancée m'attend
     const go = r.go || (r.defis.find(d => d.etat === "lance" && d.go) || {}).go;
+    if (go && (go.code === RT.code || location.hash.includes(go.code))) marque("go" + go.id);   // déjà dans cette partie
     if (go && !fait("go" + go.id)) { marque("go" + go.id); SS.set("rt-accepte", ""); ferme(); return RT.va(go); }
     // 2. mon défi envoyé : suivi des réponses
     const d = r.defis[0];

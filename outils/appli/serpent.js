@@ -362,11 +362,12 @@
   const bD = document.createElement("button"); bD.type = "button"; bD.className = "btn"; bD.id = "defier"; bD.innerHTML = "👥 Défier un joueur";
   $("#niveaux").after(bD); bD.onclick = () => { $("#duelErr").textContent = ""; const n = A.LS.get("mp-act-niv-serpent") || "facile"; $("#dNiv").textContent = "Niveau : " + { facile: "Facile", normal: "Normal", difficile: "Difficile" }[n] + " (le dernier choisi)"; A.ouvre("duel"); };
   $("#dRapide").onclick = () => duel("cquick"); $("#dInvite").onclick = () => duel("cnew");
+  $("#dSalon").onclick = () => { if (window.RT) RT.choisir("sp", A.LS.get("mp-act-niv-serpent") || "normal"); };
   $("#dRejoindre").onclick = () => { const c = $("#dCode").value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) { $("#duelErr").textContent = "Le code fait 4 lettres."; return; } duel("cjoin", { code: c }); };
   $("#dCode").oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4); };
   $("#duelX").onclick = () => A.ouvre("debut");
   $("#autreNiv").addEventListener("click", () => { clearInterval(pollT); DUEL = null; });
   $("#rejouer").addEventListener("click", () => { clearInterval(pollT); DUEL = null; }, true);
   addEventListener("pagehide", () => { if (DUEL && !DUEL.clos) A.api("snk", { op: "quit", code: DUEL.code }).catch(() => {}); });
-  const m = location.hash.match(/^#duel\/([A-Za-z]{4})$/); if (m) { history.replaceState(null, "", location.pathname); A.ouvre("duel"); $("#dCode").value = m[1].toUpperCase(); setTimeout(() => $("#dRejoindre").click(), 300); }
+  const m = location.hash.match(/^#duel\/([A-Za-z]{4})$/); if (m) { if (window.RT) RT.code = m[1].toUpperCase(); history.replaceState(null, "", location.pathname); A.ouvre("duel"); $("#dCode").value = m[1].toUpperCase(); setTimeout(() => $("#dRejoindre").click(), 300); }
 })();

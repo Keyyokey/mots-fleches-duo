@@ -157,7 +157,7 @@
         G.c = NIV[v.niv] || NIV.normal; G.vit = G.c.vit; G.i = i; G.mot = { s: item.s, def: item.def }; G.k = 0; G.attente = false; G.gel = 0;
         G.bulles.forEach(x => { if (!x.mort) x.fuit = true; }); G.prochaine = G.t + 0.3; G.dernierBon = G.t;
         G.manche = { t0: G.t - (v.depuis || 0) / 1000, duree: (v.duree || 30000) / 1000 };
-        $("#def").textContent = item.def || "Trouve le mot"; peintSlots();
+        $("#def").textContent = item.def || "Trouve le mot"; $("#slots").innerHTML = item.s.map(() => "<span></span>").join(""); peintSlots();
       },
       revele(r) {
         G.attente = true; G.bulles.forEach(x => { if (!x.mort) x.fuit = true; });

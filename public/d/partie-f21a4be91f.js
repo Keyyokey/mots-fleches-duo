@@ -89,7 +89,7 @@
     if (P && !P.fini) P.poll = setTimeout(tire, document.hidden ? 2000 : 650);
   }
   window.PARTIE = {
-    ouvre(code, cb) { if (P) clearTimeout(P.poll); P = { code, cb: cb || {}, i: -1, rev: -1, pts: {} }; RT.ou(cb && cb.ou || "jeu"); tire(); },
+    ouvre(code, cb) { if (P) clearTimeout(P.poll); RT.code = code; P = { code, cb: cb || {}, i: -1, rev: -1, pts: {} }; RT.ou(cb && cb.ou || "jeu"); tire(); },
     async joue(i, rep) {
       if (!P || P.fini) return {}; const b = { op: "joue", code: P.code, i }; if (rep && typeof rep === "object" && Array.isArray(rep)) b.c = rep; else b.rep = rep;
       let r; try { r = await RT.api("pt", b); } catch (e) { RT.toast(e.message); return {}; }

@@ -465,7 +465,7 @@
     if (!ME) { fermeFens(); montre("profil"); bulle("Choisis d'abord ton pseudo pour faire une course."); return; }
     mode = "course"; $("#entre").hidden = true;
     let c; try { c = await api("mlp", { op, code }); } catch (e) { mode = "solo"; return bulle(e.message); }
-    COURSE = c; E = c.moi; history.replaceState(null, "", "#course/" + c.code);
+    COURSE = c; E = c.moi; RT.code = c.code; history.replaceState(null, "", "#course/" + c.code);
     $("#attT").textContent = c.attente ? "En attente d'un adversaire…" : "C'est parti" + N + "!";
     $("#attA").innerHTML = (c.pub ? "" : '<button class="btn jaune" id="attPartage" type="button">Envoyer le lien</button>') + '<button class="btn" id="attX" type="button">Annuler</button>';
     const pa = $("#attPartage"); if (pa) pa.onclick = async () => { const url = location.origin + "/appli#course/" + c.code, t = "Viens faire une course de Mot libre contre moi sur Motipop" + N + "! Code " + c.code; try { if (navigator.share) await navigator.share({ title: "Motipop", text: t, url }); else { await navigator.clipboard.writeText(t + " " + url); bulle("Lien copié."); } } catch (e) {} };
