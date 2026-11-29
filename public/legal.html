@@ -26,7 +26,7 @@ footer{margin:26px 4px 30px;color:var(--mut);font-size:.85rem;display:flex;flex-
 
 
 <h1>Informations <em>légales</em></h1>
-<p class="lead">Mentions légales, protection de tes données et conditions d'utilisation de Motipop. Mise à jour : 9 novembre 2026.</p>
+<p class="lead">Mentions légales, protection de tes données et conditions d'utilisation de Motipop. Mise à jour : 30 novembre 2026.</p>
 <nav class="toc" aria-label="Sommaire"><a href="#mentions">Mentions légales</a><a href="#confidentialite">Confidentialité</a><a href="#conditions">Conditions d'utilisation</a><a href="#supprimer">Supprimer ton compte</a></nav>
 
 <section class="card" id="mentions"><h2>📄 Mentions légales</h2>
@@ -49,7 +49,7 @@ footer{margin:26px 4px 30px;color:var(--mut);font-size:.85rem;display:flex;flex-
 <h3>Base légale</h3>
 <p>L'exécution du service que tu demandes en jouant (le jeu, le compte, le classement) et l'intérêt légitime de protéger le site contre les abus.</p>
 <h3>Qui y a accès</h3>
-<p>L'éditeur, ainsi que les prestataires techniques nécessaires : Render (hébergement) et Upstash (base de données). Ces sociétés sont américaines ; les transferts éventuels de données hors de l'Union européenne sont encadrés par leurs engagements contractuels (clauses contractuelles types). Tes données ne sont jamais vendues. Les polices de caractères sont hébergées par Motipop. Seules les photos de certaines questions de Culture générale sont chargées directement depuis Wikimedia Commons (Fondation Wikimedia) : ton navigateur lui transmet alors ton adresse IP, comme pour toute page web.</p>
+<p>L'éditeur, ainsi que les prestataires techniques nécessaires : Render (hébergement) et Upstash (base de données). Ces sociétés sont américaines ; les transferts éventuels de données hors de l'Union européenne sont encadrés par leurs engagements contractuels (clauses contractuelles types). Tes données ne sont jamais vendues. Les polices de caractères sont hébergées par Motipop. Aucun contenu n'est chargé depuis un autre site.</p>
 <h3>Durée de conservation</h3>
 <p>Tant que ton compte existe. Tu peux le supprimer toi-même à tout moment (voir <a href="/supprimer-compte">Supprimer ton compte</a>) ; il disparaît aussi des sauvegardes automatiques au plus tard 8 jours après.</p>
 <h3>Tes droits</h3>
@@ -68,14 +68,14 @@ footer{margin:26px 4px 30px;color:var(--mut);font-size:.85rem;display:flex;flex-
 <li>En cas de triche, les points, jetons ou skins concernés peuvent être annulés et le compte suspendu.</li>
 <li>Tu as trouvé un bug ? Signale-le à {{CONTACT}} : merci !</li></ul>
 <h3>Points, jetons et skins</h3>
-<p>Les points, jetons et skins sont des éléments de jeu <b>sans valeur monétaire</b>. Ils ne s'achètent pas, ne s'échangent pas, ne se vendent pas et ne se convertissent pas en argent. <b>Wordflush n'est pas un jeu d'argent</b> : on n'y mise que des jetons fictifs, obtenus gratuitement. Le barème est décrit sur la page <a href="/regles">Règles et jetons</a>.</p>
+<p>Les points et les skins sont des éléments de jeu <b>sans valeur monétaire</b>. Ils ne s'achètent pas, ne s'échangent pas, ne se vendent pas et ne se convertissent pas en argent. Le barème des points est décrit dans l'appli : <b>Profil → Les règles des jeux</b>.</p>
 <h3>Responsabilité</h3>
 <p>Le site est fourni tel quel. L'éditeur fait de son mieux pour qu'il soit disponible et juste, mais ne peut garantir l'absence d'erreur dans une grille ou une question ; une erreur signalée sera corrigée.</p>
 <h3>Droit applicable</h3>
 <p>Ces conditions sont soumises au droit français.</p></section>
 
 <section class="card" id="supprimer"><h2>🗑️ Supprimer ton compte</h2>
-<p>Tu peux supprimer ton compte Motipop ici, ou dans le jeu : <b>Menu → ton pseudo → Supprimer mon compte</b>.</p>
+<p>Tu peux supprimer ton compte Motipop ici, ou dans l'appli : <b>Profil → Supprimer mon compte</b>.</p>
 <p>Sont effacés pour de bon : ton pseudo et ton code secret, tes points et ta place dans les classements, tes skins et tes jetons, ta progression, tes parties du Mot du jour et de l'énigme, ta boîte de messages, et ton accès aux salons. Les salons dont tu es responsable sont supprimés pour tous leurs membres. Les copies de sécurité automatiques sont effacées au plus tard 8 jours après. Seuls des compteurs anonymes (nombre de parties jouées sur le site) sont gardés.</p>
 <div class="delf"><input id="dfName" autocomplete="username" placeholder="Ton pseudo" aria-label="Pseudo" maxlength="7"><input id="dfPin" inputmode="numeric" autocomplete="current-password" placeholder="Ton code secret · 4 chiffres" aria-label="Code secret" maxlength="4">
 <label class="delc"><input type="checkbox" id="dfOk"> Je comprends que la suppression est définitive.</label>
@@ -87,6 +87,6 @@ n.oninput=function(){n.value=n.value.normalize("NFD").replace(/[\u0300-\u036f]/g
 g.onclick=function(){m.style.color="";if(!/^[A-Z0-9@#_]{2,7}$/.test(n.value)){m.textContent="Indique ton pseudo.";return}if(!/^\d{4}$/.test(c.value)){m.textContent="Code secret : exactement 4 chiffres.";return}if(!k.checked){m.textContent="Coche la case pour confirmer.";return}
 var who=n.value;g.disabled=true;fetch("/api/p/delme",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:n.value,pin:c.value})}).then(function(r){return r.json()}).then(function(j){g.disabled=false;if(j.ok){m.style.color="#3ddc97";m.textContent=j.msg;n.value=c.value="";k.checked=false;try{var s=JSON.parse(localStorage.getItem("fl-me")||"null");if(s&&s.name===who)localStorage.removeItem("fl-me")}catch(e){}}else{m.style.color="#ff8fa3";m.textContent=j.msg||"La suppression n'a pas pu se faire."}}).catch(function(){g.disabled=false;m.textContent="Pas de connexion : réessaie."})}})();</script></section>
 
-<footer><a href="/regles">Règles et jetons</a><a href="/mentions-legales">Mentions légales</a><a href="/confidentialite">Confidentialité</a><a href="/conditions">Conditions d'utilisation</a><span>© 2026 Motipop</span></footer>
+<footer><a href="/appli">Retour aux jeux</a><a href="/mentions-legales">Mentions légales</a><a href="/confidentialite">Confidentialité</a><a href="/conditions">Conditions d'utilisation</a><span>© 2026 Motipop</span></footer>
 </div><script>(function(){var m={"/mentions-legales":"mentions","/confidentialite":"confidentialite","/conditions":"conditions","/supprimer-compte":"supprimer"}[location.pathname.replace(/\/$/,"")];if(m&&!location.hash){var e=document.getElementById(m);if(e)setTimeout(function(){e.scrollIntoView()},0)}})();</script><script>window.SK_HDR=1;</script><script src="/d/compte-6441ee046b.js"></script><script src="/d/sk-67cb584189.js"></script>
 </body></html>
