@@ -114,7 +114,7 @@
     setTimeout(() => A.fin(G.score, G.nbMots + " mot" + (G.nbMots > 1 ? "s" : "") + " écrit" + (G.nbMots > 1 ? "s" : "")), 900);
   }
   // ---------- commandes : joystick (direction absolue : à gauche = vers la gauche de l'écran), doigt sur le plateau,
-  // Turbo, « Lettre off », clavier (flèches = directions absolues, espace = turbo, L = lettre off) ----------
+  // Turbo, « Cacher », clavier (flèches = directions absolues, espace = turbo, L ou C = cacher) ----------
   const versArene = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - OX) / S, y: (e.clientY - r.top - OY) / S }; };
   cv.addEventListener("pointerdown", e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (G) G.cible = versArene(e); });
   cv.addEventListener("pointermove", e => { if (G && G.cible) G.cible = versArene(e); });
@@ -123,9 +123,12 @@
   // joystick à deux anneaux (comme les jeux mobiles) : dans le disque central, on dirige ; en poussant le pouce jusque dans
   // l'anneau extérieur doré, on dirige ET on déclenche le turbo
   function joyBouge(e) {
-    const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy), max = r.width * 0.36, k = d > max ? max / d : 1;
+    // 29/11 (retour de Juvenal) : grand disque de direction, turbo seulement tout au bord (fine bande), avec un petit écart
+    // entre l'entrée et la sortie du turbo pour qu'il ne s'allume pas par mégarde
+    const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy);
+    const turbo = joy.classList.contains("turbo") ? d > r.width * 0.40 : d > r.width * 0.445, max = r.width * (turbo ? 0.42 : 0.26), k = d > max ? max / d : 1;
     bouton.style.transform = "translate(" + dx * k + "px," + dy * k + "px)";
-    const turbo = d > r.width * 0.27; joy.classList.toggle("turbo", turbo);
+    joy.classList.toggle("turbo", turbo);
     if (G) { if (d > 10) { G.dirCible = Math.atan2(dy, dx); G.cible = null; } G.boostJoy = turbo; }
   }
   joy.addEventListener("pointerdown", e => { e.preventDefault(); joyId = e.pointerId; try { joy.setPointerCapture(e.pointerId); } catch (x) {} joy.classList.add("on"); joyBouge(e); });
@@ -136,9 +139,9 @@
   $("#bC").addEventListener("pointerdown", e => { e.preventDefault(); cacheLettre(); });
   const TOUCHES = new Set(), VECT = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
   function dirClavier() { let x = 0, y = 0; for (const k of TOUCHES) { x += VECT[k][0]; y += VECT[k][1]; } if (G) G.dirCible = x || y ? Math.atan2(y, x) : null; }
-  addEventListener("keydown", e => { if (!G) return; if (VECT[e.key]) { TOUCHES.add(e.key); dirClavier(); } else if (e.key === " ") G.boost = true; else if (e.key === "l" || e.key === "L") cacheLettre(); else return; e.preventDefault(); });
+  addEventListener("keydown", e => { if (!G) return; if (VECT[e.key]) { TOUCHES.add(e.key); dirClavier(); } else if (e.key === " ") G.boost = true; else if ("lLcC".includes(e.key)) cacheLettre(); else return; e.preventDefault(); });
   addEventListener("keyup", e => { if (!G) return; if (VECT[e.key]) { TOUCHES.delete(e.key); dirClavier(); } if (e.key === " ") G.boost = false; });
-  // « Lettre off » : 2 fois par partie, 15 s de recharge. Duel : la prochaine lettre de l'adversaire disparaît 5 s de son plateau.
+  // « Cacher » : 2 fois par partie, 15 s de recharge. Duel : la prochaine lettre de l'adversaire disparaît 5 s de son plateau.
   // Seul : tes lettres deviennent invisibles pour les robots pendant 5 s (ils ne peuvent plus les chiper).
   function cacheLettre() {
     if (!G || G.fini || G.caches <= 0 || G.t < G.cacheRech) return;
@@ -352,7 +355,7 @@
   window.__sp = { etat: () => G, duel: () => DUEL, vise: (x, y) => { if (G) G.cible = x == null ? null : { x, y }; } };   // pour les tests automatiques
   A.init({
     cle: "serpent", nom: "Serpent des mots",
-    regles: ["Lis la définition, puis <b>mange les lettres dans l'ordre</b> pour écrire le mot.", "Dirige avec le <b>joystick</b> (pousse vers où tu veux aller) ou pose le doigt sur le plateau. Pousse le pouce jusque dans l'<b>anneau doré</b> du joystick pour le <b>turbo</b>.", "Mauvaise lettre ou mur : une vie en moins (et tête contre un robot, sauf en Facile). Si un robot se cogne contre toi : +3. 3 vies, 2 minutes.", "<b>Lettre off</b> (2 fois, 15 s de recharge) : en duel, cache 5 s la prochaine lettre de ton adversaire ; seul, rend tes lettres invisibles aux robots.", "<b>En duel</b> : le serpent de ton adversaire passe en transparence. Le premier à 5 mots gagne."],
+    regles: ["Lis la définition, puis <b>mange les lettres dans l'ordre</b> pour écrire le mot.", "Dirige avec le <b>joystick</b> (pousse vers où tu veux aller) ou pose le doigt sur le plateau. Pour le <b>turbo</b>, pousse le pouce jusqu'au bord, dans le fin <b>anneau doré</b>.", "Mauvaise lettre ou mur : une vie en moins (et tête contre un robot, sauf en Facile). Si un robot se cogne contre toi : +3. 3 vies, 2 minutes.", "<b>Cacher</b> (2 fois, 15 s de recharge) : en duel, cache 5 s la prochaine lettre de ton adversaire ; seul, rend tes lettres invisibles aux robots.", "<b>En duel</b> : le serpent de ton adversaire passe en transparence. Le premier à 5 mots gagne."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
     demarre,
   });

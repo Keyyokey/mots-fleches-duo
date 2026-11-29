@@ -1179,7 +1179,7 @@ async function snkApi(b, out) {
   }
   if (!j) return out(403, { error: "joueur", msg: "Tu ne fais pas partie de ce duel." });
   j.vu = Date.now();
-  if (b.op === "cache") {   // « Lettre off » : la prochaine lettre de l'adversaire disparaît 5 s (2 fois par duel, 15 s d'écart)
+  if (b.op === "cache") {   // « Cacher » : la prochaine lettre de l'adversaire disparaît 5 s (2 fois par duel, 15 s d'écart)
     const o = d.joueurs.find(x => x !== j); j.caches = j.caches || 0;
     if (o && d.depart && Date.now() >= d.depart && !d.gagnant && j.caches < 2 && Date.now() - (j.cacheT || 0) > 14e3) { j.caches++; j.cacheT = Date.now(); o.cacheJ = Date.now() + 5000; }
     return out(200, snkVue(d, name));

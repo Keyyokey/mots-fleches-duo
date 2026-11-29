@@ -33,17 +33,17 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await sleep(900);
   { const bj = await a.locator('#joy').boundingBox(), cx = bj.x + bj.width / 2, cy = bj.y + bj.height / 2;
     await a.evaluate(() => { const g = __sp.etat(); g.moi.invul = 9; g.pause = 0; g.moi.x = 50; g.moi.y = 55; g.moi.energie = 1; });   // pas de choc pendant la mesure
-    await a.mouse.move(cx, cy); await a.mouse.down(); await a.mouse.move(cx + bj.width * 0.2, cy, { steps: 3 });
-    ok(!(await a.evaluate(() => document.querySelector('#joy').classList.contains('turbo'))), 'joystick : disque central = direction sans turbo');
-    await a.mouse.move(cx + bj.width * 0.4, cy, { steps: 3 }); await sleep(700);
+    await a.mouse.move(cx, cy); await a.mouse.down(); await a.mouse.move(cx + bj.width * 0.38, cy, { steps: 3 });
+    ok(!(await a.evaluate(() => document.querySelector('#joy').classList.contains('turbo'))), 'joystick : grand disque de direction (jusqu\'à 38 % de la largeur) sans turbo');
+    await a.mouse.move(cx + bj.width * 0.47, cy, { steps: 3 }); await sleep(700);
     ok(await a.evaluate(() => document.querySelector('#joy').classList.contains('turbo') && __sp.etat().moi.energie < 0.9 && __sp.etat().moi.turbo > 0.5), 'turbo : anneau extérieur du joystick, la jauge se vide, la vitesse monte en douceur');
     await a.mouse.up(); await sleep(900); ok(await a.evaluate(() => __sp.etat().moi.turbo < 0.2 && !document.querySelector('#joy').classList.contains('turbo')), 'turbo : relâché, la vitesse redescend'); }
-  { const pj = await a.locator('#joy').boundingBox(), pc = await a.locator('#bC').boundingBox(); ok(pj.x > pc.x + pc.width, 'joystick à droite, Lettre off à gauche'); ok(!(await a.$('#bT')), 'plus de bouton Turbo séparé'); }
+  { const pj = await a.locator('#joy').boundingBox(), pc = await a.locator('#bC').boundingBox(); ok(pj.x > pc.x + pc.width, 'joystick à droite, Cacher à gauche'); ok(!(await a.$('#bT')), 'plus de bouton Turbo séparé'); }
   const jb = await a.locator('#joy').boundingBox(), x0 = await a.evaluate(() => __sp.etat().moi.x);
   await a.evaluate(() => __sp.vise(null)); await a.mouse.move(jb.x + jb.width / 2, jb.y + jb.height / 2); await a.mouse.down(); await a.mouse.move(jb.x + 4, jb.y + jb.height / 2, { steps: 4 }); await sleep(1000);
   const x1 = await a.evaluate(() => __sp.etat().moi.x); await a.mouse.up();
   ok(x1 < x0 - 5, 'joystick poussé à gauche : le serpent part vers la gauche de l\'écran (' + x0.toFixed(0) + ' → ' + x1.toFixed(0) + ')');
-  await a.click('#bC'); ok((await a.textContent('#bC em')) === '×1' && await a.evaluate(() => __sp.etat().cacheFin > __sp.etat().t), '« Lettre off » : une charge utilisée, lettres cachées aux robots');
+  await a.click('#bC'); ok((await a.textContent('#bC em')) === '×1' && await a.evaluate(() => __sp.etat().cacheFin > __sp.etat().t), '« Cacher » : une charge utilisée, lettres cachées aux robots');
   const v0 = await a.evaluate(() => __sp.etat().vies);
   await a.evaluate(() => { const me = __sp.etat().moi; me.invul = 0; __sp.vise(-30, me.y); });
   for (let i = 0; i < 30 && await a.evaluate(() => __sp.etat().vies) >= v0; i++) await sleep(200);
@@ -61,7 +61,7 @@ const PILOTE = `window.__pilote = setInterval(() => {
   const ga = await a.evaluate(() => ((__sp.duel() || {}).autre || {}).corps?.length || 0), gb = await b.evaluate(() => ((__sp.duel() || {}).autre || {}).corps?.length || 0);
   ok(ga > 2 && gb > 2 && await a.isVisible('#adv'), 'duel : chacun reçoit le serpent de l\'autre (fantôme)');
   await a.evaluate(() => { const G = __sp.etat(); G.cacheRech = 0; }); await a.click('#bC'); await sleep(1200);
-  ok(await b.evaluate(() => __sp.etat().cacheSubi > __sp.etat().t), 'duel : « Lettre off » cache la prochaine lettre de l\'adversaire');
+  ok(await b.evaluate(() => __sp.etat().cacheSubi > __sp.etat().t), 'duel : « Cacher » cache la prochaine lettre de l\'adversaire');
   for (let i = 0; i < 25; i++) { await sleep(1000); if (await a.isVisible('#fin') && await b.isVisible('#fin')) break; }
   // pour ne pas attendre 2 min 30 : A termine ses 5 mots
   if (!(await a.isVisible('#fin'))) { await a.evaluate(() => { __sp.etat().nbMots = 5; }); for (let i = 0; i < 20; i++) { await sleep(500); if (await a.isVisible('#fin') && await b.isVisible('#fin')) break; } }
