@@ -2834,3 +2834,11 @@ body.plein #v-ml .zone {
   #fin .gros { font-size: 2rem; margin: 2px 0; }
   .fen .actions { gap: 8px; }
 }
+/* 29/11 : Mots fléchés sur les écrans courts (< 700 px) : clavier et mot mystère plus compacts pour laisser la place à la grille */
+@media (max-height: 700px) {
+  .jeu-fl .k { height: 40px; }
+  .jeu-fl .fl-clavier { gap: 5px; }
+  .jeu-fl .fl-myst { margin-bottom: 4px; }
+  .jeu-fl .fl-myst small { width: auto; margin-right: 4px; font-size: .78rem; }
+  .jeu-fl .fl-myst span { width: 22px; height: 24px; }
+}
