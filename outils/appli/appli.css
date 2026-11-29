@@ -1357,3 +1357,66 @@ i.enligne {
 .fen [hidden] {
   display: none !important;
 }
+/* 29/11 : bouton rond « E » (énigme du jour) au centre de la barre du haut, point rouge = nouvelle énigme */
+.btn-e {
+  all: unset;
+  position: relative;
+  margin-left: auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffd23f;
+  color: #3b1d5c;
+  font: 1000 1.55rem/1 Nunito, sans-serif;
+  box-shadow: 0 4px 0 #c79a00, 0 6px 14px rgba(10, 2, 20, 0.4);
+  border: 3px solid #fff3df;
+  cursor: pointer;
+  flex: none;
+}
+.btn-e:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #c79a00;
+}
+.btn-e:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.pt-rouge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ff2d2d;
+  border: 3px solid #24113d;
+  animation: ptE 1.6s ease-in-out infinite;
+}
+.pt-rouge[hidden] {
+  display: none;
+}
+@keyframes ptE {
+  50% {
+    transform: scale(1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-rouge {
+    animation: none;
+  }
+}
+#fenEnig .enigme {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  animation: dfen 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.en-x {
+  align-self: center;
+  color: #8a5a2b !important;
+}
+#moiNom {
+  white-space: nowrap;
+}

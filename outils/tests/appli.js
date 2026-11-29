@@ -23,8 +23,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await a.click('#cOng [data-p=g]'); await sleep(700);
   // 29/11 : énigme du jour sur l'accueil ; niveau à choisir et partie à plusieurs depuis la carte d'un jeu
   await a.click('#nav [data-v=accueil]'); await sleep(900);
-  ok(await a.isVisible('#enig') && (await a.textContent('#enQ')).length > 10, 'énigme du jour sur l\'accueil');
-  await a.fill('#enI', 'essai'); await a.click('#enF button'); await sleep(800); ok(await a.isVisible('#enM') && !(await a.isVisible('#enF')), 'réponse à l\'énigme notée');
+  ok(await a.isVisible('#ptE'), 'point rouge sur le bouton E (nouvelle énigme)');
+  await a.click('#btnE'); await sleep(700);
+  ok(await a.isVisible('#enig') && (await a.textContent('#enQ')).length > 10, 'bouton E : énigme du jour');
+  await a.fill('#enI', 'essai'); await a.click('#enF button'); await sleep(800); ok(await a.isVisible('#enM') && !(await a.isVisible('#enF')), 'réponse à l\'énigme notée'); await a.click('#enX'); await sleep(300); ok(!(await a.isVisible('#ptE')), 'point rouge éteint une fois l\'énigme ouverte');
   await a.click('#jeux [data-j=mm]'); await sleep(400); ok(await a.locator('#fjNiv button').count() === 3, 'fenêtre du jeu : 3 niveaux');
   const rq = a.waitForRequest(r => /\/[A-Za-z0-9]{5}\/meles\?go=multi/.test(r.url()), { timeout: 8000 }).then(() => true, () => false);
   await a.click('#fjMulti'); ok(await rq, 'à plusieurs : ouvre le salon du joueur'); await a.waitForURL(/meles/, { timeout: 8000 }).catch(() => {}); await sleep(1500);

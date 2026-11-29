@@ -71,7 +71,6 @@
   $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.ml) return ouvreFen("#fenCourse"); if (NIVEAUX[j.id]) return ouvreJeu(j); location.href = lien(j.url); });
 
   async function chargeAccueil() {
-    chargeEnigme();
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
     const c = r.champion;
     if (c) { avatar($("#champAv"), c.name, c.skin); $("#champNom").textContent = c.name + (ME && c.name === ME.name ? " (toi" + N + "!)" : ""); $("#champPts").textContent = pts(c.pts) + " · " + r.joueurs + " joueurs au classement"; }
@@ -89,13 +88,17 @@
   // ---------- 29/11 : énigme du jour (la même que sur le site : une réponse par jour, verdict le lendemain, +5 pts si juste) ----------
   let ENG = LS.get("fl-mj-guest"); if (!ENG || !/^[a-z0-9]{12,24}$/.test(ENG)) { ENG = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, "").slice(0, 16); LS.set("fl-mj-guest", ENG); }
   function peintEnigme(r) {
-    if (!r || !r.q) return; $("#enig").hidden = false; $("#enN").textContent = "n°" + N + r.n; $("#enQ").textContent = r.q;
+    if (!r || !r.q) return; ENIG_N = r.n; $("#ptE").hidden = !!r.mine || LS.get("mp-enig-vu") === String(r.n); $("#enN").textContent = "n°" + N + r.n; $("#enQ").textContent = r.q;
     const m = $("#enM"); if (r.mine) { $("#enF").hidden = true; m.hidden = false; m.textContent = "Réponse notée : « " + r.mine.a + " ». Verdict demain, avec la solution."; } else { $("#enF").hidden = false; m.hidden = true; }
     const h = $("#enH"), y = r.hier;
     if (y) { h.hidden = false; h.innerHTML = "<b>Hier :</b> " + esc(y.q) + " → <b>" + esc(y.s) + "</b>" + (y.total ? "<br>" + y.ok + " bonne" + (y.ok > 1 ? "s" : "") + " réponse" + (y.ok > 1 ? "s" : "") + " sur " + y.total : "") + (y.mine ? "<br>Ta réponse « " + esc(y.mine.a) + " » : " + (y.mine.ok ? '<span class="ok">c\'était juste' + N + "!" + (y.gain ? " +" + y.gain + N + "pts" : "") + "</span>" : '<span class="ko">pas cette fois</span>') : ""); }
     else h.hidden = true;
   }
+  let ENIG_N = 0;
+  $("#btnE").onclick = () => { ouvreFen("#fenEnig"); if (ENIG_N) { LS.set("mp-enig-vu", String(ENIG_N)); $("#ptE").hidden = true; } chargeEnigme(); };
+  $("#enX").onclick = () => fermeFens();
   const chargeEnigme = () => api("en", { guest: ENG }).then(peintEnigme).catch(() => {});
+  chargeEnigme(); document.addEventListener("visibilitychange", () => { if (!document.hidden) chargeEnigme(); });
   $("#enF").onsubmit = async e => {
     e.preventDefault(); const a = $("#enI").value.trim(); if (!a) { $("#enI").focus(); return; }
     const b = $("#enF button"); b.disabled = true;
