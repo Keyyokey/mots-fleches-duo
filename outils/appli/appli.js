@@ -118,7 +118,7 @@
 
   // ---------- en-tête : mon pseudo ----------
   let moiSkin = "";
-  function peintMoi() { $("#moiNom").textContent = ME ? ME.name : "Mon pseudo"; if (ME) avatar($("#moiAv"), ME.name, moiSkin); else $("#moiAv").innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg>'; }
+  function peintMoi() { $("#moiNom").textContent = ME ? ME.name : "Mon pseudo"; if (ME) avatar($("#moiAv"), ME.name, moiSkin); else $("#moiAv").innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg>'; if ($("#skinNom")) peintSkinBox(); }
   async function chargeMoi() { if (!ME) { peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
 
   // ---------- accueil ----------
@@ -256,15 +256,17 @@
     const J = r.jeux || {};
     const ligne = (l, rang, moi) => {
       const sous = [];
-      if (l.fav && J[l.fav]) sous.push(JEU_IC[l.fav] + N + J[l.fav]);
+      if (l.fav && J[l.fav]) sous.push(JEU_IC[l.fav] + N + esc(J[l.fav]));
       if (l.serie >= 2) sous.push(RT.icone("flamme", "or") + N + l.serie + " j");
-      return '<li class="' + (moi ? "moi" : "") + (rang <= 3 ? " r" + rang : "") + '"><span class="rg">' + rang + "</span>" + vignette(l.skin, l.name, l.actif, 38) +
-        '<span class="nm"><span class="n1">' + esc(l.name) + (rang === 1 ? " " + RT.icone("couronne", "or") : "") + (moi ? " (toi)" : "") + (per === "g" ? tendance(l.tend) : "") + '</span><span class="n2">' + esc(sous.join(" · ")) + "</span></span>" +
+      return '<li data-n="' + esc(l.name) + '" class="' + (moi ? "moi" : "") + (rang <= 3 ? " r" + rang : "") + '"><span class="rg">' + rang + "</span>" + vignette(l.skin, l.name, l.actif, 38) +
+        '<span class="nm"><span class="n1">' + esc(l.name) + (rang === 1 ? " " + RT.icone("couronne", "or") : "") + (moi ? " (toi)" : "") + (per === "g" ? tendance(l.tend) : "") + '</span><span class="n2">' + sous.join(" · ") + "</span></span>" +
         '<span class="pt"><b>' + pts(l.pts) + "</b>" + (per === "g" && l.sem > 0 ? '<span class="sem">+' + Math.round(l.sem).toLocaleString("fr-FR") + N + "cette sem.</span>" : "") + "</span></li>";
     };
     let h = r.lignes.map((l, i) => ligne(l, i + 1, ME && l.name === ME.name)).join("");
     if (r.me && r.me.rank > r.lignes.length) h += '<li class="sep" aria-hidden="true">…</li>' + (r.devant ? ligne(r.devant, r.me.rank - 1, false) : "") + ligne(r.me, r.me.rank, true);
     const vide = per === "d" ? "Personne n'a encore joué aujourd'hui : prends la tête" + N + "!" : per === "w" ? "Personne n'a encore joué cette semaine : prends la tête" + N + "!" : "Le classement est vide : sois le premier" + N + "!";
+    // toucher un joueur : sa fiche (statistiques, adversaires, dernières parties)
+    setTimeout(() => $$("#clt li[data-n]").forEach(li => { li.style.cursor = "pointer"; li.onclick = () => ouvreFiche(li.dataset.n); }), 0);
     box.innerHTML = r.lignes.length ? '<ol class="clt">' + h + '</ol><p class="nb">' + r.joueurs + " joueur" + (r.joueurs > 1 ? "s" : "") + (per === "g" ? " au classement" : per === "w" ? " cette semaine" : " aujourd'hui") + ' · <i class="enligne"></i> a joué dans l\'heure</p>' : '<p class="vide">' + vide + "</p>";
     // ta carte
     const c = $("#maCarte");
@@ -361,13 +363,48 @@
   $("#salonMini").onclick = () => montre("salon");
 
   // ---------- profil : pseudo et skins ----------
+  // ---------- fiche d'un joueur : statistiques, jeux, adversaires, dernières parties (29/11) ----------
+  const quand = t => { const d = new Date(t), j = new Date(); const h = d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); const jr = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const ec = Math.round((jr(j) - jr(d)) / 864e5); return ec === 0 ? "Aujourd'hui, " + h : ec === 1 ? "Hier, " + h : "Le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
+  const RES = { g: ["Gagné", "g"], p: ["Perdu", "p"], e: ["Égalité", "e"] };
+  function ficheHTML(f, moi) {
+    const qui = moi ? "Mes" : "Ses", vide = t => '<p class="vide fi-vide">' + t + "</p>";
+    const maxp = Math.max(1, ...f.jeux.map(j => j.pts));
+    let h = '<div class="mc-s fi-s"><div><b>' + f.parties + "</b><span>partie" + (f.parties > 1 ? "s" : "") + "</span></div><div><b>" + RT.icone("trophee", "or") + N + f.victoires + "</b><span>victoire" + (f.victoires > 1 ? "s" : "") + " à plusieurs</span></div><div><b>" + RT.icone("flamme", "or") + N + f.serie + "</b><span>jour" + (f.serie > 1 ? "s" : "") + " d'affilée</span></div></div>";
+    h += '<section class="carte fi-b"><h3 class="sous">' + qui + " jeux</h3>" + (f.jeux.length ? '<ul class="fi-jeux">' + f.jeux.map(j => '<li><span class="fi-ic">' + JEU_IC[j.g] + '</span><span class="fi-n"><b>' + esc(j.nom) + "</b><small>" + (j.n ? j.n + " partie" + (j.n > 1 ? "s" : "") + (j.v || j.d ? " · " + j.v + " gagnée" + (j.v > 1 ? "s" : "") + ", " + j.d + " perdue" + (j.d > 1 ? "s" : "") : "") : "") + '</small><i class="fi-bar"><i style="width:' + Math.max(4, Math.round(100 * j.pts / maxp)) + '%"></i></i></span><span class="fi-p">' + pts(j.pts) + "</span></li>").join("") + "</ul>" : vide("Aucune partie pour l'instant.")) + "</section>";
+    h += '<section class="carte fi-b"><h3 class="sous">' + qui + " adversaires</h3>" + (f.adv.length ? '<ul class="fi-adv">' + f.adv.map(a => '<li data-n="' + esc(a.name) + '">' + vignette(a.skin, a.name, false, 40) + '<span class="fi-n"><b>' + esc(a.name) + "</b><small>" + a.n + " partie" + (a.n > 1 ? "s" : "") + " ensemble</small></span>" + '<span class="fi-vd"><b class="v">' + a.v + '</b><i>–</i><b class="d">' + a.d + "</b></span></li>").join("") + '</ul><p class="muet fi-l">Victoires – défaites contre chaque joueur.</p>' : vide(moi ? "Défie un joueur de ton salon : il apparaîtra ici." : "Pas encore de partie à plusieurs.")) + "</section>";
+    h += '<section class="carte fi-b"><h3 class="sous">Dernières parties</h3>' + (f.jx.length ? '<ul class="fi-hist">' + f.jx.map(e => { const r = e.res ? RES[e.res] : ["Seul", "s"];
+      return '<li><span class="fi-ic">' + JEU_IC[e.g] + '</span><span class="fi-n"><b>' + esc(e.nom) + "</b><small>" + quand(e.t) + (e.vs ? " · contre " + e.vs.map(esc).join(", ") : "") + '</small></span><span class="fi-r"><em class="res ' + r[1] + '">' + r[0] + "</em><small>" + (e.pts > 0 ? "+" + pts(e.pts) : e.sc !== undefined ? "score " + e.sc : "") + "</small></span></li>"; }).join("") + "</ul>" : vide(moi ? "Joue une partie : elle s'affichera ici." : "Aucune partie récente.")) + "</section>";
+    return h;
+  }
+  const branche = el => el.querySelectorAll(".fi-adv [data-n]").forEach(x => { x.onclick = () => ouvreFiche(x.dataset.n); });
+  async function ouvreFiche(nom) {
+    if (ME && nom === ME.name) { montre("profil"); return; }
+    $("#ffCorps").innerHTML = '<p class="vide">Chargement…</p>'; ouvreFen("#fenFiche");
+    try { const f = await api("fiche", { qui: nom });
+      $("#ffCorps").innerHTML = '<div class="mc-h fi-h">' + vignette(f.skin, f.name, f.actif, 64) + '<div class="mc-l"><b>' + esc(f.name) + "</b><span>" + (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place" : "Pas encore classé") + (f.favNom ? " · " + esc(f.favNom) : "") + '</span></div><span class="mc-p">' + pts(f.pts) + "</span></div>" + ficheHTML(f, false);
+      branche($("#ffCorps")); }
+    catch (e) { $("#ffCorps").innerHTML = '<p class="vide">' + esc(e.message || "Fiche indisponible.") + "</p>"; }
+  }
+  async function chargeFiche() {
+    const box = $("#maFiche"); if (!ME) { box.innerHTML = ""; return; }
+    try { const f = await api("fiche", { qui: ME.name }); box.innerHTML = '<h2 class="titre-s">Mes statistiques</h2>' + ficheHTML(f, true); branche(box);
+      const pl = $("#pPlace"); if (pl) pl.textContent = (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place · " : "") + pts(f.pts); }
+    catch (e) { box.innerHTML = '<h2 class="titre-s">Mes statistiques</h2><p class="vide">Pas encore de partie : joue pour remplir ta fiche' + N + "!</p>"; }
+  }
+  function peintSkinBox() {
+    const o = (SK.LIST || []).find(x => x.id === moiSkin); $("#skinNom").textContent = o ? o.skinNom : "Choisis ton personnage";
+    $("#skinAp").innerHTML = o ? '<img src="/d/skins/' + esc(o.file) + '" alt="">' : RT.icone("plus");
+  }
   function chargeProfil() {
     const c = $("#compte");
     if (ME) {
-      c.innerHTML = '<div class="place"><span class="av gros" id="pAv"></span><div class="t"><b style="font-size:1.4rem">' + esc(ME.name) + '</b><span>Ton pseudo est enregistré sur cet appareil.</span></div></div><div class="ligne-btn" style="margin-top:12px"><button class="btn" id="pSortir" type="button">Se déconnecter</button></div>';
-      avatar($("#pAv"), ME.name, moiSkin);
+      c.classList.add("macarte");
+      c.innerHTML = '<div class="mc-h"><span class="av gros" id="pAv"></span><div class="mc-l"><b>' + esc(ME.name) + '</b><span id="pPlace">Ton pseudo est enregistré sur cet appareil.</span></div></div><button class="lien" id="pSortir" type="button">Se déconnecter</button>';
+      avatar($("#pAv"), ME.name, moiSkin); chargeFiche();
       $("#pSortir").onclick = () => { ME = null; LS.del("fl-me"); moiSkin = ""; MES_SALONS = null; peintMoi(); chargeProfil(); bulle("Déconnecté."); };
     } else {
+      c.classList.remove("macarte"); $("#maFiche").innerHTML = "";
       c.innerHTML = '<div class="onglets" id="pOng"><button type="button" class="on" data-m="create">Nouveau pseudo</button><button type="button" data-m="login">J\'ai déjà un pseudo</button></div>' +
         '<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><label class="champt">Pseudo (2 à 7 lettres ou chiffres)<input id="pNom" maxlength="7" autocomplete="username" autocapitalize="characters"></label>' +
         '<label class="champt">Code secret (4 chiffres)<input id="pPin" maxlength="4" inputmode="numeric" autocomplete="current-password" type="password"></label>' +
@@ -383,10 +420,11 @@
       };
     }
     const sk = $("#skins");
+    peintSkinBox();
     sk.innerHTML = (SK.LIST || []).map(o => '<button type="button" data-id="' + esc(o.id) + '" class="' + (o.id === moiSkin ? "on" : "") + '"><img loading="lazy" src="/d/skins/' + esc(o.file) + '" alt="">' + esc(o.skinNom) + "</button>").join("");
     $$("#skins button").forEach(b => b.onclick = async () => {
       if (!ME) { bulle("Choisis d'abord ton pseudo."); return; }
-      try { await api("skin", { skin: b.dataset.id }); moiSkin = b.dataset.id; peintMoi(); $$("#skins button").forEach(x => x.classList.toggle("on", x === b)); const a = $("#pAv"); if (a) avatar(a, ME.name, moiSkin); bulle("Skin choisi."); } catch (e) { bulle(e.message); }
+      try { await api("skin", { skin: b.dataset.id }); moiSkin = b.dataset.id; peintMoi(); peintSkinBox(); $("#skinsBox").open = false; $$("#skins button").forEach(x => x.classList.toggle("on", x === b)); const a = $("#pAv"); if (a) avatar(a, ME.name, moiSkin); bulle("Skin choisi."); } catch (e) { bulle(e.message); }
     });
   }
 

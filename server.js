@@ -735,7 +735,37 @@ function migratePts(p) {
   for (const d in q.b || {}) q.b[d] = r2(scoreOf(q.b[d]));
   q.v = 2; q.brut = Math.round(old); return true;
 }
-async function addPoints(name, p, game, raw) {
+// ===== 29/11 : historique des parties du joueur (onglet Profil) : 30 dernières parties, la plus récente d'abord.
+// { t, g: jeu, pts: points gagnés, sc: score, vs: [adversaires], res: "g" gagné / "p" perdu / "e" égalité }
+// Sans précision (jx absent), les points d'un même jeu seul à moins de 20 min d'écart s'ajoutent à la même ligne (Mot libre, Mot du jour…).
+function journal(p, e) {
+  if (!p || !e || !e.g) return; p.jx = Array.isArray(p.jx) ? p.jx : [];
+  const o = { t: Date.now(), g: String(e.g), pts: Math.round((Number(e.pts) || 0) * 10) / 10 };
+  if (e.sc !== undefined) o.sc = Math.round(Number(e.sc) || 0); if (Array.isArray(e.vs) && e.vs.length) o.vs = e.vs.slice(0, 6).map(String); if (e.res) o.res = e.res;
+  p.jx.unshift(o); if (p.jx.length > 30) p.jx.length = 30;
+  // bilan durable : parties par jeu (et victoires / défaites / égalités à plusieurs), adversaires rencontrés
+  p.bil = p.bil && typeof p.bil === "object" ? p.bil : {}; const b = p.bil[o.g] = p.bil[o.g] || [0, 0, 0, 0]; b[0]++; if (o.res) b[{ g: 1, p: 2, e: 3 }[o.res]]++;
+  if (o.vs) { p.adv = p.adv && typeof p.adv === "object" ? p.adv : {}; for (const n of o.vs) { const a = p.adv[n] = p.adv[n] || [0, 0, 0]; a[0]++; if (o.res === "g") a[1]++; if (o.res === "p") a[2]++; }
+    const k = Object.keys(p.adv); if (k.length > 40) k.sort((x, y) => p.adv[x][0] - p.adv[y][0]).slice(0, k.length - 40).forEach(n => delete p.adv[n]); }
+}
+// fiche d'un joueur (onglet Profil, et en touchant un joueur du classement) : rang, total, série, points par jeu, bilan, adversaires, dernières parties
+async function ficheJoueur(qui) {
+  if (!PSEUDO_RE.test(qui) || isGuest(qui)) return [404, { error: "joueur", msg: "Joueur introuvable." }];
+  const p = await getPlayer(qui); if (!p || !(p.pts || p.h || p.jx)) return [404, { error: "joueur", msg: "Joueur introuvable." }];
+  const r = await topRank(qui), g = (p.pts && p.pts.g) || {}, bil = p.bil || {}, adv = p.adv || {};
+  const jeux = Object.keys(JEUX_NOM).filter(k => (g[k] || 0) > 0 || bil[k]).map(k => ({ g: k, nom: JEUX_NOM[k], pts: Math.round(g[k] || 0), n: bil[k] ? bil[k][0] : 0, v: bil[k] ? bil[k][1] : 0, d: bil[k] ? bil[k][2] : 0, e: bil[k] ? bil[k][3] : 0 })).sort((a, b) => b.pts - a.pts);
+  const advs = Object.entries(adv).map(([n, a]) => ({ name: n, n: a[0], v: a[1], d: a[2] })).sort((a, b) => b.n - a.n).slice(0, 6);
+  const sk = await skinsOf([qui].concat(advs.map(a => a.name))); advs.forEach(a => { if (sk[a.name]) a.skin = sk[a.name]; });
+  const jx = (p.jx || []).map(e => ({ ...e, nom: JEUX_NOM[e.g] || e.g }));
+  const tot = jeux.reduce((s, j) => ({ n: s.n + j.n, v: s.v + j.v, d: s.d + j.d }), { n: 0, v: 0, d: 0 });
+  return [200, { name: qui, skin: sk[qui] || "", rang: r.me ? r.me.rank : null, pts: Math.round((p.pts && p.pts.tot) || 0), serie: serieOf(p), fav: favOf(p), favNom: JEUX_NOM[favOf(p)] || "", jeux, adv: advs, jx, parties: tot.n, victoires: tot.v, defaites: tot.d, actif: !!(p.seen && Date.now() - p.seen < 3600e3) }];
+}
+function journalSolo(p, game, pts) {
+  p.jx = Array.isArray(p.jx) ? p.jx : []; const d = p.jx[0];
+  if (d && d.g === game && !d.vs && d.sc === undefined && Date.now() - d.t < 20 * 60e3) { d.pts = Math.round((d.pts + pts) * 10) / 10; d.t = Date.now(); return; }
+  journal(p, { g: game, pts });
+}
+async function addPoints(name, p, game, raw, jx) {
   p.pts = p.pts || { tot: 0, g: {}, d: {}, v: 2 };
   if (migratePts(p)) rankMem.set(name, p.pts.tot);
   const before = p.pts.tot, pts = r2(scoreAdd(before, raw) - before);   // ce que la partie ajoute vraiment au total
@@ -744,6 +774,7 @@ async function addPoints(name, p, game, raw) {
   if (pts > 0) p.pts.ever = 1;                       // a déjà accumulé des points (reste vrai même si le total revient à zéro)
   const day = DAYKEY(); const d = p.pts.d[day] || {}; d[game] = r2((d[game] || 0) + pts); p.pts.d[day] = d;
   balSnap(p);
+  if (jx && typeof jx === "object") journal(p, { ...jx, g: game, pts: (jx.pts || 0) + pts }); else if (jx !== false && pts > 0 && game !== "poker") journalSolo(p, game, pts);
   const days = Object.keys(p.pts.d).sort(); if (days.length > 60) days.slice(0, days.length - 60).forEach(k => delete p.pts.d[k]);
   if (!isGuest(name)) {                             // un invité n'entre pas au classement (ses points le suivront dans son compte)
     p.seen = Date.now(); if (pts) { const wk = weekOf(day); perInc("w:" + wk, name, pts); perInc("d:" + day, name, pts); perInc("w:" + wk + ":g:" + game, name, pts); }
@@ -1009,13 +1040,13 @@ const MLP_L = [4, 5, 6, 7, 8, 9], COURSES = new Map();
 const mlpPts = (L, n) => L + 2 * (ML.TRIES - n);
 const mlpNew = () => MLP_L.map(L => ML.pick(L, parisDay()));
 async function mlWho(b) { const name = normPseudo(b.name); if (PSEUDO_RE.test(name) && b.token) { try { const p = await getPlayer(name); if (tokOk(p, b.token)) return { who: name, pl: p }; } catch {} } return { who: null, pl: null }; }
-async function mlAward(who, pl, id, pts) {
+async function mlAward(who, pl, id, pts, jx) {
   if (!pl || !pts) return 0;
   if (REDIS) { try { if (await redis(["SET", "ml:paid:" + id, "1", "NX", "EX", "172800"]) !== "OK") return 0; } catch (e) { return 0; } } else { if (mlGiven.has(id)) return 0; mlGiven.set(id, 1); if (mlGiven.size > 5000) mlGiven.delete(mlGiven.keys().next().value); }
   const day = DAYKEY(); pl.mlday = pl.mlday && pl.mlday.d === day ? pl.mlday : { d: day, p: 0, n: 0 };
   const add = Math.max(0, Math.min(pts, ML.DAY_CAP - pl.mlday.p)); pl.mlday.p += add; pl.mlday.n++;
   pl.ml = pl.ml || { found: 0, words: 0 }; pl.ml.found++;
-  let real = 0; if (add) real = await addPoints(who, pl, "motlibre", add); statAdd("motlibre:trouve"); savePlayer(who); return Math.round(real * 10) / 10;
+  let real = 0; if (add) real = await addPoints(who, pl, "motlibre", add, jx); statAdd("motlibre:trouve"); savePlayer(who); return Math.round(real * 10) / 10;
 }
 // un essai sur une marche : renvoie { refus } ou met à jour l'état (s : { w, e, t, pts, m, fin, out })
 function mlpEssai(s, g0) {
@@ -1051,7 +1082,10 @@ function courseJudge(c) {
 function courseCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ"; for (;;) { let k = ""; for (let i = 0; i < 4; i++) k += A[crypto.randomInt(A.length)]; if (!COURSES.has(k)) return k; } }
 function courseSweep() { const now = Date.now(); for (const [k, c] of COURSES) if (now - c.at > 2 * 3600e3) COURSES.delete(k); }
 // prime du vainqueur (+10 au classement général), donnée une seule fois par course
-async function courseBonus(c) { if (!c.win || c.paid) return 0; c.paid = 1; statAdd("appli:course:gagnee"); try { const p = await getPlayer(c.win); const g = await addPoints(c.win, p, "motlibre", 10); savePlayer(c.win); return g; } catch { return 0; } }
+async function courseBonus(c) { if (!c.win || c.paid) return 0; c.paid = 1; statAdd("appli:course:gagnee"); let g = 0;
+  for (const n of c.order) { try { const p = await getPlayer(n); if (!p) continue; const jx = { vs: c.order.filter(x => x !== n), res: n === c.win ? "g" : "p", sc: (c.p[n] && c.p[n].e) || 0, pts: (c.p[n] && c.p[n].pts) || 0 };
+    if (n === c.win) g = await addPoints(n, p, "motlibre", 10, jx); else journal(p, { ...jx, g: "motlibre" }); savePlayer(n); } catch {} }
+  return g; }
 const mlpPlayer = w => ({ w, e: 0, t: [], m: [], pts: 0, n: 0 });
 async function mlpApi(b, out, ip) {
   const { who, pl } = await mlWho(b);
@@ -1091,7 +1125,7 @@ async function mlpApi(b, out, ip) {
     const s = c.p[who]; if (s.fin || s.out || c.win) return out(200, courseView(c, who));
     const r = mlpEssai(s, b.g); if (r.refus) return out(200, { refus: r.refus });
     s.at = Date.now(); let gained = 0;
-    if (r.trouve) { s.pts = (s.pts || 0) + r.gain; gained = await mlAward(who, pl, c.id + ":" + who + ":" + (s.e - 1), r.gain); }
+    if (r.trouve) { s.pts = (s.pts || 0) + r.gain; gained = await mlAward(who, pl, c.id + ":" + who + ":" + (s.e - 1), r.gain, false); }
     courseJudge(c); const bonus = await courseBonus(c); if (c.win === who) gained += bonus;
     return out(200, { ...courseView(c, who), last: s.last, ...r, gained: Math.round(gained * 10) / 10 });
   }
@@ -1127,7 +1161,7 @@ async function actApi(b, out) {
     if (dur < 8) sc = 0;
     const day = DAYKEY(); p.act = p.act && typeof p.act === "object" ? p.act : {}; const j = p.act[jeu] && p.act[jeu].d === day ? p.act[jeu] : { d: day, p: 0, n: 0 };
     const add = Math.max(0, Math.min(sc, ACT_CAP - j.p)); j.p += add; j.n++; j.best = Math.max(j.best || 0, sc); p.act[jeu] = j;
-    let gain = 0; if (add) gain = await addPoints(name, p, jeu, add); statAdd(jeu + ":finie"); savePlayer(name);
+    let gain = 0; if (add) gain = await addPoints(name, p, jeu, add, { sc }); else journal(p, { g: jeu, pts: 0, sc }); statAdd(jeu + ":finie"); savePlayer(name);
     return out(200, { gain: Math.round(gain * 10) / 10, plafond: j.p >= ACT_CAP, jour: j.p, cap: ACT_CAP });
   }
   return out(400, { error: "op" });
@@ -1153,8 +1187,9 @@ function snkJuge(d) {
   if (finis) d.gagnant = a.m === b.m ? "=" : a.m > b.m ? a.name : b.name;
 }
 async function snkBonus(d) {
-  if (!d.gagnant || d.gagnant === "=" || d.paid) return; d.paid = true;
-  try { const p = await getPlayer(d.gagnant); if (p) { await addPoints(d.gagnant, p, "serpent", 10); savePlayer(d.gagnant); } } catch {}
+  if (!d.gagnant || d.paid) return; d.paid = true;
+  for (const j of d.joueurs) { try { const p = await getPlayer(j.name); if (!p) continue; const jx = { vs: d.joueurs.filter(x => x !== j).map(x => x.name), res: d.gagnant === "=" ? "e" : d.gagnant === j.name ? "g" : "p", sc: j.m || 0 };
+    if (d.gagnant === j.name) await addPoints(j.name, p, "serpent", 10, jx); else journal(p, { ...jx, g: "serpent", pts: 0 }); savePlayer(j.name); } catch {} }
   statAdd("serpent:duel-fini");
 }
 function snkVue(d, name) {
@@ -1415,6 +1450,7 @@ async function api(req, res, route) {
   if (route === "snk") return snkApi(b, out);
   if (route === "sal") return RT.salApi(b, out);
   if (route === "pt") return RT.partieApi(b, out);
+  if (route === "fiche") return out(...(await ficheJoueur(normPseudo(b.qui || b.name))));
   if (route === "stats") return out(200, await statsInfo(PSEUDO_RE.test(name) ? name : null, ["g", "w", "d"].includes(b.periode) ? b.periode : "g"));
   if (route === "en") return enApi(b, out, clientIp(req));
   const bad = (field, detail) => out(400, { error: "saisie", field, msg: "Vérifie les informations saisies.", detail });
@@ -1973,7 +2009,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|act|snk|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|snk|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
   if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }
@@ -2074,7 +2110,7 @@ function handleHttp(req, res) {
   res.writeHead(404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" });
   res.end(NOTFOUND_HTML);
 }
-const RT = require("./appli_rt")({ getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, savePlayer, statAdd, DAYKEY,
+const RT = require("./appli_rt")({ getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY,
   creeCourse: name => { const c = { code: courseCode(), w: mlpNew(), p: { [name]: mlpPlayer(null) }, order: [name], go: null, at: Date.now(), pub: false, win: null, id: crypto.randomBytes(6).toString("hex") }; c.p[name].w = c.w; COURSES.set(c.code, c); return c.code; },
   creeDuel: (name, niv) => snkNouveau(name, SNK_NIV.includes(niv) ? niv : "facile", true).code, send });
 const LOBBY = require("./lobby")({ send, getPlayer, tokOk, normPseudo, PSEUDO_RE, accs, getAcc, saveAcc, redis, REDIS, CAT });

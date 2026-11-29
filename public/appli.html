@@ -8,7 +8,7 @@
 <title>Motipop — l'appli</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-4ae525989f.css">
+<link rel="stylesheet" href="/d/appli-3047b831dd.css">
 </head>
 <body>
 <div id="app">
@@ -47,9 +47,12 @@
   <!-- ===== Profil ===== -->
   <main class="vue" id="v-profil" hidden>
     <section class="carte" id="compte"></section>
-    <h2 class="titre-s">Skins</h2>
-    <p class="muet">Tous les skins sont offerts : choisis celui qui te représente au classement.</p>
-    <div class="skins" id="skins"></div>
+    <details class="carte deroule" id="skinsBox">
+      <summary><span class="dr-ap" id="skinAp"></span><span class="dr-t"><b>Mon skin</b><span id="skinNom">Choisis ton personnage</span></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <p class="muet">Tous les skins sont offerts : choisis celui qui te représente au classement.</p>
+      <div class="skins" id="skins"></div>
+    </details>
+    <div id="maFiche"></div>
     <div class="ligne-btn" style="margin-top:14px"><button class="btn" id="vaRegles" type="button" data-ic="livre">Les règles des jeux</button></div>
     <p class="muet" style="text-align:center"><a class="lien" href="/mentions-legales">Informations légales et confidentialité</a></p>
   </main>
@@ -164,6 +167,10 @@
   <p class="muet">Prends ton temps : le jeu t'attend.</p>
   <div class="actions"><button class="btn jaune" id="fpReprendre" type="button" data-ic="juste">Reprendre le jeu</button></div>
 </div></div>
+<div class="voile" id="fenFiche" hidden><div class="fen fen-fiche">
+  <div id="ffCorps"></div>
+  <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Fermer</button>
+</div></div>
 <div class="voile" id="fenChoixJeu" hidden><div class="fen">
   <h2>À quel jeu ?</h2>
   <p class="muet">Choisis le jeu du défi, puis les joueurs.</p>
@@ -201,7 +208,7 @@
 <script>window.APPLI_D = {"mgmots": "/d/magnetico-bf00c0ed3b.js", "fl": {"facile": "/d/gl-facile-t-3ee9adfd6d.js", "moyen": "/d/gl-moyen-t-f8ea3b17ae.js", "difficile": "/d/gl-difficile-t-1164262c15.js"}};</script>
 <script src="/d/rt-fc6f694da5.js"></script>
 <script src="/d/partie-cb9cfa00c3.js"></script>
-<script src="/d/appli-15f1cf65db.js"></script>
+<script src="/d/appli-2a7041a836.js"></script>
 <script src="/d/meles-gen-1fb7a5895d.js"></script>
 <script src="/d/fleches-mots-1b3eb60da3.js"></script>
 <script src="/d/jeu-mg-57a08f62b3.js"></script>

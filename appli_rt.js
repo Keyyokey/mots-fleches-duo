@@ -12,7 +12,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = r
 const MELES = require("./outils/appli/meles_gen.js"), FLECHES = require("./outils/appli/fleches_mots.js");
 
 module.exports = function (D) {
-  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, savePlayer, statAdd, DAYKEY, creeCourse, creeDuel, send } = D;
+  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY, creeCourse, creeDuel, send } = D;
   const DIR = path.join(__dirname, "public", "d");
   const fichier = prefixe => { const f = fs.readdirSync(DIR).filter(x => x.startsWith(prefixe) && /-[0-9a-f]{10}\.js$/.test(x)).sort(); return f.length ? path.join(DIR, f[f.length - 1]) : null; };
   const charge = (f, cle) => { const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(f, "utf8"), sb); return sb.window[cle]; };
@@ -199,9 +199,11 @@ module.exports = function (D) {
     statAdd(CLE_JEU[x.jeu] + ":finie-multi");
     const cle = CLE_JEU[x.jeu], day = DAYKEY();
     for (const j of x.joueurs) {   // points au classement : 1 par point gagné, +5 au vainqueur ; 80 pts par jour et par jeu à plusieurs
-      const brut = j.pts + (x.gagnant === j.name ? 5 : 0); if (!brut) continue;
+      const brut = j.pts + (x.gagnant === j.name ? 5 : 0);
+      // historique du profil : la partie, les adversaires et le résultat (même sans point gagné)
+      const jx = { vs: x.joueurs.filter(o => o !== j).map(o => o.name), res: x.gagnant === j.name ? "g" : x.gagnant ? "p" : "e", sc: j.pts };
       try { const p = await getPlayer(j.name); if (!p) continue; p.mp = p.mp && typeof p.mp === "object" ? p.mp : {}; const m = p.mp[cle] && p.mp[cle].d === day ? p.mp[cle] : { d: day, p: 0 };
-        const add = Math.max(0, Math.min(brut, 80 - m.p)); m.p += add; p.mp[cle] = m; if (add) j.gain = await addPoints(j.name, p, cle, add); savePlayer(j.name); } catch (e) {}
+        const add = Math.max(0, Math.min(brut, 80 - m.p)); m.p += add; p.mp[cle] = m; if (add) j.gain = await addPoints(j.name, p, cle, add, jx); else if (journal) journal(p, { ...jx, g: cle, pts: 0 }); savePlayer(j.name); } catch (e) {}
     }
     pousse(x);   // les points gagnés arrivent chez tout le monde
   }

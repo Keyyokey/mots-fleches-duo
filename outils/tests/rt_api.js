@@ -38,6 +38,11 @@ const nom = p => "T" + Math.floor(Math.random() * 90000 + 10000) + p;
   await sleep(2400); e = await api("pt", { ...J.B, code: go.code }); ok(e.i === 1 && e.item, "tout le monde passe à la manche suivante");
   // B quitte : A gagne
   await api("pt", { ...J.B, op: "quitte", code: go.code }); e = await api("pt", { ...J.A, code: go.code }); ok(e.etat === "fin" && e.gagnant === J.A.name, "un joueur part : la partie s'arrête, l'autre gagne");
+  // 29/11 : fiche du joueur (onglet Profil) : la partie, l'adversaire et le résultat sont dans l'historique des deux joueurs
+  await sleep(300); const fa = await api("fiche", { qui: J.A.name }), fb = await api("fiche", { qui: J.B.name });
+  ok(fa.jx && fa.jx[0] && fa.jx[0].g === "vraifaux" && fa.jx[0].vs[0] === J.B.name && fa.jx[0].res === "g" && fa.victoires === 1, "fiche de A : Vrai ou faux gagné contre B (" + JSON.stringify(fa.jx && fa.jx[0]) + ")");
+  ok(fb.jx && fb.jx[0] && fb.jx[0].res === "p" && fb.adv[0].name === J.A.name && fb.adv[0].d === 1, "fiche de B : partie perdue, A dans ses adversaires (" + JSON.stringify(fb.jx && fb.jx[0]) + " " + JSON.stringify(fb.adv) + ")");
+  ok((await api("fiche", { qui: "ZZ" + Date.now() % 10000 }))._s === 404, "fiche d'un joueur inconnu : 404");
   // Mots mêlés à plusieurs
   const d2 = await api("sal", { ...J.B, op: "defie", salon: S.code, a: [J.A.name], jeu: "mm", niv: "facile" }); await api("sal", { ...J.A, op: "repond", id: d2.defi.id, ok: true });
   const g2 = (await api("sal", { ...J.A, op: "pres", salon: S.code })).go; ok(g2 && g2.jeu === "mm", "défi Mots mêlés lancé");

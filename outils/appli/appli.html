@@ -47,9 +47,12 @@
   <!-- ===== Profil ===== -->
   <main class="vue" id="v-profil" hidden>
     <section class="carte" id="compte"></section>
-    <h2 class="titre-s">Skins</h2>
-    <p class="muet">Tous les skins sont offerts : choisis celui qui te représente au classement.</p>
-    <div class="skins" id="skins"></div>
+    <details class="carte deroule" id="skinsBox">
+      <summary><span class="dr-ap" id="skinAp"></span><span class="dr-t"><b>Mon skin</b><span id="skinNom">Choisis ton personnage</span></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <p class="muet">Tous les skins sont offerts : choisis celui qui te représente au classement.</p>
+      <div class="skins" id="skins"></div>
+    </details>
+    <div id="maFiche"></div>
     <div class="ligne-btn" style="margin-top:14px"><button class="btn" id="vaRegles" type="button" data-ic="livre">Les règles des jeux</button></div>
     <p class="muet" style="text-align:center"><a class="lien" href="/mentions-legales">Informations légales et confidentialité</a></p>
   </main>
@@ -163,6 +166,10 @@
   <h2>En pause</h2>
   <p class="muet">Prends ton temps : le jeu t'attend.</p>
   <div class="actions"><button class="btn jaune" id="fpReprendre" type="button" data-ic="juste">Reprendre le jeu</button></div>
+</div></div>
+<div class="voile" id="fenFiche" hidden><div class="fen fen-fiche">
+  <div id="ffCorps"></div>
+  <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Fermer</button>
 </div></div>
 <div class="voile" id="fenChoixJeu" hidden><div class="fen">
   <h2>À quel jeu ?</h2>
