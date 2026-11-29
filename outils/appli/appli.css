@@ -1263,3 +1263,97 @@ i.enligne {
   opacity: 1;
   font-weight: 1000;
 }
+/* 29/11 : fenêtre d'un jeu (niveau, à plusieurs) */
+.fj-s {
+  margin: 6px 0 0;
+  font-weight: 900;
+  color: var(--doux);
+}
+.niveaux {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.niveaux .btn {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+/* 29/11 : énigme du jour (papier crème, comme le papyrus du site) */
+.enigme {
+  background: #fff3df;
+  color: #3b1d5c;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 5px 0 #e2b97a, 0 8px 20px rgba(16, 4, 30, 0.28);
+}
+.en-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.en-ic {
+  font-size: 2rem;
+}
+.en-h small {
+  display: block;
+  font-weight: 900;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a5a2b;
+}
+.en-h b {
+  font: 1000 1.3rem Nunito, sans-serif;
+}
+.en-q {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.en-f {
+  display: flex;
+  gap: 8px;
+}
+.en-f[hidden],
+.en-m[hidden],
+.en-hier[hidden] {
+  display: none;
+}
+.en-f input {
+  flex: 1;
+  min-width: 0;
+  font: 800 1.05rem Nunito, sans-serif;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid #e2b97a;
+  background: #fff;
+  color: #3b1d5c;
+}
+.en-m {
+  margin: 0;
+  font-weight: 800;
+  background: rgba(46, 196, 182, 0.18);
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.en-hier {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border-top: 2px dashed #e2b97a;
+  padding-top: 10px;
+  line-height: 1.4;
+}
+.en-hier .ok {
+  color: #13806f;
+  font-weight: 900;
+}
+.en-hier .ko {
+  color: #c0392b;
+  font-weight: 900;
+}
+.fen [hidden] {
+  display: none !important;
+}

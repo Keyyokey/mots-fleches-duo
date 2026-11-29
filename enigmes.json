@@ -750,5 +750,833 @@
    "cloche",
    "eglise"
   ]
+ },
+ {
+  "q": "Je te dis si tu as de la fièvre.",
+  "s": "Le thermomètre",
+  "r": [
+   "thermometre"
+  ]
+ },
+ {
+  "q": "J'ai des tours, des créneaux et un pont-levis : j'abritais le roi.",
+  "s": "Le château",
+  "r": [
+   "chateau",
+   "chateau fort",
+   "forteresse"
+  ]
+ },
+ {
+  "q": "On me tourne pour ouvrir la porte, mais je ne suis pas une clé.",
+  "s": "La poignée",
+  "r": [
+   "poignee",
+   "poignee de porte",
+   "bouton de porte",
+   "clenche"
+  ]
+ },
+ {
+  "q": "J'ai des aiguilles mais je ne couds pas : je vis en forêt, et à Noël je décore le salon.",
+  "s": "Le sapin",
+  "r": [
+   "sapin",
+   "sapin de noel",
+   "epicea"
+  ]
+ },
+ {
+  "q": "Je coasse au bord de la mare.",
+  "s": "La grenouille",
+  "r": [
+   "grenouille",
+   "crapaud"
+  ]
+ },
+ {
+  "q": "On me pose sur le nez, et tout devient plus net.",
+  "s": "Les lunettes",
+  "r": [
+   "lunette",
+   "lunettes"
+  ]
+ },
+ {
+  "q": "On me colle sur l'enveloppe, sinon la lettre ne part pas.",
+  "s": "Le timbre",
+  "r": [
+   "timbre",
+   "timbre poste"
+  ]
+ },
+ {
+  "q": "Je dors la tête en bas, accrochée par les pieds, et je sors la nuit.",
+  "s": "La chauve-souris",
+  "r": [
+   "chauve souris",
+   "chauvesouris",
+   "roussette"
+  ]
+ },
+ {
+  "q": "On m'appelle le roi des animaux.",
+  "s": "Le lion",
+  "r": [
+   "lion"
+  ]
+ },
+ {
+  "q": "Je suis petite, je vis dans un trou, et le chat me court après.",
+  "s": "La souris",
+  "r": [
+   "souris",
+   "rat",
+   "mulot"
+  ]
+ },
+ {
+  "q": "Je roule sur des rails et je siffle en entrant en gare.",
+  "s": "Le train",
+  "r": [
+   "train",
+   "locomotive",
+   "tgv"
+  ]
+ },
+ {
+  "q": "Je flotte sur l'eau, j'ai une voile, et le vent me pousse.",
+  "s": "Le voilier",
+  "r": [
+   "voilier",
+   "bateau",
+   "bateau a voile"
+  ]
+ },
+ {
+  "q": "Je suis la saison où les fleurs repoussent et où les oiseaux reviennent.",
+  "s": "Le printemps",
+  "r": [
+   "printemps"
+  ]
+ },
+ {
+  "q": "Je réchauffe tes pieds, je vais toujours par deux, et je me perds souvent dans la machine.",
+  "s": "La chaussette",
+  "r": [
+   "chaussette"
+  ]
+ },
+ {
+  "q": "On me râpe sur les pâtes, et certains de mes cousins ont des trous.",
+  "s": "Le fromage",
+  "r": [
+   "fromage",
+   "gruyere",
+   "emmental",
+   "parmesan",
+   "comte"
+  ]
+ },
+ {
+  "q": "Je viens de la ruche et je coule doucement sur la tartine.",
+  "s": "Le miel",
+  "r": [
+   "miel"
+  ]
+ },
+ {
+  "q": "J'ai deux roues et deux pédales, et je n'avance que si tu pédales.",
+  "s": "Le vélo",
+  "r": [
+   "velo",
+   "bicyclette"
+  ]
+ },
+ {
+  "q": "Je suis fait de milliards de petits grains, et tu m'emportes dans tes chaussures après la plage.",
+  "s": "Le sable",
+  "r": [
+   "sable"
+  ]
+ },
+ {
+  "q": "Je ronronne quand on me caresse.",
+  "s": "Le chat",
+  "r": [
+   "chat",
+   "chaton",
+   "minou"
+  ]
+ },
+ {
+  "q": "Combien de mois ont 28 jours ?",
+  "s": "Tous les 12 (ils ont tous au moins 28 jours !)",
+  "r": [
+   "tous",
+   "12",
+   "douze",
+   "tous les mois",
+   "les 12",
+   "tous les 12"
+  ]
+ },
+ {
+  "q": "On glisse une lettre en moi, puis on me ferme.",
+  "s": "L'enveloppe",
+  "r": [
+   "enveloppe"
+  ]
+ },
+ {
+  "q": "Je suis le fils de ton père, mais je ne suis pas ton frère.",
+  "s": "Toi !",
+  "r": [
+   "toi",
+   "moi",
+   "toi meme",
+   "moi meme"
+  ]
+ },
+ {
+  "q": "J'ai un dos et quatre pieds, mais je ne marche jamais : on s'assoit sur moi.",
+  "s": "La chaise",
+  "r": [
+   "chaise",
+   "fauteuil",
+   "siege"
+  ]
+ },
+ {
+  "q": "Je suis vert dehors, rouge dedans, avec des pépins noirs.",
+  "s": "La pastèque",
+  "r": [
+   "pasteque",
+   "melon d eau"
+  ]
+ },
+ {
+  "q": "On écrit avec moi au tableau, et je laisse une poussière blanche.",
+  "s": "La craie",
+  "r": [
+   "craie"
+  ]
+ },
+ {
+  "q": "Je pique de partout mais je ne suis pas un cactus : je me roule en boule.",
+  "s": "Le hérisson",
+  "r": [
+   "herisson"
+  ]
+ },
+ {
+  "q": "Je pique, mais je ne suis pas une abeille : je tiens les feuilles de papier ensemble.",
+  "s": "L'agrafe",
+  "r": [
+   "agrafe",
+   "agrafeuse",
+   "trombone",
+   "epingle"
+  ]
+ },
+ {
+  "q": "Je suis le tout premier jour de l'année.",
+  "s": "Le jour de l'An",
+  "r": [
+   "jour de l an",
+   "nouvel an",
+   "premier janvier",
+   "1er janvier",
+   "1 janvier"
+  ]
+ },
+ {
+  "q": "Je suis blanc, je viens de la vache, et on me boit au petit déjeuner.",
+  "s": "Le lait",
+  "r": [
+   "lait"
+  ]
+ },
+ {
+  "q": "Je suis toujours devant toi, mais tu ne me rattrapes jamais.",
+  "s": "L'horizon (ou l'avenir)",
+  "r": [
+   "horizon",
+   "avenir",
+   "futur",
+   "demain"
+  ]
+ },
+ {
+  "q": "Je souffle de l'air chaud pour sécher tes cheveux.",
+  "s": "Le sèche-cheveux",
+  "r": [
+   "seche cheveux",
+   "seche cheveu",
+   "sechoir"
+  ]
+ },
+ {
+  "q": "Je ressemble à un cheval qui aurait mis un pyjama rayé.",
+  "s": "Le zèbre",
+  "r": [
+   "zebre"
+  ]
+ },
+ {
+  "q": "J'ai une trompe et de grandes oreilles, et on dit que je n'oublie jamais rien.",
+  "s": "L'éléphant",
+  "r": [
+   "elephant"
+  ]
+ },
+ {
+  "q": "Je suis une maison qu'on emporte en vacances et qu'on plante dans le sol.",
+  "s": "La tente",
+  "r": [
+   "tente",
+   "toile de tente"
+  ]
+ },
+ {
+  "q": "Je suis une petite maison en bois, accrochée dans l'arbre, pour les oiseaux.",
+  "s": "Le nichoir",
+  "r": [
+   "nichoir",
+   "nid",
+   "cabane a oiseaux",
+   "maison pour oiseaux"
+  ]
+ },
+ {
+  "q": "Il suffit de prononcer mon nom pour me briser.",
+  "s": "Le silence",
+  "r": [
+   "silence"
+  ]
+ },
+ {
+  "q": "On me met dans un cornet, et je fonds au soleil.",
+  "s": "La glace",
+  "r": [
+   "glace",
+   "creme glacee",
+   "sorbet"
+  ]
+ },
+ {
+  "q": "Je garde le froid pour que le beurre ne fonde pas.",
+  "s": "Le réfrigérateur",
+  "r": [
+   "refrigerateur",
+   "frigo",
+   "frigidaire",
+   "congelateur"
+  ]
+ },
+ {
+  "q": "On dit que je suis rusé, et je rôde autour du poulailler.",
+  "s": "Le renard",
+  "r": [
+   "renard"
+  ]
+ },
+ {
+  "q": "J'ai des racines que personne ne voit, je suis plus haute que les arbres, et pourtant je ne pousse jamais.",
+  "s": "La montagne",
+  "r": [
+   "montagne",
+   "mont"
+  ]
+ },
+ {
+  "q": "Je change de couleur pour me cacher sur ma branche.",
+  "s": "Le caméléon",
+  "r": [
+   "cameleon"
+  ]
+ },
+ {
+  "q": "Je suis au début de la nuit et à la fin du matin.",
+  "s": "La lettre N",
+  "r": [
+   "n",
+   "lettre n"
+  ]
+ },
+ {
+  "q": "Je suis petite et rouge, et je porte mes graines à l'extérieur.",
+  "s": "La fraise",
+  "r": [
+   "fraise"
+  ]
+ },
+ {
+  "q": "Je suis un oiseau qui ne vole pas, en habit noir et blanc, sur la glace.",
+  "s": "Le manchot",
+  "r": [
+   "manchot",
+   "pingouin"
+  ]
+ },
+ {
+  "q": "Je passe sans jamais revenir, et tout le monde court après moi.",
+  "s": "Le temps",
+  "r": [
+   "temps",
+   "temps qui passe"
+  ]
+ },
+ {
+  "q": "J'ai quatre roues et un volant, mais je ne vole jamais.",
+  "s": "La voiture",
+  "r": [
+   "voiture",
+   "auto",
+   "automobile"
+  ]
+ },
+ {
+  "q": "Je suis blanc, on me met dans le café, et je fonds sans bruit.",
+  "s": "Le sucre",
+  "r": [
+   "sucre",
+   "morceau de sucre",
+   "sucre en morceaux"
+  ]
+ },
+ {
+  "q": "Je ne coûte rien, je passe d'un visage à l'autre, et plus on me donne, plus on en reçoit.",
+  "s": "Le sourire",
+  "r": [
+   "sourire"
+  ]
+ },
+ {
+  "q": "Je tourne, je tourne, et ton linge ressort propre.",
+  "s": "La machine à laver",
+  "r": [
+   "machine a laver",
+   "lave linge",
+   "machine"
+  ]
+ },
+ {
+  "q": "Je cache des noisettes pour l'hiver, et j'ai une grande queue touffue.",
+  "s": "L'écureuil",
+  "r": [
+   "ecureuil"
+  ]
+ },
+ {
+  "q": "J'ai une couronne mais je ne suis pas roi : je suis un fruit plein de jus sucré.",
+  "s": "L'ananas",
+  "r": [
+   "ananas"
+  ]
+ },
+ {
+  "q": "Accroché au mur, je te montre ton visage.",
+  "s": "Le miroir",
+  "r": [
+   "miroir",
+   "glace"
+  ]
+ },
+ {
+  "q": "Je suis brun, je fonds dans la bouche, et à Pâques je suis partout.",
+  "s": "Le chocolat",
+  "r": [
+   "chocolat"
+  ]
+ },
+ {
+  "q": "Je suis une boîte qui parle et qui montre des images dans le salon.",
+  "s": "La télévision",
+  "r": [
+   "television",
+   "tele",
+   "televiseur",
+   "poste"
+  ]
+ },
+ {
+  "q": "On me roule dans la neige et je grossis, grossis… jusqu'à devenir un bonhomme.",
+  "s": "La boule de neige",
+  "r": [
+   "boule de neige",
+   "bonhomme de neige",
+   "neige"
+  ]
+ },
+ {
+  "q": "J'ai un très long cou, et je mange les feuilles tout en haut des arbres.",
+  "s": "La girafe",
+  "r": [
+   "girafe"
+  ]
+ },
+ {
+  "q": "J'ai des dents mais je ne mords jamais : chaque matin, je passe dans tes cheveux.",
+  "s": "Le peigne",
+  "r": [
+   "peigne",
+   "brosse",
+   "brosse a cheveux"
+  ]
+ },
+ {
+  "q": "Je chante « cocorico » au lever du soleil.",
+  "s": "Le coq",
+  "r": [
+   "coq"
+  ]
+ },
+ {
+  "q": "Je tombe du chêne, et l'écureuil me cache pour l'hiver.",
+  "s": "Le gland",
+  "r": [
+   "gland",
+   "noisette",
+   "noix",
+   "graine"
+  ]
+ },
+ {
+  "q": "Je butine les fleurs et je fabrique quelque chose de très sucré.",
+  "s": "L'abeille",
+  "r": [
+   "abeille"
+  ]
+ },
+ {
+  "q": "Je tisse ma toile pour attraper les mouches.",
+  "s": "L'araignée",
+  "r": [
+   "araignee"
+  ]
+ },
+ {
+  "q": "Je suis lente, j'ai une carapace, et je peux vivre plus de cent ans.",
+  "s": "La tortue",
+  "r": [
+   "tortue"
+  ]
+ },
+ {
+  "q": "Je fais des bulles dans le verre et je pique un peu la langue.",
+  "s": "L'eau gazeuse",
+  "r": [
+   "eau gazeuse",
+   "eau petillante",
+   "limonade",
+   "soda",
+   "champagne"
+  ]
+ },
+ {
+  "q": "J'ai des villes sans maisons, des forêts sans arbres et des mers sans eau.",
+  "s": "La carte",
+  "r": [
+   "carte",
+   "carte de geographie",
+   "carte routiere",
+   "plan",
+   "atlas"
+  ]
+ },
+ {
+  "q": "On me plonge dans l'eau chaude en sachet, et les Anglais m'adorent à cinq heures.",
+  "s": "Le thé",
+  "r": [
+   "the",
+   "sachet de the",
+   "infusion",
+   "tisane"
+  ]
+ },
+ {
+  "q": "On me cherche dans le jardin le matin de Pâques.",
+  "s": "L'œuf de Pâques",
+  "r": [
+   "oeuf de paques",
+   "oeuf en chocolat",
+   "oeuf",
+   "oeufs"
+  ]
+ },
+ {
+  "q": "J'ai deux côtés : quand on me lance, on crie « pile » ou « face ».",
+  "s": "La pièce de monnaie",
+  "r": [
+   "piece",
+   "piece de monnaie",
+   "monnaie",
+   "sou",
+   "euro"
+  ]
+ },
+ {
+  "q": "Je tourne avec le vent au bord des champs, et autrefois je faisais de la farine.",
+  "s": "Le moulin",
+  "r": [
+   "moulin",
+   "moulin a vent",
+   "eolienne"
+  ]
+ },
+ {
+  "q": "J'ai sept couleurs, et j'apparais quand le soleil revient après la pluie.",
+  "s": "L'arc-en-ciel",
+  "r": [
+   "arc en ciel",
+   "arcenciel"
+  ]
+ },
+ {
+  "q": "Je saute de branche en branche et j'adore les bananes.",
+  "s": "Le singe",
+  "r": [
+   "singe"
+  ]
+ },
+ {
+  "q": "J'ai des ailes mais je ne suis pas un oiseau, et j'emmène des passagers dans le ciel.",
+  "s": "L'avion",
+  "r": [
+   "avion"
+  ]
+ },
+ {
+  "q": "J'éclate dans la casserole quand je chauffe, et on me mange au cinéma.",
+  "s": "Le pop-corn",
+  "r": [
+   "pop corn",
+   "popcorn",
+   "mais"
+  ]
+ },
+ {
+  "q": "On me souffle, je m'envole, toute ronde et légère… puis j'éclate.",
+  "s": "La bulle de savon",
+  "r": [
+   "bulle",
+   "bulle de savon"
+  ]
+ },
+ {
+  "q": "Je coule du stylo et je tache les doigts.",
+  "s": "L'encre",
+  "r": [
+   "encre"
+  ]
+ },
+ {
+  "q": "Je suis dans la mer, et sans moi la soupe est fade.",
+  "s": "Le sel",
+  "r": [
+   "sel"
+  ]
+ },
+ {
+  "q": "Je suis plus mouillée à chaque fois que je sèche quelqu'un.",
+  "s": "La serviette",
+  "r": [
+   "serviette",
+   "serviette de bain",
+   "drap de bain",
+   "essuie",
+   "torchon"
+  ]
+ },
+ {
+  "q": "Je suis un petit point qui brille et qui vole dans le jardin, les soirs d'été.",
+  "s": "La luciole",
+  "r": [
+   "luciole",
+   "ver luisant"
+  ]
+ },
+ {
+  "q": "Je m'allume au bord de la rue quand la nuit tombe, et je m'éteins au lever du jour.",
+  "s": "Le lampadaire",
+  "r": [
+   "lampadaire",
+   "reverbere",
+   "lampe",
+   "eclairage public"
+  ]
+ },
+ {
+  "q": "Plus je suis chaud, plus je suis frais.",
+  "s": "Le pain",
+  "r": [
+   "pain",
+   "baguette"
+  ]
+ },
+ {
+  "q": "Je reviens une fois par an, et ce jour-là tu as un an de plus.",
+  "s": "L'anniversaire",
+  "r": [
+   "anniversaire"
+  ]
+ },
+ {
+  "q": "J'ai huit bras et je crache de l'encre.",
+  "s": "La pieuvre",
+  "r": [
+   "pieuvre",
+   "poulpe",
+   "calamar",
+   "seiche"
+  ]
+ },
+ {
+  "q": "On me dit en arrivant, jamais en partant.",
+  "s": "Bonjour",
+  "r": [
+   "bonjour",
+   "salut",
+   "coucou",
+   "bonsoir"
+  ]
+ },
+ {
+  "q": "Je tombe du ciel sans me faire mal, et grâce à moi les fleurs poussent.",
+  "s": "La pluie",
+  "r": [
+   "pluie",
+   "averse",
+   "goutte de pluie",
+   "goutte d eau"
+  ]
+ },
+ {
+  "q": "Mon aiguille montre toujours le nord, même dans la forêt.",
+  "s": "La boussole",
+  "r": [
+   "boussole",
+   "compas"
+  ]
+ },
+ {
+  "q": "J'ai la forme d'une lune pas tout à fait pleine, et je suis tout doré au petit déjeuner.",
+  "s": "Le croissant",
+  "r": [
+   "croissant"
+  ]
+ },
+ {
+  "q": "Je suis rayé de blanc sur la route, et tout le monde marche sur moi pour traverser.",
+  "s": "Le passage piéton",
+  "r": [
+   "passage pieton",
+   "passage pour pieton",
+   "passage clout",
+   "passage cloute",
+   "zebra"
+  ]
+ },
+ {
+  "q": "On me colle à l'oreille, et j'apporte la voix de quelqu'un qui est très loin.",
+  "s": "Le téléphone",
+  "r": [
+   "telephone",
+   "portable",
+   "smartphone",
+   "combine"
+  ]
+ },
+ {
+  "q": "J'efface les fautes, et je rapetisse à chaque fois.",
+  "s": "La gomme",
+  "r": [
+   "gomme"
+  ]
+ },
+ {
+  "q": "J'ai six cordes, et on me gratte pour faire de la musique.",
+  "s": "La guitare",
+  "r": [
+   "guitare"
+  ]
+ },
+ {
+  "q": "On se déguise pour ma fête, juste avant le carême.",
+  "s": "Le carnaval",
+  "r": [
+   "carnaval",
+   "mardi gras"
+  ]
+ },
+ {
+  "q": "Je saute partout, et je porte mon petit dans une poche sur mon ventre.",
+  "s": "Le kangourou",
+  "r": [
+   "kangourou"
+  ]
+ },
+ {
+  "q": "Je suis jaune, très acide, et je fais grimacer quand on me croque.",
+  "s": "Le citron",
+  "r": [
+   "citron"
+  ]
+ },
+ {
+  "q": "Je suis jaune, on m'épluche, et les singes m'adorent.",
+  "s": "La banane",
+  "r": [
+   "banane"
+  ]
+ },
+ {
+  "q": "Je fais « ding-dong » quand quelqu'un arrive.",
+  "s": "La sonnette",
+  "r": [
+   "sonnette",
+   "carillon",
+   "sonnerie"
+  ]
+ },
+ {
+  "q": "Je donne de la laine et je dis « bêêê ».",
+  "s": "Le mouton",
+  "r": [
+   "mouton",
+   "brebis",
+   "agneau",
+   "belier"
+  ]
+ },
+ {
+  "q": "Je suis un oiseau qui parle, et je répète tout ce qu'on dit.",
+  "s": "Le perroquet",
+  "r": [
+   "perroquet",
+   "perruche",
+   "mainate"
+  ]
+ },
+ {
+  "q": "Je pousse en grappes, et on fait du vin avec moi.",
+  "s": "Le raisin",
+  "r": [
+   "raisin"
+  ]
+ },
+ {
+  "q": "J'ai un col mais pas de tête, deux manches mais pas de bras.",
+  "s": "La chemise",
+  "r": [
+   "chemise",
+   "chemisier",
+   "pull",
+   "veste",
+   "tee shirt",
+   "t shirt",
+   "blouse"
+  ]
  }
 ]

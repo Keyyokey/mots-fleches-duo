@@ -68,9 +68,10 @@
   ];
   function lien(u) { return (SALON ? "/" + SALON : "") + u + "?app=1"; }
   $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc"><span class="badge">' + esc(j.badge) + "</span>" + j.scene() + '</div><div class="tx"><b>' + esc(j.nom) + "</b><span>" + esc(j.txt) + "</span></div></button>").join("");
-  $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.ml) return ouvreFen("#fenCourse"); location.href = lien(j.url); });
+  $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.ml) return ouvreFen("#fenCourse"); if (NIVEAUX[j.id]) return ouvreJeu(j); location.href = lien(j.url); });
 
   async function chargeAccueil() {
+    chargeEnigme();
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
     const c = r.champion;
     if (c) { avatar($("#champAv"), c.name, c.skin); $("#champNom").textContent = c.name + (ME && c.name === ME.name ? " (toi" + N + "!)" : ""); $("#champPts").textContent = pts(c.pts) + " · " + r.joueurs + " joueurs au classement"; }
@@ -85,6 +86,52 @@
   }
 
   // ---------- classement ----------
+  // ---------- 29/11 : énigme du jour (la même que sur le site : une réponse par jour, verdict le lendemain, +5 pts si juste) ----------
+  let ENG = LS.get("fl-mj-guest"); if (!ENG || !/^[a-z0-9]{12,24}$/.test(ENG)) { ENG = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, "").slice(0, 16); LS.set("fl-mj-guest", ENG); }
+  function peintEnigme(r) {
+    if (!r || !r.q) return; $("#enig").hidden = false; $("#enN").textContent = "n°" + N + r.n; $("#enQ").textContent = r.q;
+    const m = $("#enM"); if (r.mine) { $("#enF").hidden = true; m.hidden = false; m.textContent = "Réponse notée : « " + r.mine.a + " ». Verdict demain, avec la solution."; } else { $("#enF").hidden = false; m.hidden = true; }
+    const h = $("#enH"), y = r.hier;
+    if (y) { h.hidden = false; h.innerHTML = "<b>Hier :</b> " + esc(y.q) + " → <b>" + esc(y.s) + "</b>" + (y.total ? "<br>" + y.ok + " bonne" + (y.ok > 1 ? "s" : "") + " réponse" + (y.ok > 1 ? "s" : "") + " sur " + y.total : "") + (y.mine ? "<br>Ta réponse « " + esc(y.mine.a) + " » : " + (y.mine.ok ? '<span class="ok">c\'était juste' + N + "!" + (y.gain ? " +" + y.gain + N + "pts" : "") + "</span>" : '<span class="ko">pas cette fois</span>') : ""); }
+    else h.hidden = true;
+  }
+  const chargeEnigme = () => api("en", { guest: ENG }).then(peintEnigme).catch(() => {});
+  $("#enF").onsubmit = async e => {
+    e.preventDefault(); const a = $("#enI").value.trim(); if (!a) { $("#enI").focus(); return; }
+    const b = $("#enF button"); b.disabled = true;
+    try { peintEnigme(await api("en", { guest: ENG, op: "answer", a })); bulle("Réponse notée" + N + "!"); } catch (er) { bulle(er.message); } finally { b.disabled = false; }
+  };
+
+  // ---------- 29/11 : choix du niveau (seul) ou partie à plusieurs, avant d'ouvrir un jeu du site ----------
+  const NIVEAUX = {
+    mg: { cle: "magnetico", save: "fl2-solo-mg", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], txt: "Attrape les syllabes dans l'ordre pour former les mots." },
+    fl: { cle: "fleches", save: "fl2-solo-fleches", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], txt: "Remplis la grille à l'aide des définitions.", plus: { fmt: "c" }, multi: { t: "-1" } },
+    mm: { cle: "meles", save: "fl2-solo-meles", nv: [["facile", "Facile"], ["moyen", "Normal"], ["difficile", "Difficile"]], txt: "Retrouve tous les mots cachés dans la grille." },
+  };
+  const urlJeu = (j, q, code) => (code ? "/" + code : "") + j.url + "?" + new URLSearchParams(Object.assign({}, q, { app: "1" }));
+  function partieGardee(cle) { try { const g = JSON.parse(LS.get(cle) || "null"); return !!(g && !g.done); } catch (e) { return false; } }
+  function ouvreJeu(j) {
+    const c = NIVEAUX[j.id], dernier = LS.get("mp-appli-niv-" + j.id) || c.nv[0][0];
+    $("#fjT").textContent = j.nom; $("#fjP").textContent = c.txt;
+    $("#fjReprendre").hidden = SALON ? true : !partieGardee(c.save);
+    $("#fjReprendre").onclick = () => { location.href = urlJeu(j, { go: "resume" }); };
+    $("#fjNiv").innerHTML = c.nv.map(([v, t]) => '<button type="button" class="btn' + (v === dernier ? " jaune" : "") + '" data-v="' + v + '">' + t + "</button>").join("");
+    $$("#fjNiv button").forEach(b => b.onclick = () => { LS.set("mp-appli-niv-" + j.id, b.dataset.v); location.href = urlJeu(j, Object.assign({ go: "solo", lvl: b.dataset.v }, c.plus || {}), SALON); });
+    $("#fjMulti").onclick = async () => {
+      if (!ME) { fermeFens(); montre("profil"); bulle("Choisis d'abord ton pseudo pour jouer à plusieurs."); return; }
+      const q = Object.assign({ go: "multi", lvl: LS.get("mp-appli-niv-" + j.id) || c.nv[0][0] }, c.plus || {}, c.multi || {});
+      if (SALON) { location.href = urlJeu(j, q, SALON); return; }
+      try {   // comme sur le site : on reprend le salon du joueur, sinon on le crée
+        const rs = await api("salons"); const own = (rs.salons || []).filter(x => x.role === "owner");
+        let pick = own.find(x => x.name === "Salon de " + ME.name) || own[0];
+        if (!pick) { const r = await api("screate", { sname: "Salon de " + ME.name }); pick = r.salon; }
+        location.href = urlJeu(j, q, pick.code);
+      } catch (e) { bulle(e.message || "Impossible d'ouvrir le salon."); }
+    };
+    ouvreFen("#fenJeu");
+  }
+  $("#fenJeuX").onclick = () => fermeFens();
+
   // ---------- classement : général / semaine / aujourd'hui, ta carte, rois de la semaine ----------
   let PERIODE = "g";
   const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés" };

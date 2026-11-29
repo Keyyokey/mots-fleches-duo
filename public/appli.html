@@ -8,7 +8,7 @@
 <title>Motipop — l'appli</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-3eb98392e5.css">
+<link rel="stylesheet" href="/d/appli-1848082e71.css">
 </head>
 <body>
 <div id="app">
@@ -29,6 +29,13 @@
     </section>
     <h2 class="titre-s">Nos jeux</h2>
     <div class="jeux" id="jeux"></div>
+    <section class="carte enigme" id="enig" hidden aria-live="polite">
+      <div class="en-h"><span class="en-ic" aria-hidden="true">🧩</span><div><small>Énigme du jour <span id="enN"></span></small><b>Qui suis-je ?</b></div></div>
+      <p class="en-q" id="enQ"></p>
+      <form class="en-f" id="enF" autocomplete="off"><input id="enI" maxlength="40" placeholder="Ta réponse" aria-label="Ta réponse à l'énigme" autocapitalize="off"><button class="btn jaune" type="submit">Valider</button></form>
+      <p class="en-m" id="enM" hidden></p>
+      <p class="en-hier" id="enH" hidden></p>
+    </section>
   </main>
 
   <!-- ===== Classement ===== -->
@@ -56,6 +63,8 @@
     <h2 class="titre-s">Règles</h2>
     <section class="carte regle" style="--jc:#ffd23f"><h3><i></i>Le classement général</h3>
       <ul><li>Chaque partie te rapporte des points, en solo comme à plusieurs.</li><li>Le joueur qui a le plus de points est le champion du moment, affiché en haut de l'accueil.</li><li>Sur l'accueil, tu vois ta place et ce qu'il te manque pour dépasser le joueur juste devant toi.</li></ul></section>
+    <section class="carte regle" style="--jc:#e2b97a"><h3><i></i>Énigme du jour</h3>
+      <ul><li>Une devinette par jour, la même pour tous, en bas de l'accueil.</li><li>Une seule réponse par jour : la solution est dévoilée le lendemain.</li><li>Réponse juste : +5 points au classement, ajoutés le lendemain.</li></ul></section>
     <section class="carte regle" style="--jc:#ff6b6b"><h3><i></i>Mot du jour</h3>
       <ul><li>Un mot de 6 lettres par jour, le même pour tous. La première lettre est donnée.</li><li>6 essais : turquoise = bien placée, jaune = mal placée, gris = absente.</li><li>Classement du jour : mots trouvés, puis essais, puis temps.</li></ul></section>
     <section class="carte regle" style="--jc:#ff6b6b"><h3><i></i>Mot libre : jusqu'où iras-tu ?</h3>
@@ -109,6 +118,17 @@
     <button class="lien" id="fenCourseX" type="button">Fermer</button>
   </div>
 </div></div>
+<div class="voile" id="fenJeu" hidden><div class="fen">
+  <h2 id="fjT">Jeu</h2>
+  <p class="muet" id="fjP"></p>
+  <div class="actions">
+    <button class="btn jaune" id="fjReprendre" type="button" hidden>Reprendre ma partie</button>
+    <p class="fj-s">Seul : choisis le niveau</p>
+    <div class="niveaux" id="fjNiv"></div>
+    <button class="btn" id="fjMulti" type="button">👥 Jouer à plusieurs</button>
+    <button class="lien" id="fenJeuX" type="button">Fermer</button>
+  </div>
+</div></div>
 <div class="voile" id="fenAttente" hidden><div class="fen">
   <img class="pop" src="/d/pop-bonjour-c9931f8ee8.webp" alt="" width="112" height="112">
   <h2 id="attT">En attente d'un adversaire…</h2>
@@ -127,6 +147,6 @@
   </div>
 </div></div>
 <script src="/d/skins.js"></script>
-<script src="/d/appli-1ada4f366d.js"></script>
+<script src="/d/appli-7c1a6fb876.js"></script>
 </body>
 </html>

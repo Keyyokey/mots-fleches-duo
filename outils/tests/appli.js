@@ -21,6 +21,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await a.click('#cOng [data-p=w]'); await sleep(900); ok(/lundi/.test(await a.locator('#cAide').innerText()), 'onglet semaine');
   await a.click('#cOng [data-p=d]'); await sleep(900); ok(/minuit/.test(await a.locator('#cAide').innerText()), 'onglet aujourd\'hui');
   await a.click('#cOng [data-p=g]'); await sleep(700);
+  // 29/11 : énigme du jour sur l'accueil ; niveau à choisir et partie à plusieurs depuis la carte d'un jeu
+  await a.click('#nav [data-v=accueil]'); await sleep(900);
+  ok(await a.isVisible('#enig') && (await a.textContent('#enQ')).length > 10, 'énigme du jour sur l\'accueil');
+  await a.fill('#enI', 'essai'); await a.click('#enF button'); await sleep(800); ok(await a.isVisible('#enM') && !(await a.isVisible('#enF')), 'réponse à l\'énigme notée');
+  await a.click('#jeux [data-j=mm]'); await sleep(400); ok(await a.locator('#fjNiv button').count() === 3, 'fenêtre du jeu : 3 niveaux');
+  const rq = a.waitForRequest(r => /\/[A-Za-z0-9]{5}\/meles\?go=multi/.test(r.url()), { timeout: 8000 }).then(() => true, () => false);
+  await a.click('#fjMulti'); ok(await rq, 'à plusieurs : ouvre le salon du joueur'); await a.waitForURL(/meles/, { timeout: 8000 }).catch(() => {}); await sleep(1500);
+  await a.goto(U + '/appli#classement'); await sleep(1200);
   await a.click('#nav [data-v=regles]'); await sleep(300); ok(await a.locator('#v-regles .regle').count() >= 6, 'règles des jeux');
   await a.click('#nav [data-v=accueil]'); await sleep(500); await a.click('[data-j=ml]'); await a.click('#mlSolo'); await sleep(1200);
   ok(!(await a.isHidden('#v-ml')) && /Marche 1\/6/.test(await a.textContent('#num')), 'Mot libre solo : marche 1/6');
