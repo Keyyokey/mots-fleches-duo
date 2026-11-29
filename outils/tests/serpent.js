@@ -30,7 +30,15 @@ const PILOTE = `window.__pilote = setInterval(() => {
   const e1 = await a.evaluate(() => { const G = __sp.etat(); return { mots: G.nbMots, score: G.score, long: G.moi.long, vies: G.vies }; });
   ok(e1.mots >= 1 && e1.long > 16, 'lettres mangées dans l\'ordre, mot écrit, serpent qui grandit (' + JSON.stringify(e1) + ')');
   await a.evaluate(() => { clearInterval(__pilote); __sp.vise(50, 75); __sp.etat().robots.forEach(r => { r.vivant = false; r.mort = 999; }); });
-  await sleep(900); await a.click('#bT', { delay: 700 }); ok(await a.evaluate(() => __sp.etat().moi.energie < 0.9), 'turbo : la jauge se vide');
+  await sleep(900);
+  { const bj = await a.locator('#joy').boundingBox(), cx = bj.x + bj.width / 2, cy = bj.y + bj.height / 2;
+    await a.evaluate(() => { const g = __sp.etat(); g.moi.invul = 9; g.pause = 0; g.moi.x = 50; g.moi.y = 55; g.moi.energie = 1; });   // pas de choc pendant la mesure
+    await a.mouse.move(cx, cy); await a.mouse.down(); await a.mouse.move(cx + bj.width * 0.2, cy, { steps: 3 });
+    ok(!(await a.evaluate(() => document.querySelector('#joy').classList.contains('turbo'))), 'joystick : disque central = direction sans turbo');
+    await a.mouse.move(cx + bj.width * 0.4, cy, { steps: 3 }); await sleep(700);
+    ok(await a.evaluate(() => document.querySelector('#joy').classList.contains('turbo') && __sp.etat().moi.energie < 0.9 && __sp.etat().moi.turbo > 0.5), 'turbo : anneau extérieur du joystick, la jauge se vide, la vitesse monte en douceur');
+    await a.mouse.up(); await sleep(900); ok(await a.evaluate(() => __sp.etat().moi.turbo < 0.2 && !document.querySelector('#joy').classList.contains('turbo')), 'turbo : relâché, la vitesse redescend'); }
+  { const pj = await a.locator('#joy').boundingBox(), pc = await a.locator('#bC').boundingBox(); ok(pj.x > pc.x + pc.width, 'joystick à droite, Lettre off à gauche'); ok(!(await a.$('#bT')), 'plus de bouton Turbo séparé'); }
   const jb = await a.locator('#joy').boundingBox(), x0 = await a.evaluate(() => __sp.etat().moi.x);
   await a.evaluate(() => __sp.vise(null)); await a.mouse.move(jb.x + jb.width / 2, jb.y + jb.height / 2); await a.mouse.down(); await a.mouse.move(jb.x + 4, jb.y + jb.height / 2, { steps: 4 }); await sleep(1000);
   const x1 = await a.evaluate(() => __sp.etat().moi.x); await a.mouse.up();

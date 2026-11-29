@@ -501,20 +501,20 @@
 }
 .sp-pad {
   flex: 1;
-  min-height: 150px;
+  min-height: 190px;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  grid-template-rows: 1fr auto;
-  align-items: end;
-  gap: 6px 12px;
-  padding: 0 4px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px 4px 10px;
 }
 .sp-pad > button {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  height: 64px;
-  border-radius: 20px;
+  height: 72px;
+  width: min(150px, 100%);
+  border-radius: 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -522,89 +522,99 @@
   gap: 4px;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  grid-row: 2;
   position: relative;
+  align-self: end;
+  margin-bottom: 14px;
 }
 .sp-pad > button:active {
   transform: translateY(3px);
 }
+/* joystick à droite, à deux anneaux : disque central = direction ; anneau doré extérieur = turbo (jauge d'énergie autour) */
 .joy {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  width: 136px;
-  height: 136px;
+  --e: 360deg;
+  --o: 0.78;
+  width: 184px;
+  height: 184px;
   border-radius: 50%;
   position: relative;
-  background: radial-gradient(circle at 50% 50%, #4a2a6e 0 58%, #3b1d5c 59%);
-  box-shadow: inset 0 0 0 3px #6c4691, 0 6px 0 #2b1442;
+  background:
+    radial-gradient(circle, transparent 0 62%, #2b1442 62.5% 64%, transparent 64.5%),
+    conic-gradient(from -90deg, rgba(255, 210, 63, var(--o)) 0 var(--e), rgba(255, 255, 255, 0.08) var(--e) 360deg),
+    #3b1d5c;
+  box-shadow: 0 6px 0 #2b1442, 0 0 0 3px #6c4691;
   touch-action: none;
   display: grid;
   place-items: center;
+  transition: box-shadow 0.25s ease;
+}
+.joy.turbo {
+  --o: 1;
+  box-shadow: 0 6px 0 #2b1442, 0 0 0 3px #ffd23f, 0 0 28px rgba(255, 210, 63, 0.55);
+}
+.joy-in {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #4a2a6e 0 70%, #3b1d5c 71%);
+  box-shadow: inset 0 0 0 3px #6c4691;
+}
+.joy-turbo {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font: 1000 0.62rem Nunito, sans-serif;
+  letter-spacing: 0.08em;
+  color: #fff3df;
+  pointer-events: none;
+}
+.joy-turbo svg {
+  width: 12px;
+  height: 12px;
+  fill: #ffd23f;
+}
+.joy.turbo .joy-turbo {
+  color: #2a0f1a;
+}
+.joy.turbo .joy-turbo svg {
+  fill: #2a0f1a;
 }
 .joy i {
-  width: 58px;
-  height: 58px;
+  position: relative;
+  z-index: 1;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffe27a, #ffd23f 55%, #c79a00);
-  box-shadow: 0 4px 0 #8f6d00, 0 6px 14px rgba(10, 2, 20, 0.45);
+  background: radial-gradient(circle at 35% 30%, #fff3df, #e2d3f2 55%, #b9a8d6);
+  box-shadow: 0 4px 0 #6c4691, 0 6px 14px rgba(10, 2, 20, 0.45);
   will-change: transform;
-  transition: transform 0.12s ease-out;
+  transition: transform 0.12s ease-out, background 0.2s;
 }
 .joy.on i {
-  transition: none;
+  transition: background 0.2s;
+}
+.joy.turbo i {
+  background: radial-gradient(circle at 35% 30%, #fff6c9, #ffd23f 55%, #ff9f1c);
+  box-shadow: 0 4px 0 #c4621a, 0 0 18px rgba(255, 169, 77, 0.8);
 }
 .joy-fl {
   position: absolute;
+  z-index: 0;
   width: 0;
   height: 0;
-  border: 7px solid transparent;
+  border: 6px solid transparent;
   opacity: 0.55;
 }
-.joy-fl.h { top: 8px; border-bottom-color: #fff3df; }
-.joy-fl.b { bottom: 8px; border-top-color: #fff3df; }
-.joy-fl.g { left: 8px; border-right-color: #fff3df; }
-.joy-fl.d { right: 8px; border-left-color: #fff3df; }
-.sp-pad .turbo {
-  grid-column: 3;
-  background: var(--act);
-  color: var(--actI);
-  box-shadow: 0 4px 0 var(--actB);
-  font: 1000 1.05rem Nunito, sans-serif;
-}
-.sp-pad .turbo:active {
-  background: #ffe27a;
-  box-shadow: 0 1px 0 var(--actB);
-}
-.sp-pad .turbo span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.sp-pad .turbo span svg {
-  width: 20px;
-  height: 20px;
-  fill: #2a0f1a;
-  stroke: #2a0f1a;
-  stroke-width: 1.5;
-}
-.sp-pad .turbo i {
-  display: block;
-  width: 70%;
-  height: 7px;
-  border-radius: 99px;
-  background: rgba(42, 15, 26, 0.25);
-  overflow: hidden;
-}
-.sp-pad .turbo b {
-  display: block;
-  height: 100%;
-  background: #2a0f1a;
-  transform-origin: left;
-  border-radius: 99px;
-}
+.joy-fl.h { top: 23%; border-bottom-color: #fff3df; }
+.joy-fl.b { bottom: 23%; border-top-color: #fff3df; }
+.joy-fl.g { left: 23%; border-right-color: #fff3df; }
+.joy-fl.d { right: 23%; border-left-color: #fff3df; }
 .sp-pad .lettre-off {
   grid-column: 1;
+  justify-self: start;
   background: #8b5cf6;
   color: #fff;
   box-shadow: 0 4px 0 #5b2fb3;

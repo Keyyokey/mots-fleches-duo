@@ -121,8 +121,7 @@ _CORPS = {
     <div class="tm-zone sp-zone" id="zone"><canvas id="cv" aria-label="Plateau du serpent"></canvas><div class="tm-msg" id="msg"></div><div class="sp-dec" id="decompte" hidden>3</div></div>
     <div class="sp-pad" id="pad">
       <button type="button" id="bC" class="lettre-off" aria-label="Lettre off : cacher la lettre"><span class="anneau"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c5.5 0 9 5.5 9 7 0 .8-1 2.6-2.7 4.2M6.2 6.6C3.9 8.2 3 10.6 3 12c0 1.5 3.5 7 9 7 1.8 0 3.3-.5 4.6-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><b>Lettre off</b><em>×2</em></button>
-      <div class="joy" id="joy" role="application" aria-label="Joystick : pousse vers où tu veux aller"><span class="joy-fl h"></span><span class="joy-fl b"></span><span class="joy-fl g"></span><span class="joy-fl d"></span><i id="joyB"></i></div>
-      <button type="button" id="bT" class="turbo" aria-label="Turbo"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Turbo</span><i><b id="turboJ"></b></i></button>
+      <div class="joy" id="joy" role="application" aria-label="Joystick : pousse vers où tu veux aller ; jusque dans l'anneau doré pour le turbo"><span class="joy-turbo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>TURBO</span><span class="joy-in"></span><span class="joy-fl h"></span><span class="joy-fl b"></span><span class="joy-fl g"></span><span class="joy-fl d"></span><i id="joyB"></i></div>
     </div>
   </main>"""),
  "tranche": ("Tranche-mots", u_mgmots, """  <main class="tm">

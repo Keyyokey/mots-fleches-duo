@@ -27,6 +27,7 @@
     faux: () => bip(180, 0.25, "sawtooth", 0.09, 90),
     coupe: () => bip(900, 0.07, "square", 0.04, 300),
     tic: () => bip(1200, 0.03, "sine", 0.05),
+    turbo: () => { bip(140, 0.35, "sawtooth", 0.05, 520); bip(300, 0.3, "triangle", 0.04, 900); },
   };
   // icône au trait arrondi, comme les autres icônes de l'appli (haut-parleur + ondes, ou barré quand le son est coupé)
   const IC_SON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg>';

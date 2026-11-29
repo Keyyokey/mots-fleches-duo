@@ -52,7 +52,7 @@
     const c = NIV[niv] || NIV.facile; $("#adv").hidden = !opts.duel; taille();
     const seed = opts.seed || Math.floor(Math.random() * 2 ** 31), R0 = rng(seed), L = liste(c);
     const mots = []; for (let i = 0; i < 60; i++) mots.push(L[Math.floor(R0() * L.length)]);
-    G = { c, seed, mots, i: -1, vies: 3, score: 0, nbMots: 0, t: 0, fini: false, duel: !!opts.duel, pause: 0, effets: [], part: [], cible: null, tourne: 0, boost: false, pasEncore: 0 };
+    G = { c, seed, mots, i: -1, vies: 3, score: 0, nbMots: 0, t: 0, fini: false, duel: !!opts.duel, pause: 0, effets: [], part: [], traits: [], vitesse: 0, cible: null, tourne: 0, boost: false, pasEncore: 0 };
     G.moi = serpent(W / 2, H * 0.78, -Math.PI / 2, 16, PEAUX.moi, ""); G.caches = CACHE_MAX; G.cacheRech = 0; G.cacheFin = 0; G.cacheSubi = 0; peintCache();
     G.robots = G.duel || !IA || !POIDS ? [] : Array.from({ length: c.robots }, (_, i) => robotNe(i));
     A.vies(3, 3); A.score(0); motSuivant(); last = performance.now();
@@ -101,6 +101,13 @@
     } else if (l.role === "piege") { G.lettres.splice(idx, 1); eclats(l.x, l.y, "#ff8f8f", 12, 25); G.moi.long = Math.max(16, G.moi.long - 4); perdVie("Mauvaise lettre" + A.N + "!"); }
     else if (G.t > G.pasEncore) { G.pasEncore = G.t + 1.5; texte(l.x, l.y - 5, "Pas encore" + A.N + "!", "#e2d3f2"); A.SON.coupe(); }
   }
+  function vent(me, dt) {
+    G.ventA = (G.ventA || 0) + dt * 26 * me.turbo;
+    while (G.ventA >= 1) {
+      G.ventA--; const ca = Math.cos(me.a), sa = Math.sin(me.a), lat = (Math.random() * 2 - 1) * 9, av = 2 + Math.random() * 14;
+      G.traits.push({ x: me.x + ca * av - sa * lat, y: me.y + sa * av + ca * lat, a: me.a, l: 4 + Math.random() * 6, v: 1, k: me.turbo });
+    }
+  }
   function termine() {
     if (G.fini) return; G.fini = true;
     if (G.duel) { envoie(); return; }
@@ -113,17 +120,19 @@
   cv.addEventListener("pointermove", e => { if (G && G.cible) G.cible = versArene(e); });
   const lache = () => { if (G) G.cible = null; }; cv.addEventListener("pointerup", lache); cv.addEventListener("pointercancel", lache);
   const joy = $("#joy"), bouton = $("#joyB"); let joyId = null;
+  // joystick à deux anneaux (comme les jeux mobiles) : dans le disque central, on dirige ; en poussant le pouce jusque dans
+  // l'anneau extérieur doré, on dirige ET on déclenche le turbo
   function joyBouge(e) {
-    const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy), max = r.width * 0.32, k = d > max ? max / d : 1;
+    const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy), max = r.width * 0.36, k = d > max ? max / d : 1;
     bouton.style.transform = "translate(" + dx * k + "px," + dy * k + "px)";
-    if (G && d > 10) { G.dirCible = Math.atan2(dy, dx); G.cible = null; }
+    const turbo = d > r.width * 0.27; joy.classList.toggle("turbo", turbo);
+    if (G) { if (d > 10) { G.dirCible = Math.atan2(dy, dx); G.cible = null; } G.boostJoy = turbo; }
   }
   joy.addEventListener("pointerdown", e => { e.preventDefault(); joyId = e.pointerId; try { joy.setPointerCapture(e.pointerId); } catch (x) {} joy.classList.add("on"); joyBouge(e); });
   joy.addEventListener("pointermove", e => { if (e.pointerId === joyId) joyBouge(e); });
-  const joyFin = e => { if (e.pointerId !== joyId) return; joyId = null; joy.classList.remove("on"); bouton.style.transform = ""; if (G) G.dirCible = null; };
+  const joyFin = e => { if (e.pointerId !== joyId) return; joyId = null; joy.classList.remove("on", "turbo"); bouton.style.transform = ""; if (G) { G.dirCible = null; G.boostJoy = false; } };
   joy.addEventListener("pointerup", joyFin); joy.addEventListener("pointercancel", joyFin);
   const tient = (el, on, off) => { el.addEventListener("pointerdown", e => { e.preventDefault(); on(); }); for (const ev of ["pointerup", "pointerleave", "pointercancel"]) el.addEventListener(ev, off); };
-  tient($("#bT"), () => { if (G) G.boost = true; }, () => { if (G) G.boost = false; });
   $("#bC").addEventListener("pointerdown", e => { e.preventDefault(); cacheLettre(); });
   const TOUCHES = new Set(), VECT = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
   function dirClavier() { let x = 0, y = 0; for (const k of TOUCHES) { x += VECT[k][0]; y += VECT[k][1]; } if (G) G.dirCible = x || y ? Math.atan2(y, x) : null; }
@@ -149,10 +158,13 @@
     // virage vers la direction voulue (doigt sur le plateau, joystick ou flèches), au plus le rayon de braquage
     const but = G.cible ? Math.atan2(G.cible.y - me.y, G.cible.x - me.x) : G.dirCible; let vir = 0;
     if (but != null) { let d = but - me.a; d = Math.atan2(Math.sin(d), Math.cos(d)); vir = Math.max(-c.vir, Math.min(c.vir, d * 7)); }
-    const tb = G.boost && me.energie > 0.02; me.turbo = tb ? 1 : 0; me.energie = Math.max(0, Math.min(1, me.energie + (tb ? -0.45 : 0.16) * dt));
-    avance(me, vir, c.v * (tb ? 1.6 : 1), dt); me.invul = Math.max(0, me.invul - dt);
-    if (tb && Math.random() < 0.5) { const q = me.corps[Math.min(me.corps.length - 1, 6)]; G.part.push({ x: q[0], y: q[1], vx: 0, vy: 0, r: 1.2, coul: "#7ee8dd", v: 0.7 }); }
-    if (Math.abs(me.energie - (G.jaugeVue || 0)) > 0.02) { G.jaugeVue = me.energie; $("#turboJ").style.transform = "scaleX(" + me.energie.toFixed(2) + ")"; }
+    const tb = (G.boost || G.boostJoy) && me.energie > 0.02; me.energie = Math.max(0, Math.min(1, me.energie + (tb ? -0.42 : 0.16) * dt));
+    if (tb && !G.tbAvant) A.SON.turbo(); G.tbAvant = tb;
+    me.vk = (me.vk || 1) + ((tb ? 1.75 : 1) - (me.vk || 1)) * Math.min(1, dt * (tb ? 6 : 4));   // accélère et ralentit en douceur
+    me.turbo = Math.max(0, Math.min(1, (me.vk - 1) / 0.75));   // intensité de l'effet de vitesse (0 → 1)
+    avance(me, vir, c.v * me.vk, dt); me.invul = Math.max(0, me.invul - dt);
+    if (me.turbo > 0.05) vent(me, dt);
+    if (Math.abs(me.energie - (G.jaugeVue || 0)) > 0.02) { G.jaugeVue = me.energie; joy.style.setProperty("--e", (me.energie * 360).toFixed(0) + "deg"); }
     if (me.x < R || me.y < R || me.x > W - R || me.y > H - R) { if (me.invul > 0) { me.x = Math.max(R, Math.min(W - R, me.x)); me.y = Math.max(R, Math.min(H - R, me.y)); me.a += Math.PI; } else return perdVie("Aïe, le mur" + A.N + "!"); }
     for (const r of G.robots) if (r.vivant && me.invul <= 0 && r.invul <= 0 && touche(me.x, me.y, r, R * 1.8)) {
       if (c.doux) { me.a += Math.PI; me.invul = 0.8; G.cible = null; if (G.t > G.pasEncore) { G.pasEncore = G.t + 1.5; texte(me.x, me.y - 5, r.nom + " te bloque" + A.N + "!", "#ffb0a8"); A.SON.coupe(); } break; }
@@ -164,8 +176,8 @@
     for (const r of G.robots) {
       if (!r.vivant) { r.mort -= dt; if (r.mort <= 0) Object.assign(r, robotNe(r.id)); continue; }
       const d = IA.pense(POIDS, IA.capteurs(r, monde, CAPT)), rt = d.turbo > 0.5 && r.energie > 0.05;
-      r.energie = Math.max(0, Math.min(1, r.energie + (rt ? -0.45 : 0.16) * dt)); r.turbo = rt ? 1 : 0;
-      avance(r, d.virage * c.vir, c.v * 0.88 * (rt ? 1.5 : 1), dt); r.invul = Math.max(0, r.invul - dt);
+      r.energie = Math.max(0, Math.min(1, r.energie + (rt ? -0.45 : 0.16) * dt)); r.vk = (r.vk || 1) + ((rt ? 1.5 : 1) - (r.vk || 1)) * Math.min(1, dt * 5); r.turbo = Math.max(0, Math.min(1, (r.vk - 1) / 0.5));
+      avance(r, d.virage * c.vir, c.v * 0.88 * r.vk, dt); r.invul = Math.max(0, r.invul - dt);
       let mort = r.x < R || r.y < R || r.x > W - R || r.y > H - R, parMoi = false;
       if (!mort && r.invul <= 0) { if (me.invul <= 0 && touche(r.x, r.y, me, R * 1.8)) mort = parMoi = true; else for (const o of G.robots) if (o !== r && o.vivant && touche(r.x, r.y, o, R * 1.8)) { mort = true; break; } }
       if (mort) {
@@ -191,6 +203,8 @@
     }
     for (const p of G.part) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.v -= dt * 1.4; } G.part = G.part.filter(p => p.v > 0);
     for (const f of G.effets) { f.y -= 6 * dt; f.v -= dt * 0.9; } G.effets = G.effets.filter(f => f.v > 0);
+    for (const t of G.traits) { t.x -= Math.cos(t.a) * 38 * dt; t.y -= Math.sin(t.a) * 38 * dt; t.v -= dt * 3.2; } G.traits = G.traits.filter(t => t.v > 0);
+    G.vitesse += ((G.moi.turbo || 0) - G.vitesse) * Math.min(1, dt * 5); G.horloge = (G.horloge || 0) + dt;
     dessine(now); raf = requestAnimationFrame(boucle);
   }
   // ---------- rendu (fluidité : corps tracé d'un seul trait le long du chemin, queue qui glisse sans à-coups,
@@ -203,8 +217,14 @@
   function trace(P) { ctx.beginPath(); ctx.moveTo(X(P[0][0]), Y(P[0][1])); for (let i = 1; i < P.length; i++) ctx.lineTo(X(P[i][0]), Y(P[i][1])); }
   function dessineSerpent(s, alpha, regard) {
     if (!s.corps || !s.corps.length) return; const P = chemin(s), w = s.r * S * 2; ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    const tk = s.turbo || 0;
+    if (tk > 0.03) {   // images rémanentes : le corps laisse deux traînées décalées vers l'arrière, d'autant plus nettes que ça va vite
+      const ca = Math.cos(s.a), sa = Math.sin(s.a);
+      for (const [dec, al] of [[3.2, 0.16], [1.6, 0.26]]) { ctx.save(); ctx.translate(-ca * dec * S * tk, -sa * dec * S * tk); trace(P); ctx.strokeStyle = s.peau[1]; ctx.globalAlpha = alpha * al * tk; ctx.lineWidth = w * (1 + 0.25 * tk); ctx.stroke(); ctx.restore(); }
+      const hx0 = X(s.x), hy0 = Y(s.y), g = ctx.createRadialGradient(hx0, hy0, 0, hx0, hy0, w * 3.2); g.addColorStop(0, "rgba(255,226,122," + 0.45 * tk + ")"); g.addColorStop(1, "rgba(255,226,122,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx0, hy0, w * 3.2, 0, 6.283); ctx.fill();
+    }
     trace(P);
-    if (s.turbo) { ctx.strokeStyle = "rgba(126,232,221,.22)"; ctx.lineWidth = w * 2; ctx.stroke(); }
     ctx.strokeStyle = s.peau[2]; ctx.lineWidth = w * 1.22; ctx.stroke();
     ctx.strokeStyle = s.peau[0]; ctx.lineWidth = w; ctx.stroke();
     ctx.setLineDash([ESP * S * 0.5, ESP * S * 2.7]); ctx.lineDashOffset = -(s.dist || 0) * S; ctx.strokeStyle = s.peau[1]; ctx.lineWidth = w * 0.55; ctx.stroke(); ctx.setLineDash([]);
@@ -242,6 +262,20 @@
     ctx.fillStyle = "rgba(139,92,246,.35)"; ctx.beginPath(); ctx.arc(x, y, r * 1.2, 0, 6.283); ctx.fill();
     ctx.fillStyle = "rgba(255,243,223,.75)"; ctx.font = "1000 " + Math.round(r) + "px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", x, y);
   }
+  // lignes de vitesse « manga » : 26 traits fixes en angle qui filent des bords vers le centre en continu, plus un léger voile doré
+  const LIGNES = Array.from({ length: 26 }, (_, i) => ({ a: i / 26 * 6.283 + Math.sin(i * 7.3) * 0.08, ph: (i * 0.37) % 1, l: 0.16 + ((i * 13) % 7) / 50 }));
+  function lignesBord(k) {
+    const cx = ZW / 2, cy = ZH / 2, R = Math.hypot(ZW, ZH) / 2, h = G.horloge;
+    const v = ctx.createRadialGradient(cx, cy, R * 0.45, cx, cy, R); v.addColorStop(0, "rgba(255,210,63,0)"); v.addColorStop(1, "rgba(255,210,63," + 0.16 * k + ")");
+    ctx.fillStyle = v; ctx.fillRect(0, 0, ZW, ZH);
+    ctx.strokeStyle = "#fff3df"; ctx.lineCap = "round";
+    for (const L of LIGNES) {
+      const p = (h * 1.6 + L.ph) % 1, r1 = R * (1.02 - p * 0.42), r2 = r1 - R * L.l, ca = Math.cos(L.a), sa = Math.sin(L.a);
+      ctx.globalAlpha = k * 0.4 * Math.sin(p * Math.PI); ctx.lineWidth = 2 + 2 * (1 - p);
+      ctx.beginPath(); ctx.moveTo(cx + ca * r1, cy + sa * r1); ctx.lineTo(cx + ca * r2, cy + sa * r2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
   function pastille(x, y, t, coul) { ctx.font = "900 12px Nunito, sans-serif"; const w = ctx.measureText(t).width + 12; ctx.fillStyle = coul; arrondi(ctx, x - w / 2, y - 9, w, 18, 9); ctx.fill(); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x, y + 0.5); }
   function dessine(now) {
     if (FOND) ctx.drawImage(FOND, 0, 0, ZW, ZH); else ctx.clearRect(0, 0, ZW, ZH);
@@ -256,6 +290,12 @@
     for (const r of G.robots) if (r.vivant) { dessineSerpent(r, r.invul > 0 ? 0.5 : 1); ctx.save(); ctx.globalAlpha = 0.85; pastille(X(r.x), Y(r.y) - R * S * 3, r.nom + " · IA", r.peau[2]); ctx.restore(); }
     let regard = null; const prochaine = G.lettres.find(l => l.ch === att); if (prochaine) regard = Math.atan2(prochaine.y - G.moi.y, prochaine.x - G.moi.x);
     dessineSerpent(G.moi, G.moi.invul > 0 ? 0.55 : 1, regard);
+    if (G.traits.length) {
+      ctx.lineCap = "round"; ctx.strokeStyle = "#fff3df";
+      for (const t of G.traits) { const ca = Math.cos(t.a), sa = Math.sin(t.a), l = t.l * t.k; ctx.globalAlpha = Math.min(1, t.v) * 0.55 * t.k; ctx.lineWidth = 1.6 + 1.6 * t.v; ctx.beginPath(); ctx.moveTo(X(t.x), Y(t.y)); ctx.lineTo(X(t.x - ca * l), Y(t.y - sa * l)); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }
+    if (G.vitesse > 0.02) lignesBord(G.vitesse);
     for (const p of G.part) { ctx.globalAlpha = Math.max(0, p.v); ctx.fillStyle = p.coul; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.r * S, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1;
     ctx.font = "1000 18px Nunito, sans-serif"; ctx.textAlign = "center";
     for (const f of G.effets) { ctx.globalAlpha = Math.max(0, Math.min(1, f.v * 1.5)); ctx.fillStyle = "rgba(20,8,40,.7)"; ctx.fillText(f.t, X(f.x) + 1, Y(f.y) + 2); ctx.fillStyle = f.coul; ctx.fillText(f.t, X(f.x), Y(f.y)); } ctx.globalAlpha = 1;
@@ -312,7 +352,7 @@
   window.__sp = { etat: () => G, duel: () => DUEL, vise: (x, y) => { if (G) G.cible = x == null ? null : { x, y }; } };   // pour les tests automatiques
   A.init({
     cle: "serpent", nom: "Serpent des mots",
-    regles: ["Lis la définition, puis <b>mange les lettres dans l'ordre</b> pour écrire le mot.", "Dirige avec le <b>joystick</b> (pousse vers où tu veux aller) ou pose le doigt sur le plateau. <b>Turbo</b> pour accélérer.", "Mauvaise lettre ou mur : une vie en moins (et tête contre un robot, sauf en Facile). Si un robot se cogne contre toi : +3. 3 vies, 2 minutes.", "<b>Lettre off</b> (2 fois, 15 s de recharge) : en duel, cache 5 s la prochaine lettre de ton adversaire ; seul, rend tes lettres invisibles aux robots.", "<b>En duel</b> : le serpent de ton adversaire passe en transparence. Le premier à 5 mots gagne."],
+    regles: ["Lis la définition, puis <b>mange les lettres dans l'ordre</b> pour écrire le mot.", "Dirige avec le <b>joystick</b> (pousse vers où tu veux aller) ou pose le doigt sur le plateau. Pousse le pouce jusque dans l'<b>anneau doré</b> du joystick pour le <b>turbo</b>.", "Mauvaise lettre ou mur : une vie en moins (et tête contre un robot, sauf en Facile). Si un robot se cogne contre toi : +3. 3 vies, 2 minutes.", "<b>Lettre off</b> (2 fois, 15 s de recharge) : en duel, cache 5 s la prochaine lettre de ton adversaire ; seul, rend tes lettres invisibles aux robots.", "<b>En duel</b> : le serpent de ton adversaire passe en transparence. Le premier à 5 mots gagne."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
     demarre,
   });
