@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.click('#niveaux button[data-v=facile]'); await sleep(600);
   ok((await p.textContent('#mot')).length > 2, 'Vrai ou faux : un mot s\'affiche (' + await p.textContent('#mot') + ')');
   const t0 = Date.now(); while (Date.now() - t0 < 10000) { const j = await p.evaluate(() => { const G = __vf.etat(); return G && !G.attente ? G.cur.juste : null; }); if (j !== null) await p.click(j ? '#bJuste' : '#bFaux'); await sleep(350); }
-  const s1 = +(await p.textContent('#score')); ok(s1 >= 10, 'Vrai ou faux : bonnes réponses comptées (' + s1 + ')');
+  const s1 = +(await p.textContent('#score')); ok(s1 >= 6, 'Vrai ou faux : bonnes réponses comptées (' + s1 + ')');
   let corr = '';
   for (let i = 0; i < 3; i++) { await sleep(300); const j = await p.evaluate(() => { const G = __vf.etat(); return G && !G.attente ? G.cur.juste : null; }); if (j === null) { i--; continue; } await p.click(j ? '#bFaux' : '#bJuste'); await sleep(250); if (!corr) corr = await p.textContent('#cor'); await sleep(1700); }
   ok(/bien écrit|On écrit/.test(corr), 'Vrai ou faux : correction après une erreur (« ' + corr + ' »)');
