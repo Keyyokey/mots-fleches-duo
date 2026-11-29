@@ -120,10 +120,9 @@ _CORPS = {
     </div>
     <div class="tm-zone sp-zone" id="zone"><canvas id="cv" aria-label="Plateau du serpent"></canvas><div class="tm-msg" id="msg"></div><div class="sp-dec" id="decompte" hidden>3</div></div>
     <div class="sp-pad" id="pad">
-      <button type="button" data-d="haut" aria-label="Haut"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-      <button type="button" data-d="gauche" aria-label="Gauche"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <button type="button" data-d="bas" aria-label="Bas"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <button type="button" data-d="droite" aria-label="Droite"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" id="bG" aria-label="Tourner à gauche"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button type="button" id="bT" class="turbo" aria-label="Turbo"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Turbo</span><i><b id="turboJ"></b></i></button>
+      <button type="button" id="bD" aria-label="Tourner à droite"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     </div>
   </main>"""),
  "tranche": ("Tranche-mots", u_mgmots, """  <main class="tm">
@@ -135,6 +134,8 @@ _CORPS = {
     <div class="tm-zone" id="zone"><canvas id="cv" aria-label="Zone de jeu : tranche les bulles"></canvas><div class="tm-msg" id="msg"></div></div>
   </main>"""),
 }
+_poids = _json.load(open(os.path.join(_AP, "serpent_ia_poids.json"), encoding="utf8"))["poids"]
+u_spia = emit("serpent-ia", "js", open(os.path.join(_AP, "serpent_ia.js"), encoding="utf8").read() + "\nwindow.SERPENT_POIDS=" + _json.dumps(_poids, separators=(",", ":")) + ";")
 _ATPL = open(os.path.join(_AP, "action.html"), encoding="utf8").read()
 _EXTRA = {"serpent": """<div class="voile" id="duel" hidden><div class="fen">
   <img class="pop" src="/d/pop-inviter-7369ea61b6.webp" alt="" width="112" height="112">
@@ -159,7 +160,7 @@ _EXTRA = {"serpent": """<div class="voile" id="duel" hidden><div class="fen">
 for _cle, (_nom, _data, _corps) in _CORPS.items():
     _js = emit(_cle, "js", open(os.path.join(_AP, _cle + ".js"), encoding="utf8").read())
     _h = (_ATPL.replace("{{CORPS}}", _corps).replace("{{NOM}}", _nom).replace("{{CLE}}", _cle).replace("{{CSS}}", u_acss).replace("{{CSS2}}", u_actcss)
-          .replace("{{JSC}}", u_actjs).replace("{{EXTRA}}", _EXTRA.get(_cle, "")).replace("{{JS}}", _js).replace("{{DATA}}", '<script src="' + _data + '"></script>' if _data else ""))
+          .replace("{{JSC}}", u_actjs).replace("{{EXTRA}}", _EXTRA.get(_cle, "")).replace("{{JS}}", _js).replace("{{DATA}}", "".join('<script src="' + d + '"></script>' for d in ([_data] + ([u_spia] if _cle == "serpent" else [])) if d)))
     _h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", " \\1", _h)
     open(os.path.join(PUB, _cle + ".html"), "w", encoding="utf8").write(_h)
 print("jeux d'action :", u_actcss, u_actjs, u_vfmots, u_mgmots)

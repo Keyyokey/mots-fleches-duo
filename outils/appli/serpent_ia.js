@@ -1,0 +1,54 @@
+// 29/11 : cerveau des serpents-robots du Serpent des mots — partagé entre le jeu (navigateur) et l'entraînement (Node).
+// Perception : 16 rayons répartis sur 270° devant la tête ; chacun renvoie la proximité (0 = rien, 1 = collé) du mur ou du corps
+// d'un serpent le plus proche dans la direction du rayon, jusqu'à PORTEE unités. Plus la direction de la lettre la plus proche
+// (sinus et cosinus de l'angle relatif) et sa proximité.
+// Décision : petit réseau de neurones (19 entrées → 10 neurones tanh → 2 sorties) : virage [-1, 1] et turbo (> 0,5).
+// Les poids sont trouvés par neuroévolution (outils/appli/entraine_ia.js) et rangés dans serpent_ia_poids.json.
+(function (racine) {
+  "use strict";
+  const NR = 16, PORTEE = 34, ENT = NR + 3, CACHE = 10, SORT = 2;
+  const TAILLE = ENT * CACHE + CACHE + CACHE * SORT + SORT;   // nombre de poids
+  // distance le long d'un rayon (origine o, direction d unitaire) jusqu'au cercle (c, r), ou Infinity
+  function rayCercle(ox, oy, dx, dy, cx, cy, r) {
+    const fx = cx - ox, fy = cy - oy, t = fx * dx + fy * dy; if (t < 0) return Infinity;
+    const p2 = fx * fx + fy * fy - t * t, r2 = r * r; if (p2 > r2) return Infinity;
+    return t - Math.sqrt(r2 - p2);
+  }
+  function rayMur(ox, oy, dx, dy, W, H) {
+    let t = Infinity;
+    if (dx > 1e-6) t = Math.min(t, (W - ox) / dx); else if (dx < -1e-6) t = Math.min(t, -ox / dx);
+    if (dy > 1e-6) t = Math.min(t, (H - oy) / dy); else if (dy < -1e-6) t = Math.min(t, -oy / dy);
+    return t;
+  }
+  // monde : { W, H, serpents: [{ x, y, a, corps: [[x,y],…], r }], lettres: [{ x, y }] } ; moi : le serpent qui perçoit
+  function capteurs(moi, monde, sortie) {
+    const e = sortie || new Float32Array(ENT);
+    for (let i = 0; i < NR; i++) {
+      const ang = moi.a + (-0.75 + 1.5 * i / (NR - 1)) * Math.PI, dx = Math.cos(ang), dy = Math.sin(ang);
+      let t = rayMur(moi.x, moi.y, dx, dy, monde.W, monde.H);
+      for (const s of monde.serpents) {
+        if (!s.vivant && s.vivant !== undefined) continue;
+        const C = s.corps, pas = C.length > 40 ? 2 : 1;
+        for (let k = (s === moi ? 8 : 0); k < C.length; k += pas) {
+          const p = C[k], ddx = p[0] - moi.x, ddy = p[1] - moi.y; if (ddx * ddx + ddy * ddy > (PORTEE + 4) * (PORTEE + 4)) continue;
+          const d = rayCercle(moi.x, moi.y, dx, dy, p[0], p[1], s.r); if (d < t) t = d;
+        }
+      }
+      e[i] = t >= PORTEE ? 0 : 1 - Math.max(0, t) / PORTEE;
+    }
+    let best = null, bd = Infinity; for (const l of monde.lettres) { const d = (l.x - moi.x) ** 2 + (l.y - moi.y) ** 2; if (d < bd) { bd = d; best = l; } }
+    if (best) { const rel = Math.atan2(best.y - moi.y, best.x - moi.x) - moi.a; e[NR] = Math.sin(rel); e[NR + 1] = Math.cos(rel); e[NR + 2] = Math.max(0, 1 - Math.sqrt(bd) / 120); }
+    else { e[NR] = 0; e[NR + 1] = 0; e[NR + 2] = 0; }
+    return e;
+  }
+  function pense(poids, e) {
+    let k = 0; const h = new Float32Array(CACHE);
+    for (let j = 0; j < CACHE; j++) { let s = 0; for (let i = 0; i < ENT; i++) s += e[i] * poids[k++]; h[j] = Math.tanh(s + poids[ENT * CACHE + j]); }
+    k = ENT * CACHE + CACHE; const o = [0, 0];
+    for (let m = 0; m < SORT; m++) { let s = 0; for (let j = 0; j < CACHE; j++) s += h[j] * poids[k++]; o[m] = s; }
+    for (let m = 0; m < SORT; m++) o[m] += poids[k++];
+    return { virage: Math.tanh(o[0]), turbo: 1 / (1 + Math.exp(-o[1])) };
+  }
+  const API = { NR, PORTEE, ENT, TAILLE, capteurs, pense };
+  if (typeof module !== "undefined" && module.exports) module.exports = API; else racine.SERPENT_IA = API;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -496,10 +496,38 @@
 .sp-pad {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(3, 72px);
-  grid-template-rows: 56px 56px;
-  gap: 6px;
+  grid-template-columns: 84px minmax(0, 220px) 84px;
+  grid-template-rows: 64px;
+  gap: 10px;
   justify-content: center;
+}
+.sp-pad .turbo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--act);
+  color: var(--actI);
+  box-shadow: 0 4px 0 var(--actB);
+  font: 1000 1.15rem Nunito, sans-serif;
+}
+.sp-pad .turbo:active {
+  background: #ffe27a;
+  box-shadow: 0 1px 0 var(--actB);
+}
+.sp-pad .turbo i {
+  display: block;
+  width: 70%;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(42, 15, 26, 0.25);
+  overflow: hidden;
+}
+.sp-pad .turbo b {
+  display: block;
+  height: 100%;
+  background: #2a0f1a;
+  transform-origin: left;
+  border-radius: 99px;
 }
 .sp-pad button {
   all: unset;
@@ -610,4 +638,16 @@
   font-weight: 900;
   word-break: break-all;
   color: var(--bois);
+}
+.sp-pad .turbo span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sp-pad .turbo span svg {
+  width: 22px;
+  height: 22px;
+  fill: #2a0f1a;
+  stroke: #2a0f1a;
+  stroke-width: 1.5;
 }

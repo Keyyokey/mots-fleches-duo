@@ -3,20 +3,13 @@
 const { chromium } = require(process.env.PW || 'playwright'); const fs = require('fs'), path = require('path');
 const U = process.env.U || 'http://localhost:3999'; const res = []; const ok = (c, l) => { res.push((c ? '✅ ' : '❌ ') + l); return c };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-// pilote : chemin le plus court vers la prochaine lettre, en évitant murs, corps, pièges et lettres hors ordre
+// pilote (v2, mouvement continu) : vise la prochaine lettre ; s'écarte des robots trop proches
 const PILOTE = `window.__pilote = setInterval(() => {
-  const G = window.__sp && __sp.etat(); if (!G || G.fini || !G.mot) return;
-  const att = G.mot.w[G.k], C = 12, R = 14, h = G.corps[0];
-  const bloque = new Set(G.corps.slice(0, -1).map(p => p + "")); G.lettres.forEach(l => { if (l.ch !== att) bloque.add(l.x + "," + l.y); });
-  const cible = G.lettres.filter(l => l.ch === att).map(l => l.x + "," + l.y); if (!cible.length) return;
-  const vu = new Map([[h + "", null]]), q = [h]; let fin = null;
-  while (q.length && !fin) { const c = q.shift(); for (const d of [[0,-1],[0,1],[-1,0],[1,0]]) { const n = [c[0] + d[0], c[1] + d[1]], k = n + ""; if (n[0] < 0 || n[1] < 0 || n[0] >= C || n[1] >= R || vu.has(k) || bloque.has(k)) continue; vu.set(k, c); if (cible.includes(k)) { fin = n; break; } q.push(n); } }
-  if (!fin) return; let c = fin; while (vu.get(c + "") + "" !== h + "") c = vu.get(c + "");
-  const d = [c[0] - h[0], c[1] - h[1]], cur = G.file.length ? G.file[G.file.length - 1] : G.dir;
-  if (d[0] === cur[0] && d[1] === cur[1]) return;
-  const key = d[1] < 0 ? "ArrowUp" : d[1] > 0 ? "ArrowDown" : d[0] < 0 ? "ArrowLeft" : "ArrowRight";
-  if (G.file.length === 0) dispatchEvent(new KeyboardEvent("keydown", { key }));
-}, 40);`;
+  const G = window.__sp && __sp.etat(); if (!G || G.fini || !G.mot) return; const me = G.moi, att = G.mot.w[G.k];
+  const l = G.lettres.find(l => l.ch === att); if (!l) return; let x = l.x, y = l.y;
+  for (const r of G.robots) if (r.vivant) for (const p of r.corps) { const d = Math.hypot(p[0] - me.x, p[1] - me.y); if (d < 9) { x = me.x + (me.x - p[0]) * 3; y = me.y + (me.y - p[1]) * 3; break; } }
+  __sp.vise(Math.max(4, Math.min(96, x)), Math.max(4, Math.min(146, y)));
+}, 50);`;
 (async () => {
   const br = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' }); const errs = [];
   const mk = async () => { const c = await br.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.route(/fonts\./, r => r.abort()); await p.goto(U + '/appli');
@@ -29,12 +22,20 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await a.click('#niveaux button[data-v=facile]'); await sleep(800);
   const e0 = await a.evaluate(() => { const G = __sp.etat(); return { mot: G.mot.w, lettres: G.lettres.length, def: document.querySelector('#def').textContent }; });
   ok(e0.mot.length >= 4 && e0.lettres === 3 && e0.def.length > 2, 'Facile : la prochaine lettre et 2 pièges (' + e0.mot + ', « ' + e0.def + ' »)');
-  await a.evaluate(PILOTE); await sleep(16000);
-  const e1 = await a.evaluate(() => { const G = __sp.etat(); return { mots: G.nbMots, score: G.score, long: G.corps.length, vies: G.vies }; });
-  ok(e1.mots >= 1 && e1.long > 3, 'lettres mangées dans l\'ordre, mot écrit, serpent qui grandit (' + JSON.stringify(e1) + ')');
-  await a.evaluate(() => clearInterval(__pilote)); await a.keyboard.press('ArrowLeft'); await sleep(5000);
-  ok(await a.evaluate(() => __sp.etat().vies) < e1.vies, 'mur : une vie en moins');
-  await a.evaluate(() => { __sp.etat().t0 -= 200000; }); await sleep(1800);
+  ok(await a.evaluate(() => __sp.etat().robots.length === 1 && !!window.SERPENT_POIDS && window.SERPENT_POIDS.length === window.SERPENT_IA.TAILLE), 'Facile : un serpent-robot piloté par son réseau de neurones');
+  const p0 = await a.evaluate(() => { const r = __sp.etat().robots[0]; return [r.x, r.y]; }); await sleep(1500);
+  const p1 = await a.evaluate(() => { const r = __sp.etat().robots[0]; return [r.x, r.y, r.vivant]; });
+  ok(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 3 || !p1[2], 'le robot se déplace tout seul');
+  await a.evaluate(PILOTE); for (let i = 0; i < 40 && !(await a.evaluate(() => __sp.etat().nbMots)); i++) await sleep(1000);
+  const e1 = await a.evaluate(() => { const G = __sp.etat(); return { mots: G.nbMots, score: G.score, long: G.moi.long, vies: G.vies }; });
+  ok(e1.mots >= 1 && e1.long > 16, 'lettres mangées dans l\'ordre, mot écrit, serpent qui grandit (' + JSON.stringify(e1) + ')');
+  await a.evaluate(() => { clearInterval(__pilote); __sp.vise(50, 75); __sp.etat().robots.forEach(r => { r.vivant = false; r.mort = 999; }); });
+  await a.click('#bT', { delay: 700 }); ok(await a.evaluate(() => __sp.etat().moi.energie < 0.9), 'turbo : la jauge se vide');
+  const v0 = await a.evaluate(() => __sp.etat().vies);
+  await a.evaluate(() => { const me = __sp.etat().moi; me.invul = 0; __sp.vise(-30, me.y); });
+  for (let i = 0; i < 30 && await a.evaluate(() => __sp.etat().vies) >= v0; i++) await sleep(200);
+  ok(await a.evaluate(() => __sp.etat().vies) < v0, 'mur : une vie en moins');
+  await a.evaluate(() => { __sp.etat().t = 119.5; }); await sleep(2000);
   ok(await a.isVisible('#fin'), 'fin de partie au bout des 2 minutes'); await sleep(1200);
   ok(/\+\d|Plafond/.test(await a.textContent('#finPts')), 'points au classement (' + await a.textContent('#finPts') + ')');
   // duel
@@ -44,7 +45,7 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await b.click('#defier'); await sleep(200); await b.fill('#dCode', code); await b.click('#dRejoindre'); await sleep(1500);
   ok(await b.isVisible('#decompte'), 'duel : compte à rebours');
   await sleep(2500); await a.evaluate(PILOTE); await b.evaluate(PILOTE); await sleep(5000);
-  const ga = await a.evaluate(() => ((__sp.duel() || {}).autre || {}).s?.length || 0), gb = await b.evaluate(() => ((__sp.duel() || {}).autre || {}).s?.length || 0);
+  const ga = await a.evaluate(() => ((__sp.duel() || {}).autre || {}).corps?.length || 0), gb = await b.evaluate(() => ((__sp.duel() || {}).autre || {}).corps?.length || 0);
   ok(ga > 2 && gb > 2 && await a.isVisible('#adv'), 'duel : chacun reçoit le serpent de l\'autre (fantôme)');
   for (let i = 0; i < 90; i++) { await sleep(1000); if (await a.isVisible('#fin') && await b.isVisible('#fin')) break; }
   const ta = await a.textContent('#finT'), tb = await b.textContent('#finT');

@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/d/appli-0ae32d4253.css">
-<link rel="stylesheet" href="/d/action-9f1a012537.css">
+<link rel="stylesheet" href="/d/action-a741771248.css">
 </head>
 <body class="act act-serpent">
 <div id="ecran">
@@ -28,10 +28,9 @@
     </div>
     <div class="tm-zone sp-zone" id="zone"><canvas id="cv" aria-label="Plateau du serpent"></canvas><div class="tm-msg" id="msg"></div><div class="sp-dec" id="decompte" hidden>3</div></div>
     <div class="sp-pad" id="pad">
-      <button type="button" data-d="haut" aria-label="Haut"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-      <button type="button" data-d="gauche" aria-label="Gauche"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <button type="button" data-d="bas" aria-label="Bas"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <button type="button" data-d="droite" aria-label="Droite"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" id="bG" aria-label="Tourner à gauche"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button type="button" id="bT" class="turbo" aria-label="Turbo"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Turbo</span><i><b id="turboJ"></b></i></button>
+      <button type="button" id="bD" aria-label="Tourner à droite"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     </div>
   </main>
 </div>
@@ -80,7 +79,7 @@
   <div id="attPrive"><p class="muet">Envoie ce lien à la personne que tu veux défier :</p><p class="lien-duel" id="attLien"></p><button class="btn jaune" id="attPartage" type="button">Envoyer le lien</button></div>
   <button class="lien" id="attX" type="button">Annuler</button>
 </div></div>
-<script src="/d/magnetico-bf00c0ed3b.js"></script>
-<script src="/d/serpent-86710db55f.js"></script>
+<script src="/d/magnetico-bf00c0ed3b.js"></script><script src="/d/serpent-ia-601da5d3ea.js"></script>
+<script src="/d/serpent-d1946240da.js"></script>
 </body>
 </html>

@@ -1158,7 +1158,7 @@ async function snkBonus(d) {
 }
 function snkVue(d, name) {
   return { code: d.code, niv: d.niv, seed: d.seed, prive: d.prive, depart: d.depart, now: Date.now(), gagnant: d.gagnant, moi: d.joueurs.findIndex(j => j.name === name),
-    joueurs: d.joueurs.map(j => ({ name: j.name, s: j.s, m: j.m, v: j.v, out: j.v <= 0 || !!j.quit })) };
+    joueurs: d.joueurs.map(j => ({ name: j.name, s: j.s, a: j.a || 0, m: j.m, v: j.v, out: j.v <= 0 || !!j.quit })) };
 }
 async function snkApi(b, out) {
   const name = normPseudo(b.name); let p = null;
@@ -1181,7 +1181,8 @@ async function snkApi(b, out) {
   if (b.op === "quit") { j.quit = true; if (!d.depart) SNK.delete(d.code); snkJuge(d); await snkBonus(d); return out(200, { ok: 1 }); }
   if (b.op === "etat") {
     if (d.depart && Date.now() >= d.depart && !d.gagnant) {
-      if (Array.isArray(b.s)) j.s = b.s.slice(0, 40).filter(c => Array.isArray(c) && c.length === 2 && c.every(n => Number.isInteger(n) && n >= 0 && n < 20));
+      if (Array.isArray(b.s)) j.s = b.s.slice(0, 40).filter(c => Array.isArray(c) && c.length === 2 && c.every(n => Number.isInteger(n) && n >= 0 && n <= 1600));
+      if (Number.isFinite(Number(b.a))) j.a = Math.round(Number(b.a));
       const m = Math.max(0, Math.min(SNK_BUT, Math.floor(Number(b.m) || 0))); if (m >= SNK_BUT && j.m < SNK_BUT) j.tBut = Date.now(); j.m = Math.max(j.m, m);
       const v = Number(b.v); if (Number.isFinite(v)) j.v = Math.max(0, Math.min(3, Math.floor(v))); if (b.fin) j.fin = true;
     }
