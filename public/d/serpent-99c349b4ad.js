@@ -8,23 +8,23 @@
 (() => {
   "use strict";
   const $ = s => document.querySelector(s), A = window.ACT, M = window.MG_MOTS || {}, IA = window.SERPENT_IA, POIDS = window.SERPENT_POIDS;
-  const W = 100, H = 150, R = 2.2, ESP = 1.4, ROrbe = 3.8, DUREE = 120, BUT = 5, DUREE_DUEL = 150;
+  const W = 100, H = 110, R = 2.2, ESP = 1.4, ROrbe = 3.8, DUREE = 120, BUT = 5, DUREE_DUEL = 150, CACHE_S = 5, CACHE_MAX = 2, CACHE_RECH = 15;
   const NIV = {
-    facile: { src: ["facile"], min: 4, max: 6, v: 14, vir: 2.7, pieges: 2, tout: false, robots: 1 },
-    normal: { src: ["facile", "normal"], min: 4, max: 7, v: 15, vir: 3.0, pieges: 3, tout: true, robots: 2 },
-    difficile: { src: ["normal", "difficile"], min: 5, max: 8, v: 17.5, vir: 3.3, pieges: 4, tout: true, robots: 3 },
+    facile: { src: ["facile"], min: 4, max: 6, v: 14, vir: 3.4, pieges: 2, tout: false, robots: 1, doux: true },
+    normal: { src: ["facile", "normal"], min: 4, max: 7, v: 15, vir: 3.6, pieges: 3, tout: true, robots: 2 },
+    difficile: { src: ["normal", "difficile"], min: 5, max: 8, v: 17.5, vir: 3.9, pieges: 4, tout: true, robots: 3 },
   };
   const ABC = "ABCDEFGHIJLMNOPRSTUV";
   const PEAUX = { moi: ["#2ec4b6", "#7ee8dd", "#137d72"], autre: ["#8b5cf6", "#c4a8ff", "#5b2fb3"], robots: [["#ff6b6b", "#ffb0a8", "#b23a3a"], ["#ffa94d", "#ffd7a3", "#c4621a"], ["#e86fd0", "#ffb8ef", "#9c3489"]] };
   const NOMS_ROBOTS = ["Bip", "Zigzag", "Pixel"];
   const cv = $("#cv"), ctx = cv.getContext("2d"), zone = $("#zone");
   let S = 4, OX = 0, OY = 0, ZW = 0, ZH = 0, DPR = 1, FOND = null, G = null, raf = 0, DUEL = null, pollT = 0, last = 0;
-  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches; let ORBES = {};
   const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const arrondi = (c, x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
   // ---------- échelle et fond (dessiné une fois dans un canevas caché) ----------
   function taille() {
-    const r = zone.getBoundingClientRect(); if (!r.width || !r.height) return; DPR = Math.min(2, devicePixelRatio || 1); ZW = r.width; ZH = r.height;
+    const r = zone.getBoundingClientRect(); if (!r.width || !r.height) return; DPR = Math.min(1.75, devicePixelRatio || 1); ZW = r.width; ORBES = {}; ZH = r.height;
     S = Math.min(ZW / W, ZH / H); OX = (ZW - W * S) / 2; OY = (ZH - H * S) / 2;
     cv.width = ZW * DPR; cv.height = ZH * DPR; cv.style.width = ZW + "px"; cv.style.height = ZH + "px"; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     FOND = document.createElement("canvas"); FOND.width = cv.width; FOND.height = cv.height; const f = FOND.getContext("2d"); f.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -42,7 +42,7 @@
   // ---------- serpents ----------
   function serpent(x, y, a, long, peau, nom) { const s = { x, y, a, long, peau, nom, r: R, corps: [], vivant: true, turbo: 0, energie: 1, invul: 0 }; for (let i = 0; i < long; i++) s.corps.push([x - Math.cos(a) * ESP * i, y - Math.sin(a) * ESP * i]); return s; }
   function avance(s, virage, vit, dt) {
-    s.a += virage * dt; s.x += Math.cos(s.a) * vit * dt; s.y += Math.sin(s.a) * vit * dt;
+    s.a += virage * dt; s.dist = (s.dist || 0) + vit * dt; s.x += Math.cos(s.a) * vit * dt; s.y += Math.sin(s.a) * vit * dt;
     let t = s.corps[0]; while ((s.x - t[0]) ** 2 + (s.y - t[1]) ** 2 >= ESP * ESP) { const d = Math.hypot(s.x - t[0], s.y - t[1]); t = [t[0] + (s.x - t[0]) / d * ESP, t[1] + (s.y - t[1]) / d * ESP]; s.corps.unshift(t); }
     if (s.corps.length > s.long) s.corps.length = s.long;
   }
@@ -53,13 +53,13 @@
     const seed = opts.seed || Math.floor(Math.random() * 2 ** 31), R0 = rng(seed), L = liste(c);
     const mots = []; for (let i = 0; i < 60; i++) mots.push(L[Math.floor(R0() * L.length)]);
     G = { c, seed, mots, i: -1, vies: 3, score: 0, nbMots: 0, t: 0, fini: false, duel: !!opts.duel, pause: 0, effets: [], part: [], cible: null, tourne: 0, boost: false, pasEncore: 0 };
-    G.moi = serpent(W / 2, H * 0.75, -Math.PI / 2, 16, PEAUX.moi, "");
+    G.moi = serpent(W / 2, H * 0.78, -Math.PI / 2, 16, PEAUX.moi, ""); G.caches = CACHE_MAX; G.cacheRech = 0; G.cacheFin = 0; G.cacheSubi = 0; peintCache();
     G.robots = G.duel || !IA || !POIDS ? [] : Array.from({ length: c.robots }, (_, i) => robotNe(i));
     A.vies(3, 3); A.score(0); motSuivant(); last = performance.now();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
   }
   function robotNe(i) {
-    const coins = [[12, 14, 0.8], [88, 14, 2.3], [12, 136, -0.8], [88, 136, -2.3]], k = coins[(i + Math.floor(Math.random() * 4)) % 4];
+    const coins = [[12, 12, 0.8], [88, 12, 2.3], [12, H - 12, -0.8], [88, H - 12, -2.3]], k = coins[(i + Math.floor(Math.random() * 4)) % 4];
     const r = serpent(k[0], k[1], k[2], 26, PEAUX.robots[i % 3], NOMS_ROBOTS[i % 3]); r.id = i; r.invul = 1.5; return r;
   }
   function motSuivant() {
@@ -73,7 +73,7 @@
   function pose(ch, role, j, R2) {
     const R1 = R2 || G.R;
     for (let n = 0; n < 60; n++) {
-      const x = 8 + R1() * (W - 16), y = 10 + R1() * (H - 20);
+      const x = 8 + R1() * (W - 16), y = 8 + R1() * (H - 16);
       if (Math.hypot(x - G.moi.x, y - G.moi.y) < 22 || G.lettres.some(l => Math.hypot(l.x - x, l.y - y) < 11) || touche(x, y, G.moi, ROrbe + 2)) continue;
       G.lettres.push({ x, y, ch, role, j, t: performance.now(), ph: R1() * 6 }); return;
     }
@@ -85,7 +85,9 @@
   function perdVie(t) {
     G.vies--; A.vies(G.vies, 3); A.SON.faux(); A.vibre(150); message(t); eclats(G.moi.x, G.moi.y, "#2ec4b6", 22, 40);
     if (G.vies <= 0) return termine();
-    G.moi = serpent(W / 2, H * 0.75, -Math.PI / 2, Math.max(16, G.moi.long - 6), PEAUX.moi, ""); G.moi.invul = 2; G.cible = null; G.pause = G.t + 0.7;
+    let px = W / 2, py = H * 0.78, best = -1;   // on réapparaît là où les robots sont le plus loin
+    for (const [cx, cy] of [[W / 2, H * 0.78], [W / 2, H * 0.22], [W * 0.25, H / 2], [W * 0.75, H / 2]]) { let d = 1e9; for (const r of G.robots) if (r.vivant) for (const p of r.corps) d = Math.min(d, Math.hypot(p[0] - cx, p[1] - cy)); if (d > best) { best = d; px = cx; py = cy; } }
+    G.moi = serpent(px, py, py > H / 2 ? -Math.PI / 2 : Math.PI / 2, Math.max(16, G.moi.long - 6), PEAUX.moi, ""); G.moi.invul = 2.5; G.cible = null; G.pause = G.t + 0.7;
   }
   function mange(l, idx) {
     const att = G.mot.w[G.k];
@@ -104,31 +106,61 @@
     if (G.duel) { envoie(); return; }
     setTimeout(() => A.fin(G.score, G.nbMots + " mot" + (G.nbMots > 1 ? "s" : "") + " écrit" + (G.nbMots > 1 ? "s" : "")), 900);
   }
-  // ---------- commandes : doigt (le serpent va vers le doigt), boutons tourner / turbo, clavier ----------
+  // ---------- commandes : joystick (direction absolue : à gauche = vers la gauche de l'écran), doigt sur le plateau,
+  // Turbo, « Lettre off », clavier (flèches = directions absolues, espace = turbo, L = lettre off) ----------
   const versArene = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - OX) / S, y: (e.clientY - r.top - OY) / S }; };
   cv.addEventListener("pointerdown", e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (G) G.cible = versArene(e); });
   cv.addEventListener("pointermove", e => { if (G && G.cible) G.cible = versArene(e); });
   const lache = () => { if (G) G.cible = null; }; cv.addEventListener("pointerup", lache); cv.addEventListener("pointercancel", lache);
+  const joy = $("#joy"), bouton = $("#joyB"); let joyId = null;
+  function joyBouge(e) {
+    const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy), max = r.width * 0.32, k = d > max ? max / d : 1;
+    bouton.style.transform = "translate(" + dx * k + "px," + dy * k + "px)";
+    if (G && d > 10) { G.dirCible = Math.atan2(dy, dx); G.cible = null; }
+  }
+  joy.addEventListener("pointerdown", e => { e.preventDefault(); joyId = e.pointerId; try { joy.setPointerCapture(e.pointerId); } catch (x) {} joy.classList.add("on"); joyBouge(e); });
+  joy.addEventListener("pointermove", e => { if (e.pointerId === joyId) joyBouge(e); });
+  const joyFin = e => { if (e.pointerId !== joyId) return; joyId = null; joy.classList.remove("on"); bouton.style.transform = ""; if (G) G.dirCible = null; };
+  joy.addEventListener("pointerup", joyFin); joy.addEventListener("pointercancel", joyFin);
   const tient = (el, on, off) => { el.addEventListener("pointerdown", e => { e.preventDefault(); on(); }); for (const ev of ["pointerup", "pointerleave", "pointercancel"]) el.addEventListener(ev, off); };
-  tient($("#bG"), () => { if (G) G.tourne = -1; }, () => { if (G && G.tourne < 0) G.tourne = 0; });
-  tient($("#bD"), () => { if (G) G.tourne = 1; }, () => { if (G && G.tourne > 0) G.tourne = 0; });
   tient($("#bT"), () => { if (G) G.boost = true; }, () => { if (G) G.boost = false; });
-  addEventListener("keydown", e => { if (!G) return; if (e.key === "ArrowLeft") G.tourne = -1; else if (e.key === "ArrowRight") G.tourne = 1; else if (e.key === " " || e.key === "ArrowUp") G.boost = true; else return; e.preventDefault(); });
-  addEventListener("keyup", e => { if (!G) return; if (e.key === "ArrowLeft" && G.tourne < 0 || e.key === "ArrowRight" && G.tourne > 0) G.tourne = 0; if (e.key === " " || e.key === "ArrowUp") G.boost = false; });
+  $("#bC").addEventListener("pointerdown", e => { e.preventDefault(); cacheLettre(); });
+  const TOUCHES = new Set(), VECT = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  function dirClavier() { let x = 0, y = 0; for (const k of TOUCHES) { x += VECT[k][0]; y += VECT[k][1]; } if (G) G.dirCible = x || y ? Math.atan2(y, x) : null; }
+  addEventListener("keydown", e => { if (!G) return; if (VECT[e.key]) { TOUCHES.add(e.key); dirClavier(); } else if (e.key === " ") G.boost = true; else if (e.key === "l" || e.key === "L") cacheLettre(); else return; e.preventDefault(); });
+  addEventListener("keyup", e => { if (!G) return; if (VECT[e.key]) { TOUCHES.delete(e.key); dirClavier(); } if (e.key === " ") G.boost = false; });
+  // « Lettre off » : 2 fois par partie, 15 s de recharge. Duel : la prochaine lettre de l'adversaire disparaît 5 s de son plateau.
+  // Seul : tes lettres deviennent invisibles pour les robots pendant 5 s (ils ne peuvent plus les chiper).
+  function cacheLettre() {
+    if (!G || G.fini || G.caches <= 0 || G.t < G.cacheRech) return;
+    G.caches--; G.cacheRech = G.t + CACHE_RECH; G.cacheFin = G.t + CACHE_S; A.SON.coupe(); peintCache();
+    if (G.duel && DUEL) { A.api("snk", { op: "cache", code: DUEL.code }).catch(() => {}); message("Lettre cachée à " + (DUEL.autre ? DUEL.autre.name : "ton adversaire") + " (5 s)"); }
+    else message("Tes lettres sont invisibles pour les robots (5 s)");
+  }
+  function peintCache() {
+    const b = $("#bC"); if (!b || !G) return; const rech = Math.max(0, G.cacheRech - G.t);
+    b.querySelector("em").textContent = "×" + G.caches; b.disabled = G.caches <= 0 || rech > 0;
+    b.style.setProperty("--p", G.caches > 0 && rech > 0 ? (1 - rech / CACHE_RECH) * 360 + "deg" : "360deg");
+  }
   // ---------- simulation ----------
   const CAPT = IA ? new Float32Array(IA.ENT) : null;
   function etape(dt) {
     const me = G.moi, c = G.c;
-    let vir = G.tourne * c.vir;   // virage : vers le doigt (au plus le rayon de braquage), sinon boutons / clavier
-    if (G.cible) { let d = Math.atan2(G.cible.y - me.y, G.cible.x - me.x) - me.a; d = Math.atan2(Math.sin(d), Math.cos(d)); vir = Math.max(-c.vir, Math.min(c.vir, d * 6)); }
+    // virage vers la direction voulue (doigt sur le plateau, joystick ou flèches), au plus le rayon de braquage
+    const but = G.cible ? Math.atan2(G.cible.y - me.y, G.cible.x - me.x) : G.dirCible; let vir = 0;
+    if (but != null) { let d = but - me.a; d = Math.atan2(Math.sin(d), Math.cos(d)); vir = Math.max(-c.vir, Math.min(c.vir, d * 7)); }
     const tb = G.boost && me.energie > 0.02; me.turbo = tb ? 1 : 0; me.energie = Math.max(0, Math.min(1, me.energie + (tb ? -0.45 : 0.16) * dt));
     avance(me, vir, c.v * (tb ? 1.6 : 1), dt); me.invul = Math.max(0, me.invul - dt);
     if (tb && Math.random() < 0.5) { const q = me.corps[Math.min(me.corps.length - 1, 6)]; G.part.push({ x: q[0], y: q[1], vx: 0, vy: 0, r: 1.2, coul: "#7ee8dd", v: 0.7 }); }
-    $("#turboJ").style.transform = "scaleX(" + me.energie + ")";
+    if (Math.abs(me.energie - (G.jaugeVue || 0)) > 0.02) { G.jaugeVue = me.energie; $("#turboJ").style.transform = "scaleX(" + me.energie.toFixed(2) + ")"; }
     if (me.x < R || me.y < R || me.x > W - R || me.y > H - R) { if (me.invul > 0) { me.x = Math.max(R, Math.min(W - R, me.x)); me.y = Math.max(R, Math.min(H - R, me.y)); me.a += Math.PI; } else return perdVie("Aïe, le mur" + A.N + "!"); }
-    for (const r of G.robots) if (r.vivant && me.invul <= 0 && r.invul <= 0 && touche(me.x, me.y, r, R * 1.8)) return perdVie(r.nom + " t'a bloqué" + A.N + "!");
-    for (let i = G.lettres.length - 1; i >= 0; i--) { const l = G.lettres[i]; if ((l.x - me.x) ** 2 + (l.y - me.y) ** 2 < (ROrbe + R) ** 2) { mange(l, i); if (G.fini || G.moi !== me) return; break; } }
-    const monde = { W, H, serpents: [me, ...G.robots], lettres: G.lettres };   // robots : capteurs → cerveau → virage / turbo
+    for (const r of G.robots) if (r.vivant && me.invul <= 0 && r.invul <= 0 && touche(me.x, me.y, r, R * 1.8)) {
+      if (c.doux) { me.a += Math.PI; me.invul = 0.8; G.cible = null; if (G.t > G.pasEncore) { G.pasEncore = G.t + 1.5; texte(me.x, me.y - 5, r.nom + " te bloque" + A.N + "!", "#ffb0a8"); A.SON.coupe(); } break; }
+      return perdVie(r.nom + " t'a bloqué" + A.N + "!");
+    }
+    const subi = G.duel && G.t < G.cacheSubi, att0 = G.mot.w[G.k];
+    for (let i = G.lettres.length - 1; i >= 0; i--) { const l = G.lettres[i]; if (subi && l.ch === att0) continue; if ((l.x - me.x) ** 2 + (l.y - me.y) ** 2 < (ROrbe + R) ** 2) { mange(l, i); if (G.fini || G.moi !== me) return; break; } }
+    const cachees = G.t < G.cacheFin && !G.duel, monde = { W, H, serpents: [me, ...G.robots], lettres: cachees ? [] : G.lettres };   // robots : capteurs → cerveau → virage / turbo
     for (const r of G.robots) {
       if (!r.vivant) { r.mort -= dt; if (r.mort <= 0) Object.assign(r, robotNe(r.id)); continue; }
       const d = IA.pense(POIDS, IA.capteurs(r, monde, CAPT)), rt = d.turbo > 0.5 && r.energie > 0.05;
@@ -142,7 +174,7 @@
         continue;
       }
       // un robot peut chiper une lettre (une fois sur trois) : elle réapparaît ailleurs ; sinon il glisse dessous
-      for (let i = G.lettres.length - 1; i >= 0; i--) { const l = G.lettres[i]; if (l && (l.x - r.x) ** 2 + (l.y - r.y) ** 2 < (ROrbe + R) ** 2) { if (l.passe === r.id) continue; l.passe = r.id; if (Math.random() > 0.33) continue; G.lettres.splice(i, 1); eclats(l.x, l.y, "#fff3df", 8, 20); texte(l.x, l.y - 4, "Chipée" + A.N + "!", "#ffb0a8"); pose(l.ch, l.role, l.j, Math.random); } }
+      for (let i = G.lettres.length - 1; i >= 0; i--) { const l = G.lettres[i]; if (l && !cachees && (l.x - r.x) ** 2 + (l.y - r.y) ** 2 < (ROrbe + R) ** 2) { if (l.passe === r.id) continue; l.passe = r.id; if (Math.random() > 0.33) continue; G.lettres.splice(i, 1); eclats(l.x, l.y, "#fff3df", 8, 20); texte(l.x, l.y - 4, "Chipée" + A.N + "!", "#ffb0a8"); pose(l.ch, l.role, l.j, Math.random); } }
     }
   }
   function boucle(now) {
@@ -152,7 +184,8 @@
       if (attente) { $("#decompte").hidden = false; $("#decompte").textContent = Math.ceil((DUEL.depart - Date.now() - DUEL.decal) / 1000); }
       else {
         $("#decompte").hidden = true; G.t += dt;
-        const lim = G.duel ? DUREE_DUEL : DUREE, reste = Math.max(0, lim - G.t); $("#temps").style.transform = "scaleX(" + reste / lim + ")"; $("#temps").classList.toggle("urge", reste < 15);
+        const lim = G.duel ? DUREE_DUEL : DUREE, reste = Math.max(0, lim - G.t);
+        if (now - (G.domT || 0) > 100) { G.domT = now; $("#temps").style.transform = "scaleX(" + (reste / lim).toFixed(3) + ")"; $("#temps").classList.toggle("urge", reste < 15); peintCache(); }
         if (reste <= 0) termine(); else if (G.t >= G.pause) { const n = Math.ceil(dt / 0.02); for (let i = 0; i < n && !G.fini; i++) etape(dt / n); }
       }
     }
@@ -160,15 +193,23 @@
     for (const f of G.effets) { f.y -= 6 * dt; f.v -= dt * 0.9; } G.effets = G.effets.filter(f => f.v > 0);
     dessine(now); raf = requestAnimationFrame(boucle);
   }
-  // ---------- rendu ----------
+  // ---------- rendu (fluidité : corps tracé d'un seul trait le long du chemin, queue qui glisse sans à-coups,
+  // rayures en pointillés qui suivent le corps, orbes pré-dessinés une fois, aucune ombre floue par image) ----------
+  function chemin(s) {   // points de la tête à la queue, coupés à la longueur exacte du serpent
+    const P = [[s.x, s.y]], L = (s.long - 1) * ESP; let tot = 0, prev = P[0];
+    for (const p of s.corps) { const d = Math.hypot(p[0] - prev[0], p[1] - prev[1]); if (tot + d >= L) { const k = (L - tot) / (d || 1); P.push([prev[0] + (p[0] - prev[0]) * k, prev[1] + (p[1] - prev[1]) * k]); return P; } tot += d; P.push(p); prev = p; }
+    return P;
+  }
+  function trace(P) { ctx.beginPath(); ctx.moveTo(X(P[0][0]), Y(P[0][1])); for (let i = 1; i < P.length; i++) ctx.lineTo(X(P[i][0]), Y(P[i][1])); }
   function dessineSerpent(s, alpha, regard) {
-    const C = s.corps, n = C.length; if (!n) return; ctx.save(); ctx.globalAlpha = alpha;
-    if (s.turbo) { ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(126,232,221,.10)"; for (let i = n - 1; i >= 0; i -= 2) { ctx.beginPath(); ctx.arc(X(C[i][0]), Y(C[i][1]), s.r * S * 2.1, 0, 6.283); ctx.fill(); } ctx.globalCompositeOperation = "source-over"; }
-    for (let pass = 0; pass < 2; pass++) for (let i = n - 1; i >= 0; i--) {   // contour foncé, puis anneaux clairs / foncés (rayures)
-      const k = 0.62 + 0.38 * Math.min(1, (n - i) / 10), rr = s.r * S * k * (pass ? 1 : 1.18);
-      ctx.fillStyle = pass ? (Math.floor(i / 3) % 2 ? s.peau[0] : s.peau[1]) : s.peau[2]; ctx.beginPath(); ctx.arc(X(C[i][0]), Y(C[i][1]), rr, 0, 6.283); ctx.fill();
-    }
-    const hx = X(s.x), hy = Y(s.y), rr = s.r * S * 1.12;   // tête : reflet + yeux qui regardent la direction (ou la lettre visée)
+    if (!s.corps || !s.corps.length) return; const P = chemin(s), w = s.r * S * 2; ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    trace(P);
+    if (s.turbo) { ctx.strokeStyle = "rgba(126,232,221,.22)"; ctx.lineWidth = w * 2; ctx.stroke(); }
+    ctx.strokeStyle = s.peau[2]; ctx.lineWidth = w * 1.22; ctx.stroke();
+    ctx.strokeStyle = s.peau[0]; ctx.lineWidth = w; ctx.stroke();
+    ctx.setLineDash([ESP * S * 0.5, ESP * S * 2.7]); ctx.lineDashOffset = -(s.dist || 0) * S; ctx.strokeStyle = s.peau[1]; ctx.lineWidth = w * 0.55; ctx.stroke(); ctx.setLineDash([]);
+    const q = P[P.length - 1]; ctx.fillStyle = s.peau[0]; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), w * 0.42, 0, 6.283); ctx.fill();
+    const hx = X(s.x), hy = Y(s.y), rr = s.r * S * 1.15;   // tête : reflet + yeux qui regardent la direction (ou la lettre visée)
     ctx.fillStyle = s.peau[2]; ctx.beginPath(); ctx.arc(hx, hy, rr * 1.12, 0, 6.283); ctx.fill(); ctx.fillStyle = s.peau[0]; ctx.beginPath(); ctx.arc(hx, hy, rr, 0, 6.283); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(hx - rr * 0.25, hy - rr * 0.35, rr * 0.38, rr * 0.22, -0.5, 0, 6.283); ctx.fill();
     const ra = regard != null ? regard : s.a;
@@ -179,28 +220,45 @@
     }
     ctx.restore();
   }
-  function orbe(l, now, att) {
-    const x = X(l.x), y = Y(l.y), apparu = Math.max(0.01, Math.min(1, (now - l.t) / 300)), puls = reduit ? 1 : 1 + Math.sin(now / 380 + l.ph) * 0.06, r = ROrbe * S * apparu * puls;
-    const surl = !G.c.tout && l.ch === att, halo = surl ? "255,210,63" : "255,243,223";
-    const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 2.1); g.addColorStop(0, "rgba(" + halo + ",.45)"); g.addColorStop(1, "rgba(" + halo + ",0)");
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.1, 0, 6.283); ctx.fill();
-    ctx.fillStyle = surl ? "#c79a00" : "#e2b97a"; ctx.beginPath(); ctx.arc(x, y + r * 0.12, r, 0, 6.283); ctx.fill();
-    ctx.fillStyle = surl ? "#ffd23f" : "#fff3df"; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(x - r * 0.3, y - r * 0.42, r * 0.32, r * 0.16, -0.5, 0, 6.283); ctx.fill();
-    if (apparu > 0.6) { ctx.fillStyle = "#3b1d5c"; ctx.font = "1000 " + Math.round(r * 1.15) + "px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(l.ch, x, y + r * 0.08); }
+  function spriteOrbe(ch, surl, voile) {   // orbe dessiné une fois dans un petit canevas, puis simplement recopié
+    const k = ch + (surl ? 1 : 0) + (voile ? "v" : ""); if (ORBES[k]) return ORBES[k];
+    const r = ROrbe * S, t = Math.ceil(r * 4.4), c = document.createElement("canvas"); c.width = c.height = Math.ceil(t * DPR); const g = c.getContext("2d"); g.scale(DPR, DPR); const m = t / 2;
+    const halo = surl ? "255,210,63" : "255,243,223", gr = g.createRadialGradient(m, m, r * 0.6, m, m, r * 2.1); gr.addColorStop(0, "rgba(" + halo + ",.45)"); gr.addColorStop(1, "rgba(" + halo + ",0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(m, m, r * 2.1, 0, 6.283); g.fill();
+    g.fillStyle = surl ? "#c79a00" : "#e2b97a"; g.beginPath(); g.arc(m, m + r * 0.12, r, 0, 6.283); g.fill();
+    g.fillStyle = surl ? "#ffd23f" : "#fff3df"; g.beginPath(); g.arc(m, m, r, 0, 6.283); g.fill();
+    g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.ellipse(m - r * 0.3, m - r * 0.42, r * 0.32, r * 0.16, -0.5, 0, 6.283); g.fill();
+    g.fillStyle = "#3b1d5c"; g.font = "1000 " + Math.round(r * 1.15) + "px Nunito, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ch, m, m + r * 0.08);
+    if (voile) { g.strokeStyle = "#8b5cf6"; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.arc(m, m, r * 1.35, 0, 6.283); g.stroke(); }
+    return (ORBES[k] = { c, t });
+  }
+  function orbe(l, now, att, voileRobots) {
+    const apparu = Math.max(0.01, Math.min(1, (now - l.t) / 300)), puls = reduit ? 1 : 1 + Math.sin(now / 380 + l.ph) * 0.05, k = apparu * puls;
+    const sp = spriteOrbe(l.ch, !G.c.tout && l.ch === att, voileRobots), t = sp.t * k;
+    ctx.drawImage(sp.c, X(l.x) - t / 2, Y(l.y) - t / 2, t, t);
+  }
+  function brume(l, now) {   // lettre cachée par l'adversaire : une brume violette et un « ? »
+    const x = X(l.x), y = Y(l.y), r = ROrbe * S * (1 + Math.sin(now / 200) * 0.05);
+    ctx.fillStyle = "rgba(139,92,246,.35)"; ctx.beginPath(); ctx.arc(x, y, r * 1.2, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "rgba(255,243,223,.75)"; ctx.font = "1000 " + Math.round(r) + "px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?", x, y);
   }
   function pastille(x, y, t, coul) { ctx.font = "900 12px Nunito, sans-serif"; const w = ctx.measureText(t).width + 12; ctx.fillStyle = coul; arrondi(ctx, x - w / 2, y - 9, w, 18, 9); ctx.fill(); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x, y + 0.5); }
   function dessine(now) {
     if (FOND) ctx.drawImage(FOND, 0, 0, ZW, ZH); else ctx.clearRect(0, 0, ZW, ZH);
-    const att = G.mot ? G.mot.w[G.k] : ""; for (const l of G.lettres) orbe(l, now, att);
-    if (G.duel && DUEL && DUEL.autre && DUEL.autre.corps && DUEL.autre.corps.length) {   // adversaire : en transparence, sans collision
-      const o = DUEL.autre; dessineSerpent(o, 0.35); ctx.save(); ctx.globalAlpha = 0.8; pastille(X(o.x), Y(o.y) - R * S * 3, o.name, "#8b5cf6"); ctx.restore();
+    const att = G.mot ? G.mot.w[G.k] : "", subi = G.duel && G.t < G.cacheSubi, voile = !G.duel && G.t < G.cacheFin;
+    for (const l of G.lettres) { if (subi && l.ch === att) brume(l, now); else orbe(l, now, att, voile); }
+    if (G.duel && DUEL && DUEL.autre && DUEL.autre.cible && DUEL.autre.cible.length) {   // adversaire : en transparence, sans collision
+      const o = DUEL.autre, k = Math.min(1, (performance.now() - o.t) / 250);   // glissement doux entre deux nouvelles (toutes les 250 ms)
+      o.corps = o.depuis && o.depuis.length === o.cible.length ? o.cible.map((p, i) => [o.depuis[i][0] + (p[0] - o.depuis[i][0]) * k, o.depuis[i][1] + (p[1] - o.depuis[i][1]) * k]) : o.cible;
+      if (o.corps.length) { o.x = o.corps[0][0]; o.y = o.corps[0][1]; }
+      dessineSerpent(o, 0.35); ctx.save(); ctx.globalAlpha = 0.8; pastille(X(o.x), Y(o.y) - R * S * 3, o.name, "#8b5cf6"); ctx.restore();
     }
     for (const r of G.robots) if (r.vivant) { dessineSerpent(r, r.invul > 0 ? 0.5 : 1); ctx.save(); ctx.globalAlpha = 0.85; pastille(X(r.x), Y(r.y) - R * S * 3, r.nom + " · IA", r.peau[2]); ctx.restore(); }
     let regard = null; const prochaine = G.lettres.find(l => l.ch === att); if (prochaine) regard = Math.atan2(prochaine.y - G.moi.y, prochaine.x - G.moi.x);
     dessineSerpent(G.moi, G.moi.invul > 0 ? 0.55 : 1, regard);
     for (const p of G.part) { ctx.globalAlpha = Math.max(0, p.v); ctx.fillStyle = p.coul; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.r * S, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1;
-    for (const f of G.effets) { ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, f.v * 1.5)); ctx.fillStyle = f.coul; ctx.font = "1000 18px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.shadowColor = "rgba(20,8,40,.7)"; ctx.shadowBlur = 4; ctx.fillText(f.t, X(f.x), Y(f.y)); ctx.restore(); }
+    ctx.font = "1000 18px Nunito, sans-serif"; ctx.textAlign = "center";
+    for (const f of G.effets) { ctx.globalAlpha = Math.max(0, Math.min(1, f.v * 1.5)); ctx.fillStyle = "rgba(20,8,40,.7)"; ctx.fillText(f.t, X(f.x) + 1, Y(f.y) + 2); ctx.fillStyle = f.coul; ctx.fillText(f.t, X(f.x), Y(f.y)); } ctx.globalAlpha = 1;
   }
 
   // ---------- duel ----------
@@ -218,8 +276,9 @@
   function densifie(c) { const out = []; for (let i = 0; i < c.length; i++) { out.push(c[i]); if (i + 1 < c.length) for (const t of [1 / 3, 2 / 3]) out.push([c[i][0] + (c[i + 1][0] - c[i][0]) * t, c[i][1] + (c[i + 1][1] - c[i][1]) * t]); } return out; }
   function recoit(r) {
     if (!r || !r.joueurs) return; DUEL.decal = (r.now || Date.now()) - Date.now(); DUEL.depart = r.depart; DUEL.code = r.code;
+    if (r.cacheMoi && G && r.cacheMoi !== DUEL.cacheVu && r.cacheMoi > (r.now || Date.now())) { DUEL.cacheVu = r.cacheMoi; G.cacheSubi = G.t + (r.cacheMoi - (r.now || Date.now())) / 1000; const o0 = r.joueurs.find((j, i) => i !== r.moi); message((o0 ? o0.name : "Ton adversaire") + " a caché ta lettre" + A.N + "!"); A.SON.faux(); }
     const o = r.joueurs.find((j, i) => i !== r.moi);
-    if (o) { const corps = (o.s || []).map(p => [p[0] / 10, p[1] / 10]), h = corps[0] || [0, 0]; DUEL.autre = { name: o.name, m: o.m, out: o.out, corps: corps.length ? densifie(corps) : [], x: h[0], y: h[1], a: (o.a || 0) / 100, r: R, peau: PEAUX.autre }; }
+    if (o) { const corps = (o.s || []).map(p => [p[0] / 10, p[1] / 10]), h = corps[0] || [0, 0]; const av = DUEL.autre; DUEL.autre = { name: o.name, m: o.m, out: o.out, cible: corps.length ? densifie(corps) : [], depuis: av && av.corps ? av.corps.map(p => p.slice()) : null, t: performance.now(), corps: av && av.corps ? av.corps : [], x: h[0], y: h[1], a: (o.a || 0) / 100, r: R, peau: PEAUX.autre, long: 999 }; }
     peintAdv();
     if (r.gagnant && G && !DUEL.clos) {
       DUEL.clos = true; G.fini = true; clearInterval(pollT);
@@ -253,7 +312,7 @@
   window.__sp = { etat: () => G, duel: () => DUEL, vise: (x, y) => { if (G) G.cible = x == null ? null : { x, y }; } };   // pour les tests automatiques
   A.init({
     cle: "serpent", nom: "Serpent des mots",
-    regles: ["Lis la définition, puis <b>mange les lettres dans l'ordre</b> pour écrire le mot.", "<b>Pose le doigt</b> sur le plateau : le serpent va vers ton doigt. Ou utilise les boutons ↺ ↻, et <b>Turbo</b> pour accélérer.", "Mauvaise lettre, mur ou tête contre un robot : une vie en moins. Si un robot se cogne contre toi : +3. 3 vies, 2 minutes.", "<b>En duel</b> : le serpent de ton adversaire passe en transparence. Le premier à 5 mots gagne."],
+    regles: ["Lis la définition, puis <b>mange les lettres dans l'ordre</b> pour écrire le mot.", "Dirige avec le <b>joystick</b> (pousse vers où tu veux aller) ou pose le doigt sur le plateau. <b>Turbo</b> pour accélérer.", "Mauvaise lettre ou mur : une vie en moins (et tête contre un robot, sauf en Facile). Si un robot se cogne contre toi : +3. 3 vies, 2 minutes.", "<b>Lettre off</b> (2 fois, 15 s de recharge) : en duel, cache 5 s la prochaine lettre de ton adversaire ; seul, rend tes lettres invisibles aux robots.", "<b>En duel</b> : le serpent de ton adversaire passe en transparence. Le premier à 5 mots gagne."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
     demarre,
   });

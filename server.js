@@ -1157,7 +1157,8 @@ async function snkBonus(d) {
   statAdd("serpent:duel-fini");
 }
 function snkVue(d, name) {
-  return { code: d.code, niv: d.niv, seed: d.seed, prive: d.prive, depart: d.depart, now: Date.now(), gagnant: d.gagnant, moi: d.joueurs.findIndex(j => j.name === name),
+  const moi = d.joueurs.find(j => j.name === name);
+  return { code: d.code, niv: d.niv, seed: d.seed, prive: d.prive, depart: d.depart, now: Date.now(), gagnant: d.gagnant, moi: d.joueurs.findIndex(j => j.name === name), cacheMoi: moi && moi.cacheJ || 0,
     joueurs: d.joueurs.map(j => ({ name: j.name, s: j.s, a: j.a || 0, m: j.m, v: j.v, out: j.v <= 0 || !!j.quit })) };
 }
 async function snkApi(b, out) {
@@ -1178,6 +1179,11 @@ async function snkApi(b, out) {
   }
   if (!j) return out(403, { error: "joueur", msg: "Tu ne fais pas partie de ce duel." });
   j.vu = Date.now();
+  if (b.op === "cache") {   // « Lettre off » : la prochaine lettre de l'adversaire disparaît 5 s (2 fois par duel, 15 s d'écart)
+    const o = d.joueurs.find(x => x !== j); j.caches = j.caches || 0;
+    if (o && d.depart && Date.now() >= d.depart && !d.gagnant && j.caches < 2 && Date.now() - (j.cacheT || 0) > 14e3) { j.caches++; j.cacheT = Date.now(); o.cacheJ = Date.now() + 5000; }
+    return out(200, snkVue(d, name));
+  }
   if (b.op === "quit") { j.quit = true; if (!d.depart) SNK.delete(d.code); snkJuge(d); await snkBonus(d); return out(200, { ok: 1 }); }
   if (b.op === "etat") {
     if (d.depart && Date.now() >= d.depart && !d.gagnant) {

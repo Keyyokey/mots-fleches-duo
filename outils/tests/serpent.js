@@ -30,7 +30,12 @@ const PILOTE = `window.__pilote = setInterval(() => {
   const e1 = await a.evaluate(() => { const G = __sp.etat(); return { mots: G.nbMots, score: G.score, long: G.moi.long, vies: G.vies }; });
   ok(e1.mots >= 1 && e1.long > 16, 'lettres mangées dans l\'ordre, mot écrit, serpent qui grandit (' + JSON.stringify(e1) + ')');
   await a.evaluate(() => { clearInterval(__pilote); __sp.vise(50, 75); __sp.etat().robots.forEach(r => { r.vivant = false; r.mort = 999; }); });
-  await a.click('#bT', { delay: 700 }); ok(await a.evaluate(() => __sp.etat().moi.energie < 0.9), 'turbo : la jauge se vide');
+  await sleep(900); await a.click('#bT', { delay: 700 }); ok(await a.evaluate(() => __sp.etat().moi.energie < 0.9), 'turbo : la jauge se vide');
+  const jb = await a.locator('#joy').boundingBox(), x0 = await a.evaluate(() => __sp.etat().moi.x);
+  await a.evaluate(() => __sp.vise(null)); await a.mouse.move(jb.x + jb.width / 2, jb.y + jb.height / 2); await a.mouse.down(); await a.mouse.move(jb.x + 4, jb.y + jb.height / 2, { steps: 4 }); await sleep(1000);
+  const x1 = await a.evaluate(() => __sp.etat().moi.x); await a.mouse.up();
+  ok(x1 < x0 - 5, 'joystick poussé à gauche : le serpent part vers la gauche de l\'écran (' + x0.toFixed(0) + ' → ' + x1.toFixed(0) + ')');
+  await a.click('#bC'); ok((await a.textContent('#bC em')) === '×1' && await a.evaluate(() => __sp.etat().cacheFin > __sp.etat().t), '« Lettre off » : une charge utilisée, lettres cachées aux robots');
   const v0 = await a.evaluate(() => __sp.etat().vies);
   await a.evaluate(() => { const me = __sp.etat().moi; me.invul = 0; __sp.vise(-30, me.y); });
   for (let i = 0; i < 30 && await a.evaluate(() => __sp.etat().vies) >= v0; i++) await sleep(200);
@@ -47,7 +52,11 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await sleep(2500); await a.evaluate(PILOTE); await b.evaluate(PILOTE); await sleep(5000);
   const ga = await a.evaluate(() => ((__sp.duel() || {}).autre || {}).corps?.length || 0), gb = await b.evaluate(() => ((__sp.duel() || {}).autre || {}).corps?.length || 0);
   ok(ga > 2 && gb > 2 && await a.isVisible('#adv'), 'duel : chacun reçoit le serpent de l\'autre (fantôme)');
-  for (let i = 0; i < 90; i++) { await sleep(1000); if (await a.isVisible('#fin') && await b.isVisible('#fin')) break; }
+  await a.evaluate(() => { const G = __sp.etat(); G.cacheRech = 0; }); await a.click('#bC'); await sleep(1200);
+  ok(await b.evaluate(() => __sp.etat().cacheSubi > __sp.etat().t), 'duel : « Lettre off » cache la prochaine lettre de l\'adversaire');
+  for (let i = 0; i < 25; i++) { await sleep(1000); if (await a.isVisible('#fin') && await b.isVisible('#fin')) break; }
+  // pour ne pas attendre 2 min 30 : A termine ses 5 mots
+  if (!(await a.isVisible('#fin'))) { await a.evaluate(() => { __sp.etat().nbMots = 5; }); for (let i = 0; i < 20; i++) { await sleep(500); if (await a.isVisible('#fin') && await b.isVisible('#fin')) break; } }
   const ta = await a.textContent('#finT'), tb = await b.textContent('#finT');
   ok(/Victoire|Perdu|Égalité/.test(ta) && /Victoire|Perdu|Égalité/.test(tb) && (ta !== tb || /Égalité/.test(ta)), 'duel : un vainqueur des deux côtés (' + ta + ' / ' + tb + ')');
   ok(/remporte|Égalité/.test(await a.textContent('#finDetail')), 'duel : résumé (' + await a.textContent('#finDetail') + ')');
