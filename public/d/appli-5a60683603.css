@@ -1357,7 +1357,7 @@ i.enligne {
 .fen [hidden] {
   display: none !important;
 }
-/* 29/11 : bouton rond « E » (énigme du jour) au centre de la barre du haut, point rouge = nouvelle énigme */
+/* 29/11 : bouton rond « ? » (énigme du jour) au centre de la barre du haut, point rouge = nouvelle énigme */
 .btn-e {
   all: unset;
   position: relative;
@@ -1369,7 +1369,7 @@ i.enligne {
   place-items: center;
   background: #ffd23f;
   color: #3b1d5c;
-  font: 1000 1.55rem/1 Nunito, sans-serif;
+  font: 1000 1.7rem/1 Nunito, sans-serif;
   box-shadow: 0 4px 0 #c79a00, 0 6px 14px rgba(10, 2, 20, 0.4);
   border: 3px solid #fff3df;
   cursor: pointer;

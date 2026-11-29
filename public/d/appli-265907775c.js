@@ -55,7 +55,7 @@
 
   // ---------- en-tête : mon pseudo ----------
   let moiSkin = "";
-  function peintMoi() { $("#moiNom").textContent = ME ? ME.name : "Mon pseudo"; avatar($("#moiAv"), ME ? ME.name : "?", moiSkin); }
+  function peintMoi() { $("#moiNom").textContent = ME ? ME.name : "Mon pseudo"; if (ME) avatar($("#moiAv"), ME.name, moiSkin); else $("#moiAv").innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg>'; }
   async function chargeMoi() { if (!ME) { peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
 
   // ---------- accueil ----------
