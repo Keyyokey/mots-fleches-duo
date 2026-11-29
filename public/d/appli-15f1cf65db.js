@@ -102,12 +102,13 @@
   }
   $("#fqPause").onclick = () => { ouvreFen("#fenPause"); };
   $("#fpReprendre").onclick = () => { fermeFens(); pauseJeu(false); };
-  $("#fqAnnuler").onclick = () => {   // on abandonne la partie : la sauvegarde est effacée, on revient au choix du niveau de ce jeu
+  // Annuler = la partie est abandonnée pour de bon (sauvegarde effacée APRÈS la sortie du jeu, qui la réécrivait) et retour à l'accueil, sans rouvrir le jeu
+  $("#fqAnnuler").onclick = () => {
     fermeFens(); pauseJeu(false);
-    if (REPRISE) { const o = REPRISE; REPRISE = null; SS.set("mp-jeu-encours", ""); if (o.partie) RT.api("pt", { op: "quitte", code: o.partie }).catch(() => {}); if (o.course) api("mlp", { op: "cquit", code: o.course }).catch(() => {}); if (CONF[o.id] && CONF[o.id].save) LS.del(CONF[o.id].save); const j = JEUX.find(x => x.id === o.id); if (j) ouvreJeu(j); return; }
+    if (REPRISE) { const o = REPRISE; REPRISE = null; SS.set("mp-jeu-encours", ""); if (o.partie) RT.api("pt", { op: "quitte", code: o.partie }).catch(() => {}); if (o.course) api("mlp", { op: "cquit", code: o.course }).catch(() => {}); if (CONF[o.id] && CONF[o.id].save) LS.del(CONF[o.id].save); montre("accueil"); return; }
     const id = VUE === "jeu" ? (JEU_ACTIF && JEU_ACTIF.id) : mode === "md" ? "md" : "ml";
+    montre("accueil");
     if (id && CONF[id] && CONF[id].save) LS.del(CONF[id].save);
-    montre("accueil"); const j = JEUX.find(x => x.id === id); if (j && id !== "md") ouvreJeu(j);
   };
   $("#fqAccueil").onclick = () => { fermeFens(); pauseJeu(false); if (REPRISE) { const o = REPRISE; REPRISE = null; SS.set("mp-jeu-encours", ""); if (o.partie) RT.api("pt", { op: "quitte", code: o.partie }).catch(() => {}); if (o.course) api("mlp", { op: "cquit", code: o.course }).catch(() => {}); return; } montre("accueil"); };
   function quitteJeu() { SS.set("mp-jeu-encours", ""); quitteCourse(); if (JEU_ACTIF) { try { JEU_ACTIF.quitte(); } catch (e) {} JEU_ACTIF = null; } if (window.PARTIE) PARTIE.quitte(); $("#jeuBande").hidden = true; }

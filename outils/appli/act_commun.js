@@ -63,7 +63,7 @@
     $("#quitNon").onclick = () => { if (REPRISE) { const o = REPRISE; REPRISE = null; ferme(); return o.code ? multi(o.code) : lance(o.niv); } reprendre(); };
     $("#quitPause").onclick = () => ouvre("pause");
     $("#pauseFin").onclick = reprendre;
-    $("#quitAnnule").onclick = () => { const o = REPRISE; REPRISE = null; abandonne(o); fige = false; if (o && o.code || MULTI) return versAccueil(); montreDebut(); };
+    $("#quitAnnule").onclick = () => { const o = REPRISE; REPRISE = null; abandonne(o); fige = false; versAccueil(); };   // annuler = retour à l'accueil de l'appli, partie abandonnée
     $("#quitOui").onclick = () => { abandonne(REPRISE); REPRISE = null; versAccueil(); };
     document.querySelectorAll('a[href="/appli"]').forEach(a => a.addEventListener("click", e => { e.preventDefault(); if (enCours) demandeQuitter(); else versAccueil(); }));
     // 29/11 : jouer à plusieurs — on choisit qui défier parmi les membres connectés de son salon (l'invité reçoit le défi)

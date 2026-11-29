@@ -79,6 +79,9 @@ const PILOTE = `window.__pilote = setInterval(() => {
   const ta = await a.textContent('#finT'), tb = await b.textContent('#finT');
   ok(/Victoire|Perdu|Égalité/.test(ta) && /Victoire|Perdu|Égalité/.test(tb) && (ta !== tb || /Égalité/.test(ta)), 'duel : un vainqueur des deux côtés (' + ta + ' / ' + tb + ')');
   ok(/remporte|Égalité/.test(await a.textContent('#finDetail')), 'duel : résumé (' + await a.textContent('#finDetail') + ')');
+  // « Annuler la partie » (Juvenal, 29/11) : vrai retour à l'accueil de l'appli, pas la fenêtre de départ du jeu
+  { const c = await mk(); await c.goto(U + '/serpent#niv/facile'); await sleep(1200); await c.evaluate(() => history.back()); await sleep(500);
+    await c.click('#quitAnnule'); await sleep(1500); ok(new URL(c.url()).pathname === '/appli' && !(await c.isVisible('#fenJeu')), '« Annuler la partie » : retour à l\'accueil de l\'appli (' + c.url() + ')'); }
   ok(!errs.length, 'aucune erreur JS' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await br.close(); console.log(res.join('\n')); process.exit(res.some(x => x.startsWith('❌')) ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
