@@ -8,7 +8,7 @@
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   const NIVL = { facile: "facile", normal: "moyen", difficile: "difficile" };
-  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"];
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"];   // 29/11 : même clavier que Mot libre (Valider à gauche, Effacer à droite)
   // flèches dessinées (et non des caractères, dont le rendu change d'un téléphone à l'autre)
   const AR = {
     R: '<svg viewBox="0 0 12 12"><path d="M3 1.2 11 6 3 10.8z" fill="currentColor"/></svg>',

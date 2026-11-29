@@ -381,6 +381,8 @@ body {
   touch-action: none;
 }
 .tm-zone canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   touch-action: none;
 }
@@ -502,7 +504,7 @@ body {
 .sp .sp-zone {
   flex: 0 1 auto;
   height: min(49dvh, calc(100dvh - 400px));
-  min-height: 260px;
+  min-height: 210px;
 }
 .sp-pad {
   flex: 1;
@@ -755,4 +757,16 @@ body {
   height: 2.6rem;
   stroke-width: 3;
   filter: drop-shadow(0 2px 1px rgba(20, 8, 40, 0.3));
+}
+/* 29/11 : le nom du jeu n'est plus coupé (« Tranche-… ») : il passe sur deux lignes si besoin, en plus petit */
+.act-t b {
+  font-size: clamp(1rem, 4.4vw, 1.2rem);
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.05;
+}
+@media (max-width: 400px) {
+  .act-h { gap: 6px; }
+  .act-s { gap: 6px; padding: 6px 10px; }
+  .vies i { width: 14px; height: 13px; }
 }

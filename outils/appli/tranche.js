@@ -15,7 +15,7 @@
   let W = 0, H = 0, DPR = 1, G = null, raf = 0, last = 0;
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function taille() { const r = zone.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px"; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
-  addEventListener("resize", taille);
+  addEventListener("resize", taille); try { new ResizeObserver(() => taille()).observe(zone); } catch (e) {}
   const hasard = (a, b) => a + Math.random() * (b - a);
   const melange = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -114,6 +114,9 @@
       if (!(G.pause > G.t) && G.t >= G.prochaine && G.bulles.filter(b => !b.mort).length < G.c.nb) { lance(choisit()); if (Math.random() < 0.4) lance(choisit()); G.prochaine = G.t + G.c.tous / G.vit * hasard(0.8, 1.2); }
     }
     for (const b of G.bulles) { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt; if (b.fuit) b.f = (b.f || 1) - dt * 3; }
+    // 29/11 : deux bulles ne restent pas l'une sur l'autre (texte illisible) : elles s'écartent doucement sur les côtés
+    const vv = G.bulles.filter(b => !b.mort && !b.fuit);
+    for (let i = 0; i < vv.length; i++) for (let j = i + 1; j < vv.length; j++) { const a = vv[i], b = vv[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.r + b.r; if (d < m) { const k = Math.min(1, (m - d) / m) * 260 * dt * (dx < 0 ? -1 : 1); a.x = Math.max(a.r, Math.min(W - a.r, a.x - k)); b.x = Math.max(b.r, Math.min(W - b.r, b.x + k)); } }
     G.bulles = G.bulles.filter(b => !b.mort && b.y < H + b.r + 30 && !(b.fuit && b.f <= 0));
     for (const m of G.morceaux) { m.vy += m.g * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.a = (m.a || 0) + (m.rot || 0) * dt; m.v -= dt * 1.6; }
     G.morceaux = G.morceaux.filter(m => m.v > 0);

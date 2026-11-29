@@ -2659,3 +2659,37 @@ body.plein #v-ml .zone {
   gap: 3px;
   max-width: 100%;
 }
+/* 29/11 (vu sur le Redmi) : les cartes de l'onglet Salon se touchaient, sans espace entre elles */
+#salonCorps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#salonCorps > .titre-s {
+  margin: 4px 2px -4px;
+}
+.salon-vide .ligne-btn {
+  margin-top: 12px;
+}
+/* chargement d'un jeu : un rond qui tourne (sur un téléphone lent, la grille peut mettre quelques secondes à arriver) */
+.vide.charge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: auto;
+  padding-top: 30vh;
+}
+.vide.charge i {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 243, 223, 0.15);
+  border-top-color: var(--act);
+  animation: tourne 0.8s linear infinite;
+}
+@keyframes tourne {
+  to {
+    transform: rotate(360deg);
+  }
+}

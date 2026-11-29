@@ -221,7 +221,7 @@
   async function ouvreNatif(id, opts) {
     const J = (window.JEUX_APPLI || {})[id]; if (!J) return bulle("Ce jeu arrive.");
     quitteJeu(); montre("jeu"); $("#jeuT").textContent = NOMS[id]; $("#jeuS").textContent = opts.partie ? "À plusieurs" : ""; $("#jeuScore").textContent = "0";
-    $("#jeuCorps").className = "jeu-corps jeu-" + id; $("#jeuCorps").innerHTML = '<p class="vide">Chargement…</p>'; $("#jeuBande").hidden = !opts.partie; $("#jeuBande").innerHTML = "";
+    $("#jeuCorps").className = "jeu-corps jeu-" + id; $("#jeuCorps").innerHTML = '<p class="vide charge"><i></i>Chargement de la partie…</p>'; $("#jeuBande").hidden = !opts.partie; $("#jeuBande").innerHTML = "";
     try { if (J.donnees) await J.donnees(opts); } catch (e) { $("#jeuCorps").innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
     RT.ou(id);
     JEU_ACTIF = J; J.id = id; retiens({ id, partie: opts.partie || "" });
@@ -325,7 +325,10 @@
     const box = $("#salonCorps"), cur = MES_SALONS.find(x => x.code === RT.salon()), info = r && r.salon && r.salon.code === RT.salon() ? r.salon : null;
     let h = "";
     if (!cur) {
-      h += '<section class="carte"><h2 class="titre-s" style="margin-top:0">Ton salon</h2><p class="muet">Tu n\'as pas encore de salon. Crée le tien et invite tes proches, ou rejoins celui d\'un ami avec son code.</p></section>';
+      // pas encore de salon : une seule carte (avant : « Ton salon » et « Mes salons » vide, l'une collée sur l'autre)
+      if (MES_SALONS.length) h += '<section class="carte"><h2 class="titre-s" style="margin-top:0">Ton salon</h2><p class="muet">Choisis le salon où jouer dans la liste ci-dessous.</p></section>';
+      else h += '<section class="carte salon-vide"><h2 class="titre-s" style="margin-top:0">Ton salon</h2><p class="muet">Tu n\'as pas encore de salon. Crée le tien et invite tes proches, ou rejoins celui d\'un ami avec son code.</p>' +
+        '<div class="ligne-btn col"><button class="btn jaune" id="sCree" type="button">' + RT.icone("plus") + 'Créer un salon</button><button class="btn" id="sRejoint" type="button">' + RT.icone("cle") + 'Rejoindre un salon</button></div></section>';
     } else {
       const mem = info ? info.membres : [], co = mem.filter(m => m.enLigne).length;
       h += '<section class="carte salon-tete"><small>Ton salon</small><b>' + esc(cur.name) + "</b><span>" + (info ? co + " connecté" + (co > 1 ? "s" : "") + " · " + mem.length + " membre" + (mem.length > 1 ? "s" : "") : "…") + "</span>" +
@@ -340,7 +343,7 @@
           (cur.pend && cur.pend.length ? '<h3 class="sous">Demandes d\'entrée</h3><ul class="membres">' + cur.pend.map(n => "<li>" + vignette("", n, false, 40) + '<span class="nm"><b>' + esc(n) + '</b><small>veut entrer dans le salon</small></span><button class="btn petit jaune" type="button" data-ok="' + esc(n) + '">Accepter</button><button class="btn petit" type="button" data-non="' + esc(n) + '">Refuser</button></li>').join("") + "</ul>" : "") + "</section>";
       }
     }
-    h += '<section class="carte"><h3 class="sous">Mes salons</h3>' + (MES_SALONS.length ? '<div class="salons">' + MES_SALONS.map(x => '<button type="button" class="' + (x.code === RT.salon() ? "on" : "") + '" data-s="' + esc(x.code) + '"><b>' + esc(x.name) + "</b><small>" + (x.role === "owner" ? "ton salon" : "membre") + (x.live ? " · " + x.live + " en ligne" : "") + "</small></button>").join("") + "</div>" : "") +
+    if (MES_SALONS.length) h += '<section class="carte"><h3 class="sous">Mes salons</h3>' + (MES_SALONS.length ? '<div class="salons">' + MES_SALONS.map(x => '<button type="button" class="' + (x.code === RT.salon() ? "on" : "") + '" data-s="' + esc(x.code) + '"><b>' + esc(x.name) + "</b><small>" + (x.role === "owner" ? "ton salon" : "membre") + (x.live ? " · " + x.live + " en ligne" : "") + "</small></button>").join("") + "</div>" : "") +
       '<div class="ligne-btn col"><button class="btn" id="sCree" type="button">' + RT.icone("plus") + 'Créer un salon</button><button class="btn" id="sRejoint" type="button">' + RT.icone("cle") + 'Rejoindre un salon</button></div>' +
       (cur && cur.role !== "owner" ? '<button class="lien" id="sQuitte" type="button">Quitter ce salon</button>' : "") + "</section>";
     box.innerHTML = h;
@@ -369,7 +372,7 @@
     const e = $("#salonMini"); if (!e) return; if (!ME) { e.hidden = true; return; }
     e.hidden = false;
     if (r && r.salon) { const co = r.salon.membres.filter(m => m.enLigne && m.name !== ME.name); e.innerHTML = '<span class="sm-ic" aria-hidden="true">' + RT.icone("groupe") + '</span><span class="t"><small>Ton salon</small><b>' + esc(r.salon.nom) + "</b><span>" + (co.length ? co.slice(0, 3).map(m => esc(m.name)).join(", ") + (co.length > 3 ? "…" : "") + " connecté" + (co.length > 1 ? "s" : "") : "Personne d'autre en ligne") + '</span></span><span class="sm-go">Défier</span>'; }
-    else e.innerHTML = '<span class="sm-ic" aria-hidden="true">' + RT.icone("groupe") + '</span><span class="t"><small>Jouer avec tes proches</small><b>Crée ou rejoins un salon</b><span>Défiez-vous en direct dans tous les jeux</span></span><span class="sm-go">Salon</span>';
+    else e.innerHTML = '<span class="sm-ic" aria-hidden="true">' + RT.icone("groupe") + '</span><span class="t"><small>Jouer avec tes proches</small><b>Crée ou rejoins un salon</b><span>Défie tes proches en direct</span></span><span class="sm-go">Salon</span>';
   }
   $("#salonMini").onclick = () => montre("salon");
 
@@ -509,7 +512,7 @@
   function fin() {
     actif = false; clearTimeout(poll); echelle(); SS.set("mp-jeu-encours", "");
     const n = E.longueurs.length, ok = E.marches.filter(m => m.ok).length;
-    let titre, pop, sous = "";
+    let titre, pop, sous = "", bonusCourse = 0;
     if (mode === "md") {
       $("#finPop").src = E.ok ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; $("#finT").textContent = E.ok ? "Bravo" + N + "!" : "Pas cette fois";
       $("#finS").textContent = pts(E.pts || 0); $("#finN").innerHTML = (E.ok ? "Trouvé en " + E.essais.length + " essai" + (E.essais.length > 1 ? "s" : "") : "Le mot était <b>" + esc(E.mot || "") + "</b>") + (E.def ? "<br><i>" + esc(E.def) + "</i>" : "") + "<br>Nouveau mot demain" + N + "!";
@@ -518,9 +521,9 @@
     }
     if (mode === "course" && COURSE) {
       const gagne = COURSE.gagnant === ME.name; titre = gagne ? "Tu gagnes la course" + N + "!" : COURSE.gagnant ? COURSE.gagnant + " gagne la course" : "Course terminée";
-      pop = gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; if (gagne) { confettis(90); SONS.victoire(); sous = " · +10" + N + "pts de victoire"; } else SONS.perdu();
+      pop = gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; if (gagne) { confettis(90); SONS.victoire(); sous = " · dont +10" + N + "pts de victoire"; bonusCourse = 10; } else SONS.perdu();
     } else { titre = ok === n ? "Sans faute, bravo" + N + "!" : "Parcours terminé"; pop = ok === n ? "/d/pop-victoire-d9b3c764d3.webp" : ok >= 3 ? "/d/pop-saut-097d07117c.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; }
-    $("#finPop").src = pop; $("#finT").textContent = titre; $("#finS").textContent = pts(E.pts);
+    $("#finPop").src = pop; $("#finT").textContent = titre; $("#finS").textContent = pts((E.pts || 0) + bonusCourse);   // en course gagnée, le total compte la prime de victoire (avant : « 0 pt » puis « +10 pts »)
     $("#finN").textContent = ok + " marche" + (ok > 1 ? "s" : "") + " sur " + n + sous;
     $("#finM").innerHTML = E.marches.map(m => '<div class="' + (m.ok ? "ok" : "ko") + '"><span>' + m.L + " lettres</span><b>" + esc(m.mot) + "</b><span>" + (m.ok ? m.essais + " essai" + (m.essais > 1 ? "s" : "") : "raté") + "</span></div>").join("");
     $("#finRejouer").textContent = mode === "course" ? "Revanche" : "Rejouer";
