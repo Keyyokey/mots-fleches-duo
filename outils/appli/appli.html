@@ -33,9 +33,13 @@
 
   <!-- ===== Classement ===== -->
   <main class="vue" id="v-classement" hidden>
-    <h2 class="titre-s">Classement général</h2>
-    <p class="muet">Chaque partie, en solo ou à plusieurs, rapporte des points. Le premier est le champion du moment : à toi de le détrôner !</p>
-    <section class="carte"><div id="clt"></div></section>
+    <h2 class="titre-s">Classement</h2>
+    <div class="onglets" id="cOng" role="tablist"><button type="button" role="tab" class="on" data-p="g">Général</button><button type="button" role="tab" data-p="w">Semaine</button><button type="button" role="tab" data-p="d">Aujourd'hui</button></div>
+    <section class="carte macarte" id="maCarte" hidden></section>
+    <section class="carte champsem" id="champSem" hidden></section>
+    <section class="carte"><p class="muet" id="cAide"></p><div id="clt"></div></section>
+    <h2 class="titre-s" id="roisT" hidden>Les rois de la semaine</h2>
+    <div class="rois" id="rois"></div>
   </main>
 
   <!-- ===== Profil ===== -->

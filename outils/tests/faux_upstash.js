@@ -6,7 +6,7 @@ function run(c){const [cmd,...a]=c;const C=String(cmd).toUpperCase();const g=k=>
  switch(C){
  case"PING":return"PONG";
  case"GET":{const v=g(a[0]);return v&&v.t==="string"?v.v:null}
- case"SET":{D.set(a[0],{t:"string",v:String(a[1])});T.delete(a[0]);const i=a.findIndex(x=>String(x).toUpperCase()==="EX");if(i>0)T.set(a[0],now()+Number(a[i+1])*1000);const j=a.findIndex(x=>String(x).toUpperCase()==="PX");if(j>0)T.set(a[0],now()+Number(a[j+1]));return"OK"}
+ case"SET":{if(a.some(x=>String(x).toUpperCase()==="NX")&&alive(a[0]))return null;D.set(a[0],{t:"string",v:String(a[1])});T.delete(a[0]);const i=a.findIndex(x=>String(x).toUpperCase()==="EX");if(i>0)T.set(a[0],now()+Number(a[i+1])*1000);const j=a.findIndex(x=>String(x).toUpperCase()==="PX");if(j>0)T.set(a[0],now()+Number(a[j+1]));return"OK"}
  case"MGET":return a.map(k=>{const v=g(k);return v&&v.t==="string"?v.v:null});
  case"EXISTS":return a.filter(k=>alive(k)).length;
  case"DEL":{let n=0;a.forEach(k=>{if(alive(k)){D.delete(k);T.delete(k);n++}});return n}
@@ -20,6 +20,8 @@ function run(c){const [cmd,...a]=c;const C=String(cmd).toUpperCase();const g=k=>
  case"HDEL":{const v=g(a[0]);let n=0;if(v)a.slice(1).forEach(f=>{if(f in v.v){delete v.v[f];n++}});return n}
  case"HGETALL":{const v=g(a[0]);return v?Object.entries(v.v).flat():[]}
  case"ZADD":{const v=g(a[0])||{t:"zset",v:{}};let i=1,n=0;while(i<a.length&&/^(NX|XX|GT|LT|CH|INCR)$/i.test(a[i]))i++;for(;i<a.length;i+=2){if(!(a[i+1] in v.v))n++;v.v[a[i+1]]=Number(a[i])}D.set(a[0],v);return n}
+ case"ZCARD":{const v=g(a[0]);return v?Object.keys(v.v).length:0}
+ case"ZCOUNT":{const v=g(a[0]);if(!v)return 0;const lo=a[1]==="-inf"?-Infinity:Number(a[1]),hi=a[2]==="+inf"?Infinity:Number(a[2]);return Object.values(v.v).filter(x=>x>=lo&&x<=hi).length}
  case"ZSCORE":{const v=g(a[0]);return v&&a[1] in v.v?String(v.v[a[1]]):null}
  case"ZRANGE":case"ZREVRANGE":{const v=g(a[0]);if(!v)return[];let L=Object.entries(v.v).sort((x,y)=>x[1]-y[1]||(x[0]<y[0]?-1:1));if(C==="ZREVRANGE")L.reverse();let s=Number(a[1]),e=Number(a[2]);if(e<0)e=L.length+e;L=L.slice(s,e+1);return a.some(x=>String(x).toUpperCase()==="WITHSCORES")?L.flatMap(([m,sc])=>[m,String(sc)]):L.map(x=>x[0])}
  case"ZREVRANK":{const v=g(a[0]);if(!v||!(a[1] in v.v))return null;const L=Object.entries(v.v).sort((x,y)=>y[1]-x[1]);return L.findIndex(x=>x[0]===a[1])}

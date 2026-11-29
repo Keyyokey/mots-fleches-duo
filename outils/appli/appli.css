@@ -1041,3 +1041,208 @@ body {
 .nav[hidden],.barre-h[hidden]{display:none}
 #toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 .jeu .badge{z-index:2}
+/* ===== 29/11 : classement enrichi ===== */
+#v-classement .onglets {
+  margin-top: 2px;
+}
+.clt li {
+  padding: 8px 12px;
+}
+.clt .nm {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.clt .n1 {
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clt .n2 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--doux);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clt li.moi .n2 {
+  color: inherit;
+  opacity: 0.8;
+}
+.clt .pt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+}
+.tend {
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+.tend.up {
+  color: #5ee0a0;
+}
+.tend.down {
+  color: #ff8f8f;
+}
+.av {
+  position: relative;
+}
+i.enligne {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #3ddc84;
+  border: 2px solid var(--carte);
+  vertical-align: middle;
+}
+.av i.enligne {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+}
+/* ta carte */
+.macarte {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 2px solid rgba(255, 210, 63, 0.45);
+}
+.macarte > .btn {
+  align-self: stretch;
+}
+.mc-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mc-l {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mc-l b {
+  font: 1000 1.25rem Nunito, sans-serif;
+}
+.mc-l span {
+  color: var(--doux);
+  font-weight: 800;
+}
+.mc-p {
+  font: 1000 1.2rem Nunito, sans-serif;
+  color: var(--act);
+}
+.mc-s {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mc-s div {
+  background: var(--prune);
+  border-radius: 16px;
+  padding: 10px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mc-s b {
+  font: 1000 1.02rem Nunito, sans-serif;
+}
+.mc-s span {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--doux);
+}
+.mc-o {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+/* champion de la semaine */
+.champsem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, #8b5cf6, #5b2fb3);
+}
+.champsem .t {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.champsem small {
+  font-weight: 900;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+.champsem b {
+  font: 1000 1.35rem/1.1 Nunito, sans-serif;
+}
+.champsem span {
+  font-weight: 800;
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+/* rois de la semaine */
+.rois {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.roi {
+  background: var(--carte);
+  border-radius: 20px;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  box-shadow: 0 6px 16px rgba(16, 4, 30, 0.25);
+}
+.roi small {
+  font-weight: 900;
+  font-size: 0.8rem;
+  color: var(--act);
+}
+.roi b {
+  font: 1000 1.05rem Nunito, sans-serif;
+}
+.roi span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--doux);
+}
+.clt .av,
+.roi .av,
+.macarte .av,
+.champsem .av {
+  overflow: visible;
+}
+.clt .av img,
+.roi .av img,
+.macarte .av img,
+.champsem .av img {
+  border-radius: 50%;
+}
+.clt .pt .sem {
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: #5ee0a0;
+}
+.clt li.moi .pt .sem {
+  color: inherit;
+}
+.clt .n1 .tend {
+  margin-left: 6px;
+}

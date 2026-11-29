@@ -85,12 +85,55 @@
   }
 
   // ---------- classement ----------
+  // ---------- classement : général / semaine / aujourd'hui, ta carte, rois de la semaine ----------
+  let PERIODE = "g";
+  const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés" };
+  const JEU_IC = { motdujour: "📅", motlibre: "🔤", magnetico: "🧲", fleches: "➡️", meles: "🔎", rond: "🌀", culture: "🎓", sudoku: "🔢", poker: "🃏", enigme: "❓", mot: "📅" };
+  const AIDE = { g: "Tous les points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points gagnés depuis lundi. Tout repart à zéro chaque lundi matin.", d: "Les points gagnés aujourd'hui. Tout repart à zéro à minuit." };
+  const finSemaine = () => { const j = (8 - new Date().getDay()) % 7 || 7; return j === 1 ? "Fin de la semaine ce soir à minuit" : "Fin de la semaine dans " + j + " jours"; };
+  const vignette = (skin, nom, actif, taille) => '<span class="av" style="width:' + taille + "px;height:" + taille + 'px">' + (skinImg(skin) ? '<img src="' + skinImg(skin) + '" alt="">' : esc((nom || "?").slice(0, 1))) + (actif ? '<i class="enligne" title="A joué il y a moins d\'une heure"></i>' : "") + "</span>";
+  const tendance = t => !t ? "" : t > 0 ? '<span class="tend up" title="Places gagnées depuis ce matin">▲' + t + "</span>" : '<span class="tend down" title="Places perdues depuis ce matin">▼' + -t + "</span>";
+  function prochainePalier(n) { for (const p of [3, 7, 14, 30, 60, 100]) if (n < p) return p; return n + 50; }
+  $$("#cOng button").forEach(b => b.onclick = () => { PERIODE = b.dataset.p; $$("#cOng button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b ? "true" : "false"); }); chargeClassement(); });
   async function chargeClassement() {
-    const box = $("#clt"); let r; try { r = await api("champ"); } catch (e) { box.innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
-    const ligne = (l, rang, moi) => '<li class="' + (moi ? "moi" : "") + (rang <= 3 ? " r" + rang : "") + '"><span class="rg">' + rang + '</span><span class="av" style="width:32px;height:32px">' + (skinImg(l.skin) ? '<img src="' + skinImg(l.skin) + '" alt="">' : esc(l.name.slice(0, 1))) + '</span><span class="nm">' + esc(l.name) + (rang === 1 ? " 👑" : "") + "</span><b>" + pts(l.pts) + "</b></li>";
-    let h = r.top.map((l, i) => ligne(l, i + 1, ME && l.name === ME.name)).join("");
-    if (r.me && r.me.rank > r.top.length) h += '<li class="sep" aria-hidden="true">…</li>' + (r.devant ? ligne(r.devant, r.me.rank - 1, false) : "") + ligne(r.me, r.me.rank, true);
-    box.innerHTML = r.top.length ? '<ol class="clt">' + h + '</ol><p class="nb">' + r.joueurs + " joueurs au classement</p>" : '<p class="vide">Le classement est vide : sois le premier' + N + "!</p>";
+    const box = $("#clt"), per = PERIODE; $("#cAide").textContent = AIDE[per] + (per === "w" ? " " + finSemaine() + "." : "");
+    let r; try { r = await api("stats", { periode: per }); } catch (e) { box.innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
+    if (per !== PERIODE) return;
+    const J = r.jeux || {};
+    const ligne = (l, rang, moi) => {
+      const sous = [];
+      if (l.fav && J[l.fav]) sous.push((JEU_IC[l.fav] || "★") + N + J[l.fav]);
+      if (l.serie >= 2) sous.push("🔥" + N + l.serie + " j");
+      return '<li class="' + (moi ? "moi" : "") + (rang <= 3 ? " r" + rang : "") + '"><span class="rg">' + rang + "</span>" + vignette(l.skin, l.name, l.actif, 38) +
+        '<span class="nm"><span class="n1">' + esc(l.name) + (rang === 1 ? " 👑" : "") + (moi ? " (toi)" : "") + (per === "g" ? tendance(l.tend) : "") + '</span><span class="n2">' + esc(sous.join(" · ")) + "</span></span>" +
+        '<span class="pt"><b>' + pts(l.pts) + "</b>" + (per === "g" && l.sem > 0 ? '<span class="sem">+' + Math.round(l.sem).toLocaleString("fr-FR") + N + "cette sem.</span>" : "") + "</span></li>";
+    };
+    let h = r.lignes.map((l, i) => ligne(l, i + 1, ME && l.name === ME.name)).join("");
+    if (r.me && r.me.rank > r.lignes.length) h += '<li class="sep" aria-hidden="true">…</li>' + (r.devant ? ligne(r.devant, r.me.rank - 1, false) : "") + ligne(r.me, r.me.rank, true);
+    const vide = per === "d" ? "Personne n'a encore joué aujourd'hui : prends la tête" + N + "!" : per === "w" ? "Personne n'a encore joué cette semaine : prends la tête" + N + "!" : "Le classement est vide : sois le premier" + N + "!";
+    box.innerHTML = r.lignes.length ? '<ol class="clt">' + h + '</ol><p class="nb">' + r.joueurs + " joueur" + (r.joueurs > 1 ? "s" : "") + (per === "g" ? " au classement" : per === "w" ? " cette semaine" : " aujourd'hui") + ' · <i class="enligne"></i> a joué dans l\'heure</p>' : '<p class="vide">' + vide + "</p>";
+    // ta carte
+    const c = $("#maCarte");
+    if (!ME) { c.hidden = false; c.innerHTML = '<div class="mc-l"><b>Et toi, quelle place ?</b><span>Crée ton pseudo pour entrer au classement.</span></div><button class="btn jaune" type="button" id="mcGo">Créer mon pseudo</button>'; $("#mcGo").onclick = () => montre("profil"); }
+    else {
+      const m = r.me, serie = m ? m.serie : 0, obj = [];
+      if (m && m.rank === 1) obj.push("Tu es en tête" + N + "! Garde ta place.");
+      else if (m && r.devant) obj.push("Encore " + pts(r.ecart) + " pour " + (m.rank === 2 ? "prendre la 1re place" : "dépasser " + esc(r.devant.name)));
+      else obj.push(per === "g" ? "Joue une partie pour entrer au classement." : "Joue une partie pour entrer dans ce classement.");
+      const pal = prochainePalier(serie); if (serie > 0) obj.push("Encore " + (pal - serie) + " jour" + (pal - serie > 1 ? "s" : "") + " pour une série de " + pal);
+      const best = m && m.meilleurSem && J[m.meilleurSem] ? (JEU_IC[m.meilleurSem] || "★") + N + J[m.meilleurSem] : "—";
+      c.hidden = false;
+      c.innerHTML = '<div class="mc-h">' + vignette(moiSkin, ME.name, false, 52) + '<div class="mc-l"><b>' + esc(ME.name) + '</b><span>' + (m ? m.rank + (m.rank === 1 ? "re" : "e") + " place" : "Pas encore classé") + "</span></div>" + (m ? '<span class="mc-p">' + pts(m.pts) + "</span>" : "") + "</div>" +
+        '<div class="mc-s"><div><b>🔥' + N + serie + "</b><span>jour" + (serie > 1 ? "s" : "") + " d'affilée</span></div><div><b>" + pts(m ? m.sem || 0 : 0) + "</b><span>cette semaine</span></div><div><b>" + best + "</b><span>ton meilleur jeu</span></div></div>" +
+        '<ul class="mc-o">' + obj.map(o => "<li>🎯" + N + o + "</li>").join("") + "</ul>";
+    }
+    // champion de la semaine
+    const cs = $("#champSem");
+    if (r.champSemaine) { cs.hidden = false; cs.innerHTML = vignette(r.champSemaine.skin, r.champSemaine.name, false, 46) + '<div class="t"><small>🏆 Champion de la semaine</small><b>' + esc(r.champSemaine.name) + '</b><span>' + pts(r.champSemaine.pts) + " depuis lundi · " + finSemaine().toLowerCase() + "</span></div>"; }
+    else cs.hidden = true;
+    // rois de chaque jeu
+    $("#roisT").hidden = !r.rois.length;
+    $("#rois").innerHTML = r.rois.map(x => '<div class="roi">' + vignette(x.skin, x.name, false, 42) + '<small>' + (JEU_IC[x.jeu] || "") + N + esc(TITRE_ROI[x.jeu] || "Roi : " + x.nom) + '</small><b>' + esc(x.name) + (ME && x.name === ME.name ? " (toi)" : "") + "</b><span>" + esc(x.nom) + " · " + pts(x.pts) + "</span></div>").join("");
   }
 
   // ---------- profil : pseudo et skins ----------

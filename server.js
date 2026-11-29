@@ -745,10 +745,93 @@ async function addPoints(name, p, game, raw) {
   balSnap(p);
   const days = Object.keys(p.pts.d).sort(); if (days.length > 60) days.slice(0, days.length - 60).forEach(k => delete p.pts.d[k]);
   if (!isGuest(name)) {                             // un invité n'entre pas au classement (ses points le suivront dans son compte)
+    p.seen = Date.now(); if (pts) { const wk = weekOf(day); perInc("w:" + wk, name, pts); perInc("d:" + day, name, pts); perInc("w:" + wk + ":g:" + game, name, pts); }
     rankMem.set(name, p.pts.tot);
     if (REDIS) redis(["ZADD", "rank", String(p.pts.tot), name]).catch(e => console.error("Classement Redis :", e.message));
   }
   return pts;
+}
+// ===== 29/11 : statistiques du classement (Juvenal : « le classement général doit avoir un gros impact ») =====
+// classements de la semaine (lundi → dimanche, heure de Paris), du jour et de chaque jeu dans la semaine ; tendance depuis le matin ;
+// série de jours joués ; jeu préféré ; joueur actif dans l'heure. Les points jour par jour (p.pts.d, 60 jours) restent la référence :
+// si un classement de période manque (redémarrage, première visite), il est reconstruit à partir d'eux.
+const JEUX_NOM = { motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
+const ROIS = ["motdujour", "motlibre", "magnetico", "fleches", "meles"];
+const weekOf = day => { const d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+const weekDays = wk => Array.from({ length: 7 }, (_, i) => { const d = new Date(wk + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); });
+const PER = new Map();   // sans Redis (et copie locale) : "w:2026-11-23" → Map(nom → points)
+function perInc(key, name, pts) {
+  const m = PER.get(key) || new Map(); m.set(name, r2((m.get(name) || 0) + pts)); PER.set(key, m);
+  if (PER.size > 120) PER.delete(PER.keys().next().value);
+  if (REDIS) redis(["ZINCRBY", "rank:" + key, String(pts), name]).then(() => redis(["EXPIRE", "rank:" + key, String(22 * 86400)])).catch(() => {});
+}
+async function rankNames(n) { if (REDIS) { try { const v = await redis(["ZREVRANGE", "rank", "0", String(n - 1)]); if (Array.isArray(v)) return v; } catch {} } return [...rankMem].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]); }
+const perOk = new Set(); let perDebut = "";
+// reconstruit « w:<lundi> » (+ ses classements par jeu) ou « d:<jour> » à partir des points jour par jour des 500 premiers joueurs
+async function perEnsure(key) {
+  if (perOk.has(key)) return; perOk.add(key);
+  if (REDIS) { try {
+    if (await redis(["EXISTS", "rank:" + key + ":ok"])) return;
+    // ces classements sont tenus à jour partie par partie depuis leur mise en service : seule une période déjà commencée à ce moment-là est à reconstruire
+    if (!perDebut) { await redis(["SET", "rank:per:debut", DAYKEY(), "NX"]); perDebut = String(await redis(["GET", "rank:per:debut"]) || DAYKEY()); }
+    if (key.slice(2, 12) > perDebut) { await redis(["SET", "rank:" + key + ":ok", "1", "EX", String(22 * 86400)]); return; }
+  } catch { return; } }
+  const days = key.startsWith("w:") ? weekDays(key.slice(2)) : [key.slice(2)], tot = new Map(), byG = {};
+  for (const name of await rankNames(500)) {
+    const p = await getPlayer(name); if (!p || !p.pts || !p.pts.d) continue;
+    for (const day of days) { const d = p.pts.d[day]; if (!d) continue; for (const g in d) { const v = Number(d[g]) || 0; if (!v) continue; tot.set(name, r2((tot.get(name) || 0) + v)); if (key.startsWith("w:")) { (byG[g] = byG[g] || new Map()).set(name, r2((byG[g].get(name) || 0) + v)); } } }
+  }
+  const put = async (k, m) => { PER.set(k, m); if (REDIS && m.size) { const args = ["ZADD", "rank:" + k]; for (const [n, v] of m) args.push(String(v), n); await redis(args); await redis(["EXPIRE", "rank:" + k, String(22 * 86400)]); } };
+  try { await put(key, tot); for (const g in byG) await put(key + ":g:" + g, byG[g]); if (REDIS) await redis(["SET", "rank:" + key + ":ok", "1", "EX", String(22 * 86400)]); } catch (e) { console.error("Classement de période :", e.message); }
+}
+async function perTop(key, n, me) {
+  if (REDIS) { try { const v = await redis(["ZREVRANGE", "rank:" + key, "0", String(n - 1), "WITHSCORES"]); const top = []; for (let i = 0; i < v.length; i += 2) if (Number(v[i + 1]) > 0) top.push({ name: v[i], pts: Math.round(Number(v[i + 1])) });
+    let mine = null; if (me) { const [rk, sc] = await Promise.all([redis(["ZREVRANK", "rank:" + key, me]), redis(["ZSCORE", "rank:" + key, me])]); if (rk !== null && rk !== undefined && Number(sc) > 0) mine = { name: me, rank: Number(rk) + 1, pts: Math.round(Number(sc)) }; }
+    const total = Number(await redis(["ZCOUNT", "rank:" + key, "0.0001", "+inf"])) || 0; return { top, me: mine, total }; } catch {} }
+  const all = [...(PER.get(key) || new Map())].filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); const i = me ? all.findIndex(x => x[0] === me) : -1;
+  return { top: all.slice(0, n).map(([name, pts]) => ({ name, pts: Math.round(pts) })), me: i >= 0 ? { name: me, rank: i + 1, pts: Math.round(all[i][1]) } : null, total: all.length };
+}
+// photo du classement général prise à la première visite du jour : sert à la tendance (▲ places gagnées depuis le matin)
+const snapMem = new Map();
+async function rankSnap(day) {
+  if (snapMem.has(day)) return snapMem.get(day);
+  let m = null; if (REDIS) { try { const v = await redis(["GET", "rank:snap:" + day]); if (v) m = JSON.parse(v); } catch {} }
+  if (!m) { m = {}; (await rankNames(300)).forEach((n, i) => { m[n] = i + 1; }); if (REDIS) redis(["SET", "rank:snap:" + day, JSON.stringify(m), "EX", String(3 * 86400), "NX"]).catch(() => {}); }
+  snapMem.set(day, m); if (snapMem.size > 4) snapMem.delete(snapMem.keys().next().value); return m;
+}
+function serieOf(p) {   // jours joués d'affilée (aujourd'hui compris, ou jusqu'à hier si pas encore joué aujourd'hui)
+  const d = (p && p.pts && p.pts.d) || {}, played = k => d[k] && Object.values(d[k]).some(v => Number(v) > 0);
+  let t = new Date(DAYKEY() + "T12:00:00Z"); if (!played(t.toISOString().slice(0, 10))) t.setUTCDate(t.getUTCDate() - 1);
+  let n = 0; while (played(t.toISOString().slice(0, 10)) && n < 365) { n++; t.setUTCDate(t.getUTCDate() - 1); } return n;
+}
+const favOf = p => { const g = (p && p.pts && p.pts.g) || {}; let b = null; for (const k in g) if (JEUX_NOM[k] && (!b || g[k] > g[b])) b = k; return b; };
+async function statsInfo(me, periode) {
+  const day = DAYKEY(), wk = weekOf(day), keyW = "w:" + wk, keyD = "d:" + day;
+  await perEnsure(keyW); await perEnsure(keyD);
+  const [snap, gen] = await Promise.all([rankSnap(day), topRank(me)]);
+  let liste; if (periode === "w") liste = await perTop(keyW, 10, me); else if (periode === "d") liste = await perTop(keyD, 10, me); else liste = { top: gen.top, me: gen.me, total: 0 };
+  const lignes = liste.top.slice(); let moi = liste.me, devant = null;
+  if (moi && moi.rank > lignes.length) { const all = periode === "g" ? null : await perTop(periode === "w" ? keyW : keyD, moi.rank - 1, null); if (all && all.top[moi.rank - 2]) devant = all.top[moi.rank - 2]; }
+  else if (moi && moi.rank > 1) devant = lignes[moi.rank - 2] || null;
+  if (periode === "g") { const c = await champInfo(me); devant = c.devant; liste.total = c.joueurs; }
+  const noms = [...new Set(lignes.map(l => l.name).concat(moi ? [moi.name] : []).concat(devant ? [devant.name] : []))];
+  const semaine = await perTop(keyW, 1, null);
+  const enrich = async (l, rang) => { const p = await getPlayer(l.name); const o = { ...l }; o.fav = favOf(p); o.serie = serieOf(p); o.actif = !!(p && p.seen && Date.now() - p.seen < 3600e3);
+    if (periode === "g") { const r0 = snap[l.name]; o.tend = r0 && rang ? r0 - rang : null; }
+    try { o.sem = REDIS ? Math.round(Number(await redis(["ZSCORE", "rank:" + keyW, l.name])) || 0) : Math.round((PER.get(keyW) || new Map()).get(l.name) || 0); } catch { o.sem = 0; }
+    return o; };
+  const sk = await skinsOf(noms);
+  const L = await Promise.all(lignes.map((l, i) => enrich(l, i + 1))); L.forEach(x => { if (sk[x.name]) x.skin = sk[x.name]; });
+  if (moi) { moi = await enrich(moi, moi.rank); if (sk[moi.name]) moi.skin = sk[moi.name]; const p = await getPlayer(moi.name); moi.meilleur = favOf(p);
+    const dd = (p && p.pts && p.pts.d) || {}, bs = {}; for (const k of weekDays(wk)) for (const g in dd[k] || {}) bs[g] = (bs[g] || 0) + (Number(dd[k][g]) || 0);
+    let bm = null; for (const g in bs) if (JEUX_NOM[g] && bs[g] > 0 && (!bm || bs[g] > bs[bm])) bm = g; if (bm) { moi.meilleurSem = bm; moi.meilleurSemPts = Math.round(bs[bm]); }
+    moi.jour = Math.round(Object.values(dd[day] || {}).reduce((a, v) => a + (Number(v) || 0), 0)); moi.tot = Math.round((p && p.pts && p.pts.tot) || 0); }
+  if (devant && sk[devant.name]) devant.skin = sk[devant.name];
+  const rois = [];
+  for (const g of ROIS) { const t = await perTop(keyW + ":g:" + g, 1, null); if (t.top[0]) rois.push({ jeu: g, nom: JEUX_NOM[g], name: t.top[0].name, pts: t.top[0].pts }); }
+  const sr = await skinsOf(rois.map(r => r.name).concat(semaine.top[0] ? [semaine.top[0].name] : [])); rois.forEach(r => { if (sr[r.name]) r.skin = sr[r.name]; });
+  const cs = semaine.top[0] ? { ...semaine.top[0], skin: sr[semaine.top[0].name] || "" } : null;
+  return { periode, semaine: wk, lignes: L, me: moi, devant, ecart: devant && moi ? Math.max(1, devant.pts - moi.pts + 1) : null, joueurs: liste.total, rois, champSemaine: cs, jeux: JEUX_NOM };
 }
 async function topRank(me) {
   let top = [], mine = null;
@@ -1236,6 +1319,7 @@ async function api(req, res, route) {
   if (route === "ml") return mlApi(b, out, clientIp(req));
   if (route === "mlp") return mlpApi(b, out, clientIp(req));
   if (route === "champ") return out(200, await champInfo(PSEUDO_RE.test(name) ? name : null));
+  if (route === "stats") return out(200, await statsInfo(PSEUDO_RE.test(name) ? name : null, ["g", "w", "d"].includes(b.periode) ? b.periode : "g"));
   if (route === "en") return enApi(b, out, clientIp(req));
   const bad = (field, detail) => out(400, { error: "saisie", field, msg: "Vérifie les informations saisies.", detail });
   if (route === "guest") return guestApi(ip, out);
@@ -1781,7 +1865,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
   if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }
