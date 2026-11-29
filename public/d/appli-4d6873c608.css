@@ -2817,3 +2817,20 @@ body.plein #v-ml .zone {
 #v-ml .k.ok-k, .jeu-fl .k.ok-k { font-size: clamp(.72rem, 3.3vw, .95rem); padding: 0 2px; min-width: 0; overflow: hidden; }
 /* 29/11 : la ligne sous « Crée ou rejoins un salon » passe sur deux lignes au lieu d'être coupée */
 .salon-mini .t span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+/* 29/11 : en-tête qui tient dans 360 px (avant, « Mon pseudo » élargissait la page à 380 px et tout l'écran rapetissait) */
+.barre-h { gap: 8px; padding: 10px 12px; }
+.barre-h .logo { flex: none; height: clamp(24px, 7.6vw, 32px); width: auto; }
+.barre-h .btn-e { flex: none; }
+.barre-h .moi { min-width: 0; max-width: 46vw; flex: 0 1 auto; }
+#moiNom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 29/11 : les trois boutons de Magnético tiennent sur un écran de 320 px */
+.jeu-mg .mg-boutons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.jeu-mg .mg-boutons .btn { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: clamp(.85rem, 4.2vw, 1.05rem); }
+/* 29/11 : sur les petits écrans (hauteur < 700 px), les fenêtres tiennent sans défiler : mascotte et marges réduites */
+@media (max-height: 700px) {
+  .fen { padding: 14px 16px 14px; }
+  .fen .pop { width: 78px; margin: -4px auto 0; }
+  .fen h2 { font-size: 1.3rem; margin: 2px 0 4px; }
+  #fin .gros { font-size: 2rem; margin: 2px 0; }
+  .fen .actions { gap: 8px; }
+}
