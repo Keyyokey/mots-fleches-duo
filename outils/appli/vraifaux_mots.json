@@ -1,0 +1,43 @@
+{
+ "_aide": "Vrai ou faux express (29/11) : [bonne orthographe, faute courante]. Fautes choisies hors des graphies admises par les rectifications de 1990 (pas d'accent circonflexe sur i/u, pas de « évènement », « ognon », « charriot »…). Vérification : node outils/appli/verif_vraifaux.js",
+ "facile": [
+  ["appartement", "apartement"], ["bibliothèque", "bibliotèque"], ["chaussure", "chausure"], ["dictionnaire", "dictionaire"],
+  ["téléphone", "téléfone"], ["toujours", "toujour"], ["beaucoup", "beaucoups"], ["aujourd'hui", "aujourdui"],
+  ["parapluie", "paraplui"], ["chocolat", "chocola"], ["fenêtre", "fenètre"], ["hôpital", "hopital"],
+  ["girafe", "giraffe"], ["carotte", "carrotte"], ["gâteau", "gateau"], ["famille", "famile"],
+  ["grenouille", "grenouile"], ["papillon", "papilon"], ["anniversaire", "aniversaire"], ["ordinateur", "ordinnateur"],
+  ["village", "vilage"], ["mouton", "moutton"], ["pomme", "pome"], ["lunettes", "lunètes"],
+  ["ballon", "balon"], ["voiture", "voitture"], ["couteau", "coutau"], ["oiseau", "oisau"],
+  ["cuisine", "cuisinne"], ["journal", "journale"], ["million", "milion"], ["nourriture", "nouriture"],
+  ["trottoir", "trotoir"], ["pharmacie", "farmacie"], ["théâtre", "téâtre"], ["orthographe", "ortographe"],
+  ["hélicoptère", "hélicoptaire"], ["champignon", "champinion"], ["escargot", "escarguot"], ["araignée", "arraignée"],
+  ["chiffon", "chifon"], ["abri", "abrit"], ["automne", "autonne"], ["myrtille", "mirtille"]
+ ],
+ "normal": [
+  ["développement", "dévelopement"], ["rythme", "rytme"], ["accueil", "acceuil"], ["connexion", "connection"],
+  ["abréviation", "abbréviation"], ["aggraver", "agraver"], ["apercevoir", "appercevoir"], ["langage", "language"],
+  ["exemple", "example"], ["occasion", "ocasion"], ["occurrence", "occurence"], ["professionnel", "professionel"],
+  ["personnellement", "personnelement"], ["traditionnel", "traditionel"], ["évidemment", "évidament"], ["différemment", "différament"],
+  ["parallèle", "paralèle"], ["résonance", "résonnance"], ["personnage", "personage"], ["sonnerie", "sonerie"],
+  ["honneur", "honeur"], ["dilemme", "dilemne"], ["hypothèse", "hypotèse"], ["symptôme", "symptome"],
+  ["bizarre", "bizzare"], ["caractère", "charactère"], ["courrier", "courier"], ["excellent", "excelent"],
+  ["intéressant", "interressant"], ["malheureusement", "malheureusment"], ["néanmoins", "néamoins"], ["millionnaire", "millionaire"],
+  ["cauchemar", "cauchemard"], ["tranquille", "tranquile"], ["quotidien", "cotidien"], ["bouilloire", "bouilloir"],
+  ["rappeler", "rapeler"], ["acquérir", "aquérir"], ["négligeable", "négligable"], ["ennemi", "énemi"],
+  ["sculpture", "sculture"], ["fusil", "fuzil"], ["aéroport", "aéreport"], ["aquarium", "acquarium"],
+  ["pèlerin", "pélerin"], ["asthme", "astme"], ["pseudonyme", "pseudonime"], ["erroné", "érroné"]
+ ],
+ "difficile": [
+  ["dysfonctionnement", "disfonctionnement"], ["chrysanthème", "chrisanthème"], ["connaissance", "conaissance"], ["accommoder", "accomoder"],
+  ["acquiescer", "aquiescer"], ["apparemment", "apparament"], ["atmosphère", "athmosphère"], ["corollaire", "corolaire"],
+  ["dixième", "dizième"], ["échalote", "échalotte"], ["hystérie", "histérie"], ["labyrinthe", "labyrinte"],
+  ["mnémotechnique", "mémotechnique"], ["pérenne", "pérène"], ["pittoresque", "pitoresque"], ["psychologie", "psycologie"],
+  ["rhinocéros", "rhinocéroce"], ["rhododendron", "rododendron"], ["sciemment", "sciament"], ["succinct", "succint"],
+  ["susceptible", "suceptible"], ["thym", "thim"], ["vraisemblable", "vraissemblable"], ["excès", "exès"],
+  ["extravagant", "extravaguant"], ["harmonieux", "armonieux"], ["hémorragie", "hémoragie"], ["innombrable", "inombrable"],
+  ["millénaire", "milénaire"], ["quincaillerie", "quinquaillerie"], ["schéma", "chéma"], ["sympathique", "sympatique"],
+  ["syllabe", "sillabe"], ["tyrannie", "tirannie"], ["abasourdi", "abassourdi"], ["amygdale", "amigdale"],
+  ["occurrence", "occurrance"], ["catastrophe", "catastroffe"], ["philosophie", "filosofie"], ["enthousiasme", "enthousiame"],
+  ["exhaustif", "exaustif"], ["inhérent", "inérent"], ["hiérarchie", "hièrarchie"], ["paradigme", "paradygme"]
+ ]
+}

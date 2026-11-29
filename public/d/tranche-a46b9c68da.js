@@ -1,0 +1,148 @@
+// 29/11 : Tranche-mots — des bulles-syllabes sont lancées en l'air : tranche-les (glisse le doigt) ou touche-les,
+// dans l'ordre, pour écrire le mot dont la définition est affichée. Une syllabe qui n'est pas dans le mot coûte une vie ;
+// une syllabe du mot touchée trop tôt ne coûte rien (« Pas encore ! »). 90 secondes, 3 vies.
+// Les mots et leurs syllabes viennent de Magnético (window.MG_MOTS).
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s), A = window.ACT, M = window.MG_MOTS || {};
+  const NIV = {
+    facile: { src: ["facile"], min: 2, max: 3, piege: 0.3, r: 46, nb: 4, tous: 0.95, vit: 0.78 },
+    normal: { src: ["normal"], min: 2, max: 4, piege: 0.45, r: 42, nb: 5, tous: 0.7, vit: 0.95 },
+    difficile: { src: ["difficile", "normal"], min: 3, max: 5, piege: 0.55, r: 38, nb: 6, tous: 0.55, vit: 1.1 },
+  };
+  const DUREE = 90, COUL = [["#2ec4b6", "#1a8f84", "#fff"], ["#ff6b6b", "#c94a4a", "#fff"], ["#8b5cf6", "#6236c9", "#fff"], ["#ffa94d", "#d07a22", "#3d1f00"], ["#ffd23f", "#c79a00", "#3b1d5c"]];
+  const cv = $("#cv"), ctx = cv.getContext("2d"), zone = $("#zone");
+  let W = 0, H = 0, DPR = 1, G = null, raf = 0, last = 0;
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function taille() { const r = zone.getBoundingClientRect(); DPR = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px"; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  addEventListener("resize", taille);
+  const hasard = (a, b) => a + Math.random() * (b - a);
+  const melange = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function liste(c) {
+    const out = []; for (const k of c.src) for (const e of M[k] || []) { const p = e.split("|"), s = p[0].split("-"); if (s.length >= c.min && s.length <= c.max && s.every(x => x.length <= 4)) out.push({ s, def: p[1] || "" }); }
+    return melange(out);
+  }
+  function demarre(niv) {
+    const c = NIV[niv] || NIV.facile; taille();
+    const mots = liste(c), toutes = [...new Set(mots.flatMap(m => m.s))];
+    G = { c, mots, toutes, i: -1, bulles: [], morceaux: [], textes: [], trace: [], vies: 3, score: 0, nbMots: 0, t: 0, prochaine: 0.4, dernierBon: -9, vit: c.vit, fini: false };
+    A.vies(3, 3); A.score(0); motSuivant(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
+  }
+  function motSuivant() {
+    G.i = (G.i + 1) % G.mots.length; G.mot = G.mots[G.i]; G.k = 0;
+    $("#def").textContent = G.mot.def || "Trouve le mot";
+    $("#slots").innerHTML = G.mot.s.map((x, j) => '<span class="' + (j === 0 ? "suiv" : "") + '">' + (j === 0 ? "?" : "") + "</span>").join("");
+    G.dernierBon = G.t;
+  }
+  const attendue = () => G.mot.s[G.k];
+  function peintSlots() { [...$("#slots").children].forEach((e, j) => { e.className = j < G.k ? "ok" : j === G.k ? "suiv" : ""; e.textContent = j < G.k ? G.mot.s[j] : j === G.k ? "?" : ""; }); }
+
+  function lance(txt) {
+    const r = G.c.r, x = hasard(r + 10, W - r - 10), cible = hasard(0.5, 0.82) * H, g = H * 1.05 * G.vit * G.vit;
+    const vy = -Math.sqrt(2 * g * cible), tVol = -2 * vy / g, vx = (hasard(W * 0.25, W * 0.75) - x) / tVol;
+    const co = COUL[Math.floor(Math.random() * COUL.length)];
+    G.bulles.push({ x, y: H + r, vx, vy, g, r, txt, co, rot: hasard(-0.4, 0.4), vr: hasard(-0.6, 0.6), mort: false });
+  }
+  function choisit() {
+    // une seule bulle « bonne » en l'air à la fois ; sinon des pièges, souvent proches (même première lettre) pour garder du piment
+    const att = attendue(), vivante = G.bulles.some(b => !b.mort && !b.fuit && b.txt === att);
+    if (!vivante && (G.t - G.dernierBon > 1.2 || Math.random() > G.c.piege)) return att;
+    if (Math.random() < 0.25 && G.mot.s.length - G.k > 1) { const plus = G.mot.s.slice(G.k + 1).filter(x => x !== att); if (plus.length) return plus[Math.floor(Math.random() * plus.length)]; }
+    const proches = G.toutes.filter(x => x[0] === att[0] && !G.mot.s.includes(x));
+    if (proches.length && Math.random() < 0.5) return proches[Math.floor(Math.random() * proches.length)];
+    for (let n = 0; n < 30; n++) { const x = G.toutes[Math.floor(Math.random() * G.toutes.length)]; if (!G.mot.s.includes(x)) return x; }
+    return att;
+  }
+  function texte(x, y, t, coul) { G.textes.push({ x, y, t, coul, v: 1 }); }
+  function eclate(b, teinte) {
+    b.mort = true; const ang = Math.atan2(G.dir ? G.dir.y : 1, G.dir ? G.dir.x : 0) + Math.PI / 2;
+    for (const s of [-1, 1]) G.morceaux.push({ x: b.x, y: b.y, vx: b.vx * 0.4 + Math.cos(ang) * s * 140, vy: b.vy * 0.3 + Math.sin(ang) * s * 140 - 60, g: b.g, r: b.r, co: teinte || b.co, a: ang + (s < 0 ? Math.PI : 0), rot: s * 3, v: 1, txt: s < 0 ? b.txt : "" });
+    if (!reduit) for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, sp = hasard(80, 260); G.morceaux.push({ pt: 1, x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: b.g * 0.5, r: hasard(2, 5), co: (teinte || b.co)[0], v: 1 }); }
+  }
+  function coupe(b) {
+    if (b.mort || G.fini) return; const att = attendue();
+    if (b.txt === att) {
+      eclate(b); A.SON.bon(); G.k++; G.score += 1; G.dernierBon = G.t; A.score(G.score); texte(b.x, b.y - b.r, "+1", "#ffd23f"); peintSlots();
+      if (G.k >= G.mot.s.length) {
+        const bonus = G.mot.s.length * 2; G.score += bonus; G.nbMots++; A.score(G.score); A.SON.mot();
+        message("Bravo" + A.N + "! " + G.mot.s.join("") + " +" + bonus); G.vit = Math.min(G.c.vit * 1.45, G.vit * 1.04);
+        G.bulles.forEach(x => { if (!x.mort) { x.fuit = true; } }); G.pause = G.t + 0.9;
+        setTimeout(() => { if (G && !G.fini) motSuivant(); }, 650);
+      }
+    } else if (G.mot.s.includes(b.txt)) {
+      eclate(b, ["#7d6a92", "#5a4870", "#fff"]); A.SON.coupe(); texte(b.x, b.y - b.r, "Pas encore" + A.N + "!", "#e2d3f2");
+    } else {
+      eclate(b, ["#ff2d2d", "#a31616", "#fff"]); A.SON.faux(); A.vibre(140); G.vies--; A.vies(G.vies, 3); texte(b.x, b.y - b.r, "−1 ❤", "#ff8f8f");
+      zone.classList.remove("aie"); void zone.offsetWidth; zone.classList.add("aie");
+      if (G.vies <= 0) termine();
+    }
+  }
+  function message(t) { const m = $("#msg"); m.textContent = t; m.classList.remove("on"); void m.offsetWidth; m.classList.add("on"); }
+  function termine() { if (G.fini) return; G.fini = true; setTimeout(() => A.fin(G.score, G.nbMots + " mot" + (G.nbMots > 1 ? "s" : "") + " tranché" + (G.nbMots > 1 ? "s" : "")), 900); }
+
+  // ---------- doigt / souris : trace et coupe ----------
+  let bas = false;
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
+  function segment(p, q) {
+    G.dir = { x: q.x - p.x, y: q.y - p.y };
+    for (const b of G.bulles) {
+      if (b.mort || b.fuit) continue; const dx = q.x - p.x, dy = q.y - p.y, l2 = dx * dx + dy * dy || 1;
+      const u = Math.max(0, Math.min(1, ((b.x - p.x) * dx + (b.y - p.y) * dy) / l2)), cx = p.x + u * dx - b.x, cy = p.y + u * dy - b.y;
+      if (cx * cx + cy * cy < (b.r + 6) * (b.r + 6)) coupe(b);
+    }
+  }
+  cv.addEventListener("pointerdown", e => { if (!G || G.fini) return; e.preventDefault(); bas = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} const p = pos(e); G.trace = [p]; segment(p, p); });
+  cv.addEventListener("pointermove", e => { if (!bas || !G || G.fini) return; const p = pos(e), q = G.trace[G.trace.length - 1] || p; G.trace.push(p); segment(q, p); });
+  const leve = () => { bas = false; };
+  cv.addEventListener("pointerup", leve); cv.addEventListener("pointercancel", leve);
+
+  // ---------- boucle ----------
+  function boucle(now) {
+    if (!G) return; const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!G.fini && A.en()) {
+      G.t += dt; const reste = Math.max(0, DUREE - G.t); $("#temps").style.transform = "scaleX(" + reste / DUREE + ")"; $("#temps").classList.toggle("urge", reste < 10);
+      if (reste <= 0) termine();
+      if (!(G.pause > G.t) && G.t >= G.prochaine && G.bulles.filter(b => !b.mort).length < G.c.nb) { lance(choisit()); if (Math.random() < 0.4) lance(choisit()); G.prochaine = G.t + G.c.tous / G.vit * hasard(0.8, 1.2); }
+    }
+    for (const b of G.bulles) { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt; if (b.fuit) b.f = (b.f || 1) - dt * 3; }
+    G.bulles = G.bulles.filter(b => !b.mort && b.y < H + b.r + 30 && !(b.fuit && b.f <= 0));
+    for (const m of G.morceaux) { m.vy += m.g * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.a = (m.a || 0) + (m.rot || 0) * dt; m.v -= dt * 1.6; }
+    G.morceaux = G.morceaux.filter(m => m.v > 0);
+    for (const t of G.textes) { t.y -= 40 * dt; t.v -= dt * 1.1; } G.textes = G.textes.filter(t => t.v > 0);
+    const tn = performance.now(); G.trace = G.trace.filter(p => tn - p.t < 160);
+    dessine(); raf = requestAnimationFrame(boucle);
+  }
+  function bulle(x, y, r, co, txt, rot, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot * 0.15);
+    ctx.fillStyle = co[1]; ctx.beginPath(); ctx.arc(0, 4, r, 0, 6.283); ctx.fill();
+    ctx.fillStyle = co[0]; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.ellipse(-r * 0.35, -r * 0.42, r * 0.32, r * 0.18, -0.6, 0, 6.283); ctx.fill();
+    if (txt) { ctx.fillStyle = co[2]; ctx.font = "1000 " + Math.round(r * (txt.length > 3 ? 0.62 : 0.74)) + "px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      if (co[2] === "#fff") { ctx.shadowColor = "rgba(20,8,40,.45)"; ctx.shadowOffsetY = 2; ctx.shadowBlur = 2; } ctx.fillText(txt, 0, 1); }
+    ctx.restore();
+  }
+  function dessine() {
+    ctx.clearRect(0, 0, W, H);
+    for (const b of G.bulles) bulle(b.x, b.y, b.r, b.co, b.txt, b.rot, b.fuit ? Math.max(0, b.f) : 1);
+    for (const m of G.morceaux) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, m.v);
+      if (m.pt) { ctx.fillStyle = m.co; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.283); ctx.fill(); }
+      else { ctx.translate(m.x, m.y); ctx.rotate(m.a); ctx.fillStyle = m.co[0]; ctx.beginPath(); ctx.arc(0, 0, m.r, 0, Math.PI); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    if (G.trace.length > 1) {
+      ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round"; const n = G.trace.length;
+      for (let i = 1; i < n; i++) { const p = G.trace[i - 1], q = G.trace[i], k = i / n; ctx.strokeStyle = "rgba(255,243,223," + (0.25 + 0.75 * k) + ")"; ctx.lineWidth = 2 + 9 * k; ctx.shadowColor = "#ffd23f"; ctx.shadowBlur = 12; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+      ctx.restore();
+    }
+    for (const t of G.textes) { ctx.save(); ctx.globalAlpha = Math.max(0, t.v); ctx.fillStyle = t.coul; ctx.font = "1000 22px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.shadowColor = "rgba(20,8,40,.6)"; ctx.shadowBlur = 4; ctx.fillText(t.t, t.x, t.y); ctx.restore(); }
+  }
+  window.__tm = { etat: () => G };   // pour les tests automatiques
+  A.init({
+    cle: "tranche", nom: "Tranche-mots",
+    regles: ["Lis la définition : il faut écrire le mot qui va avec.", "<b>Tranche</b> les bulles (glisse le doigt) ou <b>touche-les</b>, syllabe par syllabe, dans l'ordre.", "Une syllabe qui n'est pas dans le mot : une vie en moins. 3 vies, 90 secondes."],
+    niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
+    demarre,
+  });
+})();

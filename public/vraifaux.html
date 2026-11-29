@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24113d">
+<meta name="robots" content="noindex">
+<title>Vrai ou faux express — Motipop</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/d/appli-b039f69d85.css">
+<link rel="stylesheet" href="/d/action-8a04d8b610.css">
+</head>
+<body class="act act-vraifaux">
+<div id="ecran">
+  <header class="act-h">
+    <a class="ico" href="/appli" aria-label="Retour à l'accueil de l'appli"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></a>
+    <div class="act-t"><b id="titre">Vrai ou faux express</b><span id="niv"></span></div>
+    <div class="act-s"><span class="vies" id="vies" role="img"></span><b class="sc" id="score" aria-live="polite">0</b></div>
+    <button class="ico son" id="son" type="button" aria-label="Couper le son">🔊</button>
+  </header>
+  <main class="vf">
+    <div class="vf-barre"><i id="barre"></i></div>
+    <div class="vf-combo" id="combo" aria-live="polite"></div>
+    <div class="vf-carte" id="carte" aria-live="polite"><span class="vf-q">Bien écrit ?</span><b id="mot">…</b><span class="vf-cor" id="cor"></span></div>
+    <div class="vf-boutons">
+      <button class="vf-b faux" id="bFaux" type="button" aria-label="Faux : mal écrit">✗<span>Faux</span></button>
+      <button class="vf-b juste" id="bJuste" type="button" aria-label="Juste : bien écrit">✓<span>Juste</span></button>
+    </div>
+  </main>
+</div>
+
+<div class="voile" id="debut" hidden><div class="fen">
+  <img class="pop" src="/d/pop-explique-171569b04b.webp" alt="" width="112" height="112">
+  <h2>Vrai ou faux express</h2>
+  <ul class="act-regles" id="regles"></ul>
+  <p class="fj-s">Choisis ton niveau pour commencer</p>
+  <div class="niveaux" id="niveaux"></div>
+  <p class="muet" id="debutInvite" hidden>Sans pseudo, tu peux jouer, mais les points ne comptent pas au classement.</p>
+  <a class="lien" href="/appli">Retour à l'accueil</a>
+</div></div>
+
+<div class="voile" id="fin" hidden><div class="fen">
+  <img class="pop" id="finPop" src="/d/pop-victoire-d9b3c764d3.webp" alt="" width="112" height="112">
+  <h2>Partie terminée</h2>
+  <p class="act-fs"><b id="finScore">0</b><span>points</span></p>
+  <p class="muet" id="finDetail"></p>
+  <p class="act-rec" id="finRec"></p>
+  <p class="act-pts" id="finPts"></p>
+  <div class="actions">
+    <button class="btn jaune" id="rejouer" type="button">Rejouer</button>
+    <button class="btn" id="autreNiv" type="button">Changer de niveau</button>
+    <a class="lien" href="/appli">Retour à l'accueil</a>
+  </div>
+</div></div>
+<script src="/d/act-commun-baea81d8ed.js"></script>
+<script src="/d/vf-mots-dc2411b520.js"></script>
+<script src="/d/vraifaux-db6c3e34c9.js"></script>
+</body>
+</html>

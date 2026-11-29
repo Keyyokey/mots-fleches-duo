@@ -1,0 +1,387 @@
+/* 29/11 : jeux d'action de l'appli (Tranche-mots, Vrai ou faux express) — s'ajoute à appli.css */
+#ecran {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: max(8px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+  gap: 10px;
+}
+.act-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.act-h .ico {
+  color: var(--bois);
+  text-decoration: none;
+  font-size: 1.2rem;
+}
+.act-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.act-t b {
+  font: 1000 1.2rem Nunito, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.act-t span {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: var(--act);
+}
+.act-s {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--prune);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+.vies {
+  display: flex;
+  gap: 3px;
+}
+.vies i {
+  width: 16px;
+  height: 15px;
+  background: #5a4870;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21 2.6 11.6A5.6 5.6 0 0 1 12 3.8a5.6 5.6 0 0 1 9.4 7.8Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 21 2.6 11.6A5.6 5.6 0 0 1 12 3.8a5.6 5.6 0 0 1 9.4 7.8Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.vies i.on {
+  background: #ff5a6e;
+}
+.sc {
+  min-width: 2ch;
+  text-align: right;
+  font: 1000 1.35rem Nunito, sans-serif;
+  color: var(--act);
+}
+.sc.pop {
+  animation: scpop 0.3s ease;
+}
+@keyframes scpop {
+  40% {
+    transform: scale(1.35);
+  }
+}
+.act-regles {
+  text-align: left;
+  margin: 4px 0 8px;
+  padding-left: 20px;
+  line-height: 1.4;
+}
+.act-regles li {
+  margin: 4px 0;
+}
+.act-fs {
+  margin: 2px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.act-fs b {
+  font: 1000 3.2rem/1 Nunito, sans-serif;
+  color: var(--act);
+}
+.act-fs span {
+  font-weight: 900;
+  color: var(--doux);
+}
+.act-rec {
+  font-weight: 900;
+  margin: 4px 0;
+}
+.act-pts {
+  font-weight: 900;
+  color: #5ee0a0;
+  margin: 4px 0 8px;
+}
+.fen .lien {
+  display: inline-block;
+  margin-top: 8px;
+}
+.fj-s {
+  margin: 6px 0 4px;
+  font-weight: 900;
+  color: var(--doux);
+}
+.niveaux {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.niveaux .btn {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.voile[hidden],
+.fen [hidden] {
+  display: none !important;
+}
+.muet {
+  color: var(--doux);
+}
+
+/* ---------- Vrai ou faux express ---------- */
+.vf {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.vf-carte {
+  max-height: 440px;
+  margin: auto 0;
+}
+.vf-barre,
+.tm-temps {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--prune);
+  overflow: hidden;
+  flex: none;
+}
+.vf-barre i,
+.tm-temps i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #2ec4b6, #ffd23f);
+  transform-origin: left;
+  border-radius: 999px;
+}
+.vf-barre i.urge,
+.tm-temps i.urge {
+  background: #ff6b6b;
+}
+.vf-combo {
+  height: 26px;
+  text-align: center;
+  font-weight: 1000;
+  color: var(--doux);
+}
+.vf-combo.chaud {
+  color: var(--act);
+  animation: scpop 0.4s ease;
+}
+.vf-carte {
+  flex: 1;
+  min-height: 180px;
+  background: var(--bois);
+  color: var(--prune);
+  border-radius: 28px;
+  box-shadow: 0 6px 0 var(--boisB), 0 12px 30px rgba(10, 2, 20, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  transition: background 0.15s;
+}
+.vf-q {
+  font-weight: 900;
+  color: #8a5a2b;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+}
+.vf-carte b#mot {
+  font: 1000 clamp(2rem, 11vw, 3.2rem) / 1.1 Nunito, sans-serif;
+  word-break: break-word;
+}
+.vf-cor {
+  min-height: 1.4em;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.vf-carte.entre {
+  animation: vfin 0.22s ease;
+}
+@keyframes vfin {
+  from {
+    transform: scale(0.94);
+    opacity: 0.4;
+  }
+}
+.vf-carte.bien {
+  background: #c9f2ec;
+}
+.vf-carte.rate {
+  background: #ffd9d6;
+  animation: aie 0.35s ease;
+}
+@keyframes aie {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+.vf-boutons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  flex: none;
+}
+.vf-b {
+  all: unset;
+  cursor: pointer;
+  min-height: 96px;
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font: 1000 2.6rem/1 Nunito, sans-serif;
+  color: #fff;
+  text-shadow: 0 2px 2px rgba(20, 8, 40, 0.35);
+  -webkit-tap-highlight-color: transparent;
+}
+.vf-b span {
+  font-size: 1.15rem;
+  margin-top: 4px;
+}
+.vf-b.faux {
+  background: #ff6b6b;
+  box-shadow: 0 6px 0 #c94a4a;
+}
+.vf-b.juste {
+  background: #2ec4b6;
+  box-shadow: 0 6px 0 #1a8f84;
+}
+.vf-b:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+.vf-b:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ---------- Tranche-mots ---------- */
+.tm {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.tm-haut {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+}
+.tm-def {
+  margin: 0;
+  background: var(--bois);
+  color: var(--prune);
+  border-radius: 16px;
+  padding: 8px 12px;
+  font-weight: 900;
+  text-align: center;
+  font-size: 1.05rem;
+  box-shadow: 0 4px 0 var(--boisB);
+}
+.tm-slots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tm-slots span {
+  min-width: 56px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font: 1000 1.2rem Nunito, sans-serif;
+  background: var(--prune);
+  color: var(--doux);
+  border: 2px dashed var(--bord);
+}
+.tm-slots span.suiv {
+  border-color: var(--act);
+  color: var(--act);
+}
+.tm-slots span.ok {
+  background: #2ec4b6;
+  border: 0;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(8, 48, 44, 0.55);
+  box-shadow: inset 0 -4px 0 #1a8f84;
+  animation: scpop 0.3s ease;
+}
+.tm-zone {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 24px;
+  background: radial-gradient(90% 70% at 50% 100%, #4a2a6e 0%, #2b1546 70%);
+  overflow: hidden;
+  touch-action: none;
+}
+.tm-zone canvas {
+  display: block;
+  touch-action: none;
+}
+.tm-zone.aie {
+  animation: aiez 0.35s ease;
+}
+@keyframes aiez {
+  30% {
+    box-shadow: inset 0 0 0 6px #ff2d2d;
+  }
+}
+.tm-msg {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  font: 1000 1.6rem Nunito, sans-serif;
+  color: var(--act);
+  text-shadow: 0 3px 0 #2b1442;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.tm-msg.on {
+  animation: tmmsg 1.1s ease;
+}
+@keyframes tmmsg {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.7);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -70%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vf-carte.entre,
+  .vf-carte.rate,
+  .tm-zone.aie,
+  .sc.pop {
+    animation: none;
+  }
+}

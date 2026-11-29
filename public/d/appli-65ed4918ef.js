@@ -63,12 +63,14 @@
     { id: "md", nom: "Mot du jour", c: "#ff6b6b", txt: "Un mot de 6 lettres, le même pour tous", url: "/motdujour", badge: "Chaque jour", large: true, scene: () => '<div class="rangee"><span class="tuile v">M</span><span class="tuile">O</span><span class="tuile j">T</span><span class="tuile v">I</span><span class="tuile">P</span><span class="tuile v">O</span></div>' },
     { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres : jusqu'où iras-tu" + N + "?", badge: "Solo · Course", ml: true, scene: () => '<div class="rangee"><span class="tuile v">J</span><span class="tuile">E</span><span class="tuile v">U</span></div>' },
     { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes dans l'ordre", url: "/magnetico", badge: "Solo · Multi", scene: () => '<span class="bul c0" style="left:10%;top:42%">MA</span><span class="bul c1" style="left:40%;top:30%;animation-delay:.6s">GNÉ</span><span class="bul c2" style="left:68%;top:46%;animation-delay:1.2s">TI</span>' },
+    { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes au vol pour écrire le mot", url: "/tranche", act: true, badge: "Action · Nouveau", scene: () => '<span class="bul c0" style="left:8%;top:52%">TRAN</span><span class="bul c1" style="left:60%;top:44%;animation-delay:.7s">CHE</span><i class="lame" aria-hidden="true"></i>' },
+    { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas ? Réponds vite !", url: "/vraifaux", act: true, badge: "Action · Nouveau", scene: () => '<div class="rangee vf2"><span class="tuile ok2">✓</span><span class="tuile ko2">✗</span></div>' },
     { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", url: "/fleches", badge: "Solo · Multi", scene: () => '<div class="rangee"><span class="tuile">F</span><span class="tuile">L</span><span class="tuile v">È</span><span class="tuile">C</span><span class="tuile">H</span></div>' },
     { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", url: "/meles", badge: "Solo · Multi", scene: () => '<div class="rangee"><span class="tuile">M</span><span class="tuile v">Ê</span><span class="tuile v">L</span><span class="tuile v">É</span><span class="tuile">S</span></div>' },
   ];
   function lien(u) { return (SALON ? "/" + SALON : "") + u + "?app=1"; }
   $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc"><span class="badge">' + esc(j.badge) + "</span>" + j.scene() + '</div><div class="tx"><b>' + esc(j.nom) + "</b><span>" + esc(j.txt) + "</span></div></button>").join("");
-  $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.ml) return ouvreFen("#fenCourse"); if (NIVEAUX[j.id]) return ouvreJeu(j); location.href = lien(j.url); });
+  $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.ml) return ouvreFen("#fenCourse"); if (NIVEAUX[j.id]) return ouvreJeu(j); if (j.act) { location.href = j.url; return; } location.href = lien(j.url); });
 
   async function chargeAccueil() {
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
@@ -137,8 +139,8 @@
 
   // ---------- classement : général / semaine / aujourd'hui, ta carte, rois de la semaine ----------
   let PERIODE = "g";
-  const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés" };
-  const JEU_IC = { motdujour: "📅", motlibre: "🔤", magnetico: "🧲", fleches: "➡️", meles: "🔎", rond: "🌀", culture: "🎓", sudoku: "🔢", poker: "🃏", enigme: "❓", mot: "📅" };
+  const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés", tranche: "Roi du Tranche-mots", vraifaux: "Roi de l'orthographe" };
+  const JEU_IC = { tranche: "✂️", vraifaux: "✅", motdujour: "📅", motlibre: "🔤", magnetico: "🧲", fleches: "➡️", meles: "🔎", rond: "🌀", culture: "🎓", sudoku: "🔢", poker: "🃏", enigme: "❓", mot: "📅" };
   const AIDE = { g: "Tous les points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points gagnés depuis lundi. Tout repart à zéro chaque lundi matin.", d: "Les points gagnés aujourd'hui. Tout repart à zéro à minuit." };
   const finSemaine = () => { const j = (8 - new Date().getDay()) % 7 || 7; return j === 1 ? "Fin de la semaine ce soir à minuit" : "Fin de la semaine dans " + j + " jours"; };
   const vignette = (skin, nom, actif, taille) => '<span class="av" style="width:' + taille + "px;height:" + taille + "px;font-size:" + Math.round(taille * 0.46) + 'px">' + (skinImg(skin) ? '<img src="' + skinImg(skin) + '" alt="">' : esc((nom || "?").slice(0, 1))) + (actif ? '<i class="enligne" title="A joué il y a moins d\'une heure"></i>' : "") + "</span>";

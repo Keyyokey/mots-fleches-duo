@@ -1420,3 +1420,56 @@ i.enligne {
 #moiNom {
   white-space: nowrap;
 }
+/* 29/11 : cartes des jeux d'action */
+.jeu .lame {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 64%;
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 243, 223, 0), #fff3df 40%, #ffd23f);
+  box-shadow: 0 0 10px #fff3df;
+  transform: rotate(-14deg);
+  animation: lame 2.4s ease-in-out infinite;
+}
+@keyframes lame {
+  0%,
+  55% {
+    clip-path: inset(0 100% 0 0);
+  }
+  75% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+.tuile.ok2,
+.tuile.ko2 {
+  font-size: 1.6rem;
+  width: 54px;
+  height: 54px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(20, 8, 40, 0.4);
+}
+.tuile.ok2 {
+  background: #2ec4b6;
+  box-shadow: 0 4px 0 #1a8f84;
+}
+.tuile.ko2 {
+  background: #ff6b6b;
+  box-shadow: 0 4px 0 #c94a4a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jeu .lame {
+    animation: none;
+  }
+}
+.rangee.vf2 {
+  margin-top: 26px;
+}
+.rangee.vf2 .tuile {
+  width: 48px;
+  height: 48px;
+}

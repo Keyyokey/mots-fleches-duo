@@ -1,0 +1,80 @@
+// 29/11 : base commune des jeux d'action de l'appli (Tranche-mots, Vrai ou faux express).
+// En-tête (accueil, niveau, vies, score, son), fenêtre de départ (règles + niveau), fenêtre de fin (score, record,
+// points gagnés au classement). Chaque jeu appelle ACT.init({ cle, nom, regles, niveaux, demarre }) puis ACT.fin(score).
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const N = " ";
+  const LS = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} } };
+  let ME = null; try { ME = JSON.parse(LS.get("fl-me") || "null"); if (ME && (!ME.name || !ME.token || ME.guest)) ME = null; } catch (e) {}
+  async function api(route, body) {
+    const r = await fetch("/api/p/" + route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign(ME ? { name: ME.name, token: ME.token } : {}, body || {})) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error || "Petit souci."); return j;
+  }
+  // ---------- sons (petits bips synthétisés, coupables) ----------
+  let AC = null, muet = LS.get("mp-act-muet") === "1";
+  function bip(f, d, type, vol, glisse) {
+    if (muet) return; try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
+      const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      if (glisse) o.frequency.exponentialRampToValueAtTime(glisse, t + d); g.gain.setValueAtTime(vol || 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  const SON = {
+    bon: () => { bip(660, 0.09, "triangle", 0.14); setTimeout(() => bip(990, 0.12, "triangle", 0.12), 70); },
+    mot: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => bip(f, 0.14, "triangle", 0.12), i * 80)),
+    faux: () => bip(180, 0.25, "sawtooth", 0.09, 90),
+    coupe: () => bip(900, 0.07, "square", 0.04, 300),
+    tic: () => bip(1200, 0.03, "sine", 0.05),
+  };
+  function peintSon() { const b = $("#son"); if (b) { b.textContent = muet ? "🔇" : "🔊"; b.setAttribute("aria-label", muet ? "Remettre le son" : "Couper le son"); } }
+  const vibre = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+
+  let CFG = null, NIV = null, GID = null, enCours = false;
+  function vies(n, max) { $("#vies").innerHTML = Array.from({ length: max }, (_, i) => '<i class="' + (i < n ? "on" : "") + '"></i>').join(""); $("#vies").setAttribute("aria-label", n + " vie" + (n > 1 ? "s" : "")); }
+  function score(n) { const s = $("#score"); s.textContent = n; s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop"); }
+  function ouvre(id) { $$(".voile").forEach(v => v.hidden = v.id !== id); }
+  function ferme() { $$(".voile").forEach(v => v.hidden = true); }
+
+  function init(cfg) {
+    CFG = cfg;
+    $("#titre").textContent = cfg.nom; document.title = cfg.nom + " — Motipop";
+    $("#regles").innerHTML = cfg.regles.map(r => "<li>" + r + "</li>").join("");
+    const dernier = LS.get("mp-act-niv-" + cfg.cle) || cfg.niveaux[0][0];
+    $("#niveaux").innerHTML = cfg.niveaux.map(([v, t]) => '<button type="button" class="btn' + (v === dernier ? " jaune" : "") + '" data-v="' + v + '">' + t + "</button>").join("");
+    $$("#niveaux button").forEach(b => b.onclick = () => { LS.set("mp-act-niv-" + cfg.cle, b.dataset.v); lance(b.dataset.v); });
+    $("#son").onclick = () => { muet = !muet; LS.set("mp-act-muet", muet ? "1" : "0"); peintSon(); };
+    peintSon();
+    $("#rejouer").onclick = () => lance(NIV);
+    $("#autreNiv").onclick = () => montreDebut();
+    $("#debutInvite").hidden = !!ME;
+    montreDebut();
+  }
+  function montreDebut() { const r = LS.get("mp-act-niv-" + CFG.cle); $$("#niveaux button").forEach(b => b.classList.toggle("jaune", b.dataset.v === (r || CFG.niveaux[0][0]))); ouvre("debut"); }
+  async function lance(niv) {
+    NIV = niv; $("#niv").textContent = (CFG.niveaux.find(x => x[0] === niv) || [, ""])[1]; ferme(); enCours = true; GID = null;
+    if (ME) api("act", { op: "start", jeu: CFG.cle, niv }).then(r => { GID = r.gid; }).catch(() => {});
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {}
+    CFG.demarre(niv);
+  }
+  async function fin(sc, detail) {
+    if (!enCours) return; enCours = false;
+    const kr = "mp-act-rec-" + CFG.cle + "-" + NIV, rec = Number(LS.get(kr)) || 0, nouveau = sc > rec; if (nouveau) LS.set(kr, String(sc));
+    $("#finScore").textContent = sc; $("#finDetail").textContent = detail || "";
+    $("#finRec").textContent = nouveau && sc > 0 ? "🏆 Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
+    $("#finPop").src = sc > 0 ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp";
+    $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo dans l'appli (Profil) pour gagner des points au classement.";
+    ouvre("fin"); if (nouveau && sc > 0) SON.mot();
+    if (!ME) return;
+    // la partie doit avoir été ouverte au serveur ; on attend un instant si la réponse de départ n'est pas encore arrivée
+    for (let i = 0; i < 20 && !GID; i++) await new Promise(r => setTimeout(r, 150));
+    if (!GID) { $("#finPts").textContent = "Points non comptés (pas de connexion)."; return; }
+    try {
+      const r = await api("act", { op: "fin", jeu: CFG.cle, gid: GID, score: sc });
+      $("#finPts").textContent = r.gain > 0 ? "+" + r.gain + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Plafond du jour atteint pour ce jeu : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
+    } catch (e) { $("#finPts").textContent = e.message; }
+  }
+  window.ACT = { init, fin, vies, score, SON, vibre, LS, N, en: () => enCours, niveau: () => NIV, quitte: () => { enCours = false; } };
+  addEventListener("pagehide", () => { enCours = false; });
+})();

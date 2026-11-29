@@ -91,3 +91,38 @@ _h = open(os.path.join(_AP, "appli.html"), encoding="utf8").read().replace("{{CS
 _h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", "\u00a0\\1", _h)   # espaces insécables avant ! ? : ; dans les textes
 open(os.path.join(PUB, "appli.html"), "w", encoding="utf8").write(_h)
 print("appli :", u_acss, u_ajs, u_alogo)
+# ---------- 29/11 : jeux d'action de l'appli (Tranche-mots, Vrai ou faux express) ----------
+import json as _json
+u_actcss = emit("action", "css", open(os.path.join(_AP, "action.css"), encoding="utf8").read())
+u_actjs = emit("act-commun", "js", open(os.path.join(_AP, "act_commun.js"), encoding="utf8").read())
+_vf = {k: v for k, v in _json.load(open(os.path.join(_AP, "vraifaux_mots.json"), encoding="utf8")).items() if not k.startswith("_")}
+u_vfmots = emit("vf-mots", "js", "window.VF_MOTS=" + _json.dumps(_vf, ensure_ascii=False, separators=(",", ":")) + ";")
+_mgm = _re.search(r'/d/magnetico-[0-9a-f]{10}\.js', open(os.path.join(PUB, "mg.html"), encoding="utf8").read())   # mêmes mots que la page de Magnético
+u_mgmots = _mgm.group(0) if _mgm else ""
+_CORPS = {
+ "vraifaux": ("Vrai ou faux express", u_vfmots, """  <main class="vf">
+    <div class="vf-barre"><i id="barre"></i></div>
+    <div class="vf-combo" id="combo" aria-live="polite"></div>
+    <div class="vf-carte" id="carte" aria-live="polite"><span class="vf-q">Bien écrit ?</span><b id="mot">…</b><span class="vf-cor" id="cor"></span></div>
+    <div class="vf-boutons">
+      <button class="vf-b faux" id="bFaux" type="button" aria-label="Faux : mal écrit">✗<span>Faux</span></button>
+      <button class="vf-b juste" id="bJuste" type="button" aria-label="Juste : bien écrit">✓<span>Juste</span></button>
+    </div>
+  </main>"""),
+ "tranche": ("Tranche-mots", u_mgmots, """  <main class="tm">
+    <div class="tm-haut">
+      <div class="tm-temps" aria-hidden="true"><i id="temps"></i></div>
+      <p class="tm-def" id="def">…</p>
+      <div class="tm-slots" id="slots" aria-live="polite"></div>
+    </div>
+    <div class="tm-zone" id="zone"><canvas id="cv" aria-label="Zone de jeu : tranche les bulles"></canvas><div class="tm-msg" id="msg"></div></div>
+  </main>"""),
+}
+_ATPL = open(os.path.join(_AP, "action.html"), encoding="utf8").read()
+for _cle, (_nom, _data, _corps) in _CORPS.items():
+    _js = emit(_cle, "js", open(os.path.join(_AP, _cle + ".js"), encoding="utf8").read())
+    _h = (_ATPL.replace("{{CORPS}}", _corps).replace("{{NOM}}", _nom).replace("{{CLE}}", _cle).replace("{{CSS}}", u_acss).replace("{{CSS2}}", u_actcss)
+          .replace("{{JSC}}", u_actjs).replace("{{JS}}", _js).replace("{{DATA}}", '<script src="' + _data + '"></script>' if _data else ""))
+    _h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", " \\1", _h)
+    open(os.path.join(PUB, _cle + ".html"), "w", encoding="utf8").write(_h)
+print("jeux d'action :", u_actcss, u_actjs, u_vfmots, u_mgmots)
