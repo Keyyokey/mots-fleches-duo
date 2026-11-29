@@ -18,7 +18,7 @@ const PILOTE = `window.__pilote = setInterval(() => {
   const a = await mk();
   ok(await a.locator('#jeux [data-j=sp]').count() === 1, 'carte Serpent des mots dans l\'appli');
   await a.goto(U + '/serpent'); await sleep(700);
-  ok(await a.isVisible('#debut') && await a.isVisible('#defier'), 'fenêtre de départ : niveaux et « Défier un joueur »');
+  ok(await a.isVisible('#debut') && await a.isVisible('#defierSalon') && await a.isVisible('#rapide'), 'fenêtre de départ (comme celle de l\'appli) : niveaux, « Défier des joueurs de mon salon », duel rapide');
   await a.click('#niveaux button[data-v=facile]'); await sleep(800);
   const e0 = await a.evaluate(() => { const G = __sp.etat(); return { mot: G.mot.w, lettres: G.lettres.length, def: document.querySelector('#def').textContent }; });
   ok(e0.mot.length >= 4 && e0.lettres === 3 && e0.def.length > 2, 'Facile : la prochaine lettre et 2 pièges (' + e0.mot + ', « ' + e0.def + ' »)');
@@ -62,9 +62,9 @@ const PILOTE = `window.__pilote = setInterval(() => {
   ok(/\+\d|Plafond/.test(await a.textContent('#finPts')), 'points au classement (' + await a.textContent('#finPts') + ')');
   // duel
   const b = await mk(); await a.goto(U + '/serpent'); await b.goto(U + '/serpent'); await sleep(700);
-  await a.click('#defier'); await sleep(200); await a.click('#dInvite'); await sleep(900); const code = (await a.textContent('#attCode')).trim();
+  await a.evaluate(() => ACT.ouvre('duel')); await sleep(200); await a.click('#dInvite'); await sleep(900); const code = (await a.textContent('#attCode')).trim();
   ok(/^[A-Z]{4}$/.test(code) && await a.isVisible('#attLien'), 'duel : code et lien d\'invitation (' + code + ')');
-  await b.click('#defier'); await sleep(200); await b.fill('#dCode', code); await b.click('#dRejoindre'); await sleep(1500);
+  await b.evaluate(() => ACT.ouvre('duel')); await sleep(200); await b.fill('#dCode', code); await b.click('#dRejoindre'); await sleep(1500);
   ok(await b.isVisible('#decompte'), 'duel : compte à rebours');
   await sleep(2500); await a.evaluate(PILOTE); await b.evaluate(PILOTE); await sleep(5000);
   const ga = await a.evaluate(() => ((__sp.duel() || {}).autre || {}).corps?.length || 0), gb = await b.evaluate(() => ((__sp.duel() || {}).autre || {}).corps?.length || 0);

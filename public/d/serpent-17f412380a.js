@@ -354,13 +354,11 @@
   }
   window.__sp = { etat: () => G, duel: () => DUEL, vise: (x, y) => { if (G) G.cible = x == null ? null : { x, y }; } };   // pour les tests automatiques
   A.init({
-    cle: "serpent", nom: "Serpent des mots",
-    regles: ["Lis la définition, puis <b>mange les lettres dans l'ordre</b> pour écrire le mot.", "Dirige avec le <b>joystick</b> (pousse vers où tu veux aller) ou pose le doigt sur le plateau. Pour le <b>turbo</b>, pousse le pouce jusqu'au bord, dans le fin <b>anneau doré</b>.", "Mauvaise lettre ou mur : une vie en moins (et tête contre un robot, sauf en Facile). Si un robot se cogne contre toi : +3. 3 vies, 2 minutes.", "<b>Cacher</b> (2 fois, 15 s de recharge) : en duel, cache 5 s la prochaine lettre de ton adversaire ; seul, rend tes lettres invisibles aux robots.", "<b>En duel</b> : le serpent de ton adversaire passe en transparence. Le premier à 5 mots gagne."],
+    cle: "serpent", txt: "Lis la définition, puis mange les lettres dans l'ordre pour écrire le mot.", nom: "Serpent des mots",
+    multi: "sp", regles: ["Lis la définition, puis <b>mange les lettres dans l'ordre</b> pour écrire le mot.", "Dirige avec le <b>joystick</b> (pousse vers où tu veux aller) ou pose le doigt sur le plateau. Pour le <b>turbo</b>, pousse le pouce jusqu'au bord, dans le fin <b>anneau doré</b>.", "Mauvaise lettre ou mur : une vie en moins (et tête contre un robot, sauf en Facile). Si un robot se cogne contre toi : +3. 3 vies, 2 minutes.", "<b>Cacher</b> (2 fois, 15 s de recharge) : en duel, cache 5 s la prochaine lettre de ton adversaire ; seul, rend tes lettres invisibles aux robots.", "<b>En duel</b> : le serpent de ton adversaire passe en transparence. Le premier à 5 mots gagne."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
-    demarre,
+    demarre, rapide: { label: "Duel contre un inconnu", fn: () => duel("cquick") },
   });
-  const bD = document.createElement("button"); bD.type = "button"; bD.className = "btn"; bD.id = "defier"; bD.innerHTML = "👥 Défier un joueur";
-  $("#niveaux").after(bD); bD.onclick = () => { $("#duelErr").textContent = ""; const n = A.LS.get("mp-act-niv-serpent") || "facile"; $("#dNiv").textContent = "Niveau : " + { facile: "Facile", normal: "Normal", difficile: "Difficile" }[n] + " (le dernier choisi)"; A.ouvre("duel"); };
   $("#dRapide").onclick = () => duel("cquick"); $("#dInvite").onclick = () => duel("cnew");
   $("#dSalon").onclick = () => { if (window.RT) RT.choisir("sp", A.LS.get("mp-act-niv-serpent") || "normal"); };
   $("#dRejoindre").onclick = () => { const c = $("#dCode").value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) { $("#duelErr").textContent = "Le code fait 4 lettres."; return; } duel("cjoin", { code: c }); };

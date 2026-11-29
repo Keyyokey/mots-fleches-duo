@@ -85,13 +85,13 @@
     { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres : jusqu'où iras-tu" + N + "?", badge: "Solo · Défi", scene: () => '<div class="rangee"><span class="tuile v">J</span><span class="tuile">E</span><span class="tuile v">U</span></div>' },
     { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes dans l'ordre", badge: "Solo · Défi", scene: () => '<span class="bul c0" style="left:10%;top:42%">MA</span><span class="bul c1" style="left:40%;top:30%;animation-delay:.6s">GNÉ</span><span class="bul c2" style="left:68%;top:46%;animation-delay:1.2s">TI</span>' },
     { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes au vol pour écrire le mot", url: "/tranche", act: true, badge: "Action · Défi", scene: () => '<span class="bul c0" style="left:8%;top:52%">TRAN</span><span class="bul c1" style="left:60%;top:44%;animation-delay:.7s">CHE</span><i class="lame" aria-hidden="true"></i>' },
-    { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas ? Réponds vite !", url: "/vraifaux", act: true, badge: "Action · Défi", scene: () => '<div class="rangee vf2"><span class="tuile ok2">✓</span><span class="tuile ko2">✗</span></div>' },
+    { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas ? Réponds vite !", url: "/vraifaux", act: true, badge: "Action · Défi", scene: () => '<div class="rangee vf2"><span class="tuile ok2">' + RT.icone("juste") + '</span><span class="tuile ko2">' + RT.icone("faux") + "</span></div>" },
     { id: "sp", nom: "Serpent des mots", c: "#8cc63f", txt: "Mange les lettres dans l'ordre, seul ou en duel", url: "/serpent", act: true, badge: "Action · Duel", scene: () => '<div class="serp" aria-hidden="true"><i></i><i></i><i></i><i></i><b>S</b><span class="lt">E</span><span class="lt l2">R</span></div>' },
     { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", badge: "Solo · Défi", scene: () => '<div class="rangee"><span class="tuile">F</span><span class="tuile">L</span><span class="tuile v">È</span><span class="tuile">C</span><span class="tuile">H</span></div>' },
     { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", badge: "Solo · Défi", scene: () => '<div class="rangee"><span class="tuile">M</span><span class="tuile v">Ê</span><span class="tuile v">L</span><span class="tuile v">É</span><span class="tuile">S</span></div>' },
   ];
   $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc"><span class="badge">' + esc(j.badge) + "</span>" + j.scene() + '</div><div class="tx"><b>' + esc(j.nom) + "</b><span>" + esc(j.txt) + "</span></div></button>").join("");
-  $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.act) { location.href = j.url; return; } ouvreJeu(j); });
+  $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.id === "md") return jouerMd(); ouvreJeu(j); });
 
   async function chargeAccueil() {
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
@@ -131,22 +131,32 @@
   // ---------- fenêtre d'un jeu : reprendre, niveau (seul), défier des joueurs de son salon ----------
   const CONF = {
     md: { txt: "Un mot de 6 lettres par jour, le même pour tous. La première lettre est donnée, 6 essais.", seul: "Jouer au Mot du jour", regle: 5 },
-    ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un joueur de ton salon.", seul: "Jouer seul", multi: "ml", rapide: true, regle: 6 },
+    ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un joueur de ton salon.", seul: "Jouer seul", multi: "ml", rapide: "Course contre un inconnu", regle: 6 },
     mg: { txt: "Lis la définition, puis attrape les syllabes dans l'ordre pour former le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
     fl: { txt: "Remplis la grille à l'aide des définitions.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", save: "mp-fl-partie", regle: 8 },
     mm: { txt: "Retrouve tous les mots cachés dans la grille, dans tous les sens.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie", regle: 9 },
+    // jeux d'action : même fenêtre ; le niveau choisi ouvre leur écran et la partie démarre tout de suite
+    tm: { txt: "Lis la définition, puis tranche les syllabes dans l'ordre pour écrire le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "tm", cle: "tranche", regle: 2 },
+    vf: { txt: "Un mot s'affiche : est-il bien écrit ? Réponds avant la fin de la barre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "vf", cle: "vraifaux", regle: 4 },
+    sp: { txt: "Lis la définition, puis mange les lettres dans l'ordre pour écrire le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "sp", cle: "serpent", rapide: "Duel contre un inconnu", regle: 3 },
   };
   function partieGardee(cle) { try { const g = JSON.parse(LS.get(cle) || "null"); return !!(g && !g.fini); } catch (e) { return false; } }
   function ouvreJeu(j) {
-    const c = CONF[j.id], dernier = LS.get("mp-appli-niv-" + j.id) || "normal";
+    const c = CONF[j.id], cle = c.cle ? "mp-act-niv-" + c.cle : "mp-appli-niv-" + j.id, dernier = LS.get(cle) || "normal";
     $("#fjT").textContent = j.nom; $("#fjP").textContent = c.txt;
     $("#fjReprendre").hidden = !(c.save && partieGardee(c.save));
     $("#fjReprendre").onclick = () => { fermeFens(); ouvreNatif(j.id, { reprendre: true }); };
-    $("#fjNivT").textContent = c.nv ? "Seul : choisis le niveau" : "Seul";
+    $("#fjNivT").hidden = !c.nv;
+    $("#fjNiv").className = "niveaux" + (c.nv ? "" : " seul");
     $("#fjNiv").innerHTML = c.nv ? c.nv.map(([v, t]) => '<button type="button" class="btn' + (v === dernier ? " jaune" : "") + '" data-v="' + v + '">' + t + "</button>").join("") : '<button type="button" class="btn jaune" data-v="">' + esc(c.seul) + "</button>";
-    $$("#fjNiv button").forEach(b => b.onclick = () => { fermeFens(); if (b.dataset.v) LS.set("mp-appli-niv-" + j.id, b.dataset.v); if (j.id === "md") return jouerMd(); if (j.id === "ml") return jouerSolo(); ouvreNatif(j.id, { niv: b.dataset.v }); });
-    $("#fjMulti").hidden = !c.multi; $("#fjMulti").onclick = () => { fermeFens(); RT.choisir(c.multi, LS.get("mp-appli-niv-" + j.id) || "normal"); };
-    $("#fjRapide").hidden = !c.rapide; $("#fjRapide").onclick = () => { fermeFens(); lanceCourse("cquick"); };
+    $$("#fjNiv button").forEach(b => b.onclick = () => {
+      fermeFens(); if (b.dataset.v) LS.set(cle, b.dataset.v);
+      if (j.act) { location.href = j.url + "#niv/" + b.dataset.v; return; }
+      if (j.id === "ml") return jouerSolo(); ouvreNatif(j.id, { niv: b.dataset.v });
+    });
+    $("#fjMulti").hidden = !c.multi; $("#fjMulti").onclick = () => { fermeFens(); RT.choisir(c.multi, LS.get(cle) || "normal"); };
+    $("#fjRapide").hidden = !c.rapide; $("#fjRapideT").textContent = c.rapide || "";
+    $("#fjRapide").onclick = () => { fermeFens(); if (j.act) location.href = j.url + "#rapide/" + (LS.get(cle) || "normal"); else lanceCourse("cquick"); };
     $("#fjRegles").onclick = () => { fermeFens(); montre("regles"); setTimeout(() => { const r = $$("#v-regles .regle")[c.regle]; if (r) r.scrollIntoView({ block: "start" }); }, 60); };
     ouvreFen("#fenJeu");
   }
@@ -188,7 +198,8 @@
   // ---------- classement : général / semaine / aujourd'hui, ta carte, rois de la semaine ----------
   let PERIODE = "g";
   const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés", tranche: "Roi du Tranche-mots", serpent: "Roi du Serpent", vraifaux: "Roi de l'orthographe" };
-  const JEU_IC = { serpent: "🐍", tranche: "✂️", vraifaux: "✅", motdujour: "📅", motlibre: "🔤", magnetico: "🧲", fleches: "➡️", meles: "🔎", rond: "🌀", culture: "🎓", sudoku: "🔢", poker: "🃏", enigme: "❓", mot: "📅" };
+  const JEU_ID = { serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
+  const JEU_IC = new Proxy({}, { get: (_, k) => RT.icone(JEU_ID[k] || "etoile") });   // icônes au trait (plus d'émojis)
   const AIDE = { g: "Tous les points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points gagnés depuis lundi. Tout repart à zéro chaque lundi matin.", d: "Les points gagnés aujourd'hui. Tout repart à zéro à minuit." };
   const finSemaine = () => { const j = (8 - new Date().getDay()) % 7 || 7; return j === 1 ? "Fin de la semaine ce soir à minuit" : "Fin de la semaine dans " + j + " jours"; };
   const vignette = (skin, nom, actif, taille) => '<span class="av" style="width:' + taille + "px;height:" + taille + "px;font-size:" + Math.round(taille * 0.46) + 'px">' + (skinImg(skin) ? '<img src="' + skinImg(skin) + '" alt="">' : esc((nom || "?").slice(0, 1))) + (actif ? '<i class="enligne" title="A joué il y a moins d\'une heure"></i>' : "") + "</span>";
@@ -202,10 +213,10 @@
     const J = r.jeux || {};
     const ligne = (l, rang, moi) => {
       const sous = [];
-      if (l.fav && J[l.fav]) sous.push((JEU_IC[l.fav] || "★") + N + J[l.fav]);
-      if (l.serie >= 2) sous.push("🔥" + N + l.serie + " j");
+      if (l.fav && J[l.fav]) sous.push(JEU_IC[l.fav] + N + J[l.fav]);
+      if (l.serie >= 2) sous.push(RT.icone("flamme", "or") + N + l.serie + " j");
       return '<li class="' + (moi ? "moi" : "") + (rang <= 3 ? " r" + rang : "") + '"><span class="rg">' + rang + "</span>" + vignette(l.skin, l.name, l.actif, 38) +
-        '<span class="nm"><span class="n1">' + esc(l.name) + (rang === 1 ? " 👑" : "") + (moi ? " (toi)" : "") + (per === "g" ? tendance(l.tend) : "") + '</span><span class="n2">' + esc(sous.join(" · ")) + "</span></span>" +
+        '<span class="nm"><span class="n1">' + esc(l.name) + (rang === 1 ? " " + RT.icone("couronne", "or") : "") + (moi ? " (toi)" : "") + (per === "g" ? tendance(l.tend) : "") + '</span><span class="n2">' + esc(sous.join(" · ")) + "</span></span>" +
         '<span class="pt"><b>' + pts(l.pts) + "</b>" + (per === "g" && l.sem > 0 ? '<span class="sem">+' + Math.round(l.sem).toLocaleString("fr-FR") + N + "cette sem.</span>" : "") + "</span></li>";
     };
     let h = r.lignes.map((l, i) => ligne(l, i + 1, ME && l.name === ME.name)).join("");
@@ -221,15 +232,15 @@
       else if (m && r.devant) obj.push("Encore " + pts(r.ecart) + " pour " + (m.rank === 2 ? "prendre la 1re place" : "dépasser " + esc(r.devant.name)));
       else obj.push(per === "g" ? "Joue une partie pour entrer au classement." : "Joue une partie pour entrer dans ce classement.");
       const pal = prochainePalier(serie); if (serie > 0) obj.push("Encore " + (pal - serie) + " jour" + (pal - serie > 1 ? "s" : "") + " pour une série de " + pal);
-      const best = m && m.meilleurSem && J[m.meilleurSem] ? (JEU_IC[m.meilleurSem] || "★") + N + J[m.meilleurSem] : "—";
+      const best = m && m.meilleurSem && J[m.meilleurSem] ? JEU_IC[m.meilleurSem] + N + J[m.meilleurSem] : "—";
       c.hidden = false;
       c.innerHTML = '<div class="mc-h">' + vignette(moiSkin, ME.name, false, 52) + '<div class="mc-l"><b>' + esc(ME.name) + '</b><span>' + (m ? m.rank + (m.rank === 1 ? "re" : "e") + " place" : "Pas encore classé") + "</span></div>" + (m ? '<span class="mc-p">' + pts(m.pts) + "</span>" : "") + "</div>" +
-        '<div class="mc-s"><div><b>🔥' + N + serie + "</b><span>jour" + (serie > 1 ? "s" : "") + " d'affilée</span></div><div><b>" + pts(m ? m.sem || 0 : 0) + "</b><span>cette semaine</span></div><div><b>" + best + "</b><span>ton meilleur jeu</span></div></div>" +
-        '<ul class="mc-o">' + obj.map(o => "<li>🎯" + N + o + "</li>").join("") + "</ul>";
+        '<div class="mc-s"><div><b>' + RT.icone("flamme", "or") + N + serie + "</b><span>jour" + (serie > 1 ? "s" : "") + " d'affilée</span></div><div><b>" + pts(m ? m.sem || 0 : 0) + "</b><span>cette semaine</span></div><div><b>" + best + "</b><span>ton meilleur jeu</span></div></div>" +
+        '<ul class="mc-o">' + obj.map(o => "<li>" + RT.icone("cible", "or") + N + o + "</li>").join("") + "</ul>";
     }
     // champion de la semaine
     const cs = $("#champSem");
-    if (r.champSemaine) { cs.hidden = false; cs.innerHTML = vignette(r.champSemaine.skin, r.champSemaine.name, false, 46) + '<div class="t"><small>🏆 Champion de la semaine</small><b>' + esc(r.champSemaine.name) + '</b><span>' + pts(r.champSemaine.pts) + " depuis lundi · " + finSemaine().toLowerCase() + "</span></div>"; }
+    if (r.champSemaine) { cs.hidden = false; cs.innerHTML = vignette(r.champSemaine.skin, r.champSemaine.name, false, 46) + '<div class="t"><small>' + RT.icone("trophee") + ' Champion de la semaine</small><b>' + esc(r.champSemaine.name) + '</b><span>' + pts(r.champSemaine.pts) + " depuis lundi · " + finSemaine().toLowerCase() + "</span></div>"; }
     else cs.hidden = true;
     // rois de chaque jeu
     $("#roisT").hidden = !r.rois.length;
@@ -238,10 +249,10 @@
 
   // ---------- 29/11 : onglet Salon — les joueurs connectés de ton salon, défis, invitations, demandes ----------
   let MES_SALONS = null, SAL_OUVERT = false;
-  const MULTI_JEUX = [["vf", "Vrai ou faux", "✅"], ["tm", "Tranche-mots", "✂️"], ["mg", "Magnético", "🧲"], ["mm", "Mots mêlés", "🔎"], ["fl", "Mots fléchés", "➡️"], ["ml", "Mot libre (course)", "🔤"], ["sp", "Serpent des mots", "🐍"]];
+  const MULTI_JEUX = [["vf", "Vrai ou faux"], ["tm", "Tranche-mots"], ["mg", "Magnético"], ["mm", "Mots mêlés"], ["fl", "Mots fléchés"], ["ml", "Mot libre (course)"], ["sp", "Serpent des mots"]];
   function choixJeu(pre) {
     ouvreFen("#fenChoixJeu");
-    $("#cjListe").innerHTML = MULTI_JEUX.filter(([id]) => !(pre && pre.length > 1 && RT.MAXJ[id] < pre.length + 1)).map(([id, nom, ic]) => '<button class="btn" type="button" data-j="' + id + '">' + ic + N + esc(nom) + "</button>").join("");
+    $("#cjListe").innerHTML = MULTI_JEUX.filter(([id]) => !(pre && pre.length > 1 && RT.MAXJ[id] < pre.length + 1)).map(([id, nom]) => '<button class="btn" type="button" data-j="' + id + '">' + RT.icone(id) + esc(nom) + "</button>").join("");
     $$("#cjListe button").forEach(b => b.onclick = () => { fermeFens(); RT.choisir(b.dataset.j, LS.get("mp-defi-niv") || "normal", pre); });
   }
   async function chargeSalon() {
@@ -262,19 +273,19 @@
     } else {
       const mem = info ? info.membres : [], co = mem.filter(m => m.enLigne).length;
       h += '<section class="carte salon-tete"><small>Ton salon</small><b>' + esc(cur.name) + "</b><span>" + (info ? co + " connecté" + (co > 1 ? "s" : "") + " · " + mem.length + " membre" + (mem.length > 1 ? "s" : "") : "…") + "</span>" +
-        '<div class="ligne-btn"><button class="btn jaune" id="sDefi" type="button">⚔️ Lancer un défi</button></div></section>';
+        '<div class="ligne-btn"><button class="btn jaune" id="sDefi" type="button">' + RT.icone("defi") + 'Lancer un défi</button></div></section>';
       h += '<h2 class="titre-s">Les joueurs</h2><ul class="membres">' + mem.map(m => {
         const st = m.name === ME.name ? "toi" : m.enLigne ? (m.joue ? "joue à " + esc(m.joue) : "en ligne" + (RT.OU[m.ou] ? " · " + RT.OU[m.ou] : "")) : "hors ligne";
         return '<li class="' + (m.enLigne ? "on" : "") + '">' + vignette(m.skin, m.name, m.enLigne, 44) + '<span class="nm"><b>' + esc(m.name) + (m.name === info.resp ? ' <span class="resp">responsable</span>' : "") + "</b><small>" + st + "</small></span>" +
           (m.name !== ME.name && m.enLigne ? '<button class="btn petit" type="button" data-d="' + esc(m.name) + '">Défier</button>' : "") + "</li>";
       }).join("") + "</ul>";
       if (cur.role === "owner") {
-        h += '<section class="carte"><h3 class="sous">Inviter des proches</h3><p class="muet">Envoie l\'invitation : la personne demande à entrer et tu acceptes ici.</p><p class="code-acces">Code d\'accès : <b>' + esc(cur.acode || "") + '</b></p><div class="ligne-btn"><button class="btn jaune" id="sInvite" type="button">📨 Envoyer l\'invitation</button></div>' +
+        h += '<section class="carte"><h3 class="sous">Inviter des proches</h3><p class="muet">Envoie l\'invitation : la personne demande à entrer et tu acceptes ici.</p><p class="code-acces">Code d\'accès : <b>' + esc(cur.acode || "") + '</b></p><div class="ligne-btn"><button class="btn jaune" id="sInvite" type="button">' + RT.icone("envoi") + 'Envoyer l\'invitation</button></div>' +
           (cur.pend && cur.pend.length ? '<h3 class="sous">Demandes d\'entrée</h3><ul class="membres">' + cur.pend.map(n => "<li>" + vignette("", n, false, 40) + '<span class="nm"><b>' + esc(n) + '</b><small>veut entrer dans le salon</small></span><button class="btn petit jaune" type="button" data-ok="' + esc(n) + '">Accepter</button><button class="btn petit" type="button" data-non="' + esc(n) + '">Refuser</button></li>').join("") + "</ul>" : "") + "</section>";
       }
     }
     h += '<section class="carte"><h3 class="sous">Mes salons</h3>' + (MES_SALONS.length ? '<div class="salons">' + MES_SALONS.map(x => '<button type="button" class="' + (x.code === RT.salon() ? "on" : "") + '" data-s="' + esc(x.code) + '"><b>' + esc(x.name) + "</b><small>" + (x.role === "owner" ? "ton salon" : "membre") + (x.live ? " · " + x.live + " en ligne" : "") + "</small></button>").join("") + "</div>" : "") +
-      '<div class="ligne-btn"><button class="btn" id="sCree" type="button">➕ Créer un salon</button><button class="btn" id="sRejoint" type="button">🔑 Rejoindre un salon</button></div>' +
+      '<div class="ligne-btn col"><button class="btn" id="sCree" type="button">' + RT.icone("plus") + 'Créer un salon</button><button class="btn" id="sRejoint" type="button">' + RT.icone("cle") + 'Rejoindre un salon</button></div>' +
       (cur && cur.role !== "owner" ? '<button class="lien" id="sQuitte" type="button">Quitter ce salon</button>' : "") + "</section>";
     box.innerHTML = h;
     const sd = $("#sDefi"); if (sd) sd.onclick = () => choixJeu();
@@ -301,8 +312,8 @@
   function peintSalonMini(r) {
     const e = $("#salonMini"); if (!e) return; if (!ME) { e.hidden = true; return; }
     e.hidden = false;
-    if (r && r.salon) { const co = r.salon.membres.filter(m => m.enLigne && m.name !== ME.name); e.innerHTML = '<span class="sm-ic" aria-hidden="true">👥</span><span class="t"><small>Ton salon</small><b>' + esc(r.salon.nom) + "</b><span>" + (co.length ? co.slice(0, 3).map(m => esc(m.name)).join(", ") + (co.length > 3 ? "…" : "") + " connecté" + (co.length > 1 ? "s" : "") : "Personne d'autre en ligne") + '</span></span><span class="sm-go">Défier</span>'; }
-    else e.innerHTML = '<span class="sm-ic" aria-hidden="true">👥</span><span class="t"><small>Jouer avec tes proches</small><b>Crée ou rejoins un salon</b><span>Défiez-vous en direct dans tous les jeux</span></span><span class="sm-go">Salon</span>';
+    if (r && r.salon) { const co = r.salon.membres.filter(m => m.enLigne && m.name !== ME.name); e.innerHTML = '<span class="sm-ic" aria-hidden="true">' + RT.icone("groupe") + '</span><span class="t"><small>Ton salon</small><b>' + esc(r.salon.nom) + "</b><span>" + (co.length ? co.slice(0, 3).map(m => esc(m.name)).join(", ") + (co.length > 3 ? "…" : "") + " connecté" + (co.length > 1 ? "s" : "") : "Personne d'autre en ligne") + '</span></span><span class="sm-go">Défier</span>'; }
+    else e.innerHTML = '<span class="sm-ic" aria-hidden="true">' + RT.icone("groupe") + '</span><span class="t"><small>Jouer avec tes proches</small><b>Crée ou rejoins un salon</b><span>Défiez-vous en direct dans tous les jeux</span></span><span class="sm-go">Salon</span>';
   }
   $("#salonMini").onclick = () => montre("salon");
 
@@ -410,7 +421,7 @@
       $("#finPop").src = E.ok ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; $("#finT").textContent = E.ok ? "Bravo" + N + "!" : "Pas cette fois";
       $("#finS").textContent = pts(E.pts || 0); $("#finN").innerHTML = (E.ok ? "Trouvé en " + E.essais.length + " essai" + (E.essais.length > 1 ? "s" : "") : "Le mot était <b>" + esc(E.mot || "") + "</b>") + (E.def ? "<br><i>" + esc(E.def) + "</i>" : "") + "<br>Nouveau mot demain" + N + "!";
       const b = (E.board && E.board.list) || []; $("#finM").innerHTML = b.length ? '<p class="muet" style="margin:8px 0 2px">Classement du jour · ' + E.board.found + " / " + E.board.played + " ont trouvé</p>" + b.slice(0, 5).map((x, k) => '<div class="' + (x.ok ? "ok" : "ko") + '"><span>' + (k + 1) + "</span><b>" + esc(x.name) + "</b><span>" + x.pts + N + "pts</span></div>").join("") : "";
-      $("#finRejouer").textContent = "Jouer à un autre jeu"; FIN_REJOUER = () => montre("accueil"); ouvreFen("#fin"); return;
+      $("#finRejouer").textContent = "Nouveau jeu : Mot libre"; FIN_REJOUER = jouerSolo; ouvreFen("#fin"); return;
     }
     if (mode === "course" && COURSE) {
       const gagne = COURSE.gagnant === ME.name; titre = gagne ? "Tu gagnes la course" + N + "!" : COURSE.gagnant ? COURSE.gagnant + " gagne la course" : "Course terminée";
@@ -481,6 +492,7 @@
     if (h.startsWith("course/")) { montre("accueil", false); ouvreCourse(h.slice(7).toUpperCase()); }
     else if (h.startsWith("partie/")) { montre("accueil", false); ouvrePartie(h.slice(7)); }
     else if (h === "motlibre") { montre("accueil", false); ouvreJeu(JEUX.find(x => x.id === "ml")); }
+    else if (h === "regles") { montre("regles", false); }
     else if (h === "motdujour") { montre("accueil", false); jouerMd(); }
     else if (h.startsWith("rejoindre/")) { montre("salon", false); salonRejoindreLien(h.slice(10)); }
     else montre(VUES.includes(h) && h !== "ml" ? h : "accueil", false);

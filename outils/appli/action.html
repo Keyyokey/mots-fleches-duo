@@ -23,13 +23,19 @@
 </div>
 
 <div class="voile" id="debut" hidden><div class="fen">
-  <img class="pop" src="/d/pop-explique-171569b04b.webp" alt="" width="112" height="112">
+  <img class="pop" src="/d/pop-explique-171569b04b.webp" alt="" width="104" height="104">
   <h2>{{NOM}}</h2>
-  <ul class="act-regles" id="regles"></ul>
-  <p class="fj-s">Choisis ton niveau pour commencer</p>
-  <div class="niveaux" id="niveaux"></div>
-  <p class="muet" id="debutInvite" hidden>Sans pseudo, tu peux jouer, mais les points ne comptent pas au classement.</p>
-  <a class="lien" href="/appli">Retour à l'accueil</a>
+  <p class="muet" id="debutTxt"></p>
+  <div class="actions">
+    <p class="fj-s">Seul : choisis ton niveau</p>
+    <div class="niveaux" id="niveaux"></div>
+    <button class="btn" id="defierSalon" type="button" data-ic="groupe" hidden>Défier des joueurs du salon</button>
+    <button class="btn" id="rapide" type="button" data-ic="eclair" hidden><span id="rapideT"></span></button>
+    <p class="muet" id="debutInvite" hidden>Sans pseudo, tu peux jouer, mais les points ne comptent pas au classement.</p>
+    <ul class="act-regles" id="regles" hidden></ul>
+    <button class="lien" id="commentJouer" type="button">Comment jouer ?</button>
+    <a class="lien" href="/appli">Retour à l'accueil</a>
+  </div>
 </div></div>
 
 <div class="voile" id="fin" hidden><div class="fen">

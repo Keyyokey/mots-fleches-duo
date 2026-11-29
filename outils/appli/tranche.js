@@ -77,7 +77,7 @@
       eclate(b, ["#ff2d2d", "#a31616", "#fff"]); A.SON.faux(); A.vibre(140); G.gel = G.t + 1.5; texte(b.x, b.y - b.r, "Raté : 1,5 s de pause", "#ff8f8f");
       zone.classList.remove("aie"); void zone.offsetWidth; zone.classList.add("aie");
     } else {
-      eclate(b, ["#ff2d2d", "#a31616", "#fff"]); A.SON.faux(); A.vibre(140); G.vies--; A.vies(G.vies, 3); texte(b.x, b.y - b.r, "−1 ❤", "#ff8f8f");
+      eclate(b, ["#ff2d2d", "#a31616", "#fff"]); A.SON.faux(); A.vibre(140); G.vies--; A.vies(G.vies, 3); texte(b.x, b.y - b.r, "−1 vie", "#ff8f8f");
       zone.classList.remove("aie"); void zone.offsetWidth; zone.classList.add("aie");
       if (G.vies <= 0) termine();
     }
@@ -169,7 +169,7 @@
   }
   window.__tm = { etat: () => G };   // pour les tests automatiques
   A.init({
-    cle: "tranche", nom: "Tranche-mots",
+    cle: "tranche", txt: "Lis la définition, puis tranche les syllabes dans l'ordre pour écrire le mot.", nom: "Tranche-mots",
     regles: ["Lis la définition : il faut écrire le mot qui va avec.", "<b>Tranche</b> les bulles (glisse le doigt) ou <b>touche-les</b>, syllabe par syllabe, dans l'ordre.", "Une syllabe qui n'est pas dans le mot : une vie en moins. 3 vies, 90 secondes."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
     demarre, multi: "tm", joueMulti,

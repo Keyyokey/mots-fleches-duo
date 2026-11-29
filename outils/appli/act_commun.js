@@ -44,7 +44,8 @@
   function init(cfg) {
     CFG = cfg;
     $("#titre").textContent = cfg.nom; document.title = cfg.nom + " — Motipop";
-    $("#regles").innerHTML = cfg.regles.map(r => "<li>" + r + "</li>").join("");
+    $("#regles").innerHTML = cfg.regles.map(r => "<li>" + r + "</li>").join(""); $("#debutTxt").textContent = cfg.txt || "";
+    $("#commentJouer").onclick = () => { const r = $("#regles"); r.hidden = !r.hidden; $("#commentJouer").textContent = r.hidden ? "Comment jouer ?" : "Masquer les règles"; };
     const dernier = LS.get("mp-act-niv-" + cfg.cle) || cfg.niveaux[0][0];
     $("#niveaux").innerHTML = cfg.niveaux.map(([v, t]) => '<button type="button" class="btn' + (v === dernier ? " jaune" : "") + '" data-v="' + v + '">' + t + "</button>").join("");
     $$("#niveaux button").forEach(b => b.onclick = () => { LS.set("mp-act-niv-" + cfg.cle, b.dataset.v); lance(b.dataset.v); });
@@ -60,13 +61,15 @@
     $("#quitNon").onclick = reprendre;
     $("#quitOui").onclick = () => { enCours = false; fige = false; if (CFG.quitte) try { CFG.quitte(); } catch (x) {} if (MULTI && window.PARTIE) PARTIE.quitte(); location.href = "/appli"; };
     // 29/11 : jouer à plusieurs — on choisit qui défier parmi les membres connectés de son salon (l'invité reçoit le défi)
-    if (CFG.multi && window.RT) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.id = "defierSalon"; b.textContent = "👥 Défier des joueurs de mon salon";
-      $("#niveaux").after(b); b.onclick = () => RT.choisir(CFG.multi, LS.get("mp-act-niv-" + cfg.cle) || "normal");
-    }
+    // (même fenêtre que celle de l'appli : niveau, défier des joueurs de mon salon, partie rapide, comment jouer)
+    if (CFG.multi && window.RT) { $("#defierSalon").hidden = false; $("#defierSalon").onclick = () => RT.choisir(CFG.multi, LS.get("mp-act-niv-" + cfg.cle) || "normal"); }
+    if (CFG.rapide) { $("#rapide").hidden = false; $("#rapideT").textContent = CFG.rapide.label; $("#rapide").onclick = () => CFG.rapide.fn(); }
     if (window.RT) RT.ou(cfg.cle === "vraifaux" ? "vf" : cfg.cle === "tranche" ? "tm" : "sp");
     const mp = location.hash.match(/^#partie\/([A-Z]{6})$/);
     if (mp && CFG.joueMulti) { history.replaceState(null, "", location.pathname); return multi(mp[1]); }
+    // 29/11 : le niveau (ou la partie rapide) est choisi dans la fenêtre de l'appli, sur l'accueil : la partie démarre tout de suite
+    const mn = location.hash.match(/^#(niv|rapide)\/(facile|normal|difficile)$/);
+    if (mn) { history.replaceState(null, "", location.pathname); LS.set("mp-act-niv-" + cfg.cle, mn[2]); if (mn[1] === "niv") return lance(mn[2]); if (CFG.rapide) { montreDebut(); return CFG.rapide.fn(); } }
     montreDebut();
   }
   // partie à plusieurs (moteur commun) : pas de vies, une bande avec les joueurs et leurs points ; la fin est montrée par partie.js
@@ -95,7 +98,7 @@
     if (!enCours) return; enCours = false; if (titre) $("#finT").textContent = titre;
     const kr = "mp-act-rec-" + CFG.cle + "-" + NIV, rec = Number(LS.get(kr)) || 0, nouveau = sc > rec; if (nouveau) LS.set(kr, String(sc));
     $("#finScore").textContent = sc; $("#finDetail").textContent = detail || "";
-    $("#finRec").textContent = nouveau && sc > 0 ? "🏆 Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
+    $("#finRec").innerHTML = nouveau && sc > 0 ? (window.RT ? RT.icone("trophee") + " " : "") + "Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
     $("#finPop").src = sc > 0 ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp";
     $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo dans l'appli (Profil) pour gagner des points au classement.";
     ouvre("fin"); if (nouveau && sc > 0) SON.mot();

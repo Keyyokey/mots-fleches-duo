@@ -8,8 +8,8 @@
 <title>Vrai ou faux express — Motipop</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-1d7f3c821c.css">
-<link rel="stylesheet" href="/d/action-aa087f3434.css">
+<link rel="stylesheet" href="/d/appli-a7f8e0da02.css">
+<link rel="stylesheet" href="/d/action-4319d87f52.css">
 </head>
 <body class="act act-vraifaux">
 <div id="ecran">
@@ -24,20 +24,26 @@
     <div class="vf-combo" id="combo" aria-live="polite"></div>
     <div class="vf-carte" id="carte" aria-live="polite"><span class="vf-verdict" id="verdict" aria-hidden="true"></span><span class="vf-q">Bien écrit ?</span><b id="mot">…</b><span class="vf-dessin" id="dessin" aria-hidden="true"></span><span class="vf-cor" id="cor"></span></div>
     <div class="vf-boutons">
-      <button class="vf-b faux" id="bFaux" type="button" aria-label="Faux : mal écrit">✗<span>Faux</span></button>
-      <button class="vf-b juste" id="bJuste" type="button" aria-label="Juste : bien écrit">✓<span>Juste</span></button>
+      <button class="vf-b faux" id="bFaux" type="button" aria-label="Faux : mal écrit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Faux</span></button>
+      <button class="vf-b juste" id="bJuste" type="button" aria-label="Juste : bien écrit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Juste</span></button>
     </div>
   </main>
 </div>
 
 <div class="voile" id="debut" hidden><div class="fen">
-  <img class="pop" src="/d/pop-explique-171569b04b.webp" alt="" width="112" height="112">
+  <img class="pop" src="/d/pop-explique-171569b04b.webp" alt="" width="104" height="104">
   <h2>Vrai ou faux express</h2>
-  <ul class="act-regles" id="regles"></ul>
-  <p class="fj-s">Choisis ton niveau pour commencer</p>
-  <div class="niveaux" id="niveaux"></div>
-  <p class="muet" id="debutInvite" hidden>Sans pseudo, tu peux jouer, mais les points ne comptent pas au classement.</p>
-  <a class="lien" href="/appli">Retour à l'accueil</a>
+  <p class="muet" id="debutTxt"></p>
+  <div class="actions">
+    <p class="fj-s">Seul : choisis ton niveau</p>
+    <div class="niveaux" id="niveaux"></div>
+    <button class="btn" id="defierSalon" type="button" data-ic="groupe" hidden>Défier des joueurs du salon</button>
+    <button class="btn" id="rapide" type="button" data-ic="eclair" hidden><span id="rapideT"></span></button>
+    <p class="muet" id="debutInvite" hidden>Sans pseudo, tu peux jouer, mais les points ne comptent pas au classement.</p>
+    <ul class="act-regles" id="regles" hidden></ul>
+    <button class="lien" id="commentJouer" type="button">Comment jouer ?</button>
+    <a class="lien" href="/appli">Retour à l'accueil</a>
+  </div>
 </div></div>
 
 <div class="voile" id="fin" hidden><div class="fen">
@@ -62,11 +68,11 @@
   </div>
 </div></div>
 <script src="/d/skins.js"></script>
-<script src="/d/rt-b79d325a37.js"></script>
+<script src="/d/rt-33717037ab.js"></script>
 <script src="/d/partie-f21a4be91f.js"></script>
-<script src="/d/act-commun-85fdb98e5c.js"></script>
+<script src="/d/act-commun-3874f15bc5.js"></script>
 
 <script src="/d/vf-mots-a7e5c16e21.js"></script>
-<script src="/d/vraifaux-d384ddc528.js"></script>
+<script src="/d/vraifaux-41059922d8.js"></script>
 </body>
 </html>

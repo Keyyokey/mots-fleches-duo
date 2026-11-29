@@ -8,7 +8,7 @@
 <title>Motipop — l'appli</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-1d7f3c821c.css">
+<link rel="stylesheet" href="/d/appli-a7f8e0da02.css">
 </head>
 <body>
 <div id="app">
@@ -50,7 +50,7 @@
     <h2 class="titre-s">Skins</h2>
     <p class="muet">Tous les skins sont offerts : choisis celui qui te représente au classement.</p>
     <div class="skins" id="skins"></div>
-    <div class="ligne-btn" style="margin-top:14px"><button class="btn" id="vaRegles" type="button">📖 Les règles des jeux</button></div>
+    <div class="ligne-btn" style="margin-top:14px"><button class="btn" id="vaRegles" type="button" data-ic="livre">Les règles des jeux</button></div>
     <p class="muet" style="text-align:center"><a class="lien" href="/mentions-legales">Informations légales et confidentialité</a></p>
   </main>
 
@@ -66,7 +66,7 @@
     <section class="carte regle" style="--jc:#8cc63f"><h3><i></i>Serpent des mots</h3>
       <ul><li>Lis la définition, puis mange les lettres dans l'ordre pour écrire le mot. Le serpent grandit à chaque bonne lettre.</li><li>Glisse le doigt ou utilise les flèches. Mauvaise lettre, mur ou morsure : une vie en moins. 3 vies, 2 minutes.</li><li>En duel : mêmes mots pour les deux, le serpent de l'autre passe en transparence. Le premier à 5 mots gagne (+10 pts).</li></ul></section>
     <section class="carte regle" style="--jc:#ffd23f"><h3><i></i>Vrai ou faux express</h3>
-      <ul><li>Un mot s'affiche : est-il bien écrit ? Réponds ✓ Juste ou ✗ Faux avant la fin de la barre.</li><li>3 vies. 5 bonnes réponses d'affilée : tes points comptent double, jusqu'à ×4.</li><li>Après une erreur, la bonne orthographe s'affiche.</li><li><b>À plusieurs</b> : même mot pour tous ; le premier qui répond juste gagne le point et tout le monde passe au mot suivant. Une erreur te bloque jusqu'au mot suivant.</li></ul></section>
+      <ul><li>Un mot s'affiche : est-il bien écrit ? Réponds Juste ou Faux avant la fin de la barre.</li><li>3 vies. 5 bonnes réponses d'affilée : tes points comptent double, jusqu'à ×4.</li><li>Après une erreur, la bonne orthographe s'affiche.</li><li><b>À plusieurs</b> : même mot pour tous ; le premier qui répond juste gagne le point et tout le monde passe au mot suivant. Une erreur te bloque jusqu'au mot suivant.</li></ul></section>
     <section class="carte regle" style="--jc:#ff6b6b"><h3><i></i>Mot du jour</h3>
       <ul><li>Un mot de 6 lettres par jour, le même pour tous. La première lettre est donnée.</li><li>6 essais : turquoise = bien placée, jaune = mal placée, gris = absente.</li><li>Classement du jour : mots trouvés, puis essais, puis temps.</li></ul></section>
     <section class="carte regle" style="--jc:#ff6b6b"><h3><i></i>Mot libre : jusqu'où iras-tu ?</h3>
@@ -126,7 +126,7 @@
 <!-- fenêtres -->
 <div class="voile" id="fenEnig" hidden>
   <section class="carte enigme" id="enig" aria-live="polite" role="dialog" aria-label="Énigme du jour">
-      <div class="en-h"><span class="en-ic" aria-hidden="true">🧩</span><div><small>Énigme du jour <span id="enN"></span></small><b>Qui suis-je ?</b></div></div>
+      <div class="en-h"><span class="en-ic" aria-hidden="true" data-ic="enigme"></span><div><small>Énigme du jour <span id="enN"></span></small><b>Qui suis-je ?</b></div></div>
       <p class="en-q" id="enQ"></p>
       <form class="en-f" id="enF" autocomplete="off"><input id="enI" maxlength="40" placeholder="Ta réponse" aria-label="Ta réponse à l'énigme" autocapitalize="off"><button class="btn jaune" type="submit">Valider</button></form>
       <p class="en-m" id="enM" hidden></p>
@@ -135,15 +135,15 @@
     </section>
 </div>
 <div class="voile" id="fenJeu" hidden><div class="fen">
-  <img class="pop" id="fjPop" src="/d/pop-explique-171569b04b.webp" alt="" width="96" height="96">
+  <img class="pop" id="fjPop" src="/d/pop-explique-171569b04b.webp" alt="" width="104" height="104">
   <h2 id="fjT">Jeu</h2>
   <p class="muet" id="fjP"></p>
   <div class="actions">
     <button class="btn jaune" id="fjReprendre" type="button" hidden>Reprendre ma partie</button>
-    <p class="fj-s" id="fjNivT">Seul : choisis le niveau</p>
+    <p class="fj-s" id="fjNivT">Seul : choisis ton niveau</p>
     <div class="niveaux" id="fjNiv"></div>
-    <button class="btn" id="fjMulti" type="button">👥 Défier des joueurs de mon salon</button>
-    <button class="btn" id="fjRapide" type="button" hidden>⚡ Course rapide contre un inconnu</button>
+    <button class="btn" id="fjMulti" type="button" data-ic="groupe">Défier des joueurs du salon</button>
+    <button class="btn" id="fjRapide" type="button" hidden data-ic="eclair"><span id="fjRapideT">Course contre un inconnu</span></button>
     <button class="lien" id="fjRegles" type="button">Comment jouer ?</button>
     <button class="lien" id="fenJeuX" type="button">Fermer</button>
   </div>
@@ -183,13 +183,13 @@
 </div></div>
 <script src="/d/skins.js"></script>
 <script>window.APPLI_D = {"mgmots": "/d/magnetico-bf00c0ed3b.js", "fl": {"facile": "/d/gl-facile-c-8c331430ec.js", "moyen": "/d/gl-moyen-c-503708d3c9.js", "difficile": "/d/gl-difficile-c-3492584bfb.js"}};</script>
-<script src="/d/rt-b79d325a37.js"></script>
+<script src="/d/rt-33717037ab.js"></script>
 <script src="/d/partie-f21a4be91f.js"></script>
-<script src="/d/appli-a7117f2185.js"></script>
+<script src="/d/appli-653996019a.js"></script>
 <script src="/d/meles-gen-1fb7a5895d.js"></script>
 <script src="/d/fleches-mots-1b3eb60da3.js"></script>
 <script src="/d/jeu-mg-6272e5f041.js"></script>
 <script src="/d/jeu-mm-c3ec464436.js"></script>
-<script src="/d/jeu-fl-c473b2aa01.js"></script>
+<script src="/d/jeu-fl-f1d0cca5ef.js"></script>
 </body>
 </html>

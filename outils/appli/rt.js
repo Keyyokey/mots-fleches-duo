@@ -24,7 +24,37 @@
     if (!r.ok) { const e = new Error(j.msg || j.error || "Petit souci. Réessaie."); e.status = r.status; throw e; }
     return j;
   }
-  const RT = window.RT = { api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
+  // ---------- icônes au trait (même dessin que la barre d'onglets : trait 2, bouts arrondis, couleur du texte) ----------
+  const ICP = {
+    groupe: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
+    eclair: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    defi: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/><path d="m11 19-6-6"/><path d="m8 16-4 4"/>',
+    envoi: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    cle: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 7 3 3"/><path d="m19 4 2 2"/>',
+    livre: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    flamme: '<path d="M12 22c4 0 7-2.8 7-7 0-3-1.6-5.4-3.5-7.4-.4 2-1.6 3.4-3 4C13 8 12 5 9.5 2c-.3 3.5-4.5 6.4-4.5 11.5C5 18.5 8 22 12 22z"/>',
+    couronne: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+    trophee: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+    cible: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    enigme: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+    juste: '<path d="M20 6 9 17l-5-5"/>',
+    faux: '<path d="M18 6 6 18M6 6l12 12"/>',
+    droite: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+    bas: '<path d="M12 4v15M6 13l6 6 6-6"/>',
+    etoile: '<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
+    vf: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
+    tm: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    mg: '<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/>',
+    mm: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    fl: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12h9M13 9l3 3-3 3"/>',
+    ml: '<path d="M3 18 7.5 6 12 18M4.7 14h5.6"/><path d="M14.5 12.5a3 3 0 0 1 5.5 1.5v4M20 15.5h-3a2 2 0 0 0 0 3h3"/>',
+    sp: '<path d="M3 18c2.5 0 4-1.5 4-3.5S5 11 5 8.5a3.5 3.5 0 0 1 7 0c0 2.5-2 4-2 6a3.5 3.5 0 0 0 7 0V8"/><circle cx="17" cy="5.5" r="2"/>',
+    md: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  };
+  const icone = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICP[n] || ICP.etoile) + "</svg>";
+  const peintIcones = () => document.querySelectorAll("[data-ic]:not([data-ic-ok])").forEach(e => { e.setAttribute("data-ic-ok", ""); e.insertAdjacentHTML("afterbegin", icone(e.dataset.ic)); });
+  const RT = window.RT = { icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
 
   // ---------- styles des fenêtres (mêmes couleurs que l'appli, fonctionnent aussi dans les jeux d'action) ----------
   const css = document.createElement("style");
@@ -59,7 +89,9 @@
 .rt-niv button.on{background:#ffd23f;color:#2a0f1a}
 .rt-toast{pointer-events:none;position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:210;background:#2b1442;color:#fff3df;padding:12px 18px;border-radius:16px;font:800 1rem Nunito,system-ui,sans-serif;box-shadow:0 10px 30px rgba(10,2,20,.5);max-width:calc(100vw - 30px);text-align:center}
 `;
+  css.textContent += ".ic{width:1.2em;height:1.2em;flex:none;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.btn .ic,.rt-b .ic{margin-right:.35em}";
   document.head.appendChild(css);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", peintIcones); else peintIcones();
   function fen() { let v = $("#rtVoile"); if (!v) { v = document.createElement("div"); v.id = "rtVoile"; v.className = "rt-voile"; v.hidden = true; v.innerHTML = '<div class="rt-f" role="dialog" aria-modal="true"></div>'; document.body.appendChild(v); } return v; }
   function ouvre(html) { const v = fen(); v.firstChild.innerHTML = html; v.hidden = false; return v.firstChild; }
   function ferme() { const v = $("#rtVoile"); if (v) v.hidden = true; FEN = null; }

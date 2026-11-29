@@ -750,3 +750,9 @@ body {
 .act-bande {
   margin: 0 10px 4px;
 }
+.vf-b .ic {
+  width: 2.6rem;
+  height: 2.6rem;
+  stroke-width: 3;
+  filter: drop-shadow(0 2px 1px rgba(20, 8, 40, 0.3));
+}

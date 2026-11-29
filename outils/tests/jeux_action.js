@@ -12,9 +12,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const r = await p.evaluate(async () => (await fetch('/api/p/create', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'JA' + Math.floor(Math.random() * 90000 + 10000), pin: '2468' }) })).json());
   await p.evaluate(r => localStorage.setItem('fl-me', JSON.stringify({ name: r.name, token: r.token })), r);
   // ---- Vrai ou faux
-  await p.click('#jeux [data-j=vf]'); await p.waitForURL(/vraifaux/); await sleep(700);
-  ok(await p.isVisible('#debut') && await p.locator('#niveaux button').count() === 3, 'Vrai ou faux : règles et 3 niveaux');
-  await p.click('#niveaux button[data-v=facile]'); await sleep(600);
+  await p.click('#jeux [data-j=vf]'); await sleep(400);
+  ok(await p.isVisible('#fenJeu') && await p.locator('#fjNiv button').count() === 3 && await p.isVisible('#fjMulti'), 'Vrai ou faux : même fenêtre que les autres jeux, sur l\'accueil (3 niveaux, défier)');
+  await p.click('#fjNiv button[data-v=facile]'); await p.waitForURL(/vraifaux/); await sleep(900);
+  ok(!(await p.isVisible('#debut')), 'le niveau choisi sur l\'accueil lance la partie tout de suite');
   ok((await p.textContent('#mot')).length > 2, 'Vrai ou faux : un mot s\'affiche (' + await p.textContent('#mot') + ')');
   const t0 = Date.now(); while (Date.now() - t0 < 10000) { const j = await p.evaluate(() => { const G = __vf.etat(); return G && !G.attente ? G.cur.juste : null; }); if (j !== null) await p.click(j ? '#bJuste' : '#bFaux'); await sleep(350); }
   const s1 = +(await p.textContent('#score')); ok(s1 >= 6, 'Vrai ou faux : bonnes réponses comptées (' + s1 + ')');

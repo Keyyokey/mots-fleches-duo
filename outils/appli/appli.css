@@ -2258,3 +2258,54 @@ body.plein #app {
   stroke-linejoin: round;
   stroke-linecap: round;
 }
+
+/* ----- 29/11 : icônes au trait (plus d'émojis), fenêtre unique des jeux ----- */
+.ic.or {
+  color: var(--act);
+}
+.btn .ic {
+  width: 1.25em;
+  height: 1.25em;
+}
+.niveaux.seul {
+  grid-template-columns: 1fr;
+  display: grid;
+}
+.niveaux.seul .btn {
+  width: 100%;
+}
+.salon-mini .sm-ic .ic {
+  width: 2rem;
+  height: 2rem;
+  stroke-width: 2;
+}
+.en-ic .ic {
+  width: 2.2rem;
+  height: 2.2rem;
+  color: var(--boisL);
+}
+.tuile .ic {
+  width: 60%;
+  height: 60%;
+  stroke-width: 3;
+}
+.jeu-fl .fl-sens .ic {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: #ff7a00;
+  stroke-width: 2.6;
+}
+#cjListe .btn .ic {
+  color: var(--act);
+}
+.clt .n2 .ic,
+.roi small .ic {
+  width: 1.1em;
+  height: 1.1em;
+}
+.ligne-btn.col {
+  flex-direction: column;
+}
+.btn:has(.ic) {
+  gap: 0.15em;
+}

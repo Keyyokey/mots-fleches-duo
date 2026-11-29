@@ -77,7 +77,7 @@
     $$(".fl-c").forEach(e => { const k = e.dataset.k, l = P.rempli[k] || pend[k] || ""; e.querySelector(".L").textContent = l;
       e.classList.toggle("ok", !!P.rempli[k]); e.classList.toggle("dans", dans.has(k)); e.classList.toggle("sel", k === sel); e.style.setProperty("--k", proprio[k] || ""); e.classList.toggle("pris", !!proprio[k]); });
     $$(".fl-q").forEach(e => e.classList.toggle("dans", !!(w && w.q === e.dataset.k)));
-    $("#flDef").innerHTML = w ? '<span class="fl-sens">' + (w.sens === "h" ? "➡" : "⬇") + "</span><b>" + C.esc(w.def) + "</b><small>" + w.cases.length + " lettres</small>" : "Touche une case pour commencer";
+    $("#flDef").innerHTML = w ? '<span class="fl-sens">' + RT.icone(w.sens === "h" ? "droite" : "bas") + "</span><b>" + C.esc(w.def) + "</b><small>" + w.cases.length + " lettres</small>" : "Touche une case pour commencer";
     const my = $("#flMyst"); if (my && D.myst) { const ns = Object.entries(D.nums || {}).sort((a, b) => a[1] - b[1]); my.innerHTML = "<small>Mot mystère" + (D.hint ? " · " + C.esc(D.hint.replace(/^Indice : /, "")) : "") + "</small>" + ns.map(([k]) => "<span>" + C.esc(P.rempli[k] || "") + "</span>").join(""); }
   }
   async function fin() {

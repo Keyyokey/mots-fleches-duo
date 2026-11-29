@@ -28,7 +28,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(await a.isVisible('#enig') && (await a.textContent('#enQ')).length > 10, 'bouton E : énigme du jour');
   await a.fill('#enI', 'essai'); await a.click('#enF button'); await sleep(800); ok(await a.isVisible('#enM') && !(await a.isVisible('#enF')), 'réponse à l\'énigme notée'); await a.click('#enX'); await sleep(300); ok(!(await a.isVisible('#ptE')), 'point rouge éteint une fois l\'énigme ouverte');
   await a.click('#jeux [data-j=mm]'); await sleep(400); ok(await a.locator('#fjNiv button').count() === 3, 'fenêtre du jeu : 3 niveaux');
-  ok(await a.isVisible('#fjMulti'), 'fenêtre du jeu : « Défier des joueurs de mon salon »');
+  ok(await a.isVisible('#fjMulti'), 'fenêtre du jeu : « Défier des joueurs du salon »');
   await a.click('#fjMulti'); await sleep(500); ok(await a.isVisible('text=crée d\'abord un'), 'sans salon : on est invité à rejoindre ou créer un salon'); await a.click('#rtX');
   await a.goto(U + '/appli#classement'); await sleep(1200);
   await a.click('#nav [data-v=profil]'); await sleep(300); await a.click('#vaRegles'); await sleep(300); ok(await a.locator('#v-regles .regle').count() >= 6, 'règles des jeux');

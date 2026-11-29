@@ -117,8 +117,8 @@ _CORPS = {
     <div class="vf-combo" id="combo" aria-live="polite"></div>
     <div class="vf-carte" id="carte" aria-live="polite"><span class="vf-verdict" id="verdict" aria-hidden="true"></span><span class="vf-q">Bien écrit ?</span><b id="mot">…</b><span class="vf-dessin" id="dessin" aria-hidden="true"></span><span class="vf-cor" id="cor"></span></div>
     <div class="vf-boutons">
-      <button class="vf-b faux" id="bFaux" type="button" aria-label="Faux : mal écrit">✗<span>Faux</span></button>
-      <button class="vf-b juste" id="bJuste" type="button" aria-label="Juste : bien écrit">✓<span>Juste</span></button>
+      <button class="vf-b faux" id="bFaux" type="button" aria-label="Faux : mal écrit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>Faux</span></button>
+      <button class="vf-b juste" id="bJuste" type="button" aria-label="Juste : bien écrit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Juste</span></button>
     </div>
   </main>"""),
  "serpent": ("Serpent des mots", u_mgmots, """  <main class="sp">
@@ -152,7 +152,7 @@ _EXTRA = {"serpent": """<div class="voile" id="duel" hidden><div class="fen">
   <p class="muet">Mêmes mots pour vous deux. Le serpent de l'autre passe en transparence : le premier à 5 mots gagne (+10 pts).</p>
   <p class="fj-s" id="dNiv"></p>
   <div class="actions">
-    <button class="btn jaune" id="dSalon" type="button">👥 Défier un joueur de mon salon</button>
+    <button class="btn jaune" id="dSalon" type="button" data-ic="groupe">Défier des joueurs du salon</button>
     <button class="btn" id="dRapide" type="button">Partie rapide contre un inconnu</button>
     <button class="btn" id="dInvite" type="button">Inviter un proche</button>
     <div class="ligne-code"><input id="dCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Code du duel"><button class="btn" id="dRejoindre" type="button">Rejoindre</button></div>
