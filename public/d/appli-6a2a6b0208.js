@@ -465,6 +465,7 @@
     if (!E.fini && actif && essais.length < ESSAIS && L === E.L) { let h = ""; for (let i = 0; i < L; i++) h += saisie[i] ? '<span class="c tape">' + esc(saisie[i]) + "</span>" : '<span class="c"></span>'; R.push('<div class="rang" id="enCours">' + h + "</div>"); }
     while (R.length < ESSAIS) R.push('<div class="rang">' + '<span class="c"></span>'.repeat(L) + "</div>");
     $("#grille").innerHTML = R.join("");
+    requestAnimationFrame(() => ajuste(L));   // la zone n'a sa vraie hauteur qu'une fois l'écran affiché (barre d'adresse du téléphone comprise)
   }
   function clavier() {
     const st = {}; E.essais.forEach(e => [...e.g].forEach((l, i) => { st[l] = Math.max(st[l] == null ? -1 : st[l], e.c[i]); }));
@@ -532,6 +533,7 @@
   $("#clavier").addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (b) touche(b.dataset.k); });
   addEventListener("keydown", ev => { if ($("#v-ml").hidden || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.tagName === "INPUT") return; if (ev.key === "Enter" || ev.key === "Backspace") { ev.preventDefault(); return touche(ev.key); } const k = ev.key.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase(); if (/^[A-Z]$/.test(k)) touche(k); });
   addEventListener("resize", () => { if (E && !$("#v-ml").hidden) grille(E.L, E.essais); });
+  if (window.ResizeObserver) new ResizeObserver(() => { if (E && !$("#v-ml").hidden) ajuste(E.L); }).observe($("#zone"));
 
   // ---- Mot du jour (même écran que Mot libre) : un mot par jour, la 1re lettre donnée, 6 essais
   function versMd(r) { return { L: r.len, premiere: r.first, essais: r.tries || [], fini: !!r.done, ok: !!r.ok, mot: r.word, def: r.def, pts: r.pts || 0, longueurs: [r.len], etape: 0, marches: [], board: r.board }; }

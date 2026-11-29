@@ -2633,3 +2633,29 @@ body.plein #app {
   display: block;
   margin: 6px auto 0;
 }
+/* 29/11 (test sur un vrai Redmi Note 9) : avec la barre d'adresse de Chrome affichée, le clavier de Mot libre / Mot du jour
+   dépassait sous l'écran (la ligne Valider était cachée). L'écran du jeu fait maintenant exactement la hauteur visible :
+   la grille prend la place qui reste, le clavier est toujours entier en bas. */
+body.plein #v-ml {
+  flex: none;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  gap: 6px;
+}
+body.plein #v-ml .zone {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+/* 29/11 (Redmi Note 9) : sur les cartes en demi-largeur, les 5 tuiles « F L È C H » / « M Ê L É S » dépassaient : elles rétrécissent avec l'écran */
+.jeu:not(.large) .rangee .tuile {
+  width: clamp(22px, 6.4vw, 34px);
+  height: clamp(25px, 7.2vw, 38px);
+  font-size: clamp(0.85rem, 3.9vw, 1.15rem);
+  border-radius: 8px;
+}
+.jeu:not(.large) .rangee {
+  gap: 3px;
+  max-width: 100%;
+}
