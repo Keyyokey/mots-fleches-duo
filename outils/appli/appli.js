@@ -521,7 +521,7 @@
     }
     if (mode === "course" && COURSE) {
       const gagne = COURSE.gagnant === ME.name; titre = gagne ? "Tu gagnes la course" + N + "!" : COURSE.gagnant ? COURSE.gagnant + " gagne la course" : "Course terminée";
-      pop = gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; if (gagne) { confettis(90); SONS.victoire(); sous = " · dont +10" + N + "pts de victoire"; bonusCourse = 10; } else SONS.perdu();
+      pop = gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; if (gagne) { confettis(90); SONS.victoire(); if (ok >= 1) { sous = " · dont +10" + N + "pts de victoire"; bonusCourse = 10; } else sous = " · pas de prime de victoire sans marche réussie"; } else SONS.perdu();
     } else { titre = ok === n ? "Sans faute, bravo" + N + "!" : "Parcours terminé"; pop = ok === n ? "/d/pop-victoire-d9b3c764d3.webp" : ok >= 3 ? "/d/pop-saut-097d07117c.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; }
     $("#finPop").src = pop; $("#finT").textContent = titre; $("#finS").textContent = pts((E.pts || 0) + bonusCourse);   // en course gagnée, le total compte la prime de victoire (avant : « 0 pt » puis « +10 pts »)
     $("#finN").textContent = ok + " marche" + (ok > 1 ? "s" : "") + " sur " + n + sous;

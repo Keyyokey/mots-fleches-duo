@@ -1084,7 +1084,8 @@ function courseSweep() { const now = Date.now(); for (const [k, c] of COURSES) i
 // prime du vainqueur (+10 au classement général), donnée une seule fois par course
 async function courseBonus(c) { if (!c.win || c.paid) return 0; c.paid = 1; statAdd("appli:course:gagnee"); let g = 0;
   for (const n of c.order) { try { const p = await getPlayer(n); if (!p) continue; const jx = { vs: c.order.filter(x => x !== n), res: n === c.win ? "g" : "p", sc: (c.p[n] && c.p[n].e) || 0, pts: (c.p[n] && c.p[n].pts) || 0 };
-    if (n === c.win) g = await addPoints(n, p, "motlibre", 10, jx); else journal(p, { ...jx, g: "motlibre" }); savePlayer(n); } catch {} }
+    // 29/11 : la prime de victoire (+10) demande au moins une marche réussie (sinon, deux comptes pourraient la « fabriquer » par abandon immédiat)
+    if (n === c.win && ((c.p[n] && c.p[n].e) || 0) >= 1) g = await addPoints(n, p, "motlibre", 10, jx); else journal(p, { ...jx, g: "motlibre" }); savePlayer(n); } catch {} }
   return g; }
 const mlpPlayer = w => ({ w, e: 0, t: [], m: [], pts: 0, n: 0 });
 async function mlpApi(b, out, ip) {
