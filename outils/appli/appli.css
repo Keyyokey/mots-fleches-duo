@@ -20,7 +20,7 @@
   --actI: #2a0f1a;
   --actB: #c79a00;
   --ok: #2ec4b6;
-  --okI: #08302c;
+  --okI: #fff;
   --okB: #1a8f84;
   --mal: #ffa94d;
   --malI: #3d1f00;
@@ -647,7 +647,7 @@ body {
 .c0 {
   --g: #2ec4b6;
   --d: #1a8f84;
-  --k: #08302c;
+  --k: #fff;
 }
 .c1 {
   --g: #fff3df;
@@ -1245,4 +1245,21 @@ i.enligne {
 }
 .clt .n1 .tend {
   margin-left: 6px;
+}
+/* 29/11 : lettre blanche sur le vert (Juvenal) — petite ombre pour garder du contraste */
+.av,
+.tuile.v,
+.bul.c0,
+#v-ml .echelle .m.ok,
+#v-ml .c.s2,
+#fin .marches .ok {
+  text-shadow: 0 1px 2px rgba(8, 48, 44, 0.55);
+}
+.roi .av,
+.champsem .av,
+.macarte .av,
+.clt .av {
+  color: #fff;
+  opacity: 1;
+  font-weight: 1000;
 }

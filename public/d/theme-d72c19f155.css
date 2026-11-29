@@ -54,12 +54,12 @@ html .mdc:not(:empty){background:var(--dwood);border-color:transparent;color:var
 html .mdc.first{color:#d6336c}
 html .mdc.cur{border-color:var(--dact);box-shadow:0 0 0 3px rgba(255,210,63,.35)}
 html .mdc.cur:not(:empty){box-shadow:inset 0 -4px 0 var(--dwoodedge),0 0 0 3px rgba(255,210,63,.45)}
-html .mdc.c2{background:#2ec4b6;border-color:transparent;color:#08302c;box-shadow:inset 0 -4px 0 #1a8f84}
+html .mdc.c2{background:#2ec4b6;border-color:transparent;color:#fff;text-shadow:0 1px 2px rgba(8,48,44,.55);box-shadow:inset 0 -4px 0 #1a8f84}
 html .mdc.c1{background:#ffd23f;border:0;color:#3b1d5c;box-shadow:inset 0 -4px 0 #c79a00}
 html .mdc.c0{background:#7d6a92;border-color:transparent;color:#efe6f7;box-shadow:inset 0 -4px 0 #5d4c70}
 html[data-theme="light"] .mdc:not(:empty):not(.c0):not(.c1):not(.c2){border:1px solid #ecd3a8}
 html .mdkeys span{background:var(--cell);border-color:transparent;color:var(--ink)}
-html .mdkeys .k2{background:#2ec4b6;color:#08302c}
+html .mdkeys .k2{background:#2ec4b6;color:#fff;text-shadow:0 1px 2px rgba(8,48,44,.55)}
 html .mdkeys .k1{background:#ffd23f;color:#3b1d5c;border:0}
 html .mdkeys .k0{background:transparent;color:var(--muted);opacity:.55}
 /* boutons d'action propres à certains jeux : même jaune que « Valider » */
@@ -159,7 +159,7 @@ html .sc::after{display:none!important}
 html .sc.turn{background:#fff3df!important;color:#3b1d5c!important;box-shadow:0 3px 0 #e2b97a!important}
 html .sc.turn b,html .sc.turn .note{color:#3b1d5c!important}
 html .sc.idle{opacity:.7;filter:none}
-html .sc .pi{border-radius:9px!important;background:var(--c,#2ec4b6)!important;color:#08302c!important;font-weight:900!important}
+html .sc .pi{border-radius:9px!important;background:var(--c,#2ec4b6)!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important;font-weight:900!important}
 html .sc .pi::before{display:none!important}
 html .sc .sv{font:900 1.35rem Nunito,Inter,sans-serif!important;color:var(--ink)!important}
 html .sc.turn .sv{color:#0b6b60!important}
@@ -234,7 +234,7 @@ html.cb .sdc.sel{background:#5aa0ff!important;color:#0d1b3d!important;box-shadow
    encadré du mot : carte prune, cases vides en pointillé, syllabe posée sur une tuile de bois ; barre turquoise → jaune. */
 html .mgcore{background:var(--dg)!important;border:0!important;color:var(--dk)!important;text-shadow:none!important;box-shadow:inset 0 -6px 0 var(--dd),0 6px 14px rgba(16,4,30,.35)!important;animation:none!important}
 html .mgcore::before{display:none!important}
-html .mgcore.c0{--dg:#2ec4b6;--dd:#1a8f84;--dk:#08302c}html .mgcore.c1{--dg:#8b5cf6;--dd:#6236c9;--dk:#fff}
+html .mgcore.c0{--dg:#2ec4b6;--dd:#1a8f84;--dk:#fff}html .mgcore.c1{--dg:#8b5cf6;--dd:#6236c9;--dk:#fff}
 html .mgcore.c2{--dg:#ffd23f;--dd:#c79a00;--dk:#3b1d5c}html .mgcore.c3{--dg:#ff6b6b;--dd:#c84a4a;--dk:#2a0f1a}
 html .mgcore.hit{box-shadow:inset 0 -6px 0 var(--dd),0 0 0 4px #fff3df,0 6px 14px rgba(16,4,30,.35)!important;animation:dsaut .5s ease!important}
 
@@ -244,7 +244,7 @@ html .mgbox.ko{box-shadow:0 0 0 3px #ff6b6b!important}html .mgbox.ok{box-shadow:
 html .mgempty{border:2px dashed #6c4691!important;background:#3b1d5c!important}
 html .mgslot{background:#fff3df!important;color:#5b2a91!important;border:0!important;box-shadow:inset 0 -4px 0 #e2b97a!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html .mgslot::before{display:none!important}
-html .mgslot.lock,html .mgbox.ok .mgslot{background:#2ec4b6!important;color:#08302c!important;box-shadow:inset 0 -4px 0 #1a8f84!important}
+html .mgslot.lock,html .mgbox.ok .mgslot{background:#2ec4b6!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important;box-shadow:inset 0 -4px 0 #1a8f84!important}
 html .mgbar{background:#24113d!important}html .mgbar i{background:linear-gradient(90deg,#2ec4b6,#ffd23f)!important}
 html .mginfo .mgchip{background:var(--glass2)!important;color:var(--muted)!important}
 html .mginfo .mgsc{background:var(--glass2)!important;border:0!important;color:var(--dact)!important}
@@ -255,13 +255,13 @@ html[data-theme="light"] .mgempty{background:#efe3fa!important;border-color:#d9c
    paliers (3 à 12 lettres) : faits turquoise, en cours crème, à venir prune. Barres et diagrammes turquoise → jaune (plus de bleu pervenche). */
 html .mlj i{border-radius:12px!important;width:38px!important;height:38px!important;background:var(--glass2)!important;border:0!important;color:var(--muted)!important;box-shadow:0 3px 0 rgba(16,4,30,.4)!important}
 html .mlj.now i{background:#fff3df!important;color:#5b2a91!important;box-shadow:0 0 0 3px var(--dact),inset 0 -3px 0 #e2b97a!important}
-html .mlj.ok i{background:#2ec4b6!important;color:#08302c!important;box-shadow:inset 0 -3px 0 #1a8f84!important}
+html .mlj.ok i{background:#2ec4b6!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important;box-shadow:inset 0 -3px 0 #1a8f84!important}
 html .mlj.ko i{background:#ff6b6b!important;color:#2a0f1a!important}
 html .mlj b{color:var(--muted)!important}html .mlj.ok b,html .mlj.now b{color:var(--dact)!important}
 html .mlbar{height:6px!important;border-radius:999px!important;background:var(--glass2)!important;margin-top:17px!important}
 html .mlbar.ok{background:#2ec4b6!important}
 html .mlpal span{background:var(--glass2)!important;border:0!important;color:var(--muted)!important;border-radius:9px!important;padding:5px 0!important}
-html .mlpal span.ok{background:#2ec4b6!important;color:#08302c!important}
+html .mlpal span.ok{background:#2ec4b6!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important}
 html .mlpal span.now{background:#fff3df!important;color:#5b2a91!important;box-shadow:inset 0 -3px 0 #e2b97a!important}
 html .mldist i,html .mlcol i,html .mlwin em i{background:linear-gradient(90deg,#2ec4b6,#ffd23f)!important}
 html .mlcol i{background:linear-gradient(0deg,#2ec4b6,#ffd23f)!important}
@@ -287,7 +287,7 @@ html .mc.hl-p1{color:color-mix(in srgb,var(--p1) 50%,#1a0b2e)!important}html .mc
 html .mc.hl-p3{color:color-mix(in srgb,var(--p3,#a77bd6) 50%,#1a0b2e)!important}html .mc.hl-p4{color:color-mix(in srgb,var(--p4,#ffa94d) 50%,#1a0b2e)!important}
 html .mc.wrong{color:#d63a3a!important}
 html .wpill{background:var(--glass2)!important;border:0!important;color:var(--ink)!important;border-radius:999px!important;font-weight:800!important;box-shadow:0 2px 0 rgba(16,4,30,.35)}
-html .wpill[class*="found"]{background:#2ec4b6!important;color:#08302c!important;text-decoration:line-through;opacity:.85;box-shadow:none}
+html .wpill[class*="found"]{background:#2ec4b6!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important;text-decoration:line-through;opacity:.85;box-shadow:none}
 html .wpill.found-p2{background:#ff6b6b!important;color:#2a0f1a!important}
 html .mmclock,html .scores2.linked .mmclock{background:#24113d!important;border:0!important;color:#fff3df!important;border-radius:999px!important;font-weight:800}
 html[data-theme="light"] .mmclock,html[data-theme="light"] .scores2.linked .mmclock{background:#3b1d5c!important}
@@ -296,12 +296,12 @@ html[data-theme="light"] .mmclock,html[data-theme="light"] .scores2.linked .mmcl
    lettres : petits ronds « case vide » ; lettre tapée sur bois avec anneau jaune ; trouvées en couleur du joueur. */
 html #rring .rq,html #rring .rq:not(.f1):not(.f2),html .rq{background:#fff3df!important;color:#3b1d5c!important;border:0!important;box-shadow:inset 0 -4px 0 #e2b97a,0 4px 10px rgba(16,4,30,.25)!important;backdrop-filter:none!important}
 html .rq.sel,html #rring .rq.sel{box-shadow:inset 0 -4px 0 #e2b97a,0 0 0 4px var(--dact)!important}
-html .rq.f1,html #rring .rq.f1{background:#2ec4b6!important;color:#08302c!important;box-shadow:inset 0 -4px 0 #1a8f84!important}
+html .rq.f1,html #rring .rq.f1{background:#2ec4b6!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important;box-shadow:inset 0 -4px 0 #1a8f84!important}
 html .rq.f2,html #rring .rq.f2{background:#ff6b6b!important;color:#2a0f1a!important;box-shadow:inset 0 -4px 0 #c84a4a!important}
 html .rb2{background:#55327a!important;border:0!important;color:#fff3df!important;text-shadow:none!important;box-shadow:0 2px 0 rgba(16,4,30,.35)}
 html[data-theme="light"] .rb2{background:#efe6f7!important;color:#3b1d5c!important}
 html .rb2.typ{background:#fff3df!important;color:#5b2a91!important;box-shadow:inset 0 -3px 0 #e2b97a,0 0 0 3px var(--dact)!important}
-html .rb2.f1{background:#2ec4b6!important;color:#08302c!important;box-shadow:inset 0 -3px 0 #1a8f84!important}
+html .rb2.f1{background:#2ec4b6!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important;box-shadow:inset 0 -3px 0 #1a8f84!important}
 html .rb2.f2{background:#ff6b6b!important;color:#2a0f1a!important;box-shadow:inset 0 -3px 0 #c84a4a!important}
 html .rb2.hint{color:#c9b6e0!important}
 html .rb2.dup,html .rb2.live{outline:2px dashed #a77bd6;outline-offset:-3px}
@@ -316,7 +316,7 @@ html .cgans button{background:#fff3df!important;color:#3b1d5c!important;border:0
 html .cgans button::before{background:#3b1d5c!important;color:#ffd23f!important;font-weight:900}
 html .cgans button:hover{transform:translateY(-2px);background:#fff8ea!important}
 html .cgans button.pick{box-shadow:inset 0 -4px 0 #e2b97a,0 0 0 3px var(--dact)!important}
-html .cgans button.ok{background:#2ec4b6!important;color:#08302c!important;box-shadow:inset 0 -4px 0 #1a8f84!important}
+html .cgans button.ok{background:#2ec4b6!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important;box-shadow:inset 0 -4px 0 #1a8f84!important}
 html .cgans button.ok::before{background:#08302c!important;color:#2ec4b6!important}
 html .cgans button.ko{background:#ff6b6b!important;color:#2a0f1a!important;box-shadow:inset 0 -4px 0 #c84a4a!important;animation:dsec .42s ease!important}
 html .cgans button.ko::before{background:#2a0f1a!important;color:#ff6b6b!important}
@@ -339,7 +339,7 @@ html .overlay .sheet>img.dpop,html .mdend.pop>img.dpop{display:block;width:96px;
 html #endWin .sheet h3,html .overlay .sheet>h3{font:900 1.35rem/1.2 Nunito,Inter,sans-serif!important;text-align:center;color:var(--ink)}
 html #endWin .sheet .endrow .sv,html #endWin .sheet b.pts{color:var(--dact)}
 html .endrow{background:var(--glass2);border-radius:14px;padding:6px 10px;display:flex;align-items:center;gap:10px}
-html .endrow .pi{border-radius:9px!important;color:#08302c!important}
+html .endrow .pi{border-radius:9px!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important}
 /* ===== Retours de Juvenal (28/11 soir) =====
    Mots fléchés : flèches d'indication en orange (lisibles sur le prune comme sur le crème).
    Mot trouvé : la case prend la couleur du joueur (assombrie pour le contraste), la lettre est crème — même dans le mot en cours (anneau jaune). */
@@ -417,3 +417,5 @@ html[data-theme="light"] #toast{background:#fff!important;color:#2a0f3d!importan
 /* fin de partie : champion du moment et ta place (icones.js) */
 html .dchamp{display:flex;flex-direction:column;gap:2px;margin:6px 0 10px;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,#ffd23f,#ffa94d);color:#2a0f1a;font-weight:800;font-size:.92rem;text-align:center}
 html .dchamp b{color:#2a0f1a}
+/* 29/11 (Juvenal) : sur le vert, la lettre est blanche — pastilles de joueurs et avatars des pages de jeu */
+html .pi,html .sdp .pi,html .ava,html .cgans .who span{color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important}

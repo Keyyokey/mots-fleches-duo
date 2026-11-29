@@ -27,7 +27,7 @@ html .tile.mdt .mdtpill{background:rgba(42,15,26,.14)!important;color:#2a0f1a!im
 html .tile.mdt .mdgo{background:#2a0f1a!important;color:var(--dact)!important;border:0!important;border-radius:999px!important;box-shadow:0 4px 0 rgba(42,15,26,.35)!important;font:900 1.05rem Nunito,Inter,sans-serif!important}
 html .tile.mdt .mdsol{color:#2a0f1a!important}
 html .tile.mdt .mdv i,html .tile.mdt #mdtGrid i,html .tile.mdt .mdv span{border-radius:10px}
-html .tile.mdt .v2{background:#2ec4b6!important;color:#08302c!important;box-shadow:inset 0 -4px 0 #1a8f84!important;border:0!important}
+html .tile.mdt .v2{background:#2ec4b6!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important;box-shadow:inset 0 -4px 0 #1a8f84!important;border:0!important}
 html .tile.mdt .v1{background:#ffd23f!important;color:#3b1d5c!important;box-shadow:inset 0 -4px 0 #c79a00!important;border:0!important}
 html .tile.mdt .v0{background:#7d6a92!important;color:#efe6f7!important;border:0!important}
 /* ===== Énigme du jour : carte crème (bois) ===== */
@@ -84,7 +84,7 @@ html .tile .mlv{display:flex!important;gap:4px!important}
 /* Magnético : les bulles flottent */
 html .tile .mgv .mb1{left:10px!important;top:8px!important}html .tile .mgv .mb2{left:82px!important;top:2px!important}html .tile .mgv .mb3{left:38px!important;top:48px!important}html .tile .mgv .mb4{left:100px!important;top:46px!important}
 html .tile .mgv .bb{width:46px!important;height:46px!important;font-size:14px!important;transform:none!important;text-shadow:none!important;animation:dacBob 2.4s ease-in-out infinite;border:0!important;box-shadow:0 3px 0 rgba(0,0,0,.18)!important}
-html .tile .mgv .mb1{background:#2ec4b6!important;color:#08302c!important}html .tile .mgv .mb2{background:#ffd23f!important;color:#3b1d5c!important;animation-delay:.4s}
+html .tile .mgv .mb1{background:#2ec4b6!important;color:#fff!important;text-shadow:0 1px 2px rgba(8,48,44,.55)!important}html .tile .mgv .mb2{background:#ffd23f!important;color:#3b1d5c!important;animation-delay:.4s}
 html .tile .mgv .mb3{background:#ff6b6b!important;color:#2a0f1a!important;animation-delay:.8s}html .tile .mgv .mb4{background:#fff3df!important;color:#5b2a91!important;animation-delay:1.2s}
 /* Mots fléchés : cases crème, définitions prune, les lettres apparaissent */
 html .tile .fg span{background:#fff3df!important;border-radius:5px!important;border:0!important}
