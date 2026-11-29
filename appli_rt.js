@@ -20,7 +20,7 @@ module.exports = function (D) {
   let VF = null, VFIMG = null;
   const vf = () => VF || (VF = JSON.parse(fs.readFileSync(path.join(__dirname, "outils", "appli", "vraifaux_mots.json"), "utf8")));
   const vfImg = () => { if (VFIMG) return VFIMG; try { VFIMG = JSON.parse(fs.readFileSync(path.join(__dirname, "outils", "appli", "vf_dessins.json"), "utf8")); } catch (e) { VFIMG = {}; } return VFIMG; };
-  const GRILLES = {}; const grilles = lvl => GRILLES[lvl] || (GRILLES[lvl] = charge(fichier("gl-" + lvl + "-c-"), "__GRIDS") || []);
+  const GRILLES = {}; const grilles = lvl => GRILLES[lvl] || (GRILLES[lvl] = charge(fichier("gl-" + lvl + "-t-"), "__GRIDS") || []);   // 29/11 : grilles 8 × 8 (2 fois moins de définitions)
 
   const hasard = seed => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const melange = (a, R) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -179,6 +179,7 @@ module.exports = function (D) {
       const tous = x.joueurs.every(j => j.vu); if (tous || now - x.cree > 12e3) { x.etat = "jeu"; x.debut = now + COMPTE; if (x.mode === "seq") x.tItem = x.debut; }
     }
     if (x.etat !== "jeu" || now < x.debut) return;
+    for (const j of x.joueurs) if (!j.parti && j.vu && now - j.vu > 25e3 && !estConnecte(x.code, j.name)) j.parti = true;   // plus de nouvelles : parti
     const actifs = x.joueurs.filter(j => !j.parti);
     if (actifs.length < (x.joueurs.length > 1 ? 2 : 1) && x.joueurs.length > 1) return termine(x, "seul");
     if (x.mode === "seq") {
@@ -228,7 +229,8 @@ module.exports = function (D) {
     const x = PARTIES.get(String(b.code || "").toUpperCase()); if (!x) return out(404, { error: "partie", msg: "Cette partie n'existe plus." });
     const j = x.joueurs.find(y => y.name === moi.name); if (!j) return out(403, { error: "partie", msg: "Tu ne fais pas partie de cette partie." });
     const op = String(b.op || "etat"); j.vu = Date.now();
-    if (op === "quitte") { j.parti = true; avance(x); pousse(x); return out(200, vuePartie(x, moi.name)); }
+    if (op !== "quitte" && j.parti && !j.quitte && x.etat !== "fin") j.parti = false;   // revenu (après une actualisation de la page)
+    if (op === "quitte") { j.parti = true; j.quitte = true; avance(x); pousse(x); return out(200, vuePartie(x, moi.name)); }
     if (op === "seul") { avance(x); return out(200, vuePartie(x, moi.name)); }
     if (op === "joue") {
       avance(x); const now = Date.now();
@@ -279,10 +281,11 @@ module.exports = function (D) {
     x.cle = cle(x); const l = ABOS.get(x.code); if (!l || !send) return;
     for (const ws of l) { if (ws.readyState !== 1) { l.delete(ws); continue; } try { send(ws, { t: "pt", v: vuePartie(x, ws.ptNom) }); } catch (e) {} }
   }
+  const estConnecte = (code, nom) => { const l = ABOS.get(code); if (!l) return false; for (const ws of l) if (ws.readyState === 1 && ws.ptNom === nom) return true; return false; };
   async function wsSub(ws, m) {
     const moi = await qui(m); const x = moi && PARTIES.get(String(m.code || "").toUpperCase()); if (!x || !x.joueurs.some(j => j.name === moi.name)) return;
     ws.ptNom = moi.name; const l = ABOS.get(x.code) || new Set(); l.add(ws); ABOS.set(x.code, l);
-    x.joueurs.find(j => j.name === moi.name).vu = Date.now(); avance(x); pousse(x);
+    const j = x.joueurs.find(y => y.name === moi.name); j.vu = Date.now(); if (j.parti && !j.quitte && x.etat !== "fin") j.parti = false; avance(x); pousse(x);
   }
   setInterval(() => { for (const x of PARTIES.values()) { if (x.etat === "fin" && Date.now() - x.fin > 8000) { ABOS.delete(x.code); continue; } avance(x); if (cle(x) !== x.cle) pousse(x); } }, 120).unref();
   return { wsSub, salApi, partieApi, stats: () => ({ presents: [...PRES.keys()].filter(enLigne).length, defis: DEFIS.size, parties: PARTIES.size }) };

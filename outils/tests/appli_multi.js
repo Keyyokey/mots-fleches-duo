@@ -37,7 +37,7 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   const r = await b.evaluate(rep => PARTIE.joue(0, rep), rep); ok(r.gagne, "B est le plus rapide : il gagne le point");
   await sleep(1200); await shot(a, "5_revele"); ok(await a.evaluate(() => PARTIE.etat().joueurs.some(j => j.pts === 1)), "A voit le point de B");
   await sleep(2500); ok(await a.evaluate(() => PARTIE.etat().i === 1), "tout le monde passe au mot suivant");
-  await a.click("#jeuRetour"); await sleep(300); ok(await a.isVisible("#fenQuit"), "quitter une partie à plusieurs : fenêtre de décision"); await a.click("#fqOui"); await sleep(2000);
+  await a.click("#jeuRetour"); await sleep(300); ok(await a.isVisible("#fenQuit"), "quitter une partie à plusieurs : fenêtre de décision"); await a.click("#fqAccueil"); await sleep(2000);
   await shot(b, "6_fin"); ok(await b.isVisible("#paFin"), "A part : la partie s'arrête chez B, écran de fin avec le classement de la partie");
   await b.click("#paAcc"); await sleep(500);
   // Vrai ou faux à plusieurs (page du jeu d'action)
@@ -49,6 +49,19 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   await shot(a, "7_vf"); await b.click("#bJuste"); await sleep(600); await shot(b, "8_vf_rep"); await a.click("#bFaux"); await sleep(900);
   const pts = await a.evaluate(() => PARTIE.etat().joueurs.map(j => j.pts).join("+")); ok(pts === "1+0" || pts === "0+1", "un seul point pour le plus rapide qui a juste (" + pts + ")");
   ok(await a.evaluate(() => document.body.classList.contains("act-multi") && !!document.querySelector(".act-bande .pa-j")), "bande des joueurs, pas de vies");
+  // retour du téléphone dans un jeu seul : fenêtre « Partie en cours » ; Accueil ; un 2e retour ne ramène jamais dans le jeu
+  { const c = await br.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); p.on("pageerror", e => errs.push(e.message));
+    const C3 = await api("create", { name: ("R" + Math.floor(Math.random() * 90000 + 10000)).slice(0, 7), pin: "2468" });
+    await p.goto(U + "/mentions-legales"); await p.evaluate(m => localStorage.setItem("fl-me", JSON.stringify(m)), { name: C3.name, token: C3.token }); await p.goto(U + "/appli"); await sleep(1200);
+    await p.click("#jeux [data-j=mm]"); await sleep(300); await p.click("#fjNiv button[data-v=facile]"); await sleep(1200);
+    await p.goBack().catch(() => {}); await sleep(500);
+    ok(await p.isVisible("#fenQuit") && await p.isVisible("#fqPause") && await p.isVisible("#fqAnnuler") && await p.isVisible("#fqAccueil") && await p.isVisible("#v-jeu"), "retour du téléphone dans un jeu : reprendre / pause / annuler / accueil");
+    await p.click("#fqPause"); await sleep(200); ok(await p.isVisible("#fenPause"), "« Mettre en pause » : écran de pause"); await p.click("#fpReprendre"); await sleep(200);
+    await p.reload(); await sleep(1800); ok(await p.isVisible("#fenQuit") && !(await p.isVisible("#fqPause")), "actualisation pendant le jeu : la fenêtre propose de reprendre");
+    await p.click("#fqReprendre"); await sleep(1200); ok(await p.isVisible("#v-jeu") && await p.isVisible(".mm-grille"), "« Reprendre le jeu » : la même grille revient");
+    await p.goBack().catch(() => {}); await sleep(400); await p.click("#fqAccueil"); await sleep(500); ok(await p.isVisible("#v-accueil"), "« Accueil » : retour à l'accueil, partie gardée");
+    await p.goBack().catch(() => {}); await sleep(600); ok(!(await p.isVisible("#v-jeu")), "un nouveau retour ne ramène pas dans le jeu (" + new URL(p.url()).hash + ")");
+    await c.close(); }
   // Mot du jour dans l'appli
   const c = await br.newContext({ viewport: { width: 390, height: 844 } }); const m = await c.newPage(); m.on("pageerror", e => errs.push(e.message)); await m.goto(U + "/appli#motdujour"); await sleep(1800);
   ok(await m.isVisible("#v-ml") && (await m.textContent("#num")) === "Mot du jour", "Mot du jour : s'ouvre dans l'appli (lien direct #motdujour)");

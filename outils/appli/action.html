@@ -52,12 +52,20 @@
   </div>
 </div></div>
 <div class="voile" id="quitter" hidden><div class="fen" role="alertdialog" aria-labelledby="quitT">
-  <h2 id="quitT">Quitter la partie ?</h2>
-  <p class="muet">Le jeu est en pause. Si tu quittes, cette partie est perdue.</p>
+  <img class="pop" src="/d/pop-explique-171569b04b.webp" alt="" width="88" height="88">
+  <h2 id="quitT">Partie en cours</h2>
+  <p class="muet" id="quitTxt"></p>
   <div class="actions">
-    <button class="btn jaune" id="quitNon" type="button">Continuer la partie</button>
-    <button class="btn" id="quitOui" type="button">Quitter</button>
+    <button class="btn jaune" id="quitNon" type="button" data-ic="juste">Reprendre le jeu</button>
+    <button class="btn" id="quitPause" type="button" data-ic="pause">Mettre en pause</button>
+    <button class="btn" id="quitAnnule" type="button" data-ic="faux">Annuler la partie</button>
+    <button class="btn" id="quitOui" type="button" data-ic="maison">Accueil</button>
   </div>
+</div></div>
+<div class="voile" id="pause" hidden><div class="fen">
+  <h2>En pause</h2>
+  <p class="muet">Prends ton temps : le jeu t'attend.</p>
+  <div class="actions"><button class="btn jaune" id="pauseFin" type="button" data-ic="juste">Reprendre le jeu</button></div>
 </div></div>
 <script src="/d/skins.js"></script>
 <script src="{{RT}}"></script>

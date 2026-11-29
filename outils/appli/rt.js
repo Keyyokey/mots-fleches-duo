@@ -39,6 +39,8 @@
     cible: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     enigme: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
     juste: '<path d="M20 6 9 17l-5-5"/>',
+    pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+    maison: '<path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 10v9.2h4.8v-5.6h3.4v5.6h4.8V10"/>',
     faux: '<path d="M18 6 6 18M6 6l12 12"/>',
     droite: '<path d="M4 12h15M13 6l6 6-6 6"/>',
     bas: '<path d="M12 4v15M6 13l6 6 6-6"/>',

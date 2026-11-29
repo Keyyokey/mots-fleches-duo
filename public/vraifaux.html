@@ -8,7 +8,7 @@
 <title>Vrai ou faux express — Motipop</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-31c3b93b93.css">
+<link rel="stylesheet" href="/d/appli-6e23fc185a.css">
 <link rel="stylesheet" href="/d/action-4319d87f52.css">
 </head>
 <body class="act act-vraifaux">
@@ -60,17 +60,25 @@
   </div>
 </div></div>
 <div class="voile" id="quitter" hidden><div class="fen" role="alertdialog" aria-labelledby="quitT">
-  <h2 id="quitT">Quitter la partie ?</h2>
-  <p class="muet">Le jeu est en pause. Si tu quittes, cette partie est perdue.</p>
+  <img class="pop" src="/d/pop-explique-171569b04b.webp" alt="" width="88" height="88">
+  <h2 id="quitT">Partie en cours</h2>
+  <p class="muet" id="quitTxt"></p>
   <div class="actions">
-    <button class="btn jaune" id="quitNon" type="button">Continuer la partie</button>
-    <button class="btn" id="quitOui" type="button">Quitter</button>
+    <button class="btn jaune" id="quitNon" type="button" data-ic="juste">Reprendre le jeu</button>
+    <button class="btn" id="quitPause" type="button" data-ic="pause">Mettre en pause</button>
+    <button class="btn" id="quitAnnule" type="button" data-ic="faux">Annuler la partie</button>
+    <button class="btn" id="quitOui" type="button" data-ic="maison">Accueil</button>
   </div>
 </div></div>
+<div class="voile" id="pause" hidden><div class="fen">
+  <h2>En pause</h2>
+  <p class="muet">Prends ton temps : le jeu t'attend.</p>
+  <div class="actions"><button class="btn jaune" id="pauseFin" type="button" data-ic="juste">Reprendre le jeu</button></div>
+</div></div>
 <script src="/d/skins.js"></script>
-<script src="/d/rt-33717037ab.js"></script>
-<script src="/d/partie-30c3f0c844.js"></script>
-<script src="/d/act-commun-3874f15bc5.js"></script>
+<script src="/d/rt-fc6f694da5.js"></script>
+<script src="/d/partie-2cd8767fb6.js"></script>
+<script src="/d/act-commun-b22a0235b6.js"></script>
 
 <script src="/d/vf-mots-a7e5c16e21.js"></script>
 <script src="/d/vraifaux-41059922d8.js"></script>

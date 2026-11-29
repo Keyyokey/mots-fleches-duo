@@ -42,13 +42,18 @@
   // ---------- navigation ----------
   const VUES = ["accueil", "salon", "classement", "profil", "regles", "ml", "jeu"], PLEIN = ["ml", "jeu"];
   let VUE = "accueil";
+  // 29/11 (Juvenal) : le geste « retour » du téléphone ne doit jamais ramener à un ancien jeu. Entrer dans un jeu pose UNE marque
+  // dans l'historique ; le retour la consomme et ouvre la fenêtre « Partie en cours » (reprendre, pause, annuler, accueil).
+  // En sortant d'un jeu par l'appli, la marque est remplacée par l'onglet (jamais empilée) : l'historique ne garde aucun jeu.
   function montre(v, push) {
     if (!VUES.includes(v)) v = "accueil";
-    if (PLEIN.includes(VUE) && !PLEIN.includes(v)) quitteJeu();
+    const sortie = PLEIN.includes(VUE) && !PLEIN.includes(v);
+    if (sortie) quitteJeu();
+    if (PLEIN.includes(v) && !(history.state && history.state.jeu)) history.pushState({ jeu: 1 }, "", location.href);
     VUE = v; VUES.forEach(x => { $("#v-" + x).hidden = x !== v; });
     $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
     $("#nav").hidden = PLEIN.includes(v); $(".barre-h").hidden = PLEIN.includes(v); document.body.classList.toggle("plein", PLEIN.includes(v));
-    if (push !== false && !PLEIN.includes(v) && location.hash !== "#" + v) history.pushState(null, "", "#" + v);
+    if (!PLEIN.includes(v)) { if (history.state && history.state.jeu) history.replaceState(null, "", "#" + v); else if (push !== false && location.hash !== "#" + v) history.pushState(null, "", "#" + v); }
     scrollTo(0, 0); if (window.RT && !PLEIN.includes(v)) RT.ou(v);
     if (v === "accueil") chargeAccueil(); if (v === "classement") chargeClassement(); if (v === "profil") chargeProfil(); if (v === "salon") chargeSalon();
   }
@@ -57,22 +62,58 @@
   $("#vaRegles").onclick = () => montre("regles");
   addEventListener("popstate", () => {
     const h = location.hash.slice(1);
-    if (PLEIN.includes(VUE)) { if (enPartie()) { history.pushState(null, "", location.href); return demandeQuitter(); } return montre(VUES.includes(h) && !PLEIN.includes(h) ? h : "accueil", false); }
+    if (PLEIN.includes(VUE)) {   // retour pendant un jeu : la marque est consommée ; on la remet et on demande
+      if (enPartie()) { history.pushState({ jeu: 1 }, "", location.href); return demandeQuitter(); }
+      return montre("accueil", false);
+    }
     if (h.startsWith("course/")) return ouvreCourse(h.slice(7)); if (h.startsWith("partie/")) return ouvrePartie(h.slice(7));
     if (h.startsWith("rejoindre/")) { montre("salon", false); return salonRejoindreLien(h.slice(10)); } if (h === "motdujour") return jouerMd();
     if (VUES.includes(h) && !PLEIN.includes(h)) montre(h, false); else if (!h) montre("accueil", false);
   });
-  // quitter un jeu en cours : fenêtre de décision (comme dans les jeux d'action)
-  const enPartie = () => (VUE === "ml" && E && !E.fini && (mode === "course" || (E.essais && E.essais.length))) || (VUE === "jeu" && JEU_ACTIF && JEU_ACTIF.enCours && JEU_ACTIF.enCours());
+  // ---------- fenêtre « Partie en cours » : reprendre le jeu, mettre en pause (seul), annuler la partie, accueil ----------
+  const enPartie = () => (VUE === "ml" && E && !E.fini) || (VUE === "jeu" && JEU_ACTIF && JEU_ACTIF.enCours && JEU_ACTIF.enCours());
+  const aPlusieurs = () => !!((window.PARTIE && PARTIE.actif()) || mode === "course");
+  let enPause = false;
+  const libelle = (el, t) => { const ic = el.querySelector("svg"); el.textContent = t; if (ic) el.prepend(ic); };   // garde l'icône
+  function pauseJeu(on) { enPause = on; if (JEU_ACTIF && JEU_ACTIF.pause) try { JEU_ACTIF.pause(on); } catch (e) {} }
   function demandeQuitter() {
-    if (!confirmeFen) { confirmeFen = document.createElement("div"); confirmeFen.className = "voile"; confirmeFen.id = "fenQuit"; confirmeFen.innerHTML = '<div class="fen"><h2>Quitter la partie' + N + '?</h2><p class="muet" id="fqT"></p><div class="actions"><button class="btn jaune" id="fqNon" type="button">Continuer la partie</button><button class="btn" id="fqOui" type="button">Quitter</button></div></div>'; document.body.appendChild(confirmeFen);
-      $("#fqNon").onclick = () => { confirmeFen.hidden = true; }; $("#fqOui").onclick = () => { confirmeFen.hidden = true; montre("accueil"); }; }
-    $("#fqT").textContent = (window.PARTIE && PARTIE.actif()) || mode === "course" ? "Les autres continuent sans toi." : VUE === "ml" && mode === "md" ? "Tes essais du jour sont gardés : tu pourras reprendre." : "Ta partie est gardée : tu pourras la reprendre.";
-    confirmeFen.hidden = false;
+    const multi = VUE === "jeu" ? !!(window.PARTIE && PARTIE.actif()) : mode === "course", md = VUE === "ml" && mode === "md";
+    if (!multi) pauseJeu(true);   // seul : le jeu s'arrête pendant qu'on choisit
+    $("#fqT").textContent = multi ? "La partie continue pour les autres pendant que tu choisis." : md ? "Le jeu est en pause. Tes essais du jour sont gardés." : "Le jeu est en pause.";
+    $("#fqPause").hidden = multi || md; $("#fqAnnuler").hidden = md;
+    libelle($("#fqAnnuler"), multi ? "Abandonner la partie" : "Annuler la partie");
+    libelle($("#fqAccueil"), multi ? "Accueil (je quitte la partie)" : "Accueil (partie gardée)");
+    ouvreFen("#fenQuit");
   }
-  let confirmeFen = null;
-  addEventListener("beforeunload", e => { if (window.PARTIE && PARTIE.actif()) { e.preventDefault(); e.returnValue = ""; } });
-  function quitteJeu() { quitteCourse(); if (JEU_ACTIF) { try { JEU_ACTIF.quitte(); } catch (e) {} JEU_ACTIF = null; } if (window.PARTIE) PARTIE.quitte(); $("#jeuBande").hidden = true; }
+  let REPRISE = null;   // partie retrouvée après une actualisation de la page
+  $("#fqReprendre").onclick = () => {
+    fermeFens(); if (!REPRISE) return pauseJeu(false);
+    const o = REPRISE; REPRISE = null;
+    if (o.id === "md") return jouerMd(); if (o.course) return lanceCourse("cjoin", o.course); if (o.id === "ml") return jouerSolo();
+    ouvreNatif(o.id, o.partie ? { partie: o.partie } : { reprendre: true });
+  };
+  function repriseApresActualisation() {
+    let o = null; try { o = JSON.parse(SS.get("mp-jeu-encours") || "null"); } catch (e) {} if (!o || !o.id) return false;
+    if (CONF[o.id] && CONF[o.id].save && !o.partie && !partieGardee(CONF[o.id].save)) return false;
+    REPRISE = o; const nom = (JEUX.find(x => x.id === o.id) || {}).nom || "ta partie";
+    $("#fqT").textContent = (o.partie || o.course ? "Ta partie à plusieurs de " : "Ta partie de ") + nom + " est encore en cours." + (o.id === "ml" && !o.course ? " (Mot libre recommence une nouvelle partie.)" : "");
+    $("#fqPause").hidden = true; $("#fqAnnuler").hidden = o.id === "md"; libelle($("#fqAnnuler"), o.partie || o.course ? "Abandonner la partie" : "Annuler la partie"); libelle($("#fqAccueil"), "Accueil");
+    ouvreFen("#fenQuit"); return true;
+  }
+  $("#fqPause").onclick = () => { ouvreFen("#fenPause"); };
+  $("#fpReprendre").onclick = () => { fermeFens(); pauseJeu(false); };
+  $("#fqAnnuler").onclick = () => {   // on abandonne la partie : la sauvegarde est effacée, on revient au choix du niveau de ce jeu
+    fermeFens(); pauseJeu(false);
+    if (REPRISE) { const o = REPRISE; REPRISE = null; SS.set("mp-jeu-encours", ""); if (o.partie) RT.api("pt", { op: "quitte", code: o.partie }).catch(() => {}); if (o.course) api("mlp", { op: "cquit", code: o.course }).catch(() => {}); if (CONF[o.id] && CONF[o.id].save) LS.del(CONF[o.id].save); const j = JEUX.find(x => x.id === o.id); if (j) ouvreJeu(j); return; }
+    const id = VUE === "jeu" ? (JEU_ACTIF && JEU_ACTIF.id) : mode === "md" ? "md" : "ml";
+    if (id && CONF[id] && CONF[id].save) LS.del(CONF[id].save);
+    montre("accueil"); const j = JEUX.find(x => x.id === id); if (j && id !== "md") ouvreJeu(j);
+  };
+  $("#fqAccueil").onclick = () => { fermeFens(); pauseJeu(false); if (REPRISE) { const o = REPRISE; REPRISE = null; SS.set("mp-jeu-encours", ""); if (o.partie) RT.api("pt", { op: "quitte", code: o.partie }).catch(() => {}); if (o.course) api("mlp", { op: "cquit", code: o.course }).catch(() => {}); return; } montre("accueil"); };
+  function quitteJeu() { SS.set("mp-jeu-encours", ""); quitteCourse(); if (JEU_ACTIF) { try { JEU_ACTIF.quitte(); } catch (e) {} JEU_ACTIF = null; } if (window.PARTIE) PARTIE.quitte(); $("#jeuBande").hidden = true; }
+  // partie en cours retenue pour cet onglet : après une actualisation de la page, on propose de la reprendre
+  const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+  const retiens = o => SS.set("mp-jeu-encours", JSON.stringify(o));
 
   // ---------- en-tête : mon pseudo ----------
   let moiSkin = "";
@@ -171,7 +212,7 @@
     $("#jeuCorps").className = "jeu-corps jeu-" + id; $("#jeuCorps").innerHTML = '<p class="vide">Chargement…</p>'; $("#jeuBande").hidden = !opts.partie; $("#jeuBande").innerHTML = "";
     try { if (J.donnees) await J.donnees(opts); } catch (e) { $("#jeuCorps").innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
     RT.ou(id);
-    JEU_ACTIF = J;
+    JEU_ACTIF = J; J.id = id; retiens({ id, partie: opts.partie || "" });
     J.ouvre({ corps: $("#jeuCorps"), bande: $("#jeuBande"), sous: t => { $("#jeuS").textContent = t; }, score: n => { const e = $("#jeuScore"); e.textContent = n; e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); },
       api, bulle, SONS, confettis, esc, N, LS, pts, moi: () => ME, chargeScript, D: window.APPLI_D || {},
       fin: o => finNatif(id, o), accueil: () => montre("accueil") }, opts);
@@ -179,6 +220,7 @@
   $("#jeuRetour").onclick = () => { if (enPartie()) return demandeQuitter(); montre("accueil"); };
   // fin d'une partie seule (les parties à plusieurs ont leur propre écran de fin, partie.js)
   function finNatif(id, o) {
+    SS.set("mp-jeu-encours", "");
     $("#finPop").src = o.bon ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp";
     $("#finT").textContent = o.titre; $("#finS").textContent = o.score != null ? pts(o.score) : ""; $("#finN").innerHTML = o.texte || ""; $("#finM").innerHTML = o.detail || "";
     $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv }); if (o.bon) confettis(80);
@@ -350,7 +392,7 @@
   // ---------- fenêtres ----------
   function ouvreFen(s) { $$(".voile").forEach(v => v.hidden = true); $(s).hidden = false; }
   const fermeFens = () => $$(".voile").forEach(v => v.hidden = true);
-  $$(".voile").forEach(v => v.addEventListener("click", e => { if (e.target === v && v.id !== "fin") v.hidden = true; }));
+  $$(".voile").forEach(v => v.addEventListener("click", e => { if (e.target === v && !["fin", "fenQuit", "fenPause"].includes(v.id)) v.hidden = true; }));
 
   // =====================================================================================
   // Mot libre « Jusqu'où iras-tu ? » — solo et course à deux (écran de l'appli Reddit)
@@ -414,7 +456,7 @@
   }
   function rate(mot) { SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; if (mode === "solo" || mode === "md") setTimeout(() => void fin(), 1600); else { actif = false; clavier(); $("#msg").innerHTML += " · tu attends la fin de la course"; } }
   function fin() {
-    actif = false; clearTimeout(poll); echelle();
+    actif = false; clearTimeout(poll); echelle(); SS.set("mp-jeu-encours", "");
     const n = E.longueurs.length, ok = E.marches.filter(m => m.ok).length;
     let titre, pop, sous = "";
     if (mode === "md") {
@@ -446,13 +488,13 @@
   async function jouerMd() {
     fermeFens(); quitteCourse(); mode = "md"; COURSE = null; $("#adv").hidden = true; $("#depart").hidden = true; $("#entre").hidden = true;
     let r; try { r = await api("mj", { op: "etat", guest: ENG }); } catch (e) { return bulle(e.message); }
-    E = versMd(r); montre("ml"); history.replaceState(null, "", "#motdujour"); marche();
+    E = versMd(r); montre("ml"); marche(); if (!E.fini) retiens({ id: "md" });
     if (E.fini) setTimeout(fin, 400);
   }
   async function jouerSolo() {
     fermeFens(); quitteCourse(); mode = "solo"; COURSE = null; $("#adv").hidden = true; $("#depart").hidden = true; $("#entre").hidden = true;
     try { const r = await api("mlp", { op: "new" }); TOK = r.tok; E = r; } catch (e) { return bulle(e.message); }
-    montre("ml"); marche();
+    montre("ml"); marche(); retiens({ id: "ml" });
   }
 
   // ---- course à deux
@@ -476,7 +518,7 @@
     if (!ME) { fermeFens(); montre("profil"); bulle("Choisis d'abord ton pseudo pour faire une course."); return; }
     mode = "course"; $("#entre").hidden = true;
     let c; try { c = await api("mlp", { op, code }); } catch (e) { mode = "solo"; return bulle(e.message); }
-    COURSE = c; E = c.moi; RT.code = c.code; history.replaceState(null, "", "#course/" + c.code);
+    COURSE = c; E = c.moi; RT.code = c.code; retiens({ id: "ml", course: c.code });
     $("#attT").textContent = c.attente ? "En attente d'un adversaire…" : "C'est parti" + N + "!";
     $("#attA").innerHTML = (c.pub ? "" : '<button class="btn jaune" id="attPartage" type="button">Envoyer le lien</button>') + '<button class="btn" id="attX" type="button">Annuler</button>';
     const pa = $("#attPartage"); if (pa) pa.onclick = async () => { const url = location.origin + "/appli#course/" + c.code, t = "Viens faire une course de Mot libre contre moi sur Motipop" + N + "! Code " + c.code; try { if (navigator.share) await navigator.share({ title: "Motipop", text: t, url }); else { await navigator.clipboard.writeText(t + " " + url); bulle("Lien copié."); } } catch (e) {} };
@@ -495,6 +537,6 @@
     else if (h === "regles") { montre("regles", false); }
     else if (h === "motdujour") { montre("accueil", false); jouerMd(); }
     else if (h.startsWith("rejoindre/")) { montre("salon", false); salonRejoindreLien(h.slice(10)); }
-    else montre(VUES.includes(h) && h !== "ml" ? h : "accueil", false);
+    else { montre(VUES.includes(h) && !PLEIN.includes(h) ? h : "accueil", false); repriseApresActualisation(); }
   });
 })();

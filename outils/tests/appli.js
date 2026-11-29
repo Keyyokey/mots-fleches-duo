@@ -40,11 +40,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const b = await mk(); await b.goto(U + '/appli#profil'); await sleep(800); await b.fill('#pNom', 'BQ' + sfx); await b.fill('#pPin', '1357'); await b.click('#pGo'); await sleep(1000);
   await b.click('#nav [data-v=accueil]'); await sleep(300); await b.click('[data-j=ml]'); await b.click('#fjRapide'); await sleep(1200);
   ok(!(await b.isHidden('#fenAttente')), 'B attend un adversaire');
-  await a.click('#mlRetour'); await sleep(300); if (await a.isVisible('#fenQuit')) await a.click('#fqOui'); await sleep(300); await a.click('[data-j=ml]'); await a.click('#fjRapide'); await sleep(1500);
+  await a.click('#mlRetour'); await sleep(300); if (await a.isVisible('#fenQuit')) await a.click('#fqAccueil'); await sleep(300); await a.click('[data-j=ml]'); await a.click('#fjRapide'); await sleep(1500);
   ok(!(await a.isHidden('#depart')), 'A rejoint : compte à rebours');
   await sleep(4000); ok(await a.locator('#adv .lg').count() === 2, 'barres de progression des deux joueurs');
   ok(!(await b.isHidden('#v-ml')), 'B est passé à la course');
-  await b.click('#mlRetour'); await sleep(300); await b.click('#fqOui'); await sleep(3500);
+  await b.click('#mlRetour'); await sleep(300); await b.click('#fqAccueil'); await sleep(3500);
   ok(/gagnes/.test(await a.textContent('#finT')), 'abandon de B : A gagne (' + await a.textContent('#finT') + ')');
   // mode appli : l'accueil du site ramène à l'appli
   await a.goto(U + '/'); await sleep(800); ok(/\/appli/.test(a.url()), 'l\'accueil du site renvoie vers l\'appli');

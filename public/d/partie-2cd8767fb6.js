@@ -114,5 +114,6 @@
     quitte() { if (!P) return; clearTimeout(P.poll); if (WS) { WS.abo = null; } if (!P.fini) RT.api("pt", { op: "quitte", code: P.code }).catch(() => {}); const e = $("#paCpt"); if (e) e.remove(); P = null; },
     etat: () => P && P.v, actif: () => !!(P && !P.fini), couleur, COUL,
   };
-  addEventListener("pagehide", () => { if (P && !P.fini) navigator.sendBeacon && navigator.sendBeacon("/api/p/pt", new Blob([JSON.stringify(Object.assign({ op: "quitte", code: P.code }, (() => { try { return JSON.parse(localStorage.getItem("fl-me") || "{}"); } catch (e) { return {}; } })()))], { type: "application/json" })); });
+  // (plus d'abandon automatique en quittant la page : après une actualisation, le joueur peut revenir dans la partie ;
+  //  le serveur le compte parti s'il ne donne plus de nouvelles pendant 25 s)
 })();

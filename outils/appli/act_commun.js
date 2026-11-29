@@ -57,9 +57,15 @@
     // 29/11 (Juvenal : « l'actualisation fait quitter la partie sans fenêtre de décision ») : pendant une partie, l'accueil
     // et le retour arrière ouvrent « Quitter la partie ? » (jeu en pause) ; actualiser ou fermer l'onglet affiche l'alerte
     // du navigateur ; le glisser vers le bas qui actualise la page est coupé (overscroll-behavior dans action.css)
-    $("#maison").addEventListener("click", e => { if (enCours) { e.preventDefault(); demandeQuitter(); } });
-    $("#quitNon").onclick = reprendre;
-    $("#quitOui").onclick = () => { enCours = false; fige = false; if (CFG.quitte) try { CFG.quitte(); } catch (x) {} if (MULTI && window.PARTIE) PARTIE.quitte(); location.href = "/appli"; };
+    // fenêtre « Partie en cours » (retour du téléphone, bouton Accueil, ou retour sur la page après une actualisation) :
+    // reprendre le jeu, mettre en pause (seul), annuler la partie, accueil. On quitte toujours vers l'appli SANS empiler
+    // de page (location.replace) : le retour du téléphone ne ramène jamais à un ancien jeu.
+    $("#quitNon").onclick = () => { if (REPRISE) { const o = REPRISE; REPRISE = null; ferme(); return o.code ? multi(o.code) : lance(o.niv); } reprendre(); };
+    $("#quitPause").onclick = () => ouvre("pause");
+    $("#pauseFin").onclick = reprendre;
+    $("#quitAnnule").onclick = () => { const o = REPRISE; REPRISE = null; abandonne(o); fige = false; if (o && o.code || MULTI) return versAccueil(); montreDebut(); };
+    $("#quitOui").onclick = () => { abandonne(REPRISE); REPRISE = null; versAccueil(); };
+    document.querySelectorAll('a[href="/appli"]').forEach(a => a.addEventListener("click", e => { e.preventDefault(); if (enCours) demandeQuitter(); else versAccueil(); }));
     // 29/11 : jouer à plusieurs — on choisit qui défier parmi les membres connectés de son salon (l'invité reçoit le défi)
     // (même fenêtre que celle de l'appli : niveau, défier des joueurs de mon salon, partie rapide, comment jouer)
     if (CFG.multi && window.RT) { $("#defierSalon").hidden = false; $("#defierSalon").onclick = () => RT.choisir(CFG.multi, LS.get("mp-act-niv-" + cfg.cle) || "normal"); }
@@ -70,32 +76,49 @@
     // 29/11 : le niveau (ou la partie rapide) est choisi dans la fenêtre de l'appli, sur l'accueil : la partie démarre tout de suite
     const mn = location.hash.match(/^#(niv|rapide)\/(facile|normal|difficile)$/);
     if (mn) { history.replaceState(null, "", location.pathname); LS.set("mp-act-niv-" + cfg.cle, mn[2]); if (mn[1] === "niv") return lance(mn[2]); if (CFG.rapide) { montreDebut(); return CFG.rapide.fn(); } }
+    if (repriseApresActualisation()) return;
     montreDebut();
   }
   // partie à plusieurs (moteur commun) : pas de vies, une bande avec les joueurs et leurs points ; la fin est montrée par partie.js
   let MULTI = false;
   function multi(code) {
-    MULTI = true; NIV = "multi"; $("#niv").textContent = "À plusieurs"; document.body.classList.add("act-multi"); ferme(); enCours = true; fige = false;
+    MULTI = true; NIV = "multi"; retiens({ code }); $("#niv").textContent = "À plusieurs"; document.body.classList.add("act-multi"); ferme(); enCours = true; fige = false;
     if (!arme) { arme = true; try { history.pushState({ partie: 1 }, ""); } catch (e) {} }
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
     const bd = document.createElement("div"); bd.className = "pa-bande act-bande"; $(".act-h").after(bd);
-    CFG.joueMulti(code, bd, () => { enCours = false; });
+    CFG.joueMulti(code, bd, () => { enCours = false; retiens(null); });
   }
-  function demandeQuitter() { if (!enCours || fige) return; fige = !MULTI; $("#quitter .muet").textContent = MULTI ? "La partie continue pendant ce temps. Si tu quittes, tu laisses les autres finir sans toi." : "Le jeu est en pause. Si tu quittes, cette partie est perdue."; ouvre("quitter"); $("#quitNon").focus(); }
+  let REPRISE = null;
+  const libelle = (el, t) => { const ic = el.querySelector("svg"); el.textContent = t; if (ic) el.prepend(ic); };   // garde l'icône
+  const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+  const retiens = o => SS.set("mp-act-encours", o ? JSON.stringify(Object.assign({ cle: CFG.cle }, o)) : "");
+  function abandonne(o) { enCours = false; if (CFG.quitte) try { CFG.quitte(); } catch (x) {} if (MULTI && window.PARTIE) PARTIE.quitte(); else if (o && o.code) api("pt", { op: "quitte", code: o.code }).catch(() => {}); retiens(null); }
+  function versAccueil() { enCours = false; retiens(null); location.replace("/appli"); }
+  // après une actualisation de la page pendant une partie : on propose de la reprendre
+  function repriseApresActualisation() {
+    let o = null; try { o = JSON.parse(SS.get("mp-act-encours") || "null"); } catch (e) {} if (!o || o.cle !== CFG.cle) return false;
+    REPRISE = o; $("#quitTxt").textContent = o.code ? "Ta partie à plusieurs est encore en cours." : "Ta partie a été interrompue. Reprendre la relance au même niveau.";
+    $("#quitPause").hidden = true; libelle($("#quitAnnule"), o.code ? "Abandonner la partie" : "Annuler la partie"); ouvre("quitter"); return true;
+  }
+  function demandeQuitter() {
+    if (!enCours || fige) return; fige = !MULTI;
+    $("#quitTxt").textContent = MULTI ? "La partie continue pour les autres pendant que tu choisis." : "Le jeu est en pause.";
+    $("#quitPause").hidden = MULTI; libelle($("#quitAnnule"), MULTI ? "Abandonner la partie" : "Annuler la partie"); libelle($("#quitOui"), MULTI ? "Accueil (je quitte la partie)" : "Accueil");
+    ouvre("quitter"); $("#quitNon").focus();
+  }
   function reprendre() { fige = false; ferme(); }
-  addEventListener("beforeunload", e => { if (enCours) { e.preventDefault(); e.returnValue = ""; } });
-  addEventListener("popstate", () => { if (enCours) { history.pushState({ partie: 1 }, ""); demandeQuitter(); } else if (arme) { arme = false; history.back(); } });
+  addEventListener("popstate", () => { if (enCours) { history.pushState({ partie: 1 }, ""); demandeQuitter(); } else { arme = false; versAccueil(); } });
   addEventListener("keydown", e => { if (e.key === "Escape" && enCours) { e.preventDefault(); fige ? reprendre() : demandeQuitter(); } });
   function montreDebut() { const r = LS.get("mp-act-niv-" + CFG.cle); $$("#niveaux button").forEach(b => b.classList.toggle("jaune", b.dataset.v === (r || CFG.niveaux[0][0]))); ouvre("debut"); }
   async function lance(niv, opts) {
-    NIV = niv; $("#finT").textContent = "Partie terminée"; $("#niv").textContent = (CFG.niveaux.find(x => x[0] === niv) || [, ""])[1]; ferme(); enCours = true; fige = false; GID = null;
+    NIV = niv; $("#finT").textContent = "Partie terminée"; $("#niv").textContent = (CFG.niveaux.find(x => x[0] === niv) || [, ""])[1]; ferme(); enCours = true; fige = false; GID = null; retiens({ niv });
     if (!arme) { arme = true; try { history.pushState({ partie: 1 }, ""); } catch (e) {} }
     if (ME) api("act", { op: "start", jeu: CFG.cle, niv }).then(r => { GID = r.gid; }).catch(() => {});
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {}
     CFG.demarre(niv, opts || {});
   }
   async function fin(sc, detail, titre) {
-    if (!enCours) return; enCours = false; if (titre) $("#finT").textContent = titre;
+    if (!enCours) return; enCours = false; retiens(null); if (titre) $("#finT").textContent = titre;
     const kr = "mp-act-rec-" + CFG.cle + "-" + NIV, rec = Number(LS.get(kr)) || 0, nouveau = sc > rec; if (nouveau) LS.set(kr, String(sc));
     $("#finScore").textContent = sc; $("#finDetail").textContent = detail || "";
     $("#finRec").innerHTML = nouveau && sc > 0 ? (window.RT ? RT.icone("trophee") + " " : "") + "Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);

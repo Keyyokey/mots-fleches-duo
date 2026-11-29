@@ -2049,7 +2049,7 @@ body.plein #app {
   overflow: auto;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: center;
   padding: 2px 6px 8px;
 }
 .jeu-fl .fl-grille {
@@ -2148,8 +2148,9 @@ body.plein #app {
   display: grid;
   place-items: center;
   text-align: center;
-  font: 900 calc(var(--s) * 0.165) / 1.05 Nunito, sans-serif;
+  font: 900 calc(var(--s) * 0.17) / 1.08 Nunito, sans-serif;
   color: #fff3df;
+  letter-spacing: -0.01em;
   padding: 1px;
   overflow: hidden;
   word-break: break-word;
@@ -2334,4 +2335,10 @@ body.plein #app {
 }
 .btn:has(.ic) {
   gap: 0.15em;
+}
+.jeu-fl .fl-def.msg {
+  background: #ff6b6b;
+  color: #fff;
+  justify-content: center;
+  text-align: center;
 }

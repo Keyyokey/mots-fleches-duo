@@ -64,7 +64,7 @@
     $("#mmMots").innerHTML = G.words.map((w, k) => { const x = P.trouves.find(y => y.i === k); return '<span class="' + (x ? "ok" : "") + '"' + (x ? ' style="--k:' + couleur(x.g) + '"' : "") + ">" + C.esc(w.w) + "</span>"; }).join("");
   }
   function chrono() {
-    cancelAnimationFrame(raf); const tic = () => { if (!P || !C) return; if (!P.fini) { const s = P.multi ? Math.ceil((P.reste || 0) / 1000) : Math.floor((Date.now() - P.t0) / 1000); const e = $("#mmTemps"); if (e) e.textContent = (P.multi ? "⏳ " : "⏱ ") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (P.multi) P.reste = Math.max(0, (P.reste || 0) - 1000 / 60); } raf = requestAnimationFrame(tic); }; raf = requestAnimationFrame(tic);
+    cancelAnimationFrame(raf); const tic = () => { if (!P || !C) return; if (!P.fini) { const s = P.multi ? Math.ceil((P.reste || 0) / 1000) : Math.floor(((P.enPause ? P.pauseA : Date.now()) - P.t0) / 1000); const e = $("#mmTemps"); if (e) e.textContent = (P.multi ? "⏳ " : "⏱ ") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (P.multi) P.reste = Math.max(0, (P.reste || 0) - 1000 / 60); } raf = requestAnimationFrame(tic); }; raf = requestAnimationFrame(tic);
   }
   async function fin() {
     P.fini = true; C.LS.set("mp-mm-partie", ""); const sec = Math.round((Date.now() - P.t0) / 1000);
@@ -102,7 +102,8 @@
       G = M.grille(P.n, P.lvl); ctx.sous({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); ecran(); C.score(P.trouves.length); chrono(); garde();
       P.ecoule = 0; P.tick = setInterval(() => { if (P && !P.fini) { P.ecoule = Date.now() - P.t0; garde(); } }, 5000);
     },
-    enCours: () => !!(P && !P.fini && (P.multi || P.trouves.length)),
+    enCours: () => !!(P && !P.fini),
+    pause(on) { if (!P || P.multi) return; if (on) { P.pauseA = Date.now(); P.enPause = true; } else if (P.enPause) { P.t0 += Date.now() - P.pauseA; P.enPause = false; } },
     quitte() { cancelAnimationFrame(raf); removeEventListener("resize", taille); if (P) { clearInterval(P.tick); if (!P.multi && !P.fini) { P.ecoule = Date.now() - P.t0; garde(); } } C = null; P = null; G = null; },
   };
 })();

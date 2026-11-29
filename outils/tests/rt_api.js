@@ -49,7 +49,7 @@ const nom = p => "T" + Math.floor(Math.random() * 90000 + 10000) + p;
   // Mots fléchés à plusieurs
   const d3 = await api("sal", { ...J.A, op: "defie", salon: S.code, a: [J.C.name], jeu: "fl", niv: "facile" }); await api("sal", { ...J.C, op: "repond", id: d3.defi.id, ok: true });
   const g3 = (await api("sal", { ...J.C, op: "pres", salon: S.code })).go; await api("pt", { ...J.A, code: g3.code }); e = await api("pt", { ...J.C, code: g3.code }); await sleep(e.depart + 100); e = await api("pt", { ...J.A, code: g3.code });
-  const f = fs.readdirSync(path.join(__dirname, "../../public/d")).find(x => x.startsWith("gl-" + e.pub.lvl + "-c-")); const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../public/d", f), "utf8"), sb);
+  const f = fs.readdirSync(path.join(__dirname, "../../public/d")).find(x => x.startsWith("gl-" + e.pub.lvl + "-t-")); const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../public/d", f), "utf8"), sb);
   const F = FLECHES.lit(sb.window.__GRIDS.find(x => x.id === e.pub.id)), mot = F.mots[0], rep = mot.cases.map(k => F.sol[k]).join("");
   m = await api("pt", { ...J.C, op: "joue", code: g3.code, i: mot.id, rep: rep.replace(/.$/, rep.slice(-1) === "A" ? "B" : "A") }); ok(m.faux, "mots fléchés : un mot faux est refusé");
   m = await api("pt", { ...J.C, op: "joue", code: g3.code, i: mot.id, rep }); ok(m.gagne && mot.cases.every(k => m.rempli[k]), "mots fléchés : C trouve « " + mot.def + " » = " + rep + ", ses lettres apparaissent chez tout le monde");

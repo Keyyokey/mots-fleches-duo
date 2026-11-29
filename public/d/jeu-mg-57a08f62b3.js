@@ -157,7 +157,12 @@
       ctx.sous({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); majHaut(); garde();
       setTimeout(() => prepare(P.mots[P.i]), 80);
     },
-    enCours: () => !!(P && !P.fini && (P.multi || P.i > 0 || phase === "jeu")),
+    enCours: () => !!(P && !P.fini),
+    pause(on) {   // pause (seul) : les bulles et le chrono s'arrêtent
+      if (!P || P.multi) return;
+      if (on && phase === "jeu") { P.pauseA = performance.now(); phase = "pause"; }
+      else if (!on && phase === "pause") { t0 += performance.now() - P.pauseA; phase = "jeu"; lt = performance.now(); }
+    },
     quitte() { cancelAnimationFrame(raf); removeEventListener("resize", taille); phase = "fini"; bulles = []; if (P && !P.multi) garde(); C = null; P = null; },
   };
   const C0 = () => ({ chargeScript: u => new Promise((ok, ko) => { const e = document.createElement("script"); e.src = u; e.onload = ok; e.onerror = () => ko(new Error("Pas de connexion. Réessaie.")); document.head.appendChild(e); }) });

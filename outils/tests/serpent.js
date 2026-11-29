@@ -29,8 +29,10 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await a.click('#quitNon'); await sleep(400); ok(await a.evaluate(() => document.querySelector('#quitter').hidden && !ACT.fige() && __sp.etat().t > 0), '« Continuer la partie » : la partie reprend');
   await a.evaluate(() => history.back()); await sleep(500); ok(await a.evaluate(() => !document.querySelector('#quitter').hidden && location.pathname === '/serpent'), 'retour arrière pendant la partie : la même fenêtre de décision');
   await a.click('#quitNon'); await sleep(200);
-  { let vu = ''; const h = d => { vu = d.type(); d.dismiss().catch(() => {}); }; a.on('dialog', h); await a.reload({ timeout: 3000 }).catch(() => {}); await sleep(500); a.off('dialog', h);
-    ok(vu === 'beforeunload' && await a.evaluate(() => ACT.en()), 'actualiser pendant la partie : le navigateur demande confirmation (' + vu + ')'); }
+  ok(await a.evaluate(() => ['#quitNon', '#quitPause', '#quitAnnule', '#quitOui'].every(s => !!document.querySelector(s))), 'fenêtre « Partie en cours » : reprendre, pause, annuler, accueil');
+  await a.reload(); await sleep(1500);
+  ok(await a.isVisible('#quitter') && await a.isVisible('#quitNon') && await a.isVisible('#quitAnnule') && await a.isVisible('#quitOui'), 'actualiser pendant la partie : au retour, la fenêtre propose reprendre / annuler / accueil');
+  await a.click('#quitNon'); await sleep(800); ok(await a.evaluate(() => ACT.en() && !!__sp.etat()), '« Reprendre le jeu » relance la partie au même niveau');
   ok(await a.evaluate(() => __sp.etat().robots.length === 1 && !!window.SERPENT_POIDS && window.SERPENT_POIDS.length === window.SERPENT_IA.TAILLE), 'Facile : un serpent-robot piloté par son réseau de neurones');
   const p0 = await a.evaluate(() => { const r = __sp.etat().robots[0]; return [r.x, r.y]; }); await sleep(1500);
   const p1 = await a.evaluate(() => { const r = __sp.etat().robots[0]; return [r.x, r.y, r.vivant]; });
