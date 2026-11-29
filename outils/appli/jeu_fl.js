@@ -16,6 +16,14 @@
     RD: '<svg viewBox="0 0 12 12"><path d="M-1 3h8v4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M3.2 6.5 7 12l3.8-5.5z" fill="currentColor"/></svg>',
     DR: '<svg viewBox="0 0 12 12"><path d="M3 -1v8h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M6.5 3.2 12 7l-5.5 3.8z" fill="currentColor"/></svg>',
   };
+  // un mot long peut se couper entre deux syllabes (MOU-TARDE), jamais n'importe où (même règle que les grilles du site, 25/11)
+  const VOY = /[AEIOUYÀÂÄÉÈÊËÎÏÔÖÙÛÜŒÆ]/, INSEP = /^(CH|PH|TH|GN|[BCDFGKPTV][RL])$/;
+  const V = x => VOY.test(x || ""), K = x => !!x && /[A-ZÇÑ]/.test(x) && !VOY.test(x), I = (x, y) => INSEP.test((x || "") + (y || ""));
+  // coupure avant une syllabe qui commence par une consonne (ou CH, PH, BR, TR…) suivie d'une voyelle : MÉ-CHANT, TRAN-CHER, OBS-TA-CLE
+  const syl = t => t.replace(/[A-ZÀ-ÜŒÆ]{6,}/g, w => { let o = w[0]; for (let i = 1; i < w.length; i++) { const b = w[i];
+    const debut = K(b) && (V(w[i + 1]) || (I(b, w[i + 1]) && V(w[i + 2]))), avant = V(w[i - 1]) || (K(w[i - 1]) && !I(w[i - 1], b) && (V(w[i - 2]) || (K(w[i - 2]) && V(w[i - 3]))));
+    o += (i >= 2 && i <= w.length - 3 && debut && avant && /[AEIOUYÀ-ÜŒÆ]/.test(w.slice(0, i)) ? "\u00AD" : "") + b; } return o; });
+  J.flSyl = syl;
   let C = null, P = null, D = null, F = null, sel = null, sens = "h", pend = {}, gel = 0, RO = null;
   const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
   const garde = () => { if (!P || P.multi) return; try { C.LS.set("mp-fl-partie", JSON.stringify(P)); } catch (e) {} };
@@ -26,7 +34,7 @@
     let h = '<div class="fl-zone" id="flZone"><div class="fl-grille" id="flGrille" style="--nc:' + NC + '">';
     for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
       const k = r + "," + c, ch = F.case(r, c), dash = (D.dash || []).filter(([rr, cc]) => rr === r && cc === c).map(x => x[2] === "b" ? " db" : " dr").join("");
-      if (ch === "#") { const cl = D.clues[k] || []; h += '<div class="fl-q n' + cl.length + '" data-k="' + k + '">' + cl.map((x, i) => '<span class="h" data-i="' + i + '">' + C.esc(x[0].replace(/-\n/g, "").replace(/\n/g, " ")) + '</span><i class="ar a' + x[1] + (cl.length === 2 ? " i" + i : "") + '">' + AR[x[1]] + "</i>").join("") + "</div>"; }
+      if (ch === "#") { const cl = D.clues[k] || []; h += '<div class="fl-q n' + cl.length + '" data-k="' + k + '">' + cl.map((x, i) => '<span class="h" data-i="' + i + '">' + syl(C.esc(x[0].replace(/-\n/g, "").replace(/\n/g, " "))) + '</span><i class="ar a' + x[1] + (cl.length === 2 ? " i" + i : "") + '">' + AR[x[1]] + "</i>").join("") + "</div>"; }
       else if (ch === "@") h += '<div class="fl-pic"></div>';
       else h += '<div class="fl-c' + dash + '" data-k="' + k + '"><span class="L"></span>' + (D.nums && D.nums[k] ? '<span class="n">' + D.nums[k] + "</span>" : "") + "</div>";
     }
@@ -41,12 +49,11 @@
   }
   // une définition trop longue pour sa case : le texte rapetisse jusqu'à tenir en entier (rien de coupé)
   function ajusteTextes() { $$(".fl-q .h").forEach(h => { h.style.fontSize = ""; let f = parseFloat(getComputedStyle(h).fontSize); for (let n = 0; n < 24 && (h.scrollHeight > h.clientHeight + 1 || h.scrollWidth > h.clientWidth + 1) && f > 5; n++) { f -= 0.5; h.style.fontSize = f + "px"; } }); }
-  // grille la plus grande possible : toute la largeur, et des cases un peu plus hautes que larges quand la hauteur le permet
+  // cases carrées, les plus grandes possible (toute la largeur, ou toute la hauteur libre si l'écran est bas)
   function taille() {
-    const z = $("#flZone"); if (!z) return; const g = F.NC > 9 ? 3 : 5, cadre = 18;
-    const fw = Math.floor((z.clientWidth - 16 - cadre - (F.NC - 1) * g) / F.NC), fh = Math.floor((z.clientHeight - 16 - cadre - (F.NR - 1) * g) / F.NR) || 60;
-    let sw = Math.min(72, fw), sh = Math.min(Math.round(sw * 1.3), fh); if (sh < sw) sw = sh; sw = Math.max(22, sw); sh = Math.max(sw, sh);
-    const G = $("#flGrille"); G.style.setProperty("--sw", sw + "px"); G.style.setProperty("--sh", sh + "px"); G.style.setProperty("--g", g + "px");
+    const z = $("#flZone"); if (!z) return; const g = F.NC > 9 ? 3 : 4, cadre = 14;
+    const fw = Math.floor((z.clientWidth - 12 - cadre - (F.NC - 1) * g) / F.NC), fh = Math.floor((z.clientHeight - 18 - cadre - (F.NR - 1) * g) / F.NR) || 60;
+    const s = Math.max(22, Math.min(64, fw, fh)), G = $("#flGrille"); G.style.setProperty("--s", s + "px"); G.style.setProperty("--g", g + "px");
     requestAnimationFrame(ajusteTextes);
   }
   const motsDe = k => F.mots.filter(m => m.cases.includes(k));

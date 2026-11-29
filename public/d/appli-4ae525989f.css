@@ -2044,8 +2044,9 @@ body.plein #app {
 }
 /* ----- Mots fléchés dans l'appli (29/11, 3e version : « aérée », format mots fléchés classique)
    Feuille claire posée sur le fond prune, cases lettres blanches, cases définitions lilas à texte prune foncé,
-   flèches orange dans l'espace entre les cases (elles ne recouvrent plus le texte), cases un peu plus hautes que larges
-   pour utiliser toute la hauteur libre (taille calculée dans jeu_fl.js : --sw largeur, --sh hauteur, --g espace). ----- */
+   flèches orange dans l'espace entre les cases (elles ne recouvrent plus le texte). Cases carrées (Juvenal, 29/11 soir),
+   taille calculée dans jeu_fl.js (--s côté, --g espace). Définitions : une seule taille de texte (21 % de la case),
+   les définitions trop longues ont été raccourcies dans les grilles (outils/grilles/definitions_courtes_tel.txt). ----- */
 .jeu-fl .fl-zone {
   flex: 1;
   min-height: 0;
@@ -2053,26 +2054,25 @@ body.plein #app {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 6px 8px 10px;
+  padding: 8px 6px 10px;
 }
 .jeu-fl .fl-grille {
-  --sw: 40px;
-  --sh: 48px;
-  --g: 5px;
+  --s: 42px;
+  --g: 4px;
   display: grid;
-  grid-template-columns: repeat(var(--nc), var(--sw));
-  grid-auto-rows: var(--sh);
+  grid-template-columns: repeat(var(--nc), var(--s));
+  grid-auto-rows: var(--s);
   gap: var(--g);
-  padding: 9px;
+  padding: 7px;
   background: #f4effa;
-  border-radius: 22px;
+  border-radius: 18px;
   box-shadow: 0 14px 34px rgba(10, 2, 20, 0.45), inset 0 0 0 1px #fff;
 }
 .jeu-fl .fl-c,
 .jeu-fl .fl-q,
 .jeu-fl .fl-pic {
   position: relative;
-  border-radius: 9px;
+  border-radius: 8px;
 }
 .jeu-fl .fl-c {
   background: #fff;
@@ -2083,7 +2083,7 @@ body.plein #app {
   transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 .jeu-fl .fl-c .L {
-  font: 1000 calc(var(--sw) * 0.62) Nunito, sans-serif;
+  font: 900 calc(var(--s) * 0.46) Nunito, sans-serif;
   color: #2e1450;
   line-height: 1;
 }
@@ -2091,12 +2091,12 @@ body.plein #app {
   position: absolute;
   right: 3px;
   bottom: 3px;
-  min-width: calc(var(--sw) * 0.34);
-  height: calc(var(--sw) * 0.34);
+  min-width: calc(var(--s) * 0.34);
+  height: calc(var(--s) * 0.34);
   border-radius: 99px;
   display: grid;
   place-items: center;
-  font: 1000 calc(var(--sw) * 0.22) Nunito, sans-serif;
+  font: 1000 calc(var(--s) * 0.22) Nunito, sans-serif;
   color: #fff;
   background: #ff7a00;
 }
@@ -2170,16 +2170,15 @@ body.plein #app {
   display: grid;
   place-items: center;
   text-align: center;
-  font: 900 calc(var(--sw) * 0.2) / 1.05 Nunito, sans-serif;
+  font: 900 calc(var(--s) * 0.19) / 1 Nunito, sans-serif;
   color: #2a1048;
-  letter-spacing: -0.015em;
-  padding: 2px 3px;
+  letter-spacing: -0.02em;
+  padding: 1px;
   overflow: hidden;
   overflow-wrap: normal;
   word-break: normal;
-  hyphens: auto;
-  -webkit-hyphens: auto;
-  hyphenate-limit-chars: 7 3 3;
+  hyphens: manual;
+  -webkit-hyphens: manual;
   border-radius: 8px;
   transition: background 0.15s;
 }
@@ -2197,8 +2196,8 @@ body.plein #app {
 /* flèches : posées dans l'espace entre la définition et la première case du mot */
 .jeu-fl .fl-q .ar {
   position: absolute;
-  width: calc(var(--sw) * 0.3);
-  height: calc(var(--sw) * 0.3);
+  width: calc(var(--s) * 0.3);
+  height: calc(var(--s) * 0.3);
   z-index: 2;
   pointer-events: none;
   color: #ff7a00;
@@ -2227,11 +2226,22 @@ body.plein #app {
   left: 50%;
   transform: translate(-50%, -50%);
 }
+/* flèche coudée : elle part du bord de la définition (jamais sur son texte) et descend / tourne dans la case voisine */
+.jeu-fl .fl-q .ar.aRD {
+  left: 100%;
+  transform: translate(0, -50%);
+}
+.jeu-fl .fl-q .ar.aDR {
+  top: 100%;
+  transform: translate(-50%, 0);
+}
 .jeu-fl .fl-q .ar.aD.i0,
-.jeu-fl .fl-q .ar.aD.i1,
+.jeu-fl .fl-q .ar.aD.i1 {
+  top: calc(100% + var(--g) / 2);
+}
 .jeu-fl .fl-q .ar.aDR.i0,
 .jeu-fl .fl-q .ar.aDR.i1 {
-  top: calc(100% + var(--g) / 2);
+  top: 100%;
 }
 .jeu-fl .fl-pic {
   background: #e9e1f5;
