@@ -12,7 +12,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = r
 const MELES = require("./outils/appli/meles_gen.js"), FLECHES = require("./outils/appli/fleches_mots.js");
 
 module.exports = function (D) {
-  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, savePlayer, statAdd, DAYKEY, creeCourse, creeDuel } = D;
+  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, savePlayer, statAdd, DAYKEY, creeCourse, creeDuel, send } = D;
   const DIR = path.join(__dirname, "public", "d");
   const fichier = prefixe => { const f = fs.readdirSync(DIR).filter(x => x.startsWith(prefixe) && /-[0-9a-f]{10}\.js$/.test(x)).sort(); return f.length ? path.join(DIR, f[f.length - 1]) : null; };
   const charge = (f, cle) => { const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(f, "utf8"), sb); return sb.window[cle]; };
@@ -202,6 +202,7 @@ module.exports = function (D) {
       try { const p = await getPlayer(j.name); if (!p) continue; p.mp = p.mp && typeof p.mp === "object" ? p.mp : {}; const m = p.mp[cle] && p.mp[cle].d === day ? p.mp[cle] : { d: day, p: 0 };
         const add = Math.max(0, Math.min(brut, 80 - m.p)); m.p += add; p.mp[cle] = m; if (add) j.gain = await addPoints(j.name, p, cle, add); savePlayer(j.name); } catch (e) {}
     }
+    pousse(x);   // les points gagnés arrivent chez tout le monde
   }
 
   function vuePartie(x, moi) {
@@ -227,7 +228,7 @@ module.exports = function (D) {
     const x = PARTIES.get(String(b.code || "").toUpperCase()); if (!x) return out(404, { error: "partie", msg: "Cette partie n'existe plus." });
     const j = x.joueurs.find(y => y.name === moi.name); if (!j) return out(403, { error: "partie", msg: "Tu ne fais pas partie de cette partie." });
     const op = String(b.op || "etat"); j.vu = Date.now();
-    if (op === "quitte") { j.parti = true; avance(x); return out(200, vuePartie(x, moi.name)); }
+    if (op === "quitte") { j.parti = true; avance(x); pousse(x); return out(200, vuePartie(x, moi.name)); }
     if (op === "seul") { avance(x); return out(200, vuePartie(x, moi.name)); }
     if (op === "joue") {
       avance(x); const now = Date.now();
@@ -242,7 +243,7 @@ module.exports = function (D) {
           if (x.jeu === "vf" && x.joueurs.filter(y => !y.parti).every(y => x.rates[i].includes(y.name))) revele(x, null);   // tout le monde s'est trompé
           return out(200, { faux: true, ...vuePartie(x, moi.name) });
         }
-        revele(x, moi.name); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
+        revele(x, moi.name); pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
       }
       if (x.jeu === "mm") {
         const i = Number(b.i), m = x.mots[i]; if (!m) return out(400, { error: "mot" });
@@ -252,7 +253,7 @@ module.exports = function (D) {
         if (!((eq(a, m.a) && eq(z, m.b)) || (eq(a, m.b) && eq(z, m.a)))) return out(200, { faux: true, ...vuePartie(x, moi.name) });
         x.gagnes[i] = { name: moi.name }; j.pts++;
         if (x.mots.every((_, k) => x.gagnes[k])) await termine(x);
-        return out(200, { gagne: true, ...vuePartie(x, moi.name) });
+        pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
       }
       if (x.jeu === "fl") {
         const F = x.F, m = F.mots[Number(b.i)]; if (!m) return out(400, { error: "mot" });
@@ -262,12 +263,27 @@ module.exports = function (D) {
         x.gagnes[m.id] = { name: moi.name }; j.pts++;
         for (const w of F.mots) if (!x.gagnes[w.id] && w.cases.every(k => x.rempli[k])) x.gagnes[w.id] = { name: null };   // mot complété par les croisements : personne ne le gagne
         if (F.toutes.every(k => x.rempli[k])) await termine(x);
-        return out(200, { gagne: true, ...vuePartie(x, moi.name) });
+        pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
       }
       return out(400, { error: "jeu" });
     }
     return out(200, vuePartie(x, moi.name));
   }
 
-  return { salApi, partieApi, stats: () => ({ presents: [...PRES.keys()].filter(enLigne).length, defis: DEFIS.size, parties: PARTIES.size }) };
+  // ---------------------------------------------------------------- en direct (29/11, Juvenal : « le moins de décalage possible »)
+  // Chaque joueur d'une partie s'abonne par la connexion temps réel (/ws) ; dès que la partie change (point marqué, manche suivante,
+  // compte à rebours, mot pris…), le serveur pousse l'état à tout le monde, sans attendre la prochaine interrogation.
+  const ABOS = new Map();   // code → Set(ws)
+  const cle = x => [x.etat, x.i, x.revele ? x.revele.i : -1, x.debut > Date.now() ? 1 : 0, x.joueurs.map(j => j.pts + (j.parti ? "p" : "")).join(","), Object.keys(x.gagnes || {}).length].join("|");
+  function pousse(x) {
+    x.cle = cle(x); const l = ABOS.get(x.code); if (!l || !send) return;
+    for (const ws of l) { if (ws.readyState !== 1) { l.delete(ws); continue; } try { send(ws, { t: "pt", v: vuePartie(x, ws.ptNom) }); } catch (e) {} }
+  }
+  async function wsSub(ws, m) {
+    const moi = await qui(m); const x = moi && PARTIES.get(String(m.code || "").toUpperCase()); if (!x || !x.joueurs.some(j => j.name === moi.name)) return;
+    ws.ptNom = moi.name; const l = ABOS.get(x.code) || new Set(); l.add(ws); ABOS.set(x.code, l);
+    x.joueurs.find(j => j.name === moi.name).vu = Date.now(); avance(x); pousse(x);
+  }
+  setInterval(() => { for (const x of PARTIES.values()) { if (x.etat === "fin" && Date.now() - x.fin > 8000) { ABOS.delete(x.code); continue; } avance(x); if (cle(x) !== x.cle) pousse(x); } }, 120).unref();
+  return { wsSub, salApi, partieApi, stats: () => ({ presents: [...PRES.keys()].filter(enLigne).length, defis: DEFIS.size, parties: PARTIES.size }) };
 };

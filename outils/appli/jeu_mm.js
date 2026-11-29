@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
-  const COUL = ["#2ec4b6", "#ff6b6b", "#8b5cf6", "#ffa94d", "#8cc63f", "#5fa8ff"];
+  const COUL = ["#2ec4b6"];
   let C = null, P = null, G = null, sel = null, raf = 0;
   const $ = s => C.corps.querySelector(s);
   const NIVL = { facile: "facile", normal: "moyen", difficile: "difficile" };
@@ -55,7 +55,7 @@
     const [x1, y1, s] = centre(a[0], a[1]), [x2, y2] = centre(b[0], b[1]), L = Math.hypot(x2 - x1, y2 - y1), H = s * 0.78, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
     return '<i class="' + cls + '" style="left:' + ((x1 + x2) / 2 - (L + H) / 2) + "px;top:" + ((y1 + y2) / 2 - H / 2) + "px;width:" + (L + H) + "px;height:" + H + "px;border-radius:" + H / 2 + "px;transform:rotate(" + ang + "deg);--k:" + coul + '"></i>';
   }
-  const couleur = qui => { if (!P.multi || !qui) return COUL[0]; const v = PARTIE.etat(), k = v ? v.joueurs.findIndex(j => j.name === qui) : 0; return COUL[Math.max(0, k) % COUL.length]; };
+  const couleur = qui => P.multi && qui ? PARTIE.couleur(qui) : COUL[0];
   function caps() { const e = $("#mmCaps"); if (!e || !G) return; e.innerHTML = P.trouves.map(x => { const w = G.words[x.i]; return capsule([w.r, w.c], fin2(w), couleur(x.g), "mm-cap"); }).join(""); }
   function dessineSel() { const e = $("#mmSel"); e.hidden = false; e.outerHTML = capsule(sel.a, sel.b, "#ffd23f", "mm-sel").replace('<i class="mm-sel"', '<i class="mm-sel" id="mmSel"'); }
   function mots() {

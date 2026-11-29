@@ -12,9 +12,10 @@
   const RT = window.RT, esc = RT.esc, N = " ";
   const css = document.createElement("style");
   css.textContent = `
-.pa-bande{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px 8px}
-.pa-j{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:#3b1d5c;font:900 .92rem Nunito,system-ui,sans-serif;color:#fff3df;transition:transform .25s}
-.pa-j.moi{background:#55327a;box-shadow:inset 0 0 0 2px #ffd23f}
+.pa-bande{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;min-height:46px;scrollbar-width:none}
+.pa-j{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:#3b1d5c;font:900 .92rem Nunito,system-ui,sans-serif;color:#fff3df;transition:transform .25s;box-shadow:inset 0 0 0 2px var(--pc)}
+.pa-j .rt-av{background:var(--pc)}
+.pa-j.moi{background:#55327a;box-shadow:inset 0 0 0 3px var(--pc)}
 .pa-j.parti{opacity:.45}
 .pa-j b{color:#ffd23f;min-width:1.2em;text-align:center}
 .pa-j.pop{animation:paPop .5s}
@@ -31,13 +32,15 @@
 `;
   document.head.appendChild(css);
 
+  const COUL = ["#2ec4b6", "#8b5cf6", "#ffa94d", "#5fa8ff", "#8cc63f", "#e85d9e"];   // pas de rouge : il est réservé aux erreurs
+  const couleur = nom => { const v = P && P.v, k = v ? v.joueurs.findIndex(j => j.name === nom) : -1; return COUL[Math.max(0, k) % COUL.length]; };
   let P = null;   // { code, jeu, cb, v, poll, i, rev, depart }
   const moi = () => (RT.dernier && RT.dernier.moi) || (() => { try { return JSON.parse(localStorage.getItem("fl-me") || "{}").name; } catch (e) { return ""; } })();
 
   function bande(v) {
     const el = P.cb.bande; if (!el) return;
     const m = moi(), avant = P.pts || {};
-    el.innerHTML = v.joueurs.map(j => '<span class="pa-j' + (j.name === m ? " moi" : "") + (j.parti ? " parti" : "") + (avant[j.name] !== undefined && avant[j.name] < j.pts ? " pop" : "") + '">' + RT.av(j.name, j.skin, 26) + esc(j.name === m ? "Toi" : j.name) + "<b>" + j.pts + "</b></span>").join("");
+    el.innerHTML = v.joueurs.map(j => '<span class="pa-j' + (j.name === m ? " moi" : "") + (j.parti ? " parti" : "") + (avant[j.name] !== undefined && avant[j.name] < j.pts ? " pop" : "") + '" style="--pc:' + couleur(j.name) + '">' + RT.av(j.name, j.skin, 26) + esc(j.name === m ? "Toi" : j.name) + "<b>" + j.pts + "</b></span>").join("");
     P.pts = Object.fromEntries(v.joueurs.map(j => [j.name, j.pts]));
   }
   function compte(ms) {
@@ -63,7 +66,7 @@
       (v.gagnant ? (gagne ? "Tu gagnes" + N + "!" : esc(v.gagnant) + " gagne" + N + "!") : "Égalité" + N + "!") + "</h2></div>" +
       (v.pourquoi === "seul" ? "<p>Les autres joueurs sont partis.</p>" : v.pourquoi === "temps" ? "<p>Temps écoulé.</p>" : "") +
       '<div class="cl">' + tri.map((j, k) => '<div class="' + (j.name === v.gagnant ? "g" : "") + '"><span class="r">' + (k + 1) + "</span>" + RT.av(j.name, j.skin, 36) + '<span class="nm">' + esc(j.name === m ? "Toi" : j.name) + (j.parti ? " (parti)" : "") + '</span><span class="pt">' + j.pts + "</span></div>").join("") + "</div>" +
-      (v.gains && v.gains[m] ? "<p><b>+" + v.gains[m] + N + "pts</b> au classement</p>" : "") +
+      '<p id="paGain">' + (v.gains && v.gains[m] ? "<b>+" + v.gains[m] + N + "pts</b> au classement" : "") + "</p>" +
       '<button class="rt-b j" id="paRev2" type="button">Revanche</button><button class="rt-b" id="paAcc" type="button">Accueil</button></div>';
     $("#paRev2").onclick = async () => {
       const autres = v.joueurs.filter(j => j.name !== m && !j.parti).map(j => j.name); if (!autres.length) { v2.hidden = true; return RT.choisir(v.jeu, v.niv); }
@@ -72,9 +75,10 @@
     $("#paAcc").onclick = () => { v2.hidden = true; if (P.cb.accueil) P.cb.accueil(); else location.href = "/appli"; };
   }
   function maj(v) {
-    if (!P) return; P.v = v; bande(v);
+    if (!P) return; if (P.v && v.now && P.v.now && v.now < P.v.now) return;   // réponse plus ancienne que ce qu'on a déjà affiché
+    P.v = v; bande(v);
     if (v.etat === "attente") { compte(4000); return; }
-    if (v.etat === "fin") { if (!P.fini) fin(v); return; }
+    if (v.etat === "fin") { if (!P.fini) fin(v); else { const m = moi(), g = $("#paGain"); if (g && v.gains && v.gains[m]) g.innerHTML = "<b>+" + v.gains[m] + N + "pts</b> au classement"; } return; }
     compte(v.depart || 0);
     if (v.depart > 0) return;
     if (!P.lance) { P.lance = true; if (P.cb.demarre) P.cb.demarre(v); }
@@ -86,17 +90,29 @@
   async function tire() {
     if (!P || P.fini) return; clearTimeout(P.poll);
     try { maj(await RT.api("pt", { code: P.code })); } catch (e) { if (e.status === 404 || e.status === 403) { RT.toast(e.message); if (P.cb.accueil) P.cb.accueil(); return; } }
-    if (P && !P.fini) P.poll = setTimeout(tire, document.hidden ? 2000 : 650);
+    // en direct par la connexion temps réel : l'interrogation ne sert plus que de filet de sécurité
+    if (P && !P.fini) P.poll = setTimeout(tire, document.hidden ? 3000 : WS && WS.readyState === 1 && WS.abo === P.code ? 2500 : 600);
+  }
+  // ---------- connexion temps réel : le serveur pousse chaque changement de la partie (point, manche suivante, mot pris…)
+  let WS = null;
+  function direct() {
+    if (!P) return; const me = (() => { try { return JSON.parse(localStorage.getItem("fl-me") || "{}"); } catch (e) { return {}; } })();
+    const abonne = () => { if (WS && WS.readyState === 1 && P) { WS.send(JSON.stringify({ t: "ptsub", code: P.code, name: me.name, token: me.token })); WS.abo = P.code; } };
+    if (WS && WS.readyState <= 1) { if (WS.readyState === 1) abonne(); return; }
+    try { WS = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"); } catch (e) { return; }
+    WS.onopen = abonne;
+    WS.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === "pt" && P && m.v && m.v.code === P.code) maj(m.v); };
+    WS.onclose = () => { if (P && !P.fini) setTimeout(direct, 1500); };
   }
   window.PARTIE = {
-    ouvre(code, cb) { if (P) clearTimeout(P.poll); RT.code = code; P = { code, cb: cb || {}, i: -1, rev: -1, pts: {} }; RT.ou(cb && cb.ou || "jeu"); tire(); },
+    ouvre(code, cb) { if (P) clearTimeout(P.poll); RT.code = code; P = { code, cb: cb || {}, i: -1, rev: -1, pts: {} }; RT.ou(cb && cb.ou || "jeu"); tire(); direct(); },
     async joue(i, rep) {
       if (!P || P.fini) return {}; const b = { op: "joue", code: P.code, i }; if (rep && typeof rep === "object" && Array.isArray(rep)) b.c = rep; else b.rep = rep;
       let r; try { r = await RT.api("pt", b); } catch (e) { RT.toast(e.message); return {}; }
       maj(r); return r;
     },
-    quitte() { if (!P) return; clearTimeout(P.poll); if (!P.fini) RT.api("pt", { op: "quitte", code: P.code }).catch(() => {}); const e = $("#paCpt"); if (e) e.remove(); P = null; },
-    etat: () => P && P.v, actif: () => !!(P && !P.fini),
+    quitte() { if (!P) return; clearTimeout(P.poll); if (WS) { WS.abo = null; } if (!P.fini) RT.api("pt", { op: "quitte", code: P.code }).catch(() => {}); const e = $("#paCpt"); if (e) e.remove(); P = null; },
+    etat: () => P && P.v, actif: () => !!(P && !P.fini), couleur, COUL,
   };
   addEventListener("pagehide", () => { if (P && !P.fini) navigator.sendBeacon && navigator.sendBeacon("/api/p/pt", new Blob([JSON.stringify(Object.assign({ op: "quitte", code: P.code }, (() => { try { return JSON.parse(localStorage.getItem("fl-me") || "{}"); } catch (e) { return {}; } })()))], { type: "application/json" })); });
 })();

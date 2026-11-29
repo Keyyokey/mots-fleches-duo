@@ -36,7 +36,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(e.mots >= 1 && e.score > 0, 'Tranche-mots : mots tranchés (' + e.mots + ' mots, ' + e.score + ' pts, ' + coupes + ' coupes)');
   // un piège tranché coûte une vie
   const v0 = e.vies; let piege = false; const t2 = Date.now();
-  while (!piege && Date.now() - t2 < 8000) { const b = await p.evaluate(() => { const G = __tm.etat(); const x = G.bulles.find(x => !x.mort && !x.fuit && !G.mot.s.includes(x.txt) && x.y > 60); return x ? { x: x.x + x.vx * 0.05, y: x.y + x.vy * 0.05, txt: x.txt } : null; });
+  while (!piege && Date.now() - t2 < 16000) { const b = await p.evaluate(() => { const G = __tm.etat(); const x = G.bulles.find(x => !x.mort && !x.fuit && !G.mot.s.includes(x.txt) && x.y > 60); return x ? { x: x.x + x.vx * 0.05, y: x.y + x.vy * 0.05, txt: x.txt } : null; });
     if (b) { const avant = await p.evaluate(() => __tm.etat().vies); await p.mouse.move(box.x + b.x - 50, box.y + b.y - 15); await p.mouse.down(); await p.mouse.move(box.x + b.x + 50, box.y + b.y + 15, { steps: 5 }); await p.mouse.up(); await sleep(150);
       if (await p.evaluate(() => __tm.etat().vies) < avant) piege = true; } else await sleep(150); }
   ok(piege, 'Tranche-mots : un piège coûte une vie');

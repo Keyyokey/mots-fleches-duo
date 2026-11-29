@@ -212,6 +212,7 @@ function seatsOk(prev, next, user, acc) {
 async function handle(ws, m) {
   if (!m || typeof m !== "object" || Array.isArray(m) || typeof m.t !== "string") return;   // message malformé : ignoré
   if (m.t !== "join" && /^lob/.test(m.t)) return void (await LOBBY.handle(ws, m));
+  if (m.t === "ptsub") return void (await RT.wsSub(ws, m));   // 29/11 : parties à plusieurs de l'appli, poussées en direct
   if (m.t === "join") {
     if (ws.room) { const old = salons.get(ws.room); if (old) { old.sockets.delete(ws); broadcastPeers(old); if (ws.solo) salons.delete(ws.room); } ws.room = null; }
     // partie solo (poker contre le robot…) : table privée à cette connexion, jamais partagée ni sauvegardée
@@ -2075,7 +2076,7 @@ function handleHttp(req, res) {
 }
 const RT = require("./appli_rt")({ getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, savePlayer, statAdd, DAYKEY,
   creeCourse: name => { const c = { code: courseCode(), w: mlpNew(), p: { [name]: mlpPlayer(null) }, order: [name], go: null, at: Date.now(), pub: false, win: null, id: crypto.randomBytes(6).toString("hex") }; c.p[name].w = c.w; COURSES.set(c.code, c); return c.code; },
-  creeDuel: (name, niv) => snkNouveau(name, SNK_NIV.includes(niv) ? niv : "facile", true).code });
+  creeDuel: (name, niv) => snkNouveau(name, SNK_NIV.includes(niv) ? niv : "facile", true).code, send });
 const LOBBY = require("./lobby")({ send, getPlayer, tokOk, normPseudo, PSEUDO_RE, accs, getAcc, saveAcc, redis, REDIS, CAT });
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: MAX_DOC + 4096 });
 // garde-fous (test de charge du 2/11/2026) : connexions par adresse, total, et débit de messages par connexion
