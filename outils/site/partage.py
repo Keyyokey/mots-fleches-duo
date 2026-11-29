@@ -96,14 +96,16 @@ import json as _json
 u_actcss = emit("action", "css", open(os.path.join(_AP, "action.css"), encoding="utf8").read())
 u_actjs = emit("act-commun", "js", open(os.path.join(_AP, "act_commun.js"), encoding="utf8").read())
 _vf = {k: v for k, v in _json.load(open(os.path.join(_AP, "vraifaux_mots.json"), encoding="utf8")).items() if not k.startswith("_")}
-u_vfmots = emit("vf-mots", "js", "window.VF_MOTS=" + _json.dumps(_vf, ensure_ascii=False, separators=(",", ":")) + ";")
+import subprocess as _sp; _sp.run(["python3", os.path.join(_AP, "vf_dessins.py")], check=True, stdout=_sp.DEVNULL)   # dessins 2D des mots-objets
+_vfimg = _json.load(open(os.path.join(_AP, "vf_dessins.json"), encoding="utf8"))
+u_vfmots = emit("vf-mots", "js", "window.VF_MOTS=" + _json.dumps(_vf, ensure_ascii=False, separators=(",", ":")) + ";window.VF_IMG=" + _json.dumps(_vfimg, ensure_ascii=False, separators=(",", ":")) + ";")
 _mgm = _re.search(r'/d/magnetico-[0-9a-f]{10}\.js', open(os.path.join(PUB, "mg.html"), encoding="utf8").read())   # mêmes mots que la page de Magnético
 u_mgmots = _mgm.group(0) if _mgm else ""
 _CORPS = {
  "vraifaux": ("Vrai ou faux express", u_vfmots, """  <main class="vf">
     <div class="vf-barre"><i id="barre"></i></div>
     <div class="vf-combo" id="combo" aria-live="polite"></div>
-    <div class="vf-carte" id="carte" aria-live="polite"><span class="vf-verdict" id="verdict" aria-hidden="true"></span><span class="vf-q">Bien écrit ?</span><b id="mot">…</b><span class="vf-cor" id="cor"></span></div>
+    <div class="vf-carte" id="carte" aria-live="polite"><span class="vf-verdict" id="verdict" aria-hidden="true"></span><span class="vf-dessin" id="dessin" aria-hidden="true"></span><span class="vf-q">Bien écrit ?</span><b id="mot">…</b><span class="vf-cor" id="cor"></span></div>
     <div class="vf-boutons">
       <button class="vf-b faux" id="bFaux" type="button" aria-label="Faux : mal écrit">✗<span>Faux</span></button>
       <button class="vf-b juste" id="bJuste" type="button" aria-label="Juste : bien écrit">✓<span>Juste</span></button>

@@ -24,6 +24,7 @@
     const [bon, faux] = pioche(), juste = Math.random() < 0.5;
     G.cur = { bon, faux, juste, montre: juste ? bon : faux, t0: performance.now() }; G.attente = false; G.total++;
     const carte = $("#carte"); carte.className = "vf-carte entre"; $("#verdict").className = "vf-verdict"; $("#mot").textContent = G.cur.montre; $("#cor").textContent = "";
+    $("#dessin").innerHTML = (window.VF_IMG || {})[bon] || "";   // dessin de l'objet (toujours celui du bon mot : il oriente sans trahir l'orthographe)
     $("#mot").style.fontSize = G.cur.montre.length > 13 ? "clamp(1.6rem, 8vw, 2.6rem)" : "";
     cancelAnimationFrame(raf); const tick = () => {
       if (!G || G.attente || !A.en()) return;

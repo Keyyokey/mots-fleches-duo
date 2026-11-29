@@ -431,3 +431,31 @@
     animation: none;
   }
 }
+/* 29/11 : dessin 2D de l'objet au-dessus du mot */
+.vf-dessin {
+  width: min(140px, 34vw);
+  height: min(140px, 34vw);
+  border-radius: 50%;
+  background: #f4e3c3;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  animation: vfdessin 0.35s ease-out;
+}
+.vf-dessin:empty {
+  display: none;
+}
+.vf-dessin svg {
+  width: 100%;
+  height: 100%;
+}
+@keyframes vfdessin {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vf-dessin {
+    animation: none;
+  }
+}
