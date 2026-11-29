@@ -55,14 +55,14 @@
     montreDebut();
   }
   function montreDebut() { const r = LS.get("mp-act-niv-" + CFG.cle); $$("#niveaux button").forEach(b => b.classList.toggle("jaune", b.dataset.v === (r || CFG.niveaux[0][0]))); ouvre("debut"); }
-  async function lance(niv) {
-    NIV = niv; $("#niv").textContent = (CFG.niveaux.find(x => x[0] === niv) || [, ""])[1]; ferme(); enCours = true; GID = null;
+  async function lance(niv, opts) {
+    NIV = niv; $("#finT").textContent = "Partie terminée"; $("#niv").textContent = (CFG.niveaux.find(x => x[0] === niv) || [, ""])[1]; ferme(); enCours = true; GID = null;
     if (ME) api("act", { op: "start", jeu: CFG.cle, niv }).then(r => { GID = r.gid; }).catch(() => {});
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {}
-    CFG.demarre(niv);
+    CFG.demarre(niv, opts || {});
   }
-  async function fin(sc, detail) {
-    if (!enCours) return; enCours = false;
+  async function fin(sc, detail, titre) {
+    if (!enCours) return; enCours = false; if (titre) $("#finT").textContent = titre;
     const kr = "mp-act-rec-" + CFG.cle + "-" + NIV, rec = Number(LS.get(kr)) || 0, nouveau = sc > rec; if (nouveau) LS.set(kr, String(sc));
     $("#finScore").textContent = sc; $("#finDetail").textContent = detail || "";
     $("#finRec").textContent = nouveau && sc > 0 ? "🏆 Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
@@ -78,6 +78,6 @@
       $("#finPts").textContent = r.gain > 0 ? "+" + r.gain + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Plafond du jour atteint pour ce jeu : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
     } catch (e) { $("#finPts").textContent = e.message; }
   }
-  window.ACT = { init, fin, vies, score, SON, vibre, LS, N, en: () => enCours, niveau: () => NIV, quitte: () => { enCours = false; } };
+  window.ACT = { init, fin, vies, score, SON, vibre, LS, N, api, lance, ouvre, ferme, moi: () => ME, en: () => enCours, niveau: () => NIV, quitte: () => { enCours = false; } };
   addEventListener("pagehide", () => { enCours = false; });
 })();

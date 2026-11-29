@@ -63,6 +63,12 @@ D["rhinocéros"] = p("M20 50C20 36 34 30 50 30C64 30 72 36 76 44L88 48L84 58C80 
 D["rhododendron"] = "".join(c(x, y, 16, G) for x, y in ((32, 62), (50, 56), (68, 62), (40, 74), (60, 74))) + "".join(c(x, y, 9, "#ff9fc6") for x, y in ((34, 46), (54, 40), (70, 50), (46, 62))) + "".join(dot(x, y, 2.5, C) for x, y in ((34, 46), (54, 40), (70, 50), (46, 62))) + p("M50 84V92")
 D["thym"] = p("M50 92C50 70 46 40 52 12") + "".join(e(50 + dx, y, 6, 3, G, ang) for dx, y, ang in ((-7, 80, -30), (7, 74, 30), (-8, 64, -30), (8, 56, 30), (-7, 46, -30), (8, 38, 30), (-5, 28, -30), (7, 20, 30)))
 D["quincaillerie"] = p("M26 30H60V44H26Z", K) + p("M42 44V86C42 90 50 90 50 86V44", B) + p("M60 30H70C74 30 74 44 70 44H60") + p("M74 58H86M80 58V88L76 82M80 88L84 82") + r(72, 52, 16, 7, Y, 2)
+# 29/11 (2e série) : les derniers mots concrets de la liste
+D["trottoir"] = p("M8 62H92V74H8Z", "#d9d3e6") + p("M8 74H92V88H8Z", "#8f87a3") + p("M30 62V74M56 62V74M80 62V74") + p("M20 62V20") + p("M20 20H34") + p("M28 20C28 26 40 26 40 20Z", Y) + p("M8 82H30M44 82H66M78 82H92", "none", ' stroke="#fff3df"')
+D["fusil"] = p("M10 60L34 52H50L54 46H90V54H56L50 60H40L22 76C18 80 12 78 10 74Z", B) + p("M54 46H90V52H54Z", K) + p("M44 60V66C44 70 50 70 50 66V60")
+D["famille"] = c(28, 30, 10, "#f2c29b") + p("M14 86V60C14 48 20 44 28 44C36 44 42 48 42 60V86Z", T) + c(72, 30, 10, "#c98a5a") + p("M58 86V60C58 48 64 44 72 44C80 44 86 48 86 60V86Z", V) + c(50, 52, 8, "#f2c29b") + p("M40 86V72C40 64 44 62 50 62C56 62 60 64 60 72V86Z", C)
+D["million"] = r(16, 40, 60, 34, G, 3) + r(22, 32, 60, 34, "#6fb33a", 3) + c(52, 49, 10, "#a8dc80") + t(52, 55, "€", 16, P) + c(82, 80, 9, Y) + c(66, 84, 7, Y) + t(82, 84, "€", 10, P)
+D["rythme"] = p("M30 70V24L74 14V60") + p("M30 24L74 14V24L30 34Z", P) + e(22, 70, 10, 8, V, -20) + e(66, 60, 10, 8, V, -20) + p("M12 88C24 80 36 92 48 84C60 76 72 90 88 82", "none", ' stroke="#ffa94d"')
 out = {k: svg(v) for k, v in D.items()}
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vf_dessins.json"), "w", encoding="utf8").write(json.dumps(out, ensure_ascii=False, indent=0))
 print(len(out), "dessins,", sum(len(v) for v in out.values()) // 1024, "Ko")

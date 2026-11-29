@@ -111,6 +111,21 @@ _CORPS = {
       <button class="vf-b juste" id="bJuste" type="button" aria-label="Juste : bien écrit">✓<span>Juste</span></button>
     </div>
   </main>"""),
+ "serpent": ("Serpent des mots", u_mgmots, """  <main class="sp">
+    <div class="tm-haut">
+      <div class="tm-temps" aria-hidden="true"><i id="temps"></i></div>
+      <div class="sp-adv" id="adv" hidden><div class="moi"><span id="advMoiN">Toi 0/5</span><i><b id="advMoi"></b></i></div><div class="lui"><span id="advLuiN">…</span><i><b id="advLui"></b></i></div></div>
+      <p class="tm-def"><small>Définition</small><span id="def">…</span></p>
+      <div class="tm-slots sp-slots" id="slots" aria-live="polite"></div>
+    </div>
+    <div class="tm-zone sp-zone" id="zone"><canvas id="cv" aria-label="Plateau du serpent"></canvas><div class="tm-msg" id="msg"></div><div class="sp-dec" id="decompte" hidden>3</div></div>
+    <div class="sp-pad" id="pad">
+      <button type="button" data-d="haut" aria-label="Haut"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button type="button" data-d="gauche" aria-label="Gauche"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button type="button" data-d="bas" aria-label="Bas"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" data-d="droite" aria-label="Droite"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+  </main>"""),
  "tranche": ("Tranche-mots", u_mgmots, """  <main class="tm">
     <div class="tm-haut">
       <div class="tm-temps" aria-hidden="true"><i id="temps"></i></div>
@@ -121,10 +136,30 @@ _CORPS = {
   </main>"""),
 }
 _ATPL = open(os.path.join(_AP, "action.html"), encoding="utf8").read()
+_EXTRA = {"serpent": """<div class="voile" id="duel" hidden><div class="fen">
+  <img class="pop" src="/d/pop-inviter-7369ea61b6.webp" alt="" width="112" height="112">
+  <h2>Défier un joueur</h2>
+  <p class="muet">Mêmes mots pour vous deux. Le serpent de l'autre passe en transparence : le premier à 5 mots gagne (+10 pts).</p>
+  <p class="fj-s" id="dNiv"></p>
+  <div class="actions">
+    <button class="btn jaune" id="dRapide" type="button">Partie rapide</button>
+    <button class="btn" id="dInvite" type="button">Inviter un proche</button>
+    <div class="ligne-code"><input id="dCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Code du duel"><button class="btn" id="dRejoindre" type="button">Rejoindre</button></div>
+    <p class="muet" id="duelErr" role="alert"></p>
+    <button class="lien" id="duelX" type="button">Retour</button>
+  </div>
+</div></div>
+<div class="voile" id="attente" hidden><div class="fen">
+  <img class="pop" src="/d/pop-bonjour-c9931f8ee8.webp" alt="" width="112" height="112">
+  <h2>En attente d'un adversaire…</h2>
+  <p>Code du duel : <b class="code-duel" id="attCode">----</b></p>
+  <div id="attPrive"><p class="muet">Envoie ce lien à la personne que tu veux défier :</p><p class="lien-duel" id="attLien"></p><button class="btn jaune" id="attPartage" type="button">Envoyer le lien</button></div>
+  <button class="lien" id="attX" type="button">Annuler</button>
+</div></div>"""}
 for _cle, (_nom, _data, _corps) in _CORPS.items():
     _js = emit(_cle, "js", open(os.path.join(_AP, _cle + ".js"), encoding="utf8").read())
     _h = (_ATPL.replace("{{CORPS}}", _corps).replace("{{NOM}}", _nom).replace("{{CLE}}", _cle).replace("{{CSS}}", u_acss).replace("{{CSS2}}", u_actcss)
-          .replace("{{JSC}}", u_actjs).replace("{{JS}}", _js).replace("{{DATA}}", '<script src="' + _data + '"></script>' if _data else ""))
+          .replace("{{JSC}}", u_actjs).replace("{{EXTRA}}", _EXTRA.get(_cle, "")).replace("{{JS}}", _js).replace("{{DATA}}", '<script src="' + _data + '"></script>' if _data else ""))
     _h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", " \\1", _h)
     open(os.path.join(PUB, _cle + ".html"), "w", encoding="utf8").write(_h)
 print("jeux d'action :", u_actcss, u_actjs, u_vfmots, u_mgmots)

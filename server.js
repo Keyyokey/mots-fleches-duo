@@ -755,8 +755,8 @@ async function addPoints(name, p, game, raw) {
 // classements de la semaine (lundi → dimanche, heure de Paris), du jour et de chaque jeu dans la semaine ; tendance depuis le matin ;
 // série de jours joués ; jeu préféré ; joueur actif dans l'heure. Les points jour par jour (p.pts.d, 60 jours) restent la référence :
 // si un classement de période manque (redémarrage, première visite), il est reconstruit à partir d'eux.
-const JEUX_NOM = { tranche: "Tranche-mots", vraifaux: "Vrai ou faux", motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
-const ROIS = ["motdujour", "motlibre", "magnetico", "fleches", "meles", "tranche", "vraifaux"];
+const JEUX_NOM = { serpent: "Serpent des mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
+const ROIS = ["motdujour", "motlibre", "magnetico", "fleches", "meles", "tranche", "vraifaux", "serpent"];
 const weekOf = day => { const d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 const weekDays = wk => Array.from({ length: 7 }, (_, i) => { const d = new Date(wk + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); });
 const PER = new Map();   // sans Redis (et copie locale) : "w:2026-11-23" → Map(nom → points)
@@ -1108,7 +1108,7 @@ async function champInfo(me) {
 // ===== 29/11 : jeux d'action de l'appli (Tranche-mots, Vrai ou faux express) =====
 // « start » ouvre une partie (jeton gardé en mémoire, 30 min) ; « fin » donne les points une seule fois par partie.
 // Contrôles : partie d'au moins 8 s, score plafonné selon la durée réelle, 150 pts par jour et par jeu au plus.
-const ACT_JEUX = { tranche: { parSec: 1.6 }, vraifaux: { parSec: 2.2 } }, ACT_CAP = 150, ACTS = new Map();
+const ACT_JEUX = { tranche: { parSec: 1.6 }, vraifaux: { parSec: 2.2 }, serpent: { parSec: 1.2 } }, ACT_CAP = 150, ACTS = new Map();
 async function actApi(b, out) {
   const jeu = String(b.jeu || ""), cfg = ACT_JEUX[jeu]; if (!cfg) return out(400, { error: "jeu" });
   const name = normPseudo(b.name); let p = null;
@@ -1128,6 +1128,64 @@ async function actApi(b, out) {
     const add = Math.max(0, Math.min(sc, ACT_CAP - j.p)); j.p += add; j.n++; j.best = Math.max(j.best || 0, sc); p.act[jeu] = j;
     let gain = 0; if (add) gain = await addPoints(name, p, jeu, add); statAdd(jeu + ":finie"); savePlayer(name);
     return out(200, { gain: Math.round(gain * 10) / 10, plafond: j.p >= ACT_CAP, jour: j.p, cap: ACT_CAP });
+  }
+  return out(400, { error: "op" });
+}
+// ===== 29/11 : duel du Serpent des mots =====
+// Deux joueurs, même graine (mêmes mots, mêmes cases), chacun sur son plateau ; chaque client envoie son serpent toutes les 250 ms
+// et reçoit celui de l'autre (affiché en transparence). Premier à 5 mots ; un joueur éliminé (0 vie) ou parti fait gagner l'autre ;
+// au bout de 150 s, le plus de mots l'emporte. Bonus du vainqueur : +10 pts. Les duels vivent en mémoire (1 h au plus).
+const SNK = new Map(), SNK_BUT = 5, SNK_DUREE = 150e3, SNK_NIV = ["facile", "normal", "difficile"];
+const snkCode = () => { let c; do { c = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[crypto.randomInt(24)]).join(""); } while (SNK.has(c)); return c; };
+function snkNouveau(name, niv, prive) {
+  for (const [k, d] of SNK) if (Date.now() - d.t0 > 3600e3) SNK.delete(k);
+  const d = { code: snkCode(), niv, prive, seed: crypto.randomInt(2 ** 31), t0: Date.now(), joueurs: [{ name, s: [], m: 0, v: 3, vu: Date.now() }], depart: null, gagnant: null, paid: false };
+  SNK.set(d.code, d); return d;
+}
+function snkJuge(d) {
+  if (d.gagnant || !d.depart || d.joueurs.length < 2) return;
+  const [a, b] = d.joueurs, now = Date.now(), parti = j => j.quit || now - j.vu > 20e3, dehors = j => parti(j) || j.v <= 0;
+  const premiers = d.joueurs.filter(j => j.m >= SNK_BUT).sort((x, y) => x.tBut - y.tBut);
+  if (premiers.length) { d.gagnant = premiers[0].name; return; }
+  if (dehors(a) && !dehors(b)) { d.gagnant = b.name; return; } if (dehors(b) && !dehors(a)) { d.gagnant = a.name; return; }
+  const finis = dehors(a) && dehors(b) || now > d.depart + SNK_DUREE || (a.fin && b.fin);
+  if (finis) d.gagnant = a.m === b.m ? "=" : a.m > b.m ? a.name : b.name;
+}
+async function snkBonus(d) {
+  if (!d.gagnant || d.gagnant === "=" || d.paid) return; d.paid = true;
+  try { const p = await getPlayer(d.gagnant); if (p) { await addPoints(d.gagnant, p, "serpent", 10); savePlayer(d.gagnant); } } catch {}
+  statAdd("serpent:duel-fini");
+}
+function snkVue(d, name) {
+  return { code: d.code, niv: d.niv, seed: d.seed, prive: d.prive, depart: d.depart, now: Date.now(), gagnant: d.gagnant, moi: d.joueurs.findIndex(j => j.name === name),
+    joueurs: d.joueurs.map(j => ({ name: j.name, s: j.s, m: j.m, v: j.v, out: j.v <= 0 || !!j.quit })) };
+}
+async function snkApi(b, out) {
+  const name = normPseudo(b.name); let p = null;
+  if (PSEUDO_RE.test(name) && b.token) { try { const q = await getPlayer(name); if (tokOk(q, b.token)) p = q; } catch {} }
+  if (!p || isGuest(name)) return out(403, { error: "pseudo", msg: "Crée d'abord ton pseudo pour défier quelqu'un." });
+  const niv = SNK_NIV.includes(b.niv) ? b.niv : "facile", go = d => { d.depart = Date.now() + 3500; statAdd("serpent:ouverte-multi"); };
+  if (b.op === "cquick") {
+    for (const d of SNK.values()) if (!d.prive && !d.depart && d.niv === niv && d.joueurs.length === 1 && d.joueurs[0].name !== name && Date.now() - d.joueurs[0].vu < 8e3) { d.joueurs.push({ name, s: [], m: 0, v: 3, vu: Date.now() }); go(d); return out(200, snkVue(d, name)); }
+    return out(200, snkVue(snkNouveau(name, niv, false), name));
+  }
+  if (b.op === "cnew") return out(200, snkVue(snkNouveau(name, niv, true), name));
+  const d = SNK.get(String(b.code || "").toUpperCase()); if (!d) return out(404, { error: "code", msg: "Ce duel n'existe pas (ou il est fini)." });
+  let j = d.joueurs.find(x => x.name === name);
+  if (b.op === "cjoin") {
+    if (!j) { if (d.joueurs.length >= 2 || d.depart) return out(409, { error: "plein", msg: "Ce duel a déjà ses deux joueurs." }); d.joueurs.push(j = { name, s: [], m: 0, v: 3, vu: Date.now() }); go(d); }
+    return out(200, snkVue(d, name));
+  }
+  if (!j) return out(403, { error: "joueur", msg: "Tu ne fais pas partie de ce duel." });
+  j.vu = Date.now();
+  if (b.op === "quit") { j.quit = true; if (!d.depart) SNK.delete(d.code); snkJuge(d); await snkBonus(d); return out(200, { ok: 1 }); }
+  if (b.op === "etat") {
+    if (d.depart && Date.now() >= d.depart && !d.gagnant) {
+      if (Array.isArray(b.s)) j.s = b.s.slice(0, 40).filter(c => Array.isArray(c) && c.length === 2 && c.every(n => Number.isInteger(n) && n >= 0 && n < 20));
+      const m = Math.max(0, Math.min(SNK_BUT, Math.floor(Number(b.m) || 0))); if (m >= SNK_BUT && j.m < SNK_BUT) j.tBut = Date.now(); j.m = Math.max(j.m, m);
+      const v = Number(b.v); if (Number.isFinite(v)) j.v = Math.max(0, Math.min(3, Math.floor(v))); if (b.fin) j.fin = true;
+    }
+    snkJuge(d); await snkBonus(d); return out(200, snkVue(d, name));
   }
   return out(400, { error: "op" });
 }
@@ -1346,6 +1404,7 @@ async function api(req, res, route) {
   if (route === "mlp") return mlpApi(b, out, clientIp(req));
   if (route === "champ") return out(200, await champInfo(PSEUDO_RE.test(name) ? name : null));
   if (route === "act") return actApi(b, out);
+  if (route === "snk") return snkApi(b, out);
   if (route === "stats") return out(200, await statsInfo(PSEUDO_RE.test(name) ? name : null, ["g", "w", "d"].includes(b.periode) ? b.periode : "g"));
   if (route === "en") return enApi(b, out, clientIp(req));
   const bad = (field, detail) => out(400, { error: "saisie", field, msg: "Vérifie les informations saisies.", detail });
@@ -1892,7 +1951,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|act|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|act|snk|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
   if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }
@@ -1975,7 +2034,7 @@ function handleHttp(req, res) {
   if (/^\/(?:[A-Za-z0-9]{5}\/)?poker\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "poker.html"));
   // 29/11 : l'appli du Play Store (design de l'appli Reddit). Une fois ouverte, l'appareil reste « en mode appli » : l'accueil du site
   // (et celui d'un salon) renvoie vers elle, pour que le bouton Accueil des jeux y ramène. /?site=1 rend le site normal.
-  if (url.pathname === "/tranche" || url.pathname === "/vraifaux") return sendPage(req, res, path.join(__dirname, "public", url.pathname.slice(1) + ".html"));
+  if (url.pathname === "/tranche" || url.pathname === "/vraifaux" || url.pathname === "/serpent") return sendPage(req, res, path.join(__dirname, "public", url.pathname.slice(1) + ".html"));
   if (url.pathname === "/appli" || url.pathname === "/appli/") { res.setHeader("Set-Cookie", "mp_appli=1; Path=/; Max-Age=31536000; SameSite=Lax"); statAdd("appli:ouverture"); return sendPage(req, res, path.join(__dirname, "public", "appli.html")); }
   if ((url.pathname === "/" || /^\/[A-Za-z0-9]{5}\/?$/.test(url.pathname)) && req.method === "GET") {
     if (url.searchParams.get("site") === "1") res.setHeader("Set-Cookie", "mp_appli=; Path=/; Max-Age=0; SameSite=Lax");

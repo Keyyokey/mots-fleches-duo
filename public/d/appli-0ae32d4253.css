@@ -1473,3 +1473,59 @@ i.enligne {
   width: 48px;
   height: 48px;
 }
+/* 29/11 : carte du Serpent des mots */
+.serp {
+  position: absolute;
+  inset: 0;
+}
+.serp i,
+.serp b {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #2ec4b6;
+  border: 3px solid #3b1d5c;
+  top: 56%;
+}
+.serp i:nth-child(1) {
+  left: 12%;
+}
+.serp i:nth-child(2) {
+  left: 22%;
+}
+.serp i:nth-child(3) {
+  left: 32%;
+  top: 46%;
+}
+.serp i:nth-child(4) {
+  left: 42%;
+  top: 40%;
+}
+.serp b {
+  left: 52%;
+  top: 34%;
+  width: 32px;
+  height: 32px;
+  background: #1fae9f;
+  color: #fff;
+  font: 1000 0.9rem/26px Nunito, sans-serif;
+  text-align: center;
+}
+.serp .lt {
+  position: absolute;
+  left: 70%;
+  top: 28%;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #fff3df;
+  color: #3b1d5c;
+  font: 1000 1rem/30px Nunito, sans-serif;
+  text-align: center;
+  box-shadow: 0 3px 0 #e2b97a;
+}
+.serp .lt.l2 {
+  left: 80%;
+  top: 56%;
+}

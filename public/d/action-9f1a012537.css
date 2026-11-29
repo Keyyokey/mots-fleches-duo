@@ -459,3 +459,155 @@
     animation: none;
   }
 }
+
+/* ---------- Serpent des mots ---------- */
+.sp {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.sp .tm-def span {
+  font-size: 1.3rem;
+}
+.sp-slots span {
+  min-width: 36px;
+  height: 40px;
+  padding: 0 4px;
+  font-size: 1.15rem;
+}
+.sp-zone {
+  background: radial-gradient(90% 70% at 50% 100%, #3a1f5a 0%, #2b1546 70%);
+}
+.sp-dec {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 1000 5rem Nunito, sans-serif;
+  color: var(--act);
+  text-shadow: 0 5px 0 #2b1442;
+  background: rgba(36, 17, 61, 0.45);
+}
+.sp-dec[hidden] {
+  display: none;
+}
+.sp-pad {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  grid-template-rows: 56px 56px;
+  gap: 6px;
+  justify-content: center;
+}
+.sp-pad button {
+  all: unset;
+  cursor: pointer;
+  border-radius: 18px;
+  background: var(--sec);
+  box-shadow: 0 4px 0 #2b1442;
+  display: grid;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.sp-pad button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #2b1442;
+  background: var(--bord);
+}
+.sp-pad button svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--bois);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sp-pad [data-d="haut"] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.sp-pad [data-d="gauche"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+.sp-pad [data-d="bas"] {
+  grid-column: 2;
+  grid-row: 2;
+}
+.sp-pad [data-d="droite"] {
+  grid-column: 3;
+  grid-row: 2;
+}
+.sp-adv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.sp-adv[hidden] {
+  display: none;
+}
+.sp-adv > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sp-adv i {
+  display: block;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--prune);
+  overflow: hidden;
+}
+.sp-adv b {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: #2ec4b6;
+  transition: width 0.4s ease;
+}
+.sp-adv .lui {
+  color: #c9b3ff;
+  text-align: right;
+}
+.sp-adv .lui b {
+  background: rgba(139, 92, 246, 0.6);
+  margin-left: auto;
+}
+#defier {
+  margin-top: 10px;
+  width: 100%;
+}
+.ligne-code {
+  display: flex;
+  gap: 8px;
+}
+.ligne-code input {
+  flex: 1;
+  min-width: 0;
+  font: 1000 1.2rem Nunito, sans-serif;
+  letter-spacing: 0.2em;
+  text-align: center;
+  text-transform: uppercase;
+  padding: 10px;
+  border-radius: 999px;
+  border: 2px solid var(--bord);
+  background: var(--prune);
+  color: var(--bois);
+}
+.code-duel {
+  font: 1000 1.6rem Nunito, sans-serif;
+  letter-spacing: 0.2em;
+  color: var(--act);
+}
+.lien-duel {
+  font-weight: 900;
+  word-break: break-all;
+  color: var(--bois);
+}
