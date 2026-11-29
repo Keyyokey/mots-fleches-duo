@@ -103,7 +103,7 @@ _CORPS = {
  "vraifaux": ("Vrai ou faux express", u_vfmots, """  <main class="vf">
     <div class="vf-barre"><i id="barre"></i></div>
     <div class="vf-combo" id="combo" aria-live="polite"></div>
-    <div class="vf-carte" id="carte" aria-live="polite"><span class="vf-q">Bien écrit ?</span><b id="mot">…</b><span class="vf-cor" id="cor"></span></div>
+    <div class="vf-carte" id="carte" aria-live="polite"><span class="vf-verdict" id="verdict" aria-hidden="true"></span><span class="vf-q">Bien écrit ?</span><b id="mot">…</b><span class="vf-cor" id="cor"></span></div>
     <div class="vf-boutons">
       <button class="vf-b faux" id="bFaux" type="button" aria-label="Faux : mal écrit">✗<span>Faux</span></button>
       <button class="vf-b juste" id="bJuste" type="button" aria-label="Juste : bien écrit">✓<span>Juste</span></button>
@@ -112,7 +112,7 @@ _CORPS = {
  "tranche": ("Tranche-mots", u_mgmots, """  <main class="tm">
     <div class="tm-haut">
       <div class="tm-temps" aria-hidden="true"><i id="temps"></i></div>
-      <p class="tm-def" id="def">…</p>
+      <p class="tm-def"><small>Définition</small><span id="def">…</span></p>
       <div class="tm-slots" id="slots" aria-live="polite"></div>
     </div>
     <div class="tm-zone" id="zone"><canvas id="cv" aria-label="Zone de jeu : tranche les bulles"></canvas><div class="tm-msg" id="msg"></div></div>

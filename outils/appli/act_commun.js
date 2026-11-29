@@ -28,7 +28,10 @@
     coupe: () => bip(900, 0.07, "square", 0.04, 300),
     tic: () => bip(1200, 0.03, "sine", 0.05),
   };
-  function peintSon() { const b = $("#son"); if (b) { b.textContent = muet ? "🔇" : "🔊"; b.setAttribute("aria-label", muet ? "Remettre le son" : "Couper le son"); } }
+  // icône au trait arrondi, comme les autres icônes de l'appli (haut-parleur + ondes, ou barré quand le son est coupé)
+  const IC_SON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg>';
+  const IC_MUET = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>';
+  function peintSon() { const b = $("#son"); if (b) { b.innerHTML = muet ? IC_MUET : IC_SON; b.setAttribute("aria-label", muet ? "Remettre le son" : "Couper le son"); b.classList.toggle("coupe", muet); } }
   const vibre = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
   let CFG = null, NIV = null, GID = null, enCours = false;

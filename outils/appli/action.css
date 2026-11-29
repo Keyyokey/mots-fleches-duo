@@ -204,31 +204,60 @@
   font-weight: 800;
   font-size: 1.1rem;
 }
+/* 29/11 (Juvenal) : retour doux, sans flash ni secousse — liseré coloré et pastille ✓ / ✗ en fondu */
+.vf-carte {
+  position: relative;
+  transition: box-shadow 0.3s ease;
+}
 .vf-carte.entre {
-  animation: vfin 0.22s ease;
+  animation: vfin 0.3s ease-out;
 }
 @keyframes vfin {
   from {
-    transform: scale(0.94);
-    opacity: 0.4;
+    opacity: 0.55;
   }
 }
 .vf-carte.bien {
-  background: #c9f2ec;
+  box-shadow: 0 0 0 5px rgba(46, 196, 182, 0.6), 0 6px 0 var(--boisB), 0 12px 30px rgba(10, 2, 20, 0.4);
 }
 .vf-carte.rate {
-  background: #ffd9d6;
-  animation: aie 0.35s ease;
+  box-shadow: 0 0 0 5px rgba(255, 107, 107, 0.6), 0 6px 0 var(--boisB), 0 12px 30px rgba(10, 2, 20, 0.4);
 }
-@keyframes aie {
-  20%,
-  60% {
-    transform: translateX(-8px);
-  }
-  40%,
-  80% {
-    transform: translateX(8px);
-  }
+.vf-verdict {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  margin-left: -60px;
+  width: 120px;
+  height: 40px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font: 1000 1.1rem/1 Nunito, sans-serif;
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+}
+.vf-verdict.bon,
+.vf-verdict.faux {
+  opacity: 1;
+  transform: none;
+}
+.vf-verdict.bon {
+  background: #2ec4b6;
+}
+.vf-verdict.faux {
+  background: #ff6b6b;
+}
+.vf-carte.bien .vf-cor {
+  color: #13806f;
+}
+.vf-carte.rate .vf-cor {
+  color: #b23a3a;
+}
+.vf-carte.rate .vf-cor b {
+  color: var(--prune);
 }
 .vf-boutons {
   display: grid;
@@ -289,12 +318,23 @@
   margin: 0;
   background: var(--bois);
   color: var(--prune);
-  border-radius: 16px;
-  padding: 8px 12px;
-  font-weight: 900;
+  border-radius: 18px;
+  padding: 10px 16px 12px;
   text-align: center;
-  font-size: 1.05rem;
   box-shadow: 0 4px 0 var(--boisB);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tm-def small {
+  font-weight: 900;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a5a2b;
+}
+.tm-def span {
+  font: 1000 1.45rem/1.2 Nunito, sans-serif;
 }
 .tm-slots {
   display: flex;
@@ -377,7 +417,13 @@
     transform: translate(-50%, -70%);
   }
 }
+.son.coupe svg {
+  opacity: 0.7;
+}
 @media (prefers-reduced-motion: reduce) {
+  .vf-verdict {
+    transition: none;
+  }
   .vf-carte.entre,
   .vf-carte.rate,
   .tm-zone.aie,

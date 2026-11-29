@@ -23,7 +23,7 @@
     if (!G || !A.en()) return;
     const [bon, faux] = pioche(), juste = Math.random() < 0.5;
     G.cur = { bon, faux, juste, montre: juste ? bon : faux, t0: performance.now() }; G.attente = false; G.total++;
-    const carte = $("#carte"); carte.className = "vf-carte entre"; $("#mot").textContent = G.cur.montre; $("#cor").textContent = "";
+    const carte = $("#carte"); carte.className = "vf-carte entre"; $("#verdict").className = "vf-verdict"; $("#mot").textContent = G.cur.montre; $("#cor").textContent = "";
     $("#mot").style.fontSize = G.cur.montre.length > 13 ? "clamp(1.6rem, 8vw, 2.6rem)" : "";
     cancelAnimationFrame(raf); const tick = () => {
       if (!G || G.attente || !A.en()) return;
@@ -32,15 +32,19 @@
       if (r <= 0) return repond(null); raf = requestAnimationFrame(tick);
     }; raf = requestAnimationFrame(tick);
   }
+  // retour doux : un liseré de couleur et une pastille ✓ / ✗ qui apparaît en fondu (plus de flash plein écran)
+  function verdict(bon) { const v = $("#verdict"); v.textContent = bon ? "Bravo" + A.N + "!" : "Raté"; v.className = "vf-verdict " + (bon ? "bon" : "faux"); }
   function repond(dit) {
     if (!G || G.attente || !A.en()) return; G.attente = true; cancelAnimationFrame(raf);
     const ok = dit !== null && dit === G.cur.juste, carte = $("#carte");
     if (ok) {
       G.suite++; G.bons++; G.score += mult(); A.score(G.score); A.SON.bon(); G.t = Math.max(G.c.tmin, G.t * 0.97);
-      carte.className = "vf-carte bien"; peintCombo(); setTimeout(suivant, 320);
+      carte.className = "vf-carte bien"; verdict(true); peintCombo();
+      // mot mal écrit bien repéré : on montre quand même la bonne orthographe, un peu plus longtemps
+      if (!G.cur.juste) { $("#cor").innerHTML = "On écrit : <b>" + G.cur.bon + "</b>"; setTimeout(suivant, 1000); } else setTimeout(suivant, 450);
     } else {
       G.suite = 0; G.vies--; A.vies(G.vies, 3); A.SON.faux(); A.vibre(120); peintCombo();
-      carte.className = "vf-carte rate";
+      carte.className = "vf-carte rate"; verdict(false);
       $("#cor").innerHTML = dit === null ? "Trop tard" + A.N + "! " : "";
       $("#cor").innerHTML += G.cur.juste ? "Ce mot était <b>bien écrit</b>." : "On écrit : <b>" + G.cur.bon + "</b>";
       if (G.vies <= 0) { setTimeout(() => A.fin(G.score, G.bons + " bonne" + (G.bons > 1 ? "s" : "") + " réponse" + (G.bons > 1 ? "s" : "") + " sur " + G.total), 1500); return; }
