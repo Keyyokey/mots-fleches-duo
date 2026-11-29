@@ -140,7 +140,7 @@
     if (!GID) { $("#finPts").textContent = "Points non comptés (pas de connexion)."; return; }
     try {
       const r = await api("act", { op: "fin", jeu: CFG.cle, gid: GID, score: sc });
-      $("#finPts").textContent = r.gain > 0 ? "+" + r.gain + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Plafond du jour atteint pour ce jeu : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
+      $("#finPts").textContent = r.gain > 0 ? "+" + (window.RT ? RT.nb(r.gain) : r.gain) + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Plafond du jour atteint pour ce jeu : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
     } catch (e) { $("#finPts").textContent = e.message; }
   }
   window.ACT = { multi: () => MULTI, init, fin, vies, score, SON, vibre, LS, N, api, lance, ouvre, ferme, moi: () => ME, en: () => enCours, fige: () => fige, pause: demandeQuitter, niveau: () => NIV, quitte: () => { enCours = false; } };

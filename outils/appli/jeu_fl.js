@@ -111,7 +111,7 @@
   async function fin() {
     P.fini = true; C.LS.set("mp-fl-partie", ""); const nm = F.mots.length;
     let txt = "Grille complète" + C.N + "! " + nm + " mots";
-    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "fleches", gid: P.gid, score: Math.min(40, Math.round(P.score / 6)) }); if (r.gain > 0) txt += "<br><b>+" + r.gain + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; } } catch (e) {}
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "fleches", gid: P.gid, score: Math.min(40, Math.round(P.score / 6)) }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; } } catch (e) {}
     C.confettis(80); setTimeout(() => C.fin({ titre: "Bravo" + C.N + "!", score: P.score, texte: txt, bon: true, niv: P.niv }), 700);
   }
   function offre(niv) {   // Facile : quelques lettres offertes au départ

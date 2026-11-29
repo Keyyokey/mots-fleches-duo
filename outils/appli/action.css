@@ -772,4 +772,4 @@ body {
 }
 
 /* 29/11 : compte à rebours du duel centré sur toute la page (et non plus sur le seul plateau) */
-.sp-dec{position:fixed;inset:0;z-index:150;font:1000 7rem/1 Nunito,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;background:rgba(14,4,26,.55);text-align:center;padding-bottom:8vh}
+.sp-dec{position:fixed;inset:0;z-index:150;font:1000 7rem/1 Nunito,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;background:rgba(14,4,26,.82);text-align:center;padding-bottom:8vh}

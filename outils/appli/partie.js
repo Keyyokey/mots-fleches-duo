@@ -20,7 +20,7 @@
 .pa-j b{color:#ffd23f;min-width:1.2em;text-align:center}
 .pa-j.pop{animation:paPop .5s}
 @keyframes paPop{40%{transform:scale(1.18)}}
-.pa-cpt{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:rgba(14,4,26,.55);font:1000 7rem Nunito,system-ui,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;pointer-events:none}
+.pa-cpt{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:rgba(14,4,26,.82);font:1000 7rem Nunito,system-ui,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;pointer-events:none}
 .pa-cpt small{display:block;font-size:1.2rem;color:#fff3df;text-align:center;text-shadow:none}
 .pa-cpt>div{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1;transform:translateY(-4vh)}.pa-cpt small{margin-top:14px;font-weight:900;max-width:80vw}
 .pa-rev{position:fixed;left:50%;top:calc(90px + env(safe-area-inset-top));transform:translateX(-50%);z-index:160;padding:12px 20px;border-radius:20px;background:#2b1442;color:#fff3df;font:900 1.1rem Nunito,system-ui,sans-serif;box-shadow:0 12px 34px rgba(10,2,20,.55);text-align:center;max-width:calc(100vw - 24px);animation:rtIn .3s}
@@ -69,7 +69,7 @@
       (v.gagnant ? (gagne ? "Tu gagnes" + N + "!" : esc(v.gagnant) + " gagne" + N + "!") : "Égalité" + N + "!") + "</h2></div>" +
       (v.pourquoi === "seul" ? "<p>Les autres joueurs sont partis.</p>" : v.pourquoi === "temps" ? "<p>Temps écoulé.</p>" : "") +
       '<div class="cl">' + tri.map((j, k) => '<div class="' + (j.name === v.gagnant ? "g" : "") + '"><span class="r">' + (k + 1) + "</span>" + RT.av(j.name, j.skin, 36) + '<span class="nm">' + esc(j.name === m ? "Toi" : j.name) + (j.parti ? " (parti)" : "") + '</span><span class="pt">' + j.pts + "</span></div>").join("") + "</div>" +
-      '<p id="paGain">' + (v.gains && v.gains[m] ? "<b>+" + v.gains[m] + N + "pts</b> au classement" : "") + "</p>" +
+      '<p id="paGain">' + (v.gains && v.gains[m] ? "<b>+" + RT.nb(v.gains[m]) + N + "pts</b> au classement" : "") + "</p>" +
       '<button class="rt-b j" id="paRev2" type="button">Revanche</button><button class="rt-b" id="paAcc" type="button">Accueil</button></div>';
     $("#paRev2").onclick = async () => {
       const autres = v.joueurs.filter(j => j.name !== m && !j.parti).map(j => j.name); if (!autres.length) { v2.hidden = true; return RT.choisir(v.jeu, v.niv); }
@@ -81,7 +81,7 @@
     if (!P) return; if (P.v && v.now && P.v.now && v.now < P.v.now) return;   // réponse plus ancienne que ce qu'on a déjà affiché
     P.v = v; bande(v);
     if (v.etat === "attente") { compte(4000); return; }
-    if (v.etat === "fin") { if (!P.fini) fin(v); else { const m = moi(), g = $("#paGain"); if (g && v.gains && v.gains[m]) g.innerHTML = "<b>+" + v.gains[m] + N + "pts</b> au classement"; } return; }
+    if (v.etat === "fin") { if (!P.fini) fin(v); else { const m = moi(), g = $("#paGain"); if (g && v.gains && v.gains[m]) g.innerHTML = "<b>+" + RT.nb(v.gains[m]) + N + "pts</b> au classement"; } return; }
     compte(v.depart || 0);
     if (v.depart > 0) return;
     if (!P.lance) { P.lance = true; if (P.cb.demarre) P.cb.demarre(v); }

@@ -69,7 +69,7 @@
   async function fin() {
     P.fini = true; C.LS.set("mp-mm-partie", ""); const sec = Math.round((Date.now() - P.t0) / 1000);
     let txt = "Tous les mots trouvés en " + Math.floor(sec / 60) + " min " + String(sec % 60).padStart(2, "0") + " s";
-    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "meles", gid: P.gid, score: G.words.length + (sec < 180 ? 5 : 0) }); if (r.gain > 0) txt += "<br><b>+" + r.gain + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; } } catch (e) {}
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "meles", gid: P.gid, score: G.words.length + (sec < 180 ? 5 : 0) }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; } } catch (e) {}
     setTimeout(() => C.fin({ titre: "Grille terminée" + C.N + "!", score: null, texte: txt, bon: true, niv: P.niv }), 600);
   }
 

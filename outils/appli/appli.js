@@ -530,7 +530,7 @@
     if (mode === "md" || E.fini) SONS.victoire(); else SONS.ok(); echelle();
     if (mode === "md") { confettis(90); return void setTimeout(fin, 700); }
     if (E.fini) { confettis(90); return void fin(); }
-    if (mode === "course") { bulle("Bravo" + N + "! " + mot + " · +" + gain + N + "pts. Marche suivante" + N + "!"); return marche(); }
+    if (mode === "course") { bulle("Bravo" + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts. Marche suivante" + N + "!"); return marche(); }
     const z = $("#entre"); z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Tu as trouvé <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + (gagne ? " au classement" : "") + '</div><button class="btn jaune" id="suite" type="button">Marche suivante' + N + ": " + E.L + " lettres</button>";
     z.hidden = false; $("#suite").onclick = () => { z.hidden = true; marche(); }; $("#suite").focus();
   }

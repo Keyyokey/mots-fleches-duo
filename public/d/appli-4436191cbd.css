@@ -2695,7 +2695,7 @@ body.plein #v-ml .zone {
 }
 
 /* 29/11 : compte à rebours de la course centré sur toute la page (comme les autres parties à plusieurs), plus seulement sur la grille */
-#v-ml .depart{position:fixed;inset:0;z-index:150;border-radius:0;font:1000 7rem/1 Nunito,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;background:rgba(14,4,26,.55);text-align:center;padding-bottom:8vh}
+#v-ml .depart{position:fixed;inset:0;z-index:150;border-radius:0;font:1000 7rem/1 Nunito,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;background:rgba(14,4,26,.82);text-align:center;padding-bottom:8vh}
 
 /* ===== 29/11 : illustrations animées des cartes de l'accueil (une scène qui montre le jeu) ===== */
 .an { position: relative; z-index: 1; margin-top: 18px; pointer-events: none; }
