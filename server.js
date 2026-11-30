@@ -765,7 +765,21 @@ function journalSolo(p, game, pts) {
   if (d && d.g === game && !d.vs && d.sc === undefined && Date.now() - d.t < 20 * 60e3) { d.pts = Math.round((d.pts + pts) * 10) / 10; d.t = Date.now(); return; }
   journal(p, { g: game, pts });
 }
+// 30/11 : comptes de test, jamais au classement (Juvenal : « TESTTEL ne doit pas être dans le classement »)
+const HORS_CLASSEMENT = new Set(["TESTTEL"]);
+async function horsClassement() {
+  const day = DAYKEY(), wk = weekOf(day), cles = ["d:" + day, "w:" + wk, ...ROIS.map(g => "w:" + wk + ":g:" + g)];
+  for (const name of HORS_CLASSEMENT) {
+    try {
+      const p = await getPlayer(name); if (p) { p.pts = { tot: 0, g: {}, d: {}, v: 2 }; if (p.mj) p.mj.pts = 0; savePlayer(name); }
+      rankMem.delete(name); for (const m of PER.values()) m.delete(name);
+      if (REDIS) await Promise.all([redis(["ZREM", "rank", name]), redis(["ZREM", "mj:pts", name]), ...cles.map(k => redis(["ZREM", "rank:" + k, name]))].map(x => x.catch(() => {})));
+    } catch (e) { console.error("Hors classement :", e.message); }
+  }
+}
+setTimeout(() => { horsClassement(); }, 8000);
 async function addPoints(name, p, game, raw, jx) {
+  if (HORS_CLASSEMENT.has(name)) { if (jx !== false) journal(p, { ...(jx || {}), g: game }); return 0; }
   p.pts = p.pts || { tot: 0, g: {}, d: {}, v: 2 };
   if (migratePts(p)) rankMem.set(name, p.pts.tot);
   const before = p.pts.tot, pts = r2(scoreAdd(before, raw) - before);   // ce que la partie ajoute vraiment au total
@@ -1019,7 +1033,7 @@ const MJ = (() => {
     const d = await dayList(day); const all = await totalList(); const total = all.slice(0, 50); const mn = me && me.startsWith("g:") ? gTag(me) : me, mine = mn ? all.find(x => x.name === mn) : null;
     let prize = null; const yd = parisDay(new Date(Date.now() - 864e5));
     try { const r = REDIS ? await redis(["GET", "mj:prize:" + yd]) : MJ_PRIZE.get(yd); if (r) prize = Object.assign({ day: yd }, typeof r === "string" ? JSON.parse(r) : r); } catch {}
-    return { found: d.found, played: d.played, len: d.w.length, max: MAXPTS(d.w), today: d.list.slice(0, 15), total, players: all.length, meTotal: mine && mine.rank > 50 ? mine : undefined, prize };
+    return { found: d.found, played: d.played, len: d.w.length, max: MAXPTS(d.w), today: d.list.filter(x => !HORS_CLASSEMENT.has(x.name)).slice(0, 15), total, players: all.length, meTotal: mine && mine.rank > 50 ? mine : undefined, prize };
   }
   // 26/11 : série du direct (Twitch) : 10 mots par jour, pris HORS de la liste des mots du jour (le direct ne dévoile jamais un futur mot du jour)
   const daily = new Set(words); let livePool = Object.keys(allDefs).filter(w => w.length >= 6 && w.length <= 7 && !daily.has(w) && mjNice(w, allDefs[w])).sort();
