@@ -43,7 +43,7 @@
     pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
     place: () => joue(VUE === "ml" ? "tuileL" : "tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
     retour: () => joue(VUE === "ml" ? "tuileL" : "efface", () => ton(420, .08, "triangle", .06), VUE === "ml" ? .5 : undefined, VUE === "ml" ? .85 : undefined),                                     // effacer
-    touche: () => { const j = jeuSon(); joue(j === "mm" || j === "mg" ? "pop" : j === "md" ? "tuileJ" : j === "ml" ? "tuileL" : "tuile", () => ton(1180, .05, "triangle", .05), j === "mm" ? .45 : undefined); },   // lettre tapée (bulle aux mots mêlés et à Magnético)
+    touche: () => { const j = jeuSon(); joue(j === "mm" || j === "mg" ? "pop" : j === "md" ? "tuileJ" : j === "ml" ? "tuileL" : "tuile", () => ton(1180, .05, "triangle", .05), j === "mm" ? .45 : j === "md" || j === "ml" ? 2 : undefined); },   // 30/11 : tuile plus présente dans Mot libre et Mot du jour (on ne l'entendait pas au téléphone) —   // lettre tapée (bulle aux mots mêlés et à Magnético)
     choix: () => joue("pop", () => ton(1180, .05, "triangle", .04), .3, 1.25),                            // case choisie (mots fléchés)
     tic: () => joue("tic", () => ton(1500, .04, "sine", .06), .8),                                           // dernières secondes
     ok: () => joue("mot", () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { ton(f, .5, "sine", .12, i * .08) })),   // mot trouvé
@@ -490,7 +490,7 @@
   // =====================================================================================
   const ESSAIS = 6, DELAI = 140;
   let E = null, TOK = null, saisie = "", occupe = false, actif = false, COURSE = null, poll = 0, mode = "solo";
-  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"];
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"];   // 30/11 : Effacer à gauche, Valider à droite (demande de Juvenal, tous les claviers);
   function echelle() {
     $("#echelle").hidden = mode === "md"; $("#mdTop").hidden = mode !== "md";
     if (mode === "md") { $("#num").textContent = "Mot du jour"; $("#score").textContent = pts(E.pts || 0); const r = ESSAIS - E.essais.length; $("#essais").textContent = E.fini ? (E.ok ? "Trouvé" + N + "!" : "Terminé") : r + " essai" + (r > 1 ? "s" : "") + " restant" + (r > 1 ? "s" : ""); return; }
