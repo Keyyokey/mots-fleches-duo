@@ -2895,3 +2895,5 @@ body.plein #v-ml .zone {
 #fenTop .top-l small { font-weight: 600; font-size: .75rem; opacity: .7; }
 #fenTop .top-l em { font-style: normal; font-weight: 900; color: #ffd23f; white-space: nowrap; }
 #fenTop .top-barre[hidden] { display: none; }
+/* 30/11 (soir, Juvenal) : lettre trouvée sans fond beige, juste des tirets plus épais et la lettre bien visible */
+#v-ml .c.fixe, #v-ml .c.tape.fixe { opacity: 1; background: var(--vide); box-shadow: none; color: #fff3df; outline: 3px dashed #2ec4b6; outline-offset: -6px; }

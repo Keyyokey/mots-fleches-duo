@@ -26,6 +26,8 @@
 
   // ---------- sons (comme l'appli Reddit) ----------
   let AC = null; const coupe = () => LS.get("fl-sound") === "off";
+  // 30/11 : sur Android, le son ne se débloque qu'au relâché du doigt (Magnético se joue à l'appui : sans ça, aucun son)
+  ["touchend", "click", "keydown"].forEach(ev => addEventListener(ev, () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} }, { passive: true }));
   function ton(f, d, type, vol, apres) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime + (apres || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime((vol || .12) * .7, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .15)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (d || .15) + .03); } catch (e) {} }
   // vrais bruitages (banque de Juvenal, sons_appli.js) choisis pour chaque jeu ; le petit son fabriqué reste en secours
   const jeuSon = () => VUE === "jeu" && JEU_ACTIF ? JEU_ACTIF.id : mode === "md" ? "md" : "ml";
