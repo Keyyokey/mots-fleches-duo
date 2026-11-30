@@ -8,7 +8,7 @@
   const FICHIER = "{{SONSJS}}";
   let AC = null, VOL = null, BUF = {}, charge = false, derTuile = 0, alt = 0;
   function ctx() {
-    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); VOL = AC.createGain(); VOL.gain.value = 0.6; VOL.connect(AC.destination); } catch (e) { AC = null; return null; } }
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); VOL = AC.createGain(); VOL.gain.value = 0.42;   /* 30/11 : tous les sons baissés de 30 % (0,6 → 0,42) */ VOL.connect(AC.destination); } catch (e) { AC = null; return null; } }
     if (AC.state === "suspended") AC.resume(); return AC;
   }
   function charger() {

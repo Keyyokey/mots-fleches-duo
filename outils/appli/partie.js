@@ -48,8 +48,8 @@
   const bruit = (n, v) => { try { if (localStorage.getItem("fl-sound") === "off" || localStorage.getItem("mp-act-muet") === "1") return; if (window.BRUIT) BRUIT.play(n, v); } catch (e) {} };
   function compte(ms) {
     let e = $("#paCpt"); if (ms <= 0) { if (e) { e.remove(); bruit("ding"); } return; }
-    if (!e) { e = document.createElement("div"); e.id = "paCpt"; e.className = "pa-cpt"; document.body.appendChild(e); }
-    const n = Math.ceil(ms / 1000); if (e.dataset.n !== String(n)) { e.dataset.n = n; e.innerHTML = "<div>" + n + "<small>" + esc(P.v ? P.v.nom : "") + " · prêt" + N + "?</small></div>"; bruit("tic", 0.8); if (P.cb.tic) P.cb.tic(n); }
+    if (!e) { e = document.createElement("div"); e.id = "paCpt"; e.className = "pa-cpt"; document.body.appendChild(e); bruit("depart", 0.8); }   // 30/11 : son de départ des parties à plusieurs
+    const n = Math.ceil(ms / 1000); if (e.dataset.n !== String(n)) { e.dataset.n = n; e.innerHTML = "<div>" + n + "<small>" + esc(P.v ? P.v.nom : "") + " · prêt" + N + "?</small></div>"; if (P.cb.tic) P.cb.tic(n); }
   }
   function revele(r, v) {
     const m = moi(); let e = $("#paRev"); if (e) e.remove();

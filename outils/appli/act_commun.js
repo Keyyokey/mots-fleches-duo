@@ -24,9 +24,10 @@
   // vrais bruitages (banque de Juvenal, sons_appli.js) choisis pour chaque jeu ; le bip fabriqué reste en secours
   //  Tranche-mots : syllabe juste = tuile, coup de lame « pas encore » = pop, mot = mot ; Vrai ou faux : juste = ok, série = ding ;
   //  Serpent : lettre mangée = pop, mot = mot ; tous : erreur = faux, dernières secondes = tic-tac, record = victoire, fin = ding
-  const CARTE = { tranche: { bon: "tuile", coupe: "pop" }, vraifaux: { bon: "ok", coupe: "efface" }, serpent: { bon: "pop", coupe: "efface" } };
+  const CARTE = { tranche: { bon: "tmCoupe2", coupe: "tmCoupe", app: "tmApp" }, vraifaux: { bon: "ok", coupe: "efface" }, serpent: { bon: "spGobe", coupe: "efface" } };   // 30/11 : sons de Juvenal pour Tranche-mots et le Serpent
   const vrai = (k, secours, v) => { if (muet) return; const n = (CARTE[CFG && CFG.cle] || {})[k] || k; if (!(window.BRUIT && BRUIT.play(n, v))) secours(); };
   const SON = {
+    app: () => vrai("app", () => {}, 0.45),   // 30/11 : une bulle apparaît (Tranche-mots)
     bon: () => vrai("bon", () => { bip(660, 0.09, "triangle", 0.14); setTimeout(() => bip(990, 0.12, "triangle", 0.12), 70); }),
     mot: () => vrai("mot", () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => bip(f, 0.14, "triangle", 0.12), i * 80))),
     faux: () => vrai("faux", () => bip(180, 0.25, "sawtooth", 0.09, 90), 0.8),

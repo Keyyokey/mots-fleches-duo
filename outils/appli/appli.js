@@ -26,23 +26,24 @@
 
   // ---------- sons (comme l'appli Reddit) ----------
   let AC = null; const coupe = () => LS.get("fl-sound") === "off";
-  function ton(f, d, type, vol, apres) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime + (apres || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .15)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (d || .15) + .03); } catch (e) {} }
+  function ton(f, d, type, vol, apres) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime + (apres || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime((vol || .12) * .7, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .15)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (d || .15) + .03); } catch (e) {} }
   // vrais bruitages (banque de Juvenal, sons_appli.js) choisis pour chaque jeu ; le petit son fabriqué reste en secours
   const jeuSon = () => VUE === "jeu" && JEU_ACTIF ? JEU_ACTIF.id : mode === "md" ? "md" : "ml";
-  const joue = (nom, secours, v, vit) => { if (coupe()) return; if (VUE === "ml") v = (v == null ? 1 : v) * 0.45;   // 30/11 : sons adoucis dans Mot du jour et Mot libre
+  const joue = (nom, secours, v, vit) => { if (coupe()) return; if (VUE === "ml") v = (v == null ? 1 : v) * 0.8;   // 30/11 : sons adoucis dans Mot du jour et Mot libre
     if (!(window.BRUIT && BRUIT.play(nom, v, vit))) secours(); };
   // 30/11 : son propre à Magnético : la syllabe « se colle » comme un aimant (petit glissé vers l'aigu + tintement doux), plus aigu à chaque syllabe
-  function aimant(k) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
-    const t = AC.currentTime, base = 392 * Math.pow(1.122, k || 0), g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .42); g.connect(AC.destination);
+  function aimantSynth(k) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime, base = 392 * Math.pow(1.122, k || 0), g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.063, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .42); g.connect(AC.destination);
     const o = AC.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(base * .75, t); o.frequency.exponentialRampToValueAtTime(base, t + .07); o.connect(g); o.start(t); o.stop(t + .45);
-    const g2 = AC.createGain(); g2.gain.setValueAtTime(.0001, t + .05); g2.gain.exponentialRampToValueAtTime(.035, t + .07); g2.gain.exponentialRampToValueAtTime(.0001, t + .5); g2.connect(AC.destination);
+    const g2 = AC.createGain(); g2.gain.setValueAtTime(.0001, t + .05); g2.gain.exponentialRampToValueAtTime(.025, t + .07); g2.gain.exponentialRampToValueAtTime(.0001, t + .5); g2.connect(AC.destination);
     const o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(base * 2, t + .05); o2.connect(g2); o2.start(t + .05); o2.stop(t + .52); } catch (e) {} }
   const SONS = {
-    aimant,
+    aimant: k => joue("mgPrise", () => aimantSynth(k), .8, 1 + (k || 0) * .05),                           // 30/11 : Magnético, syllabe attrapée (son de Juvenal)
+    apparition: () => joue("mgApp", () => {}, .55),                                                        // 30/11 : Magnético, les bulles arrivent
     pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
-    place: () => joue("tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
-    retour: () => joue("efface", () => ton(420, .08, "triangle", .06)),                                     // effacer
-    touche: () => { const j = jeuSon(); joue(j === "mm" || j === "mg" ? "pop" : "tuile", () => ton(1180, .05, "triangle", .05), j === "mm" ? .45 : undefined); },   // lettre tapée (bulle aux mots mêlés et à Magnético)
+    place: () => joue(VUE === "ml" ? "tuileL" : "tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
+    retour: () => joue(VUE === "ml" ? "tuileL" : "efface", () => ton(420, .08, "triangle", .06), VUE === "ml" ? .5 : undefined, VUE === "ml" ? .85 : undefined),                                     // effacer
+    touche: () => { const j = jeuSon(); joue(j === "mm" || j === "mg" ? "pop" : j === "md" ? "tuileJ" : j === "ml" ? "tuileL" : "tuile", () => ton(1180, .05, "triangle", .05), j === "mm" ? .45 : undefined); },   // lettre tapée (bulle aux mots mêlés et à Magnético)
     choix: () => joue("pop", () => ton(1180, .05, "triangle", .04), .3, 1.25),                            // case choisie (mots fléchés)
     tic: () => joue("tic", () => ton(1500, .04, "sine", .06), .8),                                           // dernières secondes
     ok: () => joue("mot", () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { ton(f, .5, "sine", .12, i * .08) })),   // mot trouvé
@@ -612,7 +613,8 @@
     let b = E && E.board; try { b = (await api("mj", { op: "etat", guest: ENG })).board || b; } catch (e) {}
     const L = (b && (b.today || b.list)) || []; lTop(b);
     $("#topS").textContent = b && b.played ? b.found + " joueur" + (b.found > 1 ? "s" : "") + " sur " + b.played + (b.found > 1 ? " ont" : " a") + " trouvé le mot" : "Personne n'a encore joué aujourd'hui.";
-    $("#topL").innerHTML = L.length ? L.slice(0, 10).map((x, k) => '<div class="' + (x.ok ? "ok" : "ko") + '"><span>' + (k + 1) + "</span><b>" + esc(x.guest ? "Invité" : x.name) + "</b><span>" + x.pts + N + "pts</span></div>").join("") : '<p class="muet">Sois le premier au classement' + N + "!</p>";
+    const pc = b && b.played ? Math.round(100 * b.found / b.played) : 0; $("#topB").style.width = pc + "%"; $("#topB").parentNode.hidden = !(b && b.played);
+    $("#topL").innerHTML = L.length ? L.slice(0, 10).map((x, k) => { const nm = x.guest ? "Invité" : x.name; return '<div class="' + (x.ok ? "ok" : "ko") + (k < 3 ? " r" + (k + 1) : "") + '"><i class="rg">' + (k + 1) + '</i><span class="av">' + esc(nm.charAt(0)) + "</span><b>" + esc(nm) + "<small>" + (x.ok ? "trouvé en " + x.n + " essai" + (x.n > 1 ? "s" : "") : "pas encore trouvé") + "</small></b><em>" + x.pts + N + "pts</em></div>"; }).join("") : '<p class="muet">Sois le premier au classement' + N + "!</p>";
     ouvreFen("#fenTop");
   };
   function versMd(r) { lTop(r.board); return { L: r.len, premiere: r.first, essais: r.tries || [], fini: !!r.done, ok: !!r.ok, mot: r.word, def: r.def, pts: r.pts || 0, longueurs: [r.len], etape: 0, marches: [], board: r.board }; }
@@ -640,7 +642,7 @@
     majCourse(c);
     if (c.attente) { $("#attS").innerHTML = c.pub ? "Partie rapide : on te trouve un adversaire." : "Envoie ce code à ton adversaire" + N + ": <b style=\"font-size:1.6rem;letter-spacing:.15em;color:var(--act)\">" + c.code + "</b>"; poll = setTimeout(suisCourse, 1500); return; }
     if (!$("#fenAttente").hidden) { fermeFens(); montre("ml"); }
-    if (c.depart > 0) { $("#depart").hidden = false; $("#depart").textContent = Math.ceil(c.depart / 1000); actif = false; poll = setTimeout(suisCourse, Math.min(500, c.depart)); return; }
+    if (c.depart > 0) { if ($("#depart").hidden) joue("depart", () => {}, .8); $("#depart").hidden = false; $("#depart").textContent = Math.ceil(c.depart / 1000); actif = false; poll = setTimeout(suisCourse, Math.min(500, c.depart)); return; }
     if (!$("#depart").hidden) { $("#depart").hidden = true; E = c.moi; marche(); }
     if (c.fini) { E = c.moi; return fin(); }
     poll = setTimeout(suisCourse, 2000);

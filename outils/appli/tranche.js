@@ -38,7 +38,7 @@
   const attendue = () => G.mot.s[G.k];
   function peintSlots() { [...$("#slots").children].forEach((e, j) => { e.className = j < G.k ? "ok" : j === G.k ? "suiv" : ""; e.textContent = j < G.k ? G.mot.s[j] : j === G.k ? "?" : ""; }); }
 
-  function lance(txt) {
+  function lance(txt) { if (A.SON.app && Math.random() < .5) A.SON.app();
     const r = G.c.r, x = hasard(r + 10, W - r - 10), cible = hasard(0.5, 0.82) * H, g = H * 1.05 * G.vit * G.vit;
     const vy = -Math.sqrt(2 * g * cible), tVol = -2 * vy / g, vx = (hasard(W * 0.25, W * 0.75) - x) / tVol;
     const co = COUL[Math.floor(Math.random() * COUL.length)];

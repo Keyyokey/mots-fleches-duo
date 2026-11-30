@@ -196,7 +196,7 @@
     if (!G) return; const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!G.fini && A.en() && !A.fige()) {
       const attente = G.duel && DUEL && DUEL.depart && Date.now() + DUEL.decal < DUEL.depart;
-      if (attente) { $("#decompte").hidden = false; $("#decompte").textContent = Math.ceil((DUEL.depart - Date.now() - DUEL.decal) / 1000); }
+      if (attente) { if ($("#decompte").hidden && window.BRUIT && localStorage.getItem("mp-act-muet") !== "1") BRUIT.play("depart", .8); $("#decompte").hidden = false; $("#decompte").textContent = Math.ceil((DUEL.depart - Date.now() - DUEL.decal) / 1000); }
       else {
         $("#decompte").hidden = true; G.t += dt;
         const lim = G.duel ? DUREE_DUEL : DUREE, reste = Math.max(0, lim - G.t);

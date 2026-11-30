@@ -52,7 +52,7 @@
     b.vx = (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.7); b.vy = -Math.random() * Math.sqrt(2 * GRAV * Math.max(60, H * 0.4)); b.on = true;
     b.el.hidden = false; b.el.classList.remove("entre"); void b.el.offsetWidth; b.el.classList.add("entre");
   }
-  function prepare(m, depuis) {
+  function prepare(m, depuis) { if (C.SONS.apparition) C.SONS.apparition();
     taille(); mot = m; bulles.forEach(b => b.el.remove()); $("#mgRes").hidden = true; $("#mgBoite").className = "mg-boite"; $("#mgMsg").textContent = ""; $("#mgDef").textContent = m.def;
     places = Array(m.n || m.s.length).fill(null); bloques = places.map(() => false);
     bulles = m.bulles.map((t, j) => { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b c" + ((j + (P.i || 0)) % 4) + " l" + Math.min(5, t.length); el.textContent = t; el.setAttribute("aria-label", "Syllabe " + t); el.hidden = true;
