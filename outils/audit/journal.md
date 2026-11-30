@@ -59,3 +59,24 @@ Test ajouté : outils/tests/fleches_mystere_zoom.js (échoue sur l'ancienne page
 - **Coupure de connexion à deux** : à 3 ou 4 joueurs, un joueur absent plus d'1 minute sort avec 0 point. À deux (d'après le code, lostCheck ne s'applique qu'à partir de 3), rien ne se passe : son tour s'écoule à chaque fois (45 à 90 s d'attente pour l'autre) et il garde ses points. Faut-il appliquer la même règle (0 point, l'autre gagne) ?
 - **Règles écrites des mots fléchés** (regles.html) : il manque le bonus +20 quand on termine la grille, la pénalité −2 par lettre fausse en Difficile, et le fait qu'en Normal/Difficile une seule lettre fausse annule tout l'essai (en Facile les bonnes lettres sont gardées). Les ajouter (texte un peu plus long) ?
 - Commentaire périmé dans fl.html sur le « format téléphone 8 × 8 » (fin du choix 8×8 depuis c992228) : sans effet, laissé tel quel.
+
+
+## 30/11/2026 — Le Tourniquet
+
+**Constat principal : le Tourniquet n'est plus jouable.** Depuis bc9a0ef et 4a25914 (29/11, « site motipop.fr fermé »), /rond (et /CODE/rond, /duel/…, le lien court rd) renvoie vers /appli, qui ne propose pas le Tourniquet (8 jeux : Mot du jour, Mot libre, Magnético, Mots fléchés, Mots mêlés, Tranche-mots, Vrai ou faux, Serpent). public/rd.html n'est plus servi (/rd.html → 404). Vérifié dans le navigateur à 390 px (navigateur Facebook) : /rond, /fleches et / arrivent sur l'accueil de l'appli sans erreur JavaScript ni débordement. Comme le jeu est inaccessible, le code de rd.html n'a pas été audité en détail : aucun bug n'y a d'effet pour les joueurs.
+
+Suite complète avant : 13 réussis, 35 en échec. Après : identique (aucun changement de code du site aujourd'hui).
+Les 35 échecs sont des **tests périmés**, pas des bugs : ils ouvrent les anciennes pages (/fleches, /motdujour, /culture, /poker, /, /regles…) qui renvoient maintenant vers /appli, et ne trouvent plus les fonctions de test (`window.__t`), les tuiles ou les boutons qu'ils attendent. Les tests de l'appli passent (appli.js, appli_multi.js, rt_api.js, jeux_action.js, serpent.js, score_motipop.js, points_controle.js, supprimer_compte.js, meles_*). La remise à plat de ces tests revient à l'audit des tests du 11/01, après décision de Juvenal (voir ci-dessous).
+
+Vérification complémentaire : le bug du mot mystère corrigé le 26/11 (+20 à chaque proposition) n'existe pas dans la version de l'appli (outils/appli/jeu_fl.js) : le mot mystère s'y remplit avec les cases, sans proposition séparée.
+
+Vérification en ligne impossible depuis cette session (motipop.fr refusé par le réseau de l'audit) ; rien n'a été changé sur le site.
+
+### Questions pour Juvenal (rien changé)
+- **Tourniquet** : il n'est plus dans l'appli. Le recréer dans l'appli (comme Mots fléchés et Mots mêlés), ou l'abandonner ? S'il est abandonné : retirer public/rd.html, outils/tests/tourniquet_clavier_mobile.js et « rond » de la liste des jeux de multi_hors_salon dans tout_lancer.sh. Ses points déjà gagnés restent au classement (aucune donnée de joueur touchée).
+- **Tests de l'ancien site** (35) : les adapter à l'appli ou retirer ceux des jeux fermés (Culture G, Wordflush, Sudoku, Tourniquet, ancien accueil, salons de l'ancien site) ? Tant qu'ils échouent, la suite ne sert plus de garde-fou pour l'ancien code.
+- **Calendrier des audits** : Culture générale (07/12) et Wordflush (10/12) ne sont plus accessibles non plus ; garder ces dates pour la partie serveur seulement, ou les remplacer par les jeux de l'appli (Mot libre, Tranche-mots, Vrai ou faux, Serpent) ?
+- **Nouveau visiteur sur téléphone** : le Mot du jour de l'appli (/appli#motdujour) n'affiche aucune consigne (seulement « 6 essais restants »), alors que le garde-fou du 23/11 l'exigeait (test nouveau_visiteur_mobile.js, qui vise encore l'ancienne page). Ajouter une courte ligne du type « Trouve le mot en 6 essais » ? Le clavier de l'écran, lui, écrit bien au toucher.
+- Commentaire périmé dans server.js (au-dessus de l'appel à versAppli) : il dit que les anciennes pages s'ouvrent encore depuis l'appli grâce au cookie mp_appli, alors que versAppli ignore ce cookie. Sans effet, laissé tel quel.
+
+Prochain thème : 03/12 — Mots mêlés.
