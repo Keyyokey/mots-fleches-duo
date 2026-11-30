@@ -9,7 +9,7 @@
 <title>Motipop — jeux de mots en solo ou entre amis</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-de5f04b24e.css">
+<link rel="stylesheet" href="/d/appli-7ba1f61f8b.css">
 </head>
 <body>
 <div id="app">
@@ -111,6 +111,7 @@
     </div>
     <div class="adv" id="adv" hidden></div>
     <nav class="echelle" id="echelle" aria-label="Les 6 marches"></nav>
+    <button class="md-top" id="mdTop" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Classement du jour<span id="mdTopN"></span></button>
     <div class="zone" id="zone">
       <div class="grille" id="grille"></div>
       <p id="msg" aria-live="polite"></p>
@@ -189,6 +190,11 @@
     <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Annuler</button>
   </div>
 </div></div>
+<div class="voile" id="fenTop" hidden><div class="fen" role="dialog" aria-labelledby="ftT">
+  <h2 id="ftT">Classement du jour</h2><p class="muet" id="topS"></p>
+  <div class="top-l" id="topL"></div>
+  <div class="actions"><button class="btn jaune" type="button" onclick="this.closest('.voile').hidden=true">Fermer</button></div>
+</div></div>
 <div class="voile" id="fenSuppr" hidden><div class="fen" role="alertdialog" aria-labelledby="fdT">
   <h2 id="fdT">Supprimer mon compte ?</h2>
   <p class="muet">Ton pseudo, tes points, ton historique, ton skin et tes salons (ceux dont tu es responsable) seront effacés. <b>C'est définitif.</b></p>
@@ -221,7 +227,7 @@
 <script src="/d/sons-appli-eaf002ac42.js"></script>
 <script src="/d/rt-b7bfcb2164.js"></script>
 <script src="/d/partie-9b5b6a9942.js"></script>
-<script src="/d/appli-d4250db724.js"></script>
+<script src="/d/appli-089a51a19a.js"></script>
 <script src="/d/meles-gen-1fb7a5895d.js"></script>
 <script src="/d/fleches-mots-1b3eb60da3.js"></script>
 <script src="/d/jeu-mg-e3db0b4b02.js"></script>

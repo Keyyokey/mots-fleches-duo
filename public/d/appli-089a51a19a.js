@@ -29,7 +29,8 @@
   function ton(f, d, type, vol, apres) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime + (apres || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .15)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (d || .15) + .03); } catch (e) {} }
   // vrais bruitages (banque de Juvenal, sons_appli.js) choisis pour chaque jeu ; le petit son fabriqué reste en secours
   const jeuSon = () => VUE === "jeu" && JEU_ACTIF ? JEU_ACTIF.id : mode === "md" ? "md" : "ml";
-  const joue = (nom, secours, v, vit) => { if (coupe()) return; if (!(window.BRUIT && BRUIT.play(nom, v, vit))) secours(); };
+  const joue = (nom, secours, v, vit) => { if (coupe()) return; if (VUE === "ml") v = (v == null ? 1 : v) * 0.45;   // 30/11 : sons adoucis dans Mot du jour et Mot libre
+    if (!(window.BRUIT && BRUIT.play(nom, v, vit))) secours(); };
   const SONS = {
     pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
     place: () => joue("tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
@@ -166,6 +167,9 @@
   async function chargeAccueil() {
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
     const c = r.champion;
+    // 30/11 : preuve sociale sur la carte du Mot du jour
+    api("mj", { op: "etat", guest: ENG }).then(m => { const b = m.board || {}, f = b.found || 0, el = $("#jeux [data-j=md] .tx span"); if (!el) return;
+      el.innerHTML = m.done && m.ok ? "<b class=\"md-proof\">Trouvé" + N + "! Reviens demain pour le prochain</b>" : f >= 3 ? '<b class="md-proof">' + f + " joueurs ont déjà trouvé le mot</b>" : "Sois parmi les premiers à le trouver aujourd'hui" + N + "!"; }).catch(() => {});
     if (c) { avatar($("#champAv"), c.name, c.skin); $("#champNom").textContent = c.name + (ME && c.name === ME.name ? " (toi" + N + "!)" : ""); $("#champPts").textContent = pts(c.pts) + " · " + r.joueurs + " joueurs au classement"; }
     else { $("#champNom").textContent = "Personne encore"; $("#champPts").textContent = "Joue une partie et prends la place" + N + "!"; }
     const m = r.me;
@@ -480,7 +484,7 @@
   let E = null, TOK = null, saisie = "", occupe = false, actif = false, COURSE = null, poll = 0, mode = "solo";
   const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"];
   function echelle() {
-    $("#echelle").hidden = mode === "md";
+    $("#echelle").hidden = mode === "md"; $("#mdTop").hidden = mode !== "md";
     if (mode === "md") { $("#num").textContent = "Mot du jour"; $("#score").textContent = pts(E.pts || 0); const r = ESSAIS - E.essais.length; $("#essais").textContent = E.fini ? (E.ok ? "Trouvé" + N + "!" : "Terminé") : r + " essai" + (r > 1 ? "s" : "") + " restant" + (r > 1 ? "s" : ""); return; }
     $("#echelle").innerHTML = E.longueurs.map((L, k) => { const m = E.marches[k]; const cl = m ? (m.ok ? "ok" : "ko") : k === E.etape && !E.fini ? "ici" : ""; return (k ? "<i></i>" : "") + '<span class="m ' + cl + '" aria-label="' + L + ' lettres">' + L + "</span>"; }).join("");
     $("#num").textContent = E.fini ? "Terminé" : "Marche " + (E.etape + 1) + "/" + E.longueurs.length;
@@ -491,7 +495,7 @@
   function grille(L, essais, anime) {
     ajuste(L); const R = [];
     essais.forEach((e, r) => R.push('<div class="rang">' + [...e.g].map((l, i) => '<span class="c s' + e.c[i] + (r === anime ? " flip" : "") + '" style="' + (r === anime ? "animation-delay:" + i * DELAI + "ms" : "") + '">' + esc(l) + "</span>").join("") + "</div>"));
-    if (!E.fini && actif && essais.length < ESSAIS && L === E.L) { let h = ""; for (let i = 0; i < L; i++) h += saisie[i] ? '<span class="c tape">' + esc(saisie[i]) + "</span>" : '<span class="c"></span>'; R.push('<div class="rang" id="enCours">' + h + "</div>"); }
+    if (!E.fini && actif && essais.length < ESSAIS && L === E.L) { let h = ""; const f = fixes(); for (let i = 0; i < L; i++) h += saisie[i] ? '<span class="c tape' + (i && f[i] === saisie[i] ? " fixe" : "") + '">' + esc(saisie[i]) + "</span>" : f[i] ? '<span class="c fixe">' + esc(f[i]) + "</span>" : '<span class="c"></span>'; R.push('<div class="rang" id="enCours">' + h + "</div>"); }
     while (R.length < ESSAIS) R.push('<div class="rang">' + '<span class="c"></span>'.repeat(L) + "</div>");
     $("#grille").innerHTML = R.join("");
     requestAnimationFrame(() => ajuste(L));   // la zone n'a sa vraie hauteur qu'une fois l'écran affiché (barre d'adresse du téléphone comprise)
@@ -500,12 +504,16 @@
     const st = {}; E.essais.forEach(e => [...e.g].forEach((l, i) => { st[l] = Math.max(st[l] == null ? -1 : st[l], e.c[i]); }));
     $("#clavier").innerHTML = LIGNES.map(li => "<div>" + [...li].map(k => k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : '<button class="k' + (st[k] == null ? "" : " s" + st[k]) + '" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("");
   }
-  function marche() { saisie = E.premiere; actif = !E.fini && (mode === "solo" || mode === "md" || (COURSE && COURSE.depart === 0)); echelle(); grille(E.L, E.essais); clavier(); $("#msg").textContent = ""; }
+  // 30/11 : les lettres déjà trouvées (vertes) sont reprises en transparence sur la ligne suivante ; le curseur les saute
+  const fixes = () => { const f = {}; E.essais.forEach(e => { if (e.g.length === E.L) e.c.forEach((c, i) => { if (c === 2) f[i] = e.g[i]; }); }); return f; };
+  const avance = () => { const f = fixes(); while (saisie.length < E.L && f[saisie.length]) saisie += f[saisie.length]; };
+  const debut = () => { saisie = E.premiere; avance(); };
+  function marche() { debut(); actif = !E.fini && (mode === "solo" || mode === "md" || (COURSE && COURSE.depart === 0)); echelle(); grille(E.L, E.essais); clavier(); $("#msg").textContent = ""; }
   function touche(k) {
     if (!actif || occupe || E.fini) return;
     if (k === "Enter") return void envoie();
-    if (k === "Backspace") { if (saisie.length > 1) saisie = saisie.slice(0, -1); SONS.touche(); }
-    else if (/^[A-Z]$/.test(k) && saisie.length < E.L) { saisie += k; SONS.touche(); if (mode === "md" && !E.parti) { E.parti = 1; api("mj", { op: "start", guest: ENG }).catch(() => {}); } } else return;
+    if (k === "Backspace") { const f = fixes(); while (saisie.length > 1 && f[saisie.length - 1]) saisie = saisie.slice(0, -1); if (saisie.length > 1) saisie = saisie.slice(0, -1); avance(); SONS.retour(); }
+    else if (/^[A-Z]$/.test(k) && saisie.length < E.L) { saisie += k; avance(); SONS.touche(); if (mode === "md" && !E.parti) { E.parti = 1; api("mj", { op: "start", guest: ENG }).catch(() => {}); } } else return;
     $("#msg").textContent = ""; grille(E.L, E.essais);
   }
   function secoue(m) { $("#msg").textContent = m; SONS.faux(); const r = $("#enCours"); if (!r) return; r.classList.remove("secoue"); void r.offsetWidth; r.classList.add("secoue"); }
@@ -524,7 +532,7 @@
     setTimeout(() => { occupe = false;
       if (r.trouve) return reussi(r.trouve, r.gain || 0, r.gained);
       if (r.rate) return rate(r.rate);
-      saisie = E.premiere; actif = true; echelle(); grille(E.L, E.essais); clavier(); }, L * DELAI + 450);
+      debut(); actif = true; echelle(); grille(E.L, E.essais); clavier(); }, L * DELAI + 450);
   }
   function reussi(mot, gain, gagne) {
     if (mode === "md" || E.fini) SONS.victoire(); else SONS.ok(); echelle();
@@ -565,7 +573,16 @@
   if (window.ResizeObserver) new ResizeObserver(() => { if (E && !$("#v-ml").hidden) ajuste(E.L); }).observe($("#zone"));
 
   // ---- Mot du jour (même écran que Mot libre) : un mot par jour, la 1re lettre donnée, 6 essais
-  function versMd(r) { return { L: r.len, premiere: r.first, essais: r.tries || [], fini: !!r.done, ok: !!r.ok, mot: r.word, def: r.def, pts: r.pts || 0, longueurs: [r.len], etape: 0, marches: [], board: r.board }; }
+  // 30/11 : classement du jour dans la page du Mot du jour (bouton qui saute au-dessus de la grille)
+  const lTop = b => { const n = b && b.found || 0; $("#mdTopN").textContent = n ? " · " + n + " ont trouvé" : ""; };
+  $("#mdTop").onclick = async () => {
+    let b = E && E.board; try { b = (await api("mj", { op: "etat", guest: ENG })).board || b; } catch (e) {}
+    const L = (b && b.list) || []; lTop(b);
+    $("#topS").textContent = b && b.played ? b.found + " joueur" + (b.found > 1 ? "s" : "") + " sur " + b.played + (b.found > 1 ? " ont" : " a") + " trouvé le mot" : "Personne n'a encore joué aujourd'hui.";
+    $("#topL").innerHTML = L.length ? L.slice(0, 10).map((x, k) => '<div class="' + (x.ok ? "ok" : "ko") + '"><span>' + (k + 1) + "</span><b>" + esc(x.name) + "</b><span>" + x.pts + N + "pts</span></div>").join("") : '<p class="muet">Sois le premier au classement' + N + "!</p>";
+    ouvreFen("#fenTop");
+  };
+  function versMd(r) { lTop(r.board); return { L: r.len, premiere: r.first, essais: r.tries || [], fini: !!r.done, ok: !!r.ok, mot: r.word, def: r.def, pts: r.pts || 0, longueurs: [r.len], etape: 0, marches: [], board: r.board }; }
   async function jouerMd() {
     fermeFens(); quitteCourse(); mode = "md"; COURSE = null; $("#adv").hidden = true; $("#depart").hidden = true; $("#entre").hidden = true;
     let r; try { r = await api("mj", { op: "etat", guest: ENG }); } catch (e) { return bulle(e.message); }
