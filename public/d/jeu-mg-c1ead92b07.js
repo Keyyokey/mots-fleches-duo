@@ -66,7 +66,7 @@
     places[k] = b; b.on = false; b.el.hidden = true;
     const a = document.createElement("span"); a.className = "mg-anneau"; $("#mgChamp").appendChild(a);
     a.animate([{ transform: "translate(" + (b.x - R) + "px," + (b.y - R) + "px) scale(.8)", opacity: 1 }, { transform: "translate(" + (b.x - R) + "px," + (b.y - R) + "px) scale(1.9)", opacity: 0 }], { duration: 380, easing: "ease-out" }).onfinish = () => a.remove();
-    C.SONS.pop(k); $("#mgMsg").textContent = ""; cases();
+    (C.SONS.aimant || C.SONS.pop)(k); $("#mgMsg").textContent = ""; cases();
   }
   function retire(k) { if (phase !== "jeu" || bloques[k]) return; const p = places[k]; if (!p || !p.el) return; places[k] = null; lance(p, true); C.SONS.retour(); cases(); }
   function efface() { places.forEach((_, k) => retire(k)); }

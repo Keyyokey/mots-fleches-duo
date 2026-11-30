@@ -31,7 +31,14 @@
   const jeuSon = () => VUE === "jeu" && JEU_ACTIF ? JEU_ACTIF.id : mode === "md" ? "md" : "ml";
   const joue = (nom, secours, v, vit) => { if (coupe()) return; if (VUE === "ml") v = (v == null ? 1 : v) * 0.45;   // 30/11 : sons adoucis dans Mot du jour et Mot libre
     if (!(window.BRUIT && BRUIT.play(nom, v, vit))) secours(); };
+  // 30/11 : son propre à Magnético : la syllabe « se colle » comme un aimant (petit glissé vers l'aigu + tintement doux), plus aigu à chaque syllabe
+  function aimant(k) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime, base = 392 * Math.pow(1.122, k || 0), g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .42); g.connect(AC.destination);
+    const o = AC.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(base * .75, t); o.frequency.exponentialRampToValueAtTime(base, t + .07); o.connect(g); o.start(t); o.stop(t + .45);
+    const g2 = AC.createGain(); g2.gain.setValueAtTime(.0001, t + .05); g2.gain.exponentialRampToValueAtTime(.035, t + .07); g2.gain.exponentialRampToValueAtTime(.0001, t + .5); g2.connect(AC.destination);
+    const o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(base * 2, t + .05); o2.connect(g2); o2.start(t + .05); o2.stop(t + .52); } catch (e) {} }
   const SONS = {
+    aimant,
     pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
     place: () => joue("tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
     retour: () => joue("efface", () => ton(420, .08, "triangle", .06)),                                     // effacer
@@ -573,6 +580,19 @@
   if (window.ResizeObserver) new ResizeObserver(() => { if (E && !$("#v-ml").hidden) ajuste(E.L); }).observe($("#zone"));
 
   // ---- Mot du jour (même écran que Mot libre) : un mot par jour, la 1re lettre donnée, 6 essais
+  // 30/11 : petit tutoriel pour les nouveaux visiteurs (une seule fois) : pseudo, salon, duel
+  (() => {
+    if (LS.get("mp-tuto") || ME) return;
+    const P = [["Bienvenue sur Motipop" + N + "!", "8 jeux de mots, seul ou avec tes proches. Voici comment jouer à plusieurs, en 3 étapes."],
+      ["1. Choisis ton pseudo", "Dans l'onglet Profil : un pseudo et un code secret à 4 chiffres. Tes points et ta place au classement sont gardés."],
+      ["2. Crée ton salon", "Onglet Salon → « Créer un salon », puis « Envoyer l'invitation » à ta famille ou tes amis. Tu vois qui est connecté."],
+      ["3. Lance un duel", "Touche « Défier » à côté d'un joueur, ou « Défier des joueurs du salon » dans un jeu. Le plus rapide gagne le point" + N + "!"]];
+    let i = 0; const fin = () => { LS.set("mp-tuto", "1"); $("#fenTuto").hidden = true; };
+    const peint = () => { $("#tuPas").textContent = i ? i + " / 3" : ""; $("#tuT").textContent = P[i][0]; $("#tuX").textContent = P[i][1]; $("#tuGo").textContent = i === P.length - 1 ? "Créer mon salon" : "Suivant"; };
+    $("#tuGo").onclick = () => { if (i < P.length - 1) { i++; peint(); } else { fin(); montre("salon"); } };
+    $("#tuNon").onclick = fin;
+    setTimeout(() => { if (VUE === "accueil" && !document.querySelector(".voile:not([hidden])")) { peint(); ouvreFen("#fenTuto"); } }, 1500);
+  })();
   // 30/11 : bannière « Installer l'appli » (téléphones seulement, pas dans l'appli déjà installée, revient au plus une fois par semaine)
   (() => {
     const deja = matchMedia("(display-mode: standalone)").matches || navigator.standalone, tel = /Android|iPhone|iPad/i.test(navigator.userAgent);

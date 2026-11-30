@@ -2874,3 +2874,5 @@ body.plein #v-ml .zone {
 .installe .go { flex: none; border: 0; border-radius: 999px; padding: 9px 16px; background: #c2e7ff; color: #001d35; font: 600 .9rem system-ui, sans-serif; cursor: pointer; }
 .installe .x { flex: none; border: 0; background: none; color: #5f6368; font-size: 1.4rem; line-height: 1; padding: 4px 6px; cursor: pointer; }
 @keyframes instEntre { from { transform: translateY(20px); opacity: 0; } }
+/* 30/11 : tutoriel des nouveaux visiteurs */
+#fenTuto .tu-pas { margin: 0; font-weight: 900; color: #ffd23f; font-size: .85rem; min-height: 1em; }
