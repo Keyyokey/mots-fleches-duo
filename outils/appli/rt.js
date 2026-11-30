@@ -57,6 +57,9 @@
   const icone = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICP[n] || ICP.etoile) + "</svg>";
   const peintIcones = () => document.querySelectorAll("[data-ic]:not([data-ic-ok])").forEach(e => { e.setAttribute("data-ic-ok", ""); e.insertAdjacentHTML("afterbegin", icone(e.dataset.ic)); });
   // 29/11 : nombres à la française (virgule, arrondi au dixième) pour les points gagnés : « +4 pts », « +31,3 pts »
+  // 30/11 : hauteur réelle de l'écran (dans l'appli installée, 100dvh dépassait sous la barre de navigation d'Android et coupait les boutons du bas)
+  const hv = () => document.documentElement.style.setProperty("--hv", window.innerHeight + "px");
+  hv(); addEventListener("resize", hv); addEventListener("orientationchange", () => setTimeout(hv, 300));
   const nb = n => (Math.round((+n || 0) * 10) / 10).toLocaleString("fr-FR");
   const RT = window.RT = { nb, icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
 

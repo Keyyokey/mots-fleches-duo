@@ -210,7 +210,7 @@ button {
 }
 .fen {
   width: min(460px, 100%);
-  max-height: calc(100dvh - 28px);
+  max-height: calc(var(--hv, 100dvh) - 28px);
   overflow: auto;
   background: var(--carte);
   border-radius: 26px;
@@ -388,7 +388,7 @@ body {
 #app {
   max-width: 620px;
   margin: 0 auto;
-  min-height: 100dvh;
+  min-height: var(--hv, 100dvh);
   display: flex;
   flex-direction: column;
   padding-bottom: 84px;
@@ -1028,7 +1028,7 @@ body {
         transform: rotateX(0);
       }
     }
-#v-ml{flex:1;min-height:calc(100dvh - 160px);padding:0}
+#v-ml{flex:1;min-height:calc(var(--hv, 100dvh) - 160px);padding:0}
 #v-ml .zone{min-height:300px}
 #v-ml .adv{display:flex;flex-direction:column;gap:4px;padding:0 12px 6px}
 #v-ml .adv .lg{display:flex;align-items:center;gap:6px;font-weight:900;font-size:.85rem}
@@ -1416,7 +1416,7 @@ i.enligne {
 }
 #fenEnig .enigme {
   width: min(460px, 100%);
-  max-height: calc(100dvh - 28px);
+  max-height: calc(var(--hv, 100dvh) - 28px);
   overflow: auto;
   animation: dfen 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
@@ -1693,7 +1693,7 @@ body.plein #app {
   padding-bottom: 0;
 }
 #v-jeu {
-  height: 100dvh;
+  height: var(--hv, 100dvh);
   min-height: 0;
   padding: 0;
   gap: 0;
@@ -2638,7 +2638,7 @@ body.plein #app {
    la grille prend la place qui reste, le clavier est toujours entier en bas. */
 body.plein #v-ml {
   flex: none;
-  height: 100dvh;
+  height: var(--hv, 100dvh);
   min-height: 0;
   overflow: hidden;
   gap: 6px;

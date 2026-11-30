@@ -5,7 +5,7 @@ body {
 }
 /* 29/11 : jeux d'action de l'appli (Tranche-mots, Vrai ou faux express) — s'ajoute à appli.css */
 #ecran {
-  height: 100dvh;
+  height: var(--hv, 100dvh);
   display: flex;
   flex-direction: column;
   max-width: 640px;
@@ -503,7 +503,7 @@ body {
 /* 29/11 (v3) : plateau réduit d'un quart ; joystick au milieu, « Cacher » en bas à gauche, Turbo en bas à droite */
 .sp .sp-zone {
   flex: 0 1 auto;
-  height: min(49dvh, calc(100dvh - 400px));
+  height: min(49dvh, calc(var(--hv, 100dvh) - 400px));
   min-height: 210px;
 }
 .sp-pad {
