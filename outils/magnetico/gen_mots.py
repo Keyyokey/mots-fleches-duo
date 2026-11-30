@@ -30,8 +30,10 @@ for f in files:
         d = d[0].upper() + d[1:]
         if not d.endswith((".", "!", "?")): d += "."
         if w not in defs or len(d) > len(defs[w]): defs[w] = d
+EXCLUS = set(l.strip() for l in open(os.path.join(os.path.dirname(__file__), "formes_exclues.txt"), encoding="utf8") if l.strip() and not l.startswith("#"))   # 30/11 : verbes conjugués et pluriels retirés
 out = {"facile": [], "normal": [], "difficile": []}
 for w, d in sorted(defs.items()):
+    if w in EXCLUS: continue
     s = syllabes(w)
     if len(s) < 2 or any(len(x) > 5 for x in s): continue
     b = books.get(w, 0); rar = 1 if b >= 100 else 1.5 if b >= 25 else 2
