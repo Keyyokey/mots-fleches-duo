@@ -20,7 +20,7 @@
     const s = document.createElement("script"); s.src = FICHIER; s.onload = decode; s.onerror = () => { charge = false; }; document.head.appendChild(s);
   }
   function un(k, t, vitesse, v) {
-    const b = BUF[k]; if (!b) return false; const a = ctx(); if (!a) return false;
+    const b = BUF[k]; if (!b) return false; const a = ctx(); if (!a || a.state !== "running") return false;   /* 30/11 : son pas encore débloqué par le téléphone → on laisse jouer le petit son de secours plutôt que le silence */
     const src = a.createBufferSource(); src.buffer = b; if (vitesse) src.playbackRate.value = vitesse;
     const g = a.createGain(); g.gain.value = v == null ? 1 : v; src.connect(g); g.connect(VOL); src.start(a.currentTime + (t || 0)); return true;
   }
@@ -32,6 +32,6 @@
     return un(k, 0, vitesse || 1, v);
   }
   // les navigateurs n'ouvrent le son qu'après un geste : on prépare tout au premier toucher
-  ["pointerdown", "keydown", "touchstart"].forEach(ev => addEventListener(ev, () => { ctx(); charger(); }, { passive: true }));
+  ["pointerdown", "pointerup", "touchend", "click", "keydown", "touchstart"].forEach(ev => addEventListener(ev, () => { ctx(); charger(); }, { passive: true }));
   window.BRUIT = { play, pret: () => Object.keys(BUF).length > 0 };
 })();
