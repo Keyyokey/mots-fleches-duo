@@ -57,7 +57,7 @@
   // 29/11 (Juvenal) : le geste « retour » du téléphone ne doit jamais ramener à un ancien jeu. Entrer dans un jeu pose UNE marque
   // dans l'historique ; le retour la consomme et ouvre la fenêtre « Partie en cours » (reprendre, pause, annuler, accueil).
   // En sortant d'un jeu par l'appli, la marque est remplacée par l'onglet (jamais empilée) : l'historique ne garde aucun jeu.
-  function montre(v, push) {
+  function montre(v, push) { const ib = document.getElementById("installe"); if (ib && v !== "accueil") ib.hidden = true;
     if (!VUES.includes(v)) v = "accueil";
     const sortie = PLEIN.includes(VUE) && !PLEIN.includes(v);
     if (sortie) quitteJeu();
@@ -573,6 +573,19 @@
   if (window.ResizeObserver) new ResizeObserver(() => { if (E && !$("#v-ml").hidden) ajuste(E.L); }).observe($("#zone"));
 
   // ---- Mot du jour (même écran que Mot libre) : un mot par jour, la 1re lettre donnée, 6 essais
+  // 30/11 : bannière « Installer l'appli » (téléphones seulement, pas dans l'appli déjà installée, revient au plus une fois par semaine)
+  (() => {
+    const deja = matchMedia("(display-mode: standalone)").matches || navigator.standalone, tel = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    const vu = +(LS.get("mp-inst-vu") || 0); if (deja || !tel || Date.now() - vu < 7 * 864e5) return;
+    let evt = null; const ios = /iPhone|iPad/i.test(navigator.userAgent);
+    const montreB = () => { if (VUE === "accueil") $("#installe").hidden = false; };
+    const cache = () => { $("#installe").hidden = true; LS.set("mp-inst-vu", String(Date.now())); };
+    addEventListener("beforeinstallprompt", e => { e.preventDefault(); evt = e; setTimeout(montreB, 2500); });
+    addEventListener("appinstalled", cache);
+    if (ios) { $("#instS").textContent = "Touche Partager puis « Sur l'écran d'accueil »"; $("#instGo").hidden = true; setTimeout(montreB, 2500); }
+    $("#instGo").onclick = async () => { if (!evt) return cache(); evt.prompt(); try { await evt.userChoice; } catch (e) {} evt = null; cache(); };
+    $("#instX").onclick = cache;
+  })();
   // 30/11 : classement du jour dans la page du Mot du jour (bouton qui saute au-dessus de la grille)
   const lTop = b => { const n = b && b.found || 0; $("#mdTopN").textContent = n ? " · " + n + " ont trouvé" : ""; };
   $("#mdTop").onclick = async () => {

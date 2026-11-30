@@ -2863,3 +2863,14 @@ body.plein #v-ml .zone {
 #v-ml .c.fixe { opacity: .45; }
 #v-ml .c.tape.fixe { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .jeu[data-j="md"], .jeu[data-j="md"] .sc::after, .md-top { animation: none; } }
+/* 30/11 : bannière d'installation (même allure que celle de Chrome) */
+.installe { position: fixed; left: 8px; right: 8px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto;
+  padding: 10px 10px 10px 12px; border-radius: 16px; background: #fff; color: #202124; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); animation: instEntre .35s ease-out both; }
+.installe[hidden] { display: none; }
+.installe img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.installe div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.installe b { font: 700 .9rem system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.installe small { font: 400 .8rem system-ui, sans-serif; color: #5f6368; }
+.installe .go { flex: none; border: 0; border-radius: 999px; padding: 9px 16px; background: #c2e7ff; color: #001d35; font: 600 .9rem system-ui, sans-serif; cursor: pointer; }
+.installe .x { flex: none; border: 0; background: none; color: #5f6368; font-size: 1.4rem; line-height: 1; padding: 4px 6px; cursor: pointer; }
+@keyframes instEntre { from { transform: translateY(20px); opacity: 0; } }
