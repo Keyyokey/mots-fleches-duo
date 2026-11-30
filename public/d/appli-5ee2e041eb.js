@@ -557,7 +557,7 @@
     if (mode === "md") {
       $("#finPop").src = E.ok ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; $("#finT").textContent = E.ok ? "Bravo" + N + "!" : "Pas cette fois";
       $("#finS").textContent = pts(E.pts || 0); $("#finN").innerHTML = (E.ok ? "Trouvé en " + E.essais.length + " essai" + (E.essais.length > 1 ? "s" : "") : "Le mot était <b>" + esc(E.mot || "") + "</b>") + (E.def ? "<br><i>" + esc(E.def) + "</i>" : "") + "<br>Nouveau mot demain" + N + "!";
-      const b = (E.board && E.board.list) || []; $("#finM").innerHTML = b.length ? '<p class="muet" style="margin:8px 0 2px">Classement du jour · ' + E.board.found + " / " + E.board.played + " ont trouvé</p>" + b.slice(0, 5).map((x, k) => '<div class="' + (x.ok ? "ok" : "ko") + '"><span>' + (k + 1) + "</span><b>" + esc(x.name) + "</b><span>" + x.pts + N + "pts</span></div>").join("") : "";
+      const b = (E.board && (E.board.today || E.board.list)) || []; $("#finM").innerHTML = b.length ? '<p class="muet" style="margin:8px 0 2px">Classement du jour · ' + E.board.found + " / " + E.board.played + " ont trouvé</p>" + b.slice(0, 5).map((x, k) => '<div class="' + (x.ok ? "ok" : "ko") + '"><span>' + (k + 1) + "</span><b>" + esc(x.guest ? "Invité" : x.name) + "</b><span>" + x.pts + N + "pts</span></div>").join("") : "";
       $("#finRejouer").textContent = "Nouveau jeu : Mot libre"; FIN_REJOUER = jouerSolo; ouvreFen("#fin"); return;
     }
     if (mode === "course" && COURSE) {
@@ -610,9 +610,9 @@
   const lTop = b => { const n = b && b.found || 0; $("#mdTopN").textContent = n ? " · " + n + " ont trouvé" : ""; };
   $("#mdTop").onclick = async () => {
     let b = E && E.board; try { b = (await api("mj", { op: "etat", guest: ENG })).board || b; } catch (e) {}
-    const L = (b && b.list) || []; lTop(b);
+    const L = (b && (b.today || b.list)) || []; lTop(b);
     $("#topS").textContent = b && b.played ? b.found + " joueur" + (b.found > 1 ? "s" : "") + " sur " + b.played + (b.found > 1 ? " ont" : " a") + " trouvé le mot" : "Personne n'a encore joué aujourd'hui.";
-    $("#topL").innerHTML = L.length ? L.slice(0, 10).map((x, k) => '<div class="' + (x.ok ? "ok" : "ko") + '"><span>' + (k + 1) + "</span><b>" + esc(x.name) + "</b><span>" + x.pts + N + "pts</span></div>").join("") : '<p class="muet">Sois le premier au classement' + N + "!</p>";
+    $("#topL").innerHTML = L.length ? L.slice(0, 10).map((x, k) => '<div class="' + (x.ok ? "ok" : "ko") + '"><span>' + (k + 1) + "</span><b>" + esc(x.guest ? "Invité" : x.name) + "</b><span>" + x.pts + N + "pts</span></div>").join("") : '<p class="muet">Sois le premier au classement' + N + "!</p>";
     ouvreFen("#fenTop");
   };
   function versMd(r) { lTop(r.board); return { L: r.len, premiere: r.first, essais: r.tries || [], fini: !!r.done, ok: !!r.ok, mot: r.word, def: r.def, pts: r.pts || 0, longueurs: [r.len], etape: 0, marches: [], board: r.board }; }
