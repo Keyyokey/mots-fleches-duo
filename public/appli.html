@@ -207,6 +207,25 @@
   <div class="top-l" id="topL"></div>
   <div class="actions"><button class="btn jaune" type="button" onclick="this.closest('.voile').hidden=true">Fermer</button></div>
 </div></div>
+<div class="voile" id="fenRenom" hidden><div class="fen" role="dialog" aria-labelledby="frT">
+  <h2 id="frT">Changer de pseudo</h2>
+  <p class="muet" id="frInfo">Tu peux changer de pseudo une fois par mois. Tes points, tes salons et ton skin te suivent.</p>
+  <div class="actions">
+    <label class="champt">Nouveau pseudo (2 à 7 lettres ou chiffres)<input id="frNom" maxlength="7" autocomplete="off" autocapitalize="characters"></label>
+    <p class="muet" id="frErr" role="alert"></p>
+    <button class="btn jaune" id="frGo" type="button">Changer mon pseudo</button>
+    <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Annuler</button>
+  </div>
+</div></div>
+<div class="voile" id="fenQuitSalon" hidden><div class="fen" role="alertdialog" aria-labelledby="fqsT">
+  <h2 id="fqsT">Quitter le salon</h2>
+  <p class="muet" id="fqsTxt">Voulez-vous vraiment quitter ce salon ?</p>
+  <div class="actions">
+    <p class="muet" id="fqsErr" role="alert"></p>
+    <button class="btn rouge" id="fqsGo" type="button">Confirmer, quitter</button>
+    <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Annuler</button>
+  </div>
+</div></div>
 <div class="voile" id="fenSuppr" hidden><div class="fen" role="alertdialog" aria-labelledby="fdT">
   <h2 id="fdT">Supprimer mon compte ?</h2>
   <p class="muet">Ton pseudo, tes points, ton historique, ton skin et tes salons (ceux dont tu es responsable) seront effacés. <b>C'est définitif.</b></p>
@@ -239,7 +258,7 @@
 <script src="/d/sons-appli-2055617a6b.js"></script>
 <script src="/d/rt-f93cc35098.js"></script>
 <script src="/d/partie-7a3ffbe583.js"></script>
-<script src="/d/appli-bc9a06a191.js"></script>
+<script src="/d/appli-c67e6f14b7.js"></script>
 <script src="/d/meles-gen-1fb7a5895d.js"></script>
 <script src="/d/fleches-mots-1b3eb60da3.js"></script>
 <script src="/d/jeu-mg-05d073f5e1.js"></script>

@@ -19,7 +19,7 @@
     let r; try { r = await fetch("/api/p/" + route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign(ME ? { name: ME.name, token: ME.token } : {}, body || {})) }); }
     catch (e) { throw new Error("Pas de connexion. Réessaie dans un instant."); }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(j.msg || j.detail || j.error || "Petit souci. Réessaie."); e.status = r.status; e.field = j.field; throw e; }
+    if (!r.ok) { const e = new Error(j.detail || j.msg || j.error || "Petit souci. Réessaie."); e.status = r.status; e.field = j.field; e.data = j; throw e; }
     return j;
   }
   function bulle(t, d) { let e = $("#toast"); if (!e) { e = document.createElement("div"); e.id = "toast"; e.setAttribute("role", "status"); document.body.appendChild(e); } e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); clearTimeout(bulle.t); bulle.t = setTimeout(() => e.classList.remove("on"), d || 2800); }
@@ -141,7 +141,8 @@
   // ---------- en-tête : mon pseudo ----------
   let moiSkin = "";
   function peintMoi() { $("#moiNom").textContent = ME ? ME.name : "Mon pseudo"; if (ME) avatar($("#moiAv"), ME.name, moiSkin); else $("#moiAv").innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg>'; if ($("#skinNom")) peintSkinBox(); }
-  async function chargeMoi() { if (!ME) { peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
+  let RENOM = 0;   // 03/12 : date à partir de laquelle le pseudo peut de nouveau changer (0 = tout de suite)
+  async function chargeMoi() { if (!ME) { peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; RENOM = r.renom || 0; } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
 
   // ---------- accueil ----------
   // 29/11 (dernier acte de la soirée) : illustrations animées de l'accueil, une petite scène qui montre comment on joue (CSS seul, voir « an- » dans appli.css)
@@ -363,7 +364,7 @@
     } else {
       const mem = info ? info.membres : [], co = mem.filter(m => m.enLigne).length;
       h += '<section class="carte salon-tete"><small>Ton salon</small><b>' + esc(cur.name) + "</b><span>" + (info ? co + " connecté" + (co > 1 ? "s" : "") + " · " + mem.length + " membre" + (mem.length > 1 ? "s" : "") : "…") + "</span>" +
-        '<div class="ligne-btn"><button class="btn jaune" id="sDefi" type="button">' + RT.icone("defi") + 'Lancer un défi</button></div></section>';
+        '<div class="ligne-btn"><button class="btn jaune" id="sDefi" type="button">' + RT.icone("defi") + 'Lancer un défi</button>' + (cur.role !== "owner" ? '<button class="btn" id="sQuitte" type="button">Quitter le salon</button>' : "") + "</div></section>";
       h += '<h2 class="titre-s">Les joueurs</h2><ul class="membres">' + mem.map(m => {
         const st = m.name === ME.name ? "toi" : m.enLigne ? (m.joue ? "joue à " + esc(m.joue) : "en ligne" + (RT.OU[m.ou] ? " · " + RT.OU[m.ou] : "")) : "hors ligne";
         return '<li class="' + (m.enLigne ? "on" : "") + '">' + vignette(m.skin, m.name, m.enLigne, 44) + '<span class="nm"><b>' + esc(m.name) + (m.name === info.resp ? ' <span class="resp">responsable</span>' : "") + "</b><small>" + st + "</small></span>" +
@@ -376,7 +377,7 @@
     }
     if (MES_SALONS.length) h += '<section class="carte"><h3 class="sous">Mes salons</h3>' + (MES_SALONS.length ? '<div class="salons">' + MES_SALONS.map(x => '<button type="button" class="' + (x.code === RT.salon() ? "on" : "") + '" data-s="' + esc(x.code) + '"><b>' + esc(x.name) + "</b><small>" + (x.role === "owner" ? "ton salon" : "membre") + (x.live ? " · " + x.live + " en ligne" : "") + "</small></button>").join("") + "</div>" : "") +
       '<div class="ligne-btn col"><button class="btn" id="sCree" type="button">' + RT.icone("plus") + 'Créer un salon</button><button class="btn" id="sRejoint" type="button">' + RT.icone("cle") + 'Rejoindre un salon</button></div>' +
-      (cur && cur.role !== "owner" ? '<button class="lien" id="sQuitte" type="button">Quitter ce salon</button>' : "") + "</section>";
+"</section>";
     box.innerHTML = h;
     const sd = $("#sDefi"); if (sd) sd.onclick = () => choixJeu();
     $$("#salonCorps [data-d]").forEach(b => b.onclick = () => choixJeu([b.dataset.d]));
@@ -385,7 +386,14 @@
     const si = $("#sInvite"); if (si) si.onclick = async () => { const url = location.origin + "/appli#rejoindre/" + cur.acode + "/" + encodeURIComponent(cur.name), t = "Rejoins mon salon « " + cur.name + " » sur Motipop pour jouer ensemble" + N + "! Code d'accès : " + cur.acode; try { if (navigator.share) await navigator.share({ title: "Motipop", text: t, url }); else { await navigator.clipboard.writeText(t + " " + url); bulle("Invitation copiée : colle-la dans un message."); } } catch (e) {} };
     $("#sCree").onclick = () => { ouvreFen("#fenSalon"); $("#fsT").textContent = "Créer un salon"; $("#fsCode").parentNode.hidden = true; $("#fsNom").value = "Salon de " + ME.name; $("#fsErr").textContent = ""; $("#fsGo").textContent = "Créer"; $("#fsGo").onclick = creeSalon; };
     $("#sRejoint").onclick = () => formRejoindre("", "");
-    const sq = $("#sQuitte"); if (sq) sq.onclick = async () => { if (!confirm("Quitter le salon « " + cur.name + " » ?")) return; try { const r = await api("sleave", { salon: cur.code }); bulle(r.msg); RT.setSalon(""); MES_SALONS = null; chargeSalon(); } catch (e) { bulle(e.message); } };
+    // 03/12 : quitter le salon avec une fenêtre de confirmation (plus de confirm() du navigateur)
+    const sq = $("#sQuitte"); if (sq) sq.onclick = () => {
+      $("#fqsTxt").textContent = "Voulez-vous vraiment quitter ce salon ? (« " + cur.name + " »)"; $("#fqsErr").textContent = ""; ouvreFen("#fenQuitSalon");
+      $("#fqsGo").onclick = async () => { const b = $("#fqsGo"); b.disabled = true;
+        try { const r = await api("sleave", { salon: cur.code }); fermeFens(); bulle(r.msg); RT.setSalon(""); MES_SALONS = null; await chargeSalon(); RT.maj(); }
+        catch (e) { $("#fqsErr").textContent = e.message || "Impossible de quitter le salon pour le moment."; }
+        finally { b.disabled = false; } };
+    };
   }
   function formRejoindre(code, nom) {
     ouvreFen("#fenSalon"); $("#fsT").textContent = "Rejoindre un salon"; $("#fsCode").parentNode.hidden = false; $("#fsNom").value = nom; $("#fsCode").value = code; $("#fsErr").textContent = ""; $("#fsGo").textContent = "Demander à entrer"; $("#fsGo").onclick = rejoindreSalon;
@@ -450,12 +458,37 @@
     catch (e) { $("#fdErr").textContent = e.status === 401 ? "Code secret incorrect." : e.message; }
     finally { b.disabled = false; }
   };
+  // 03/12 : changement de pseudo, une fois tous les 30 jours ; le serveur vérifie le délai et que le pseudo est libre
+  const dateFr = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  function ouvreRenom() {
+    const bloque = RENOM > Date.now(), i = $("#frNom"), g = $("#frGo");
+    $("#frInfo").textContent = bloque ? "Tu as déjà changé de pseudo ce mois-ci. Tu pourras le changer à nouveau le " + dateFr(RENOM) + "." : "Tu peux changer de pseudo une fois par mois. Tes points, tes salons et ton skin te suivent.";
+    i.value = ""; i.disabled = bloque; g.disabled = bloque; $("#frErr").textContent = "";
+    ouvreFen("#fenRenom"); if (!bloque) setTimeout(() => i.focus(), 50);
+  }
+  $("#frNom").oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9@#_]/g, ""); $("#frErr").textContent = ""; };
+  $("#frGo").onclick = async () => {
+    const nv = $("#frNom").value.trim();
+    if (!/^[A-Z0-9@#_]{2,7}$/.test(nv)) { $("#frErr").textContent = "Pseudo : 2 à 7 lettres ou chiffres, sans espace."; return; }
+    if (nv === ME.name) { $("#frErr").textContent = "C'est déjà ton pseudo."; return; }
+    const g = $("#frGo"); g.disabled = true;
+    try {
+      const r = await api("rename", { nouveau: nv });
+      ME = { name: r.name, token: r.token }; LS.set("fl-me", JSON.stringify(ME)); RENOM = r.renom || 0; MES_SALONS = null;
+      fermeFens(); await chargeMoi(); chargeProfil(); RT.maj(); bulle(r.msg || "Pseudo changé.", 3500);
+    } catch (e) {
+      if (e.status === 429 && e.data && e.data.next) RENOM = e.data.next;
+      $("#frErr").textContent = e.message || "Le changement n'a pas pu se faire.";
+      if (e.status === 429) { $("#frNom").disabled = true; return; }
+    } finally { if (!(RENOM > Date.now())) g.disabled = false; }
+  };
   function chargeProfil() {
     const c = $("#compte"); $("#vaSuppr").hidden = !ME;
     if (ME) {
       c.classList.add("macarte");
-      c.innerHTML = '<div class="mc-h"><span class="av gros" id="pAv"></span><div class="mc-l"><b>' + esc(ME.name) + '</b><span id="pPlace">Ton pseudo est enregistré sur cet appareil.</span></div></div><button class="lien" id="pSortir" type="button">Se déconnecter</button>';
+      c.innerHTML = '<div class="mc-h"><span class="av gros" id="pAv"></span><div class="mc-l"><b>' + esc(ME.name) + '</b><span id="pPlace">Ton pseudo est enregistré sur cet appareil.</span></div></div><div class="ligne-btn"><button class="btn petit" id="pRenom" type="button">Changer de pseudo</button></div><button class="lien" id="pSortir" type="button">Se déconnecter</button>';
       avatar($("#pAv"), ME.name, moiSkin); chargeFiche();
+      $("#pRenom").onclick = ouvreRenom;
       $("#pSortir").onclick = () => { ME = null; LS.del("fl-me"); moiSkin = ""; MES_SALONS = null; peintMoi(); chargeProfil(); bulle("Déconnecté."); };
     } else {
       c.classList.remove("macarte"); $("#maFiche").innerHTML = "";

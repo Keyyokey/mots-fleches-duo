@@ -1039,7 +1039,7 @@ const MJ = (() => {
   const daily = new Set(words); let livePool = Object.keys(allDefs).filter(w => w.length >= 6 && w.length <= 7 && !daily.has(w) && mjNice(w, allDefs[w])).sort();
   { let sd = 20261126; const r2 = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648; for (let i = livePool.length - 1; i > 0; i--) { const j = Math.floor(r2() * (i + 1)); [livePool[i], livePool[j]] = [livePool[j], livePool[i]]; } }
   const liveWord = (day, n) => { const res = hook ? hook.reserved(day) : new Set(); const lp = livePool.filter(w => !res.has(w)); return lp.length ? lp[((dayNo(day) * 10 + n) % lp.length + lp.length) % lp.length] : "MOTIPOP"; };
-  return { strip, wordOf, colors, load, persist, view, board, score, dayList, MAXPTS, dict, liveWord, liveDef: w => allDefs[w] || "", livePool: () => livePool.length, defOf, size: () => words.length, setHook: h => { hook = h; }, has: g => dict.has(g) || !!(hook && hook.valid.has(g)), oldUntil: last => { const out = []; for (let t = Date.UTC(2026, 10, 20); ; t += 864e5) { const d = new Date(t).toISOString().slice(0, 10).replace(/-/g, ""); if (d > last) break; out.push(oldWord(d)); } return out; }, resetTot: () => { totCache = null; }, forget: (id, days) => { for (const d of days) { const a = mem.get(d), b2 = past.get(d); if (a) a.delete(id); if (b2) b2.delete(id); } totCache = null; } };
+  return { strip, wordOf, colors, load, persist, view, board, score, dayList, MAXPTS, dict, liveWord, liveDef: w => allDefs[w] || "", livePool: () => livePool.length, defOf, size: () => words.length, setHook: h => { hook = h; }, has: g => dict.has(g) || !!(hook && hook.valid.has(g)), oldUntil: last => { const out = []; for (let t = Date.UTC(2026, 10, 20); ; t += 864e5) { const d = new Date(t).toISOString().slice(0, 10).replace(/-/g, ""); if (d > last) break; out.push(oldWord(d)); } return out; }, resetTot: () => { totCache = null; }, forget: (id, days) => { for (const d of days) { const a = mem.get(d), b2 = past.get(d); if (a) a.delete(id); if (b2) b2.delete(id); } totCache = null; }, rename: (id, nv, days) => { for (const d of days) for (const m of [mem.get(d), past.get(d)]) if (m && m.has(id)) { m.set(nv, m.get(id)); m.delete(id); } totCache = null; } };
 })();
 // 26/11 : Mot du jour – Journalier / Libre (motlibre.js) + tirage annuel du Défi du jour (370 mots de 6 lettres par an dès 2027)
 const ML = require("./motlibre")({ redis, REDIS, KEY: process.env.ML_KEY || RTOK || process.env.ADMIN_KEY || "" });
@@ -1449,6 +1449,54 @@ async function mergeGuest(name, p, gName, gTok, fresh) {
   players.set(gName, { guest: 1, merged: name, c: g.c, m: Date.now() }); savePlayer(gName);   // archivé, jamais redonné
   return gName;
 }
+// 03/12 : changement de pseudo (onglet Profil) — une fois tous les 30 jours, pseudo libre (les pseudos sont en majuscules : la casse ne compte pas).
+// Le compte est recopié sous le nouveau nom (réservation atomique NX), puis tout ce qui est rangé par pseudo suit : salons, classements
+// (général, Mot du jour, jour, semaine, par jeu), skin, coffre, Mot du jour et énigmes des jours passés. L'ancien pseudo reste réservé (pas réutilisable).
+const RENOM_MS = 30 * 864e5;
+const renomDispo = p => (p && p.ren ? p.ren + RENOM_MS : 0);
+const dateFrP = t => new Date(t).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" });
+async function renomme(name, p, b, out, bad) {
+  const nv = normPseudo(b.nouveau);
+  if (p.guest || isGuest(name)) return bad("nouveau", "Crée d'abord ton pseudo pour pouvoir le changer.");
+  if (nv === name) return bad("nouveau", "C'est déjà ton pseudo.");
+  if (/^INVIT/.test(nv) || !PSEUDO_RE.test(nv)) return bad("nouveau", "Pseudo : 2 à 7 caractères, lettres A-Z, chiffres et @ # _ (sans espace).");
+  const next = renomDispo(p);
+  if (Date.now() < next) return out(429, { error: "delai", next, msg: "Tu pourras changer de pseudo à partir du " + dateFrP(next) + "." });
+  const pris = () => out(409, { error: "pris", field: "nouveau", msg: "Le pseudo « " + nv + " » est déjà pris. Choisis-en un autre." });
+  if (creating.has(nv) || players.has(nv)) return pris();
+  try { if (await getPlayerStrict(nv)) return pris(); } catch (e) { return out(503, { error: "indispo", msg: "Le changement n'a pas pu se faire. Réessaie plus tard." }); }
+  let done; creating.set(nv, new Promise(z => done = z));
+  try {
+    const np = JSON.parse(JSON.stringify(p)); np.ren = Date.now(); np.prev = name; const token = newToken(np);
+    if (REDIS) { let r; try { r = await redis(["SET", "pl:" + nv, JSON.stringify(np), "NX"]); } catch (e) { return out(503, { error: "indispo", msg: "Le changement n'a pas pu se faire. Réessaie plus tard." }); } if (r !== "OK") return pris(); }
+    if (players.has(nv)) return pris();
+    players.set(nv, np); savePlayer(nv);
+    players.set(name, { renamed: nv, c: p.c, m: Date.now() }); savePlayer(name);   // ancien pseudo : réservé, plus de code secret, les jetons ne marchent plus
+    try { await suitPseudo(name, nv, np); } catch (e) { console.error("Changement de pseudo (suite) :", e.message); }
+    statAdd("compte:renomme");
+    return out(200, { name: nv, token, renom: renomDispo(np), msg: "Ton pseudo est maintenant " + nv + "." });
+  } finally { creating.delete(nv); done(); }
+}
+async function suitPseudo(old, nv, np) {
+  for (const id of Object.keys(np.acc || {})) { try { const a = await getAcc(id); if (!a) continue; let ch = false;
+    if (a.members[old]) { if (!a.members[nv]) a.members[nv] = a.members[old]; delete a.members[old]; ch = true; }
+    if (a.pend && a.pend[old]) { a.pend[nv] = a.pend[old]; delete a.pend[old]; ch = true; }
+    if (a.owner === old) { a.owner = nv; ch = true; }
+    if (ch) { saveAcc(a); evict(id, old); } } catch (e) {} }
+  if (rankMem.has(old)) { rankMem.set(nv, rankMem.get(old)); rankMem.delete(old); }
+  if (skinMem.has(old)) { skinMem.set(nv, skinMem.get(old)); skinMem.delete(old); }
+  for (const m of PER.values()) if (m.has(old)) { m.set(nv, m.get(old)); m.delete(old); }
+  const days = []; for (let t = Date.UTC(2026, 10, 20); ; t += 864e5) { const d = new Date(t).toISOString().slice(0, 10).replace(/-/g, ""); if (d > parisDay()) break; days.push(d); }
+  MJ.rename(old, nv, days); for (const d of days) { const m = EN_MEM.get(d); if (m && m.has(old)) { m.set(nv, m.get(old)); m.delete(old); } }
+  if (!REDIS) return;
+  const R = (...a) => redis(a).catch(() => null);
+  const zmove = async k => { const sc = await R("ZSCORE", k, old); if (sc !== null && sc !== undefined) { await R("ZADD", k, String(sc), nv); await R("ZREM", k, old); } };
+  const hmove = async k => { const v = await R("HGET", k, old); if (v !== null && v !== undefined) { await R("HSET", k, nv, v); await R("HDEL", k, old); } };
+  await zmove("rank"); await zmove("mj:pts"); await hmove("skins"); await R("RENAME", "bx:" + old, "bx:" + nv);
+  const per = new Set(); for (let i = 0; i < 22; i++) { const day = new Date(Date.now() + 3600e3 - i * 864e5).toISOString().slice(0, 10); per.add("d:" + day); const wk = weekOf(day); per.add("w:" + wk); ROIS.forEach(g => per.add("w:" + wk + ":g:" + g)); }
+  await Promise.all([...per].map(k => zmove("rank:" + k)));
+  await Promise.all(days.flatMap(d => [hmove("mj:" + d), hmove("en:" + d)]));
+}
 async function api(req, res, route) {
   const out = (code, o) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(o)); };
   if (req.method !== "POST") return out(405, { error: "méthode" });
@@ -1507,8 +1555,8 @@ async function api(req, res, route) {
     if (!pinOk) return bad("pin", PIN_DETAIL);
     const lk = locked("pl:" + name) || locked("ip:" + ip); if (lk) return tooMany(lk);
     // même calcul et même message que le pseudo existe ou non : on ne révèle pas lequel est faux
-    const h = hashPin(b.pin, p && !p.guest ? p.salt : DUMMY_SALT);   // un compte invité n'a pas de code secret
-    const ok = !!p && !p.guest && h.length === p.h.length && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.h));
+    const h = hashPin(b.pin, p && !p.guest && p.salt ? p.salt : DUMMY_SALT);   // un compte invité n'a pas de code secret
+    const ok = !!p && !p.guest && !!p.h && h.length === p.h.length && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.h));
     if (!ok) { fail("pl:" + name, 5, 15 * 60e3); fail("ip:" + ip, 30, 15 * 60e3); return out(401, { error: "ident", msg: "Identifiants incorrects." }); }
     fails.delete("pl:" + name); const token = newToken(p);
     const mg = await mergeGuest(name, p, b.guest, b.gtoken, false); savePlayer(name);
@@ -1519,8 +1567,8 @@ async function api(req, res, route) {
   if (route === "delme") {
     if (!pinOk) return bad("pin", PIN_DETAIL);
     const lk = locked("pl:" + name) || locked("ip:" + ip); if (lk) return tooMany(lk);
-    const h = hashPin(b.pin, p && !p.guest ? p.salt : DUMMY_SALT);
-    const ok = !!p && !p.guest && h.length === p.h.length && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.h));
+    const h = hashPin(b.pin, p && !p.guest && p.salt ? p.salt : DUMMY_SALT);
+    const ok = !!p && !p.guest && !!p.h && h.length === p.h.length && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.h));
     if (!ok) { fail("pl:" + name, 5, 15 * 60e3); fail("ip:" + ip, 30, 15 * 60e3); return out(401, { error: "ident", msg: "Identifiants incorrects." }); }
     try { await deleteAccount(name, p); } catch (e) { console.error("Suppression de compte :", e.message); return out(503, { error: "indispo", msg: "La suppression n'a pas pu se faire. Réessaie plus tard." }); }
     statAdd("compte:supprime");
@@ -1528,7 +1576,8 @@ async function api(req, res, route) {
   }
   if (!authed()) return out(401, { error: "jeton", msg: "Reconnecte-toi avec ton code secret." });
   if (["salons", "sjoin", "screate", "skick", "scode", "sleave", "sdelete", "sdecide"].includes(route)) return void await salonApi(route, name, p, b, ip, out, bad);
-  if (route === "me") { let list = null; try { list = await salonList(name, p); } catch {} return out(200, { name, salons: list, pts: ptsOut(p), solo: Object.keys(p.solo || {}), coins: ensureWallet(p).coins, skin: p.skin || "" }); }
+  if (route === "rename") return renomme(name, p, b, out, bad);
+  if (route === "me") { let list = null; try { list = await salonList(name, p); } catch {} return out(200, { name, salons: list, renom: renomDispo(p), pts: ptsOut(p), solo: Object.keys(p.solo || {}), coins: ensureWallet(p).coins, skin: p.skin || "" }); }
   // skin du profil : le serveur vérifie que l'habillage existe et qu'il est débloqué (points au total, ou mois de décembre pour l'Hiver)
   if (route === "skin") {
     const id = String(b.skin || "");
@@ -2025,7 +2074,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|snk|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|snk|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
   if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }
