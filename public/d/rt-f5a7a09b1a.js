@@ -213,22 +213,36 @@
     st.textContent = ".fen,.rt-f,#entre{position:relative}.fen-x{position:absolute;top:8px;right:8px;z-index:5;width:38px;height:38px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,243,223,.12);color:#fff3df;font:800 1.5rem/1 Nunito,sans-serif;cursor:pointer;padding:0}.fen-x:active{transform:scale(.92)}" +
       "#revoirB{position:fixed;left:50%;z-index:140;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 22px;border:0;border-radius:999px;background:#ffd23f;color:#3b1d5c;font:900 1rem Nunito,sans-serif;box-shadow:0 4px 0 #c99a12,0 8px 20px rgba(0,0,0,.35);cursor:pointer}#revoirB[hidden]{display:none}";
     document.head.appendChild(st);
-    let cible = null; const B = document.createElement("button"); B.id = "revoirB"; B.type = "button"; B.hidden = true; B.textContent = "Suivant ›";
-    B.onclick = () => { B.hidden = true; if (cible) cible.hidden = false; cible = null; };
-    const pose = () => { const k = [...document.querySelectorAll("#clavier, .fl-clavier, .mg-boutons, .vf-btns, .sp-pad")].find(e => e.offsetParent); const r = k && k.getBoundingClientRect();
-      if (r && r.top > 120) { B.style.top = (r.top - 54) + "px"; B.style.bottom = ""; } else { B.style.top = ""; B.style.bottom = "calc(24px + env(safe-area-inset-bottom))"; } };
+    // 03/12 (soir) : le bouton « Suivant » et les fenêtres restent dans leur zone (l'écran où ils sont nés).
+    // Zone = la vue affichée (main.vue) ; on change d'onglet → le « Suivant » disparaît et les fenêtres de l'ancien écran se ferment.
+    const zone = () => { const v = [...document.querySelectorAll("main.vue")].find(e => !e.hidden && e.offsetParent !== null); return v ? v.id : ""; };
+    let cible = null, zB = "", zPrec = null; const B = document.createElement("button"); B.id = "revoirB"; B.type = "button"; B.hidden = true; B.textContent = "Suivant ›";
+    const oublie = () => { B.hidden = true; cible = null; };
+    B.onclick = () => { const c = cible; oublie(); if (c && zone() === zB) c.hidden = false; };
+    const pose = () => {   // au-dessus du clavier de l'écran, sinon au-dessus de la barre du bas ; toujours dans l'écran visible
+      const k = [...document.querySelectorAll("#clavier, .fl-clavier, .mg-boutons, .vf-btns, .sp-pad")].find(e => e.offsetParent && e.getBoundingClientRect().height > 0);
+      const r = k && k.getBoundingClientRect(), nav = document.getElementById("nav"), n = nav && nav.offsetParent ? nav.getBoundingClientRect() : null;
+      const bas = n && n.top > 0 ? innerHeight - n.top + 14 : 24, h = innerHeight;
+      if (r && r.top > 120 && r.top < h) { B.style.top = Math.max(70, Math.min(r.top - 54, h - bas - 46)) + "px"; B.style.bottom = ""; }
+      else { B.style.top = ""; B.style.bottom = "calc(" + bas + "px + env(safe-area-inset-bottom))"; } };
+    addEventListener("resize", () => { if (!B.hidden) pose(); });
     function ferme(f) {
       const v = f.id === "entre" ? f : f.parentElement, bt = [...f.querySelectorAll("button")].filter(b => b.offsetParent && !b.classList.contains("fen-x"));
       const rep = bt.find(b => /Reprendre le jeu/.test(b.textContent)); if (rep) return rep.click();
       const fer = bt.find(b => /^\s*(Fermer|Annuler|Plus tard)\s*$/.test(b.textContent)); if (fer) return fer.click();
-      v.hidden = true; cible = v; pose(); B.hidden = false;
+      v.hidden = true; cible = v; zB = zone(); pose(); B.hidden = false;
     }
     const scan = () => {
       if (!B.parentNode && document.body) document.body.appendChild(B);
       document.querySelectorAll(".voile > .fen, .rt-voile > .rt-f, #entre").forEach(f => { if (f.querySelector(":scope > .fen-x")) return;
         const x = document.createElement("button"); x.type = "button"; x.className = "fen-x"; x.setAttribute("aria-label", "Fermer la fenêtre"); x.textContent = "×";
         x.onclick = e => { e.stopPropagation(); ferme(f); }; f.prepend(x); });
-      if (!B.hidden && (!cible || !cible.hidden || document.querySelector(".voile:not([hidden]), .rt-voile:not([hidden])"))) { B.hidden = true; cible = null; }
+      const z = zone();
+      document.querySelectorAll(".voile").forEach(v => { if (v.hidden) { delete v.dataset.z; return; } if (!("z" in v.dataset)) v.dataset.z = z; });
+      if (zPrec !== null && z !== zPrec) document.querySelectorAll(".voile:not([hidden])").forEach(v => { if (v.dataset.z && v.dataset.z !== z) { v.hidden = true; delete v.dataset.z; } });
+      zPrec = z;
+      if (!B.hidden && (!cible || !cible.hidden || z !== zB || document.querySelector(".voile:not([hidden]), .rt-voile:not([hidden])"))) oublie();
+      else if (!B.hidden) pose();
     };
     let t = 0; const plus_tard = () => { if (!t) t = requestAnimationFrame(() => { t = 0; scan(); }); };
     new MutationObserver(plus_tard).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
