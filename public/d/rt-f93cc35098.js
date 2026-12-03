@@ -204,4 +204,34 @@
   RT.va = go => { if (window.RT_ALLER && window.RT_ALLER(go)) return; const u = RT.url(go); if (location.pathname + location.hash === u) location.reload(); else location.href = u; };
 
   tic();
+
+  // 03/12 (Juvenal) : une petite croix sur chaque fenêtre pour revoir la page derrière (sa partie, la solution).
+  // Fenêtre de pause → la croix reprend le jeu ; fenêtre avec Fermer / Annuler → même effet ; sinon (fin de partie, défi, marche suivante)
+  // la fenêtre se cache et un bouton « Suivant » au-dessus du clavier la rouvre : le joueur n'est jamais bloqué.
+  (() => {
+    const st = document.createElement("style");
+    st.textContent = ".fen,.rt-f,#entre{position:relative}.fen-x{position:absolute;top:8px;right:8px;z-index:5;width:38px;height:38px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,243,223,.12);color:#fff3df;font:800 1.5rem/1 Nunito,sans-serif;cursor:pointer;padding:0}.fen-x:active{transform:scale(.92)}" +
+      "#revoirB{position:fixed;left:50%;z-index:140;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 22px;border:0;border-radius:999px;background:#ffd23f;color:#3b1d5c;font:900 1rem Nunito,sans-serif;box-shadow:0 4px 0 #c99a12,0 8px 20px rgba(0,0,0,.35);cursor:pointer}#revoirB[hidden]{display:none}";
+    document.head.appendChild(st);
+    let cible = null; const B = document.createElement("button"); B.id = "revoirB"; B.type = "button"; B.hidden = true; B.textContent = "Suivant ›";
+    B.onclick = () => { B.hidden = true; if (cible) cible.hidden = false; cible = null; };
+    const pose = () => { const k = [...document.querySelectorAll("#clavier, .fl-clavier, .mg-boutons, .vf-btns, .sp-pad")].find(e => e.offsetParent); const r = k && k.getBoundingClientRect();
+      if (r && r.top > 120) { B.style.top = (r.top - 54) + "px"; B.style.bottom = ""; } else { B.style.top = ""; B.style.bottom = "calc(24px + env(safe-area-inset-bottom))"; } };
+    function ferme(f) {
+      const v = f.id === "entre" ? f : f.parentElement, bt = [...f.querySelectorAll("button")].filter(b => b.offsetParent && !b.classList.contains("fen-x"));
+      const rep = bt.find(b => /Reprendre le jeu/.test(b.textContent)); if (rep) return rep.click();
+      const fer = bt.find(b => /^\s*(Fermer|Annuler|Plus tard)\s*$/.test(b.textContent)); if (fer) return fer.click();
+      v.hidden = true; cible = v; pose(); B.hidden = false;
+    }
+    const scan = () => {
+      if (!B.parentNode && document.body) document.body.appendChild(B);
+      document.querySelectorAll(".voile > .fen, .rt-voile > .rt-f, #entre").forEach(f => { if (f.querySelector(":scope > .fen-x")) return;
+        const x = document.createElement("button"); x.type = "button"; x.className = "fen-x"; x.setAttribute("aria-label", "Fermer la fenêtre"); x.textContent = "×";
+        x.onclick = e => { e.stopPropagation(); ferme(f); }; f.prepend(x); });
+      if (!B.hidden && (!cible || !cible.hidden || document.querySelector(".voile:not([hidden]), .rt-voile:not([hidden])"))) { B.hidden = true; cible = null; }
+    };
+    let t = 0; const plus_tard = () => { if (!t) t = requestAnimationFrame(() => { t = 0; scan(); }); };
+    new MutationObserver(plus_tard).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    if (document.readyState === "loading") addEventListener("DOMContentLoaded", scan); else scan();
+  })();
 })();
