@@ -1116,7 +1116,8 @@ async function mlpApi(b, out, ip) {
     if (s.fin || s.out) return out(200, { tok: b.tok, ...mlpView(s) });
     const r = mlpEssai(s, b.g); if (r.refus) return out(200, { refus: r.refus });
     let gained = 0; if (r.trouve) { s.pts = (s.pts || 0) + r.gain; if (who) gained = await mlAward(who, pl, s.id + ":" + (s.e - 1), r.gain); }
-    return out(200, { tok: ML.seal(s), ...mlpView(s), last: s.last, ...r, gained });
+    // 03/12 : r.L (longueur du mot qui vient d'être trouvé) écrasait la longueur de la marche suivante → grille à 4 cases pour un mot de 5 lettres
+    return out(200, { tok: ML.seal(s), ...r, ...mlpView(s), last: s.last, gained });
   }
   // ---- course à deux (compte obligatoire : les deux joueurs sont nommés au classement)
   if (!/^c/.test(String(b.op || ""))) return out(400, { error: "op" });
@@ -1142,7 +1143,7 @@ async function mlpApi(b, out, ip) {
     s.at = Date.now(); let gained = 0;
     if (r.trouve) { s.pts = (s.pts || 0) + r.gain; gained = await mlAward(who, pl, c.id + ":" + who + ":" + (s.e - 1), r.gain, false); }
     courseJudge(c); const bonus = await courseBonus(c); if (c.win === who) gained += bonus;
-    return out(200, { ...courseView(c, who), last: s.last, ...r, gained: Math.round(gained * 10) / 10 });
+    return out(200, { ...r, ...courseView(c, who), last: s.last, gained: Math.round(gained * 10) / 10 });
   }
   return out(400, { error: "op" });
 }
