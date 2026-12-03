@@ -1441,6 +1441,10 @@ async function mergeGuest(name, p, gName, gTok, fresh) {
     for (const [game, d] of Object.entries(g.solo || {})) { p.solo = p.solo || {}; if (!p.solo[game]) p.solo[game] = d; }
     if (typeof g.coins === "number" && g.coins > 70) { ensureWallet(p); p.coins += g.coins - 70; }   // seulement ce que l'invité a gagné en plus des 70 de départ
   }
+  // 03/12 : les points de l'invité comptent aussi dans les classements du jour, de la semaine et par jeu (avant : seulement le général)
+  if (g.pts && g.pts.d && !HORS_CLASSEMENT.has(name)) { const lim = new Date(Date.now() + 3600e3 - 21 * 864e5).toISOString().slice(0, 10);
+    for (const [day, o] of Object.entries(g.pts.d)) { if (day < lim) continue; const wk = weekOf(day);
+      for (const [game, v] of Object.entries(o || {})) if (v > 0) { perInc("w:" + wk, name, v); perInc("d:" + day, name, v); perInc("w:" + wk + ":g:" + game, name, v); } } }
   // salons et tables : la place de l'invité passe au compte
   for (const id of Object.keys(g.acc || {})) { try { const a = await getAcc(id); if (!a || !a.members[gName]) continue;
     if (!a.members[name]) a.members[name] = a.members[gName]; delete a.members[gName]; if (a.owner === gName) a.owner = name;
