@@ -19,7 +19,7 @@ const PILOTE = `window.__pilote = setInterval(() => {
   ok(await a.locator('#jeux [data-j=sp]').count() === 1, 'carte Serpent des mots dans l\'appli');
   await a.goto(U + '/serpent'); await sleep(700);
   ok(await a.isVisible('#debut') && await a.isVisible('#defierSalon') && await a.isVisible('#rapide'), 'fenêtre de départ (comme celle de l\'appli) : niveaux, « Défier des joueurs de mon salon », duel rapide');
-  await a.click('#niveaux button[data-v=facile]'); await sleep(800);
+  await a.click('#niveaux button[data-v=facile]'); await a.click('#jouerSeul'); await sleep(800);
   const e0 = await a.evaluate(() => { const G = __sp.etat(); return { mot: G.mot.w, lettres: G.lettres.length, def: document.querySelector('#def').textContent }; });
   ok(e0.mot.length >= 4 && e0.lettres === 3 && e0.def.length > 2, 'Facile : la prochaine lettre et 2 pièges (' + e0.mot + ', « ' + e0.def + ' »)');
   await a.click('#maison'); await sleep(300);

@@ -61,7 +61,17 @@
   const hv = () => document.documentElement.style.setProperty("--hv", window.innerHeight + "px");
   hv(); addEventListener("resize", hv); addEventListener("orientationchange", () => setTimeout(hv, 300));
   const nb = n => (Math.round((+n || 0) * 10) / 10).toLocaleString("fr-FR");
-  const RT = window.RT = { nb, icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
+  // 04/12 : sélecteur de niveau commun à tous les jeux. Choisir un niveau ne lance rien : il est seulement retenu et coché.
+  // La partie se lance avec « Jouer seul », « Défier des joueurs du salon » ou « Défier un inconnu ».
+  function niveaux(el, liste, choisi, change) {
+    if (!liste.some(x => x[0] === choisi)) choisi = (liste.find(x => x[0] === "normal") || liste[0])[0];
+    el.setAttribute("role", "radiogroup"); el.setAttribute("aria-label", "Niveau");
+    el.innerHTML = liste.map(([v, t]) => '<button type="button" class="btn niv" role="radio" data-v="' + v + '"><span class="niv-ok" aria-hidden="true">✓</span>' + t + "</button>").join("");
+    const peint = v => el.querySelectorAll("button").forEach(b => { const on = b.dataset.v === v; b.classList.toggle("choisi", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
+    peint(choisi); el.querySelectorAll("button").forEach(b => b.onclick = () => { peint(b.dataset.v); if (change) change(b.dataset.v); });
+    return choisi;
+  }
+  const RT = window.RT = { niveaux, nb, icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
 
   // ---------- styles des fenêtres (mêmes couleurs que l'appli, fonctionnent aussi dans les jeux d'action) ----------
   const css = document.createElement("style");
@@ -91,9 +101,8 @@
 .rt-etat.ok{background:#2ec4b6;color:#fff}.rt-etat.ko{background:#ff6b6b;color:#fff}
 .rt-temps{height:8px;border-radius:9px;background:#2b1442;overflow:hidden;margin:12px 0 2px}.rt-temps i{display:block;height:100%;background:#ffd23f;transform-origin:left;transition:transform 1s linear}
 .rt-tete{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:4px}
-.rt-niv{display:flex;gap:8px;justify-content:center;margin:10px 0 2px}
-.rt-niv button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;background:#3b1d5c;font-weight:1000}
-.rt-niv button.on{background:#ffd23f;color:#2a0f1a}
+.rt-niv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+.rt-niv .btn.niv{padding-left:4px;padding-right:4px}
 .rt-toast{pointer-events:none;position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:210;background:#2b1442;color:#fff3df;padding:12px 18px;border-radius:16px;font:800 1rem Nunito,system-ui,sans-serif;box-shadow:0 10px 30px rgba(10,2,20,.5);max-width:calc(100vw - 30px);text-align:center}
 `;
   css.textContent += ".ic{width:1.2em;height:1.2em;flex:none;vertical-align:-.22em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.btn .ic,.rt-b .ic{margin-right:.35em}";
@@ -173,12 +182,12 @@
     const max = MAXJ[jeu] - 1, autres = r.salon.membres.filter(m => m.name !== r.moi);
     FEN = { type: "choix" };
     const f = ouvre("<h2>Qui veux-tu défier" + N + "?</h2><p><b>" + esc(JEUX[jeu]) + "</b> · salon « " + esc(r.salon.nom) + " »" + (max > 1 ? "<br>Choisis jusqu'à " + max + " joueurs." : "") + "</p>" +
-      (jeu === "ml" ? "" : '<div class="rt-niv" id="rtNiv">' + Object.keys(NIVN).map(k => '<button type="button" data-v="' + k + '" class="' + (k === niv ? "on" : "") + '">' + NIVN[k] + "</button>").join("") + "</div>") +
+      (jeu === "ml" ? "" : '<div class="niveaux rt-niv" id="rtNiv"></div>') +
       '<div class="rt-qui">' + (autres.length ? autres.map(m => '<label class="' + (m.enLigne ? "" : "off") + '"><input type="checkbox" value="' + esc(m.name) + '"' + (m.enLigne ? (pre && pre.includes(m.name) ? " checked" : "") : " disabled") + ">" + av(m.name, m.skin, 40) + '<span class="n"><b>' + esc(m.name) + "</b><small>" + (m.enLigne ? (m.joue ? "joue à " + esc(m.joue) : "en ligne" + (OU[m.ou] ? " · " + OU[m.ou] : "")) : "hors ligne") + '</small></span><i class="rt-pt' + (m.enLigne ? " on" : "") + '"></i></label>').join("") : '<p>Personne d\'autre dans ce salon pour l\'instant. Invite tes amis depuis l\'onglet Salon.</p>') + "</div>" +
       '<button class="rt-b j" id="rtGo" type="button"' + (pre && pre.length ? "" : " disabled") + '>Envoyer le défi</button><button class="rt-l" id="rtX" type="button">Annuler</button>');
     const coches = () => [...f.querySelectorAll(".rt-qui input:checked")].map(x => x.value);
     f.querySelectorAll(".rt-qui input").forEach(x => x.onchange = () => { if (coches().length > max) { x.checked = false; toast(JEUX[jeu] + " : " + max + " adversaire" + (max > 1 ? "s" : "") + " au plus."); } f.querySelector("#rtGo").disabled = !coches().length; });
-    f.querySelectorAll("#rtNiv button").forEach(b => b.onclick = () => { niv = b.dataset.v; LS.set("mp-defi-niv", niv); f.querySelectorAll("#rtNiv button").forEach(x => x.classList.toggle("on", x === b)); });
+    const rn = f.querySelector("#rtNiv"); if (rn) niv = niveaux(rn, Object.entries(NIVN), niv, v => { niv = v; LS.set("mp-defi-niv", v); });   // 04/12 : même sélecteur que la fenêtre du jeu
     f.querySelector("#rtX").onclick = ferme;
     f.querySelector("#rtGo").onclick = async () => {
       try { const d = await api("sal", { op: "defie", salon: RT.salon(), a: coches(), jeu, niv }); FEN = { type: "defi", id: d.defi.id }; peintDefi(d.defi); tic(true); } catch (e) { toast(e.message); }

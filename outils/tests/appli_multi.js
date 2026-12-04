@@ -53,7 +53,7 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   { const c = await br.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); p.on("pageerror", e => errs.push(e.message));
     const C3 = await api("create", { name: ("R" + Math.floor(Math.random() * 90000 + 10000)).slice(0, 7), pin: "2468" });
     await p.goto(U + "/mentions-legales"); await p.evaluate(m => localStorage.setItem("fl-me", JSON.stringify(m)), { name: C3.name, token: C3.token }); await p.goto(U + "/appli"); await sleep(1200);
-    await p.click("#jeux [data-j=mm]"); await sleep(300); await p.click("#fjNiv button[data-v=facile]"); await sleep(1200);
+    await p.click("#jeux [data-j=mm]"); await sleep(300); await p.click("#fjNiv button[data-v=facile]"); await p.click("#fjSeul"); await sleep(1200);
     await p.goBack().catch(() => {}); await sleep(500);
     ok(await p.isVisible("#fenQuit") && await p.isVisible("#fqPause") && await p.isVisible("#fqAnnuler") && await p.isVisible("#fqAccueil") && await p.isVisible("#v-jeu"), "retour du téléphone dans un jeu : reprendre / pause / annuler / accueil");
     await p.click("#fqPause"); await sleep(200); ok(await p.isVisible("#fenPause"), "« Mettre en pause » : écran de pause"); await p.click("#fpReprendre"); await sleep(200);
@@ -64,12 +64,12 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
     // « Annuler la partie » (Juvenal, 29/11) : vrai retour à l'accueil, aucune fenêtre du jeu, plus de « Reprendre ma partie »
     for (const j of ["fl", "mm"]) {
       await p.click("#nav [data-v=accueil]"); await sleep(300); await p.click("#jeux [data-j=" + j + "]"); await sleep(300);
-      if (await p.isVisible("#fjReprendre")) await p.click("#fjReprendre"); else await p.click("#fjNiv button[data-v=normal]"); await sleep(1500);
+      if (await p.isVisible("#fjReprendre")) await p.click("#fjReprendre"); else { await p.click("#fjNiv button[data-v=normal]"); await p.click("#fjSeul"); } await sleep(1500);
       await p.goBack().catch(() => {}); await sleep(500); await p.click("#fqAnnuler"); await sleep(600);
       ok(await p.isVisible("#v-accueil") && !(await p.isVisible("#fenJeu")) && !(await p.evaluate(k => localStorage.getItem(k), "mp-" + j + "-partie")), "« Annuler la partie » (" + j + ") : accueil, partie effacée");
       await p.click("#jeux [data-j=" + j + "]"); await sleep(300); ok(!(await p.isVisible("#fjReprendre")), "après Annuler (" + j + ") : plus de « Reprendre ma partie »"); await p.click("#fenJeuX"); await sleep(200);
     }
-    await p.click("#jeux [data-j=fl]"); await sleep(300); await p.click("#fjNiv button[data-v=facile]"); await sleep(1500); await p.reload(); await sleep(1800);
+    await p.click("#jeux [data-j=fl]"); await sleep(300); await p.click("#fjNiv button[data-v=facile]"); await p.click("#fjSeul"); await sleep(1500); await p.reload(); await sleep(1800);
     await p.click("#fqAnnuler"); await sleep(600); ok(await p.isVisible("#v-accueil") && !(await p.isVisible("#fenJeu")) && !(await p.evaluate(() => localStorage.getItem("mp-fl-partie"))), "actualisation puis « Annuler » : accueil, partie effacée");
     await c.close(); }
   // Mot du jour dans l'appli

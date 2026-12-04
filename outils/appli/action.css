@@ -113,20 +113,7 @@ body {
   display: inline-block;
   margin-top: 8px;
 }
-.fj-s {
-  margin: 6px 0 4px;
-  font-weight: 900;
-  color: var(--doux);
-}
-.niveaux {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.niveaux .btn {
-  padding-left: 4px;
-  padding-right: 4px;
-}
+/* .fj-s et .niveaux : style commun dans appli.css (04/12) */
 .voile[hidden],
 .fen [hidden] {
   display: none !important;

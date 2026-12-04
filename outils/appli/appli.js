@@ -216,14 +216,14 @@
   // ---------- fenêtre d'un jeu : reprendre, niveau (seul), défier des joueurs de son salon ----------
   const CONF = {
     md: { txt: "Un mot par jour (6 ou 7 lettres), le même pour tous. La première lettre est donnée, 6 essais.", seul: "Jouer au Mot du jour", regle: 5 },
-    ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.", seul: "Jouer seul", multi: "ml", rapide: "Course contre un inconnu", regle: 6 },
+    ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.", seul: "Jouer seul", multi: "ml", rapide: "Défier un inconnu", regle: 6 },
     mg: { txt: "Lis la définition, puis attrape les syllabes dans l'ordre pour former le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
     fl: { txt: "Remplis la grille à l'aide des définitions.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", save: "mp-fl-partie", regle: 8 },
     mm: { txt: "Retrouve tous les mots cachés dans la grille, dans tous les sens.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie", regle: 9 },
-    // jeux d'action : même fenêtre ; le niveau choisi ouvre leur écran et la partie démarre tout de suite
+    // jeux d'action : même fenêtre ; « Jouer seul » ouvre leur écran au niveau choisi et la partie démarre tout de suite
     tm: { txt: "Lis la définition, puis tranche les syllabes dans l'ordre pour écrire le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "tm", cle: "tranche", regle: 2 },
     vf: { txt: "Un mot s'affiche : est-il bien écrit ? Réponds avant la fin de la barre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "vf", cle: "vraifaux", regle: 4 },
-    sp: { txt: "Lis la définition, puis mange les lettres dans l'ordre pour écrire le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "sp", cle: "serpent", rapide: "Duel contre un inconnu", regle: 3 },
+    sp: { txt: "Lis la définition, puis mange les lettres dans l'ordre pour écrire le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "sp", cle: "serpent", rapide: "Défier un inconnu", regle: 3 },
   };
   function partieGardee(cle) { try { const g = JSON.parse(LS.get(cle) || "null"); return !!(g && !g.fini); } catch (e) { return false; } }
   function ouvreJeu(j) {
@@ -231,17 +231,17 @@
     $("#fjT").textContent = j.nom; $("#fjP").textContent = c.txt;
     $("#fjReprendre").hidden = !(c.save && partieGardee(c.save));
     $("#fjReprendre").onclick = () => { fermeFens(); ouvreNatif(j.id, { reprendre: true }); };
-    $("#fjNivT").hidden = !c.nv;
-    $("#fjNiv").className = "niveaux" + (c.nv ? "" : " seul");
-    $("#fjNiv").innerHTML = c.nv ? c.nv.map(([v, t]) => '<button type="button" class="btn' + (v === dernier ? " jaune" : "") + '" data-v="' + v + '">' + t + "</button>").join("") : '<button type="button" class="btn jaune" data-v="">' + esc(c.seul) + "</button>";
-    $$("#fjNiv button").forEach(b => b.onclick = () => {
-      fermeFens(); if (b.dataset.v) LS.set(cle, b.dataset.v);
-      if (j.act) { location.href = j.url + "#niv/" + b.dataset.v; return; }
-      if (j.id === "ml") return jouerSolo(); ouvreNatif(j.id, { niv: b.dataset.v });
-    });
-    $("#fjMulti").hidden = !c.multi; $("#fjMulti").onclick = () => { fermeFens(); RT.choisir(c.multi, LS.get(cle) || "normal"); };
+    // 04/12 : choisir un niveau ne lance plus la partie ; on lance avec « Jouer seul », « Défier des joueurs du salon » ou « Défier un inconnu »
+    $("#fjNivT").hidden = !c.nv; $("#fjNiv").hidden = !c.nv;
+    let niv = c.nv ? RT.niveaux($("#fjNiv"), c.nv, dernier, v => { niv = v; LS.set(cle, v); }) : "";
+    if (c.nv) LS.set(cle, niv);
+    $("#fjSeul").textContent = c.seul || "Jouer seul";
+    $("#fjSeul").onclick = () => { fermeFens();
+      if (j.act) { location.href = j.url + "#niv/" + niv; return; }
+      if (j.id === "ml") return jouerSolo(); ouvreNatif(j.id, { niv }); };
+    $("#fjMulti").hidden = !c.multi; $("#fjMulti").onclick = () => { fermeFens(); RT.choisir(c.multi, niv || "normal"); };
     $("#fjRapide").hidden = !c.rapide; $("#fjRapideT").textContent = c.rapide || "";
-    $("#fjRapide").onclick = () => { fermeFens(); if (j.act) location.href = j.url + "#rapide/" + (LS.get(cle) || "normal"); else lanceCourse("cquick"); };
+    $("#fjRapide").onclick = () => { fermeFens(); if (j.act) location.href = j.url + "#rapide/" + (niv || "normal"); else lanceCourse("cquick"); };
     $("#fjRegles").onclick = () => { fermeFens(); montre("regles"); setTimeout(() => { const r = $$("#v-regles .regle")[c.regle]; if (r) r.scrollIntoView({ block: "start" }); }, 60); };
     ouvreFen("#fenJeu");
   }

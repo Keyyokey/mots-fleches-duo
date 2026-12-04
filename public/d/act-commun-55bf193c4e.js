@@ -56,9 +56,8 @@
     $("#titre").textContent = cfg.nom; document.title = cfg.nom + " — Motipop";
     $("#regles").innerHTML = cfg.regles.map(r => "<li>" + r + "</li>").join(""); $("#debutTxt").textContent = cfg.txt || "";
     $("#commentJouer").onclick = () => { const r = $("#regles"); r.hidden = !r.hidden; $("#commentJouer").textContent = r.hidden ? "Comment jouer ?" : "Masquer les règles"; };
-    const dernier = LS.get("mp-act-niv-" + cfg.cle) || cfg.niveaux[0][0];
-    $("#niveaux").innerHTML = cfg.niveaux.map(([v, t]) => '<button type="button" class="btn' + (v === dernier ? " jaune" : "") + '" data-v="' + v + '">' + t + "</button>").join("");
-    $$("#niveaux button").forEach(b => b.onclick = () => { LS.set("mp-act-niv-" + cfg.cle, b.dataset.v); lance(b.dataset.v); });
+    // 04/12 : le niveau se choisit (coché), il ne lance plus la partie ; « Jouer seul » la lance
+    $("#jouerSeul").onclick = () => lance(nivChoisi());
     $("#son").onclick = () => { muet = !muet; LS.set("mp-act-muet", muet ? "1" : "0"); peintSon(); };
     peintSon();
     $("#rejouer").onclick = () => lance(NIV);
@@ -79,7 +78,7 @@
     // 29/11 : jouer à plusieurs — on choisit qui défier parmi les membres connectés de son salon (l'invité reçoit le défi)
     // (même fenêtre que celle de l'appli : niveau, défier des joueurs de mon salon, partie rapide, comment jouer)
     if (CFG.multi && window.RT) { $("#defierSalon").hidden = false; $("#defierSalon").onclick = () => RT.choisir(CFG.multi, LS.get("mp-act-niv-" + cfg.cle) || "normal"); }
-    if (CFG.rapide) { $("#rapide").hidden = false; $("#rapideT").textContent = CFG.rapide.label; $("#rapide").onclick = () => CFG.rapide.fn(); }
+    if (CFG.rapide) { $("#rapide").hidden = false; $("#rapideT").textContent = "Défier un inconnu"; $("#rapide").onclick = () => CFG.rapide.fn(); }
     if (window.RT) RT.ou(cfg.cle === "vraifaux" ? "vf" : cfg.cle === "tranche" ? "tm" : "sp");
     const mp = location.hash.match(/^#partie\/([A-Z]{6})$/);
     if (mp && CFG.joueMulti) { history.replaceState(null, "", location.pathname); return multi(mp[1]); }
@@ -119,7 +118,8 @@
   function reprendre() { fige = false; ferme(); }
   addEventListener("popstate", () => { if (enCours) { history.pushState({ partie: 1 }, ""); demandeQuitter(); } else { arme = false; versAccueil(); } });
   addEventListener("keydown", e => { if (e.key === "Escape" && enCours) { e.preventDefault(); fige ? reprendre() : demandeQuitter(); } });
-  function montreDebut() { const r = LS.get("mp-act-niv-" + CFG.cle); $$("#niveaux button").forEach(b => b.classList.toggle("jaune", b.dataset.v === (r || CFG.niveaux[0][0]))); ouvre("debut"); }
+  const nivChoisi = () => { const r = LS.get("mp-act-niv-" + CFG.cle); return CFG.niveaux.some(x => x[0] === r) ? r : "normal"; };
+  function montreDebut() { const k = "mp-act-niv-" + CFG.cle; LS.set(k, RT.niveaux($("#niveaux"), CFG.niveaux, nivChoisi(), v => LS.set(k, v))); ouvre("debut"); }
   async function lance(niv, opts) {
     NIV = niv; $("#finT").textContent = "Partie terminée"; $("#niv").textContent = (CFG.niveaux.find(x => x[0] === niv) || [, ""])[1]; ferme(); enCours = true; fige = false; GID = null; retiens({ niv });
     if (!arme) { arme = true; try { history.pushState({ partie: 1 }, ""); } catch (e) {} }

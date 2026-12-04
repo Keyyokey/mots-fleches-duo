@@ -61,7 +61,17 @@
   const hv = () => document.documentElement.style.setProperty("--hv", window.innerHeight + "px");
   hv(); addEventListener("resize", hv); addEventListener("orientationchange", () => setTimeout(hv, 300));
   const nb = n => (Math.round((+n || 0) * 10) / 10).toLocaleString("fr-FR");
-  const RT = window.RT = { nb, icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
+  // 04/12 : sélecteur de niveau commun à tous les jeux. Choisir un niveau ne lance rien : il est seulement retenu et coché.
+  // La partie se lance avec « Jouer seul », « Défier des joueurs du salon » ou « Défier un inconnu ».
+  function niveaux(el, liste, choisi, change) {
+    if (!liste.some(x => x[0] === choisi)) choisi = (liste.find(x => x[0] === "normal") || liste[0])[0];
+    el.setAttribute("role", "radiogroup"); el.setAttribute("aria-label", "Niveau");
+    el.innerHTML = liste.map(([v, t]) => '<button type="button" class="btn niv" role="radio" data-v="' + v + '"><span class="niv-ok" aria-hidden="true">✓</span>' + t + "</button>").join("");
+    const peint = v => el.querySelectorAll("button").forEach(b => { const on = b.dataset.v === v; b.classList.toggle("choisi", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
+    peint(choisi); el.querySelectorAll("button").forEach(b => b.onclick = () => { peint(b.dataset.v); if (change) change(b.dataset.v); });
+    return choisi;
+  }
+  const RT = window.RT = { niveaux, nb, icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
 
   // ---------- styles des fenêtres (mêmes couleurs que l'appli, fonctionnent aussi dans les jeux d'action) ----------
   const css = document.createElement("style");

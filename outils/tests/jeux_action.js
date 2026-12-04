@@ -14,7 +14,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ---- Vrai ou faux
   await p.click('#jeux [data-j=vf]'); await sleep(400);
   ok(await p.isVisible('#fenJeu') && await p.locator('#fjNiv button').count() === 3 && await p.isVisible('#fjMulti'), 'Vrai ou faux : même fenêtre que les autres jeux, sur l\'accueil (3 niveaux, défier)');
-  await p.click('#fjNiv button[data-v=facile]'); await p.waitForURL(/vraifaux/); await sleep(900);
+  await p.click('#fjNiv button[data-v=facile]'); await p.click('#fjSeul'); await p.waitForURL(/vraifaux/); await sleep(900);
   ok(!(await p.isVisible('#debut')), 'le niveau choisi sur l\'accueil lance la partie tout de suite');
   ok((await p.textContent('#mot')).length > 2, 'Vrai ou faux : un mot s\'affiche (' + await p.textContent('#mot') + ')');
   const t0 = Date.now(); while (Date.now() - t0 < 10000) { const j = await p.evaluate(() => { const G = __vf.etat(); return G && !G.attente ? G.cur.juste : null; }); if (j !== null) await p.click(j ? '#bJuste' : '#bFaux'); await sleep(350); }
@@ -25,7 +25,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(1200); ok(await p.isVisible('#fin'), 'Vrai ou faux : fin de partie après 3 erreurs');
   await sleep(1500); const pts1 = await p.textContent('#finPts'); ok(/\+\d/.test(pts1), 'Vrai ou faux : points au classement (' + pts1 + ')');
   // ---- Tranche-mots
-  await p.goto(U + '/tranche'); await sleep(700); await p.click('#niveaux button[data-v=facile]'); await sleep(1500);
+  await p.goto(U + '/tranche'); await sleep(700); await p.click('#niveaux button[data-v=facile]'); await p.click('#jouerSeul'); await sleep(1500);
   const box = await p.locator('#cv').boundingBox(); let coupes = 0; const t1 = Date.now();
   while (Date.now() - t1 < 12000) {
     const b = await p.evaluate(() => { const G = __tm.etat(); if (!G || G.fini) return null; const a = G.mot.s[G.k]; const x = G.bulles.find(x => !x.mort && !x.fuit && x.txt === a && x.y > 30); return x ? { x: x.x + x.vx * 0.05, y: x.y + x.vy * 0.05 } : null; });

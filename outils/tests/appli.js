@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await a.click('#fjMulti'); await sleep(500); ok(await a.isVisible('text=crée d\'abord un'), 'sans salon : on est invité à rejoindre ou créer un salon'); await a.click('#rtX');
   await a.goto(U + '/appli#classement'); await sleep(1200);
   await a.click('#nav [data-v=profil]'); await sleep(300); await a.click('#vaRegles'); await sleep(300); ok(await a.locator('#v-regles .regle').count() >= 6, 'règles des jeux');
-  await a.click('#nav [data-v=accueil]'); await sleep(500); await a.click('[data-j=ml]'); await a.click('#fjNiv button'); await sleep(1200);
+  await a.click('#nav [data-v=accueil]'); await sleep(500); await a.click('[data-j=ml]'); await a.click('#fjSeul'); await sleep(1200);
   ok(!(await a.isHidden('#v-ml')) && /Marche 1\/6/.test(await a.textContent('#num')), 'Mot libre solo : marche 1/6');
   await a.keyboard.press('Z'); await a.keyboard.press('Z'); await a.keyboard.press('Z'); await a.keyboard.press('Enter'); await sleep(600);
   ok(/dictionnaire|commence/.test(await a.textContent('#msg')), 'mot refusé expliqué : ' + await a.textContent('#msg'));
