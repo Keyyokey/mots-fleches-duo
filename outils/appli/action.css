@@ -777,3 +777,22 @@ body {
 .sp-a-aide, .sp-a-joy { margin: 0 0 10px; color: var(--doux); font-weight: 700; }
 .sp-a-joy { color: #fff3df; }
 .sp-carte .btn { width: 100%; }
+
+/* 05/12 (interface du Serpent, v4) : une seule carte « mot » (définition + tuiles du mot), plateau qui prend toute la place libre,
+   joystick un peu plus compact, étiquettes des robots plus discrètes */
+.sp .tm-haut { gap: 6px; }
+.sp-mot { background: var(--bois); border-radius: 18px; padding: 8px 10px 10px; box-shadow: 0 4px 0 var(--boisB); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sp-def { margin: 0; color: var(--prune); font: 1000 1.15rem/1.2 Nunito, sans-serif; text-align: center; }
+.sp-mot .sp-slots { gap: 5px; flex-wrap: wrap; justify-content: center; }
+.sp-mot .sp-slots span { min-width: 34px; height: 38px; border-radius: 10px; font-size: 1.15rem; background: #f3dfc0; color: #8a6a9e; border: 0; box-shadow: inset 0 -3px 0 #e2c597; opacity: 1; }
+.sp-mot .sp-slots span.ok { background: #2ec4b6; color: #fff; box-shadow: inset 0 -3px 0 #1a8f84; }
+.sp-mot .sp-slots span.suiv { background: var(--act); color: #2a0f1a; box-shadow: inset 0 -3px 0 #c99a12; }
+.sp .sp-zone { flex: 1 1 auto; height: auto; min-height: 230px; }
+.sp .sp-pad { flex: none; min-height: 0; padding-top: 2px; }
+.sp .joy { width: 176px; height: 176px; }
+.sp .sp-pad > button { height: 66px; margin-bottom: 10px; }
+@media (max-height: 700px) { .sp .joy { width: 150px; height: 150px; } .sp-def { font-size: 1rem; } }
+.sp .sp-zone { background: none; box-shadow: none; border: 0; }
+.sp .sp-zone { flex: none; aspect-ratio: 100 / 110; height: auto; max-height: calc(var(--hv, 100dvh) - 370px); min-height: 220px; }
+.sp .sp-pad { flex: 1; align-items: center; }
+.sp .sp-pad > button { align-self: center; margin-bottom: 0; }

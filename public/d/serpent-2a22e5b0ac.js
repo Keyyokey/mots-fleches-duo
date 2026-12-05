@@ -27,10 +27,10 @@
   // ---------- échelle et fond (dessiné une fois dans un canevas caché) ----------
   function taille() {
     const r = zone.getBoundingClientRect(); if (!r.width || !r.height) return; DPR = Math.min(1.75, devicePixelRatio || 1); ZW = r.width; ORBES = {}; ZH = r.height;
-    S = Math.min(ZW / W, ZH / H); OX = (ZW - W * S) / 2; OY = (ZH - H * S) / 2;
+    S = Math.min(ZW / W, ZH / H); OX = (ZW - W * S) / 2; OY = Math.min(4, (ZH - H * S) / 2);   // 05/12 : plateau collé en haut, la place restante va au joystick
     cv.width = ZW * DPR; cv.height = ZH * DPR; cv.style.width = ZW + "px"; cv.style.height = ZH + "px"; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     FOND = document.createElement("canvas"); FOND.width = cv.width; FOND.height = cv.height; const f = FOND.getContext("2d"); f.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const gr = f.createRadialGradient(ZW / 2, ZH * 0.45, 10, ZW / 2, ZH * 0.45, Math.max(ZW, ZH) * 0.75); gr.addColorStop(0, "#3d2163"); gr.addColorStop(1, "#1d0d33"); f.fillStyle = gr; f.fillRect(0, 0, ZW, ZH);
+    const gr = f.createRadialGradient(ZW / 2, ZH * 0.45, 10, ZW / 2, ZH * 0.45, Math.max(ZW, ZH) * 0.75); gr.addColorStop(0, "#3d2163"); gr.addColorStop(1, "#1d0d33"); f.fillStyle = gr; arrondi(f, OX, OY, W * S, H * S, 16); f.fill();   // 05/12 : fond seulement sous le plateau
     f.fillStyle = "rgba(255,243,223,.07)"; for (let y = 5; y < H; y += 5) for (let x = 5; x < W; x += 5) { f.beginPath(); f.arc(OX + x * S, OY + y * S, Math.max(1, S * 0.22), 0, 6.283); f.fill(); }
     f.strokeStyle = "rgba(255,210,63,.35)"; f.lineWidth = 2; arrondi(f, OX + 1, OY + 1, W * S - 2, H * S - 2, 14); f.stroke();
   }
@@ -42,7 +42,13 @@
     return out;
   }
   // ---------- serpents ----------
-  function serpent(x, y, a, long, peau, nom) { const s = { x, y, a, long, peau, nom, r: R, corps: [], vivant: true, turbo: 0, energie: 1, invul: 0 }; for (let i = 0; i < long; i++) s.corps.push([x - Math.cos(a) * ESP * i, y - Math.sin(a) * ESP * i]); return s; }
+  // 05/12 : entrée des serpents — chacun sort d'un terrier : le corps est replié sur le point de départ et se déroule en avançant
+  function serpent(x, y, a, long, peau, nom) { const s = { x, y, a, long, peau, nom, r: R, corps: [], vivant: true, turbo: 0, energie: 1, invul: 0, ox: x, oy: y, ne: performance.now() }; for (let i = 0; i < long; i++) s.corps.push([x - Math.cos(a) * Math.min(i, 2) * ESP * 0.3, y - Math.sin(a) * Math.min(i, 2) * ESP * 0.3]); return s; }
+  function terrier(s, now) {
+    const age = (now - (s.ne || 0)) / 1400; if (age >= 1 || age < 0) return; const x = X(s.ox), y = Y(s.oy), r = R * S * 2.1;
+    ctx.save(); ctx.globalAlpha = 1 - age; ctx.fillStyle = "#12061f"; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = s.peau[0]; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, r * (1 + age * 1.4), r * 0.8 * (1 + age * 1.4), 0, 0, 6.283); ctx.stroke(); ctx.restore();
+  }
   function avance(s, virage, vit, dt) {
     s.a += virage * dt; s.dist = (s.dist || 0) + vit * dt; s.x += Math.cos(s.a) * vit * dt; s.y += Math.sin(s.a) * vit * dt;
     let t = s.corps[0]; while ((s.x - t[0]) ** 2 + (s.y - t[1]) ** 2 >= ESP * ESP) { const d = Math.hypot(s.x - t[0], s.y - t[1]); t = [t[0] + (s.x - t[0]) / d * ESP, t[1] + (s.y - t[1]) / d * ESP]; s.corps.unshift(t); }
@@ -249,7 +255,7 @@
     const aLong = k => { let reste = k, i = 1; for (; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (reste <= d) { const u = reste / (d || 1); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u]; } reste -= d; } return null; };
     if (s.gulp > 0) { const p = aLong((1 - s.gulp) * (s.long - 1) * ESP * 0.6); if (p) { ctx.fillStyle = s.peau[1]; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), w * (0.62 + 0.18 * s.gulp), 0, 6.283); ctx.fill(); } }
     if (porte) [...porte].reverse().forEach((ch, i) => {   // les lettres déjà mangées voyagent sur le dos du serpent (la plus récente près de la tête)
-      const p = aLong(4.2 + i * 3.4); if (!p) return; const x = X(p[0]), y = Y(p[1]), r2 = w * 0.48;
+      const p = aLong(5.6 + i * 3.4); if (!p) return; const x = X(p[0]), y = Y(p[1]), r2 = w * 0.48;
       ctx.fillStyle = "#fff3df"; ctx.beginPath(); ctx.arc(x, y, r2, 0, 6.283); ctx.fill(); ctx.fillStyle = s.peau[2]; ctx.font = "1000 " + Math.round(r2 * 1.25) + "px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, x, y + 0.5);
     });
     const hx = X(s.x), hy = Y(s.y), rr = s.r * S * 1.15;   // tête : reflet + yeux qui regardent la direction (ou la lettre visée)
@@ -320,7 +326,8 @@
       if (o.corps.length) { o.x = o.corps[0][0]; o.y = o.corps[0][1]; }
       dessineSerpent(o, 0.35); ctx.save(); ctx.globalAlpha = 0.8; pastille(X(o.x), Y(o.y) - R * S * 3, o.name, "#8b5cf6"); ctx.restore();
     }
-    for (const r of G.robots) if (r.vivant) { dessineSerpent(r, r.invul > 0 ? 0.5 : 1); ctx.save(); ctx.globalAlpha = 0.85; pastille(X(r.x), Y(r.y) - R * S * 3, r.nom + " · IA", r.peau[2]); ctx.restore(); }
+    terrier(G.moi, now); for (const r of G.robots) if (r.vivant) terrier(r, now);
+    for (const r of G.robots) if (r.vivant) { dessineSerpent(r, r.invul > 0 ? 0.5 : 1); ctx.save(); ctx.globalAlpha = 0.75; pastille(X(r.x), Y(r.y) - R * S * 2.6, r.nom, r.peau[2]); ctx.restore(); }
     let regard = null; const prochaine = G.lettres.find(l => l.role === "mot" && l.ch === att); if (prochaine) regard = Math.atan2(prochaine.y - G.moi.y, prochaine.x - G.moi.x);
     dessineSerpent(G.moi, G.moi.invul > 0 ? 0.55 : 1, regard, G.mot ? G.mot.w.slice(0, G.k) : "", prochaine);
     if (prochaine && G.c.fleche && !G.annonce) fleche(G.moi, prochaine, now);

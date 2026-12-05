@@ -128,8 +128,7 @@ _CORPS = {
     <div class="tm-haut">
       <div class="tm-temps" aria-hidden="true"><i id="temps"></i></div>
       <div class="sp-adv" id="adv" hidden><div class="moi"><span id="advMoiN">Toi 0/5</span><i><b id="advMoi"></b></i></div><div class="lui"><span id="advLuiN">…</span><i><b id="advLui"></b></i></div></div>
-      <p class="tm-def"><small>Définition</small><span id="def">…</span></p>
-      <div class="tm-slots sp-slots" id="slots" aria-live="polite"></div>
+      <div class="sp-mot"><p class="sp-def" id="def">…</p><div class="tm-slots sp-slots" id="slots" aria-live="polite"></div></div>
     </div>
     <div class="tm-zone sp-zone" id="zone"><canvas id="cv" aria-label="Plateau du serpent"></canvas><div class="tm-msg" id="msg"></div><div class="sp-dec" id="decompte" hidden>3</div><div class="sp-annonce" id="annonce" hidden></div></div>
     <div class="sp-pad" id="pad">
