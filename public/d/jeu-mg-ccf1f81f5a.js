@@ -15,7 +15,7 @@
   // 05/12 : animations — la syllabe attrapée vole jusqu'à sa case (aimant), elle s'en retourne pareil ; les bulles s'écrasent
   // un peu en rebondissant et penchent selon leur élan ; bonne réponse = vague sur les cases + confettis ; mauvaise = cases rouges qui secouent.
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let fauxK = [], aim = null, gele = 0, errMot = false, glace = null;
+  let fauxK = [], aim = null, gele = 0, errMot = false, glace = null, accel = 0, dernierChoc = 0;
   // 05/12 : vibrations (Android) et étincelles
   const vibre = m => { try { if (navigator.vibrate && C && !C0v()) navigator.vibrate(m); } catch (e) {} };
   const C0v = () => { try { return localStorage.getItem("fl-sound") === "off"; } catch (e) { return false; } };
@@ -95,7 +95,7 @@
     const montre = () => { if (phase !== "jeu" && phase !== "envoi") return; b.on = true; b.el.hidden = false; b.el.classList.remove("entre"); void b.el.offsetWidth; b.el.classList.add("entre"); };
     if (depuis) { const ch = $("#mgChamp").getBoundingClientRect(); b.on = false; vole(b, depuis, { left: ch.left + b.x - R, top: ch.top + b.y - R, width: 2 * R, height: 2 * R }, montre); } else montre();
   }
-  function prepare(m, depuis) { if (C.SONS.apparition) C.SONS.apparition(); fauxK = [];
+  function prepare(m, depuis) { fauxK = []; accel = 0; dernierChoc = 0;
     taille(); mot = m; bulles.forEach(b => b.el.remove()); $("#mgRes").hidden = true; $("#mgBoite").className = "mg-boite"; $("#mgMsg").textContent = ""; $("#mgDef").textContent = m.def;
     places = Array(m.n || m.s.length).fill(null); bloques = places.map(() => false);
     bulles = m.bulles.map((t, j) => { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b c" + ((j + (P.i || 0)) % 4) + " l" + Math.min(5, t.length); el.textContent = t; el.setAttribute("aria-label", "Syllabe " + t); el.hidden = true;
@@ -106,13 +106,25 @@
       if (Math.random() < 0.35) { const bonnes = bulles.filter(b => !b.piege), o = bonnes[Math.floor(Math.random() * bonnes.length)]; o.or = true; o.el.classList.add("or"); o.el.setAttribute("aria-label", "Syllabe dorée " + o.t); }
       if (P.i >= 2 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b glace"; el.textContent = "❄"; el.setAttribute("aria-label", "Bulle glacée : arrête le temps 3 secondes"); el.hidden = true;
         const g = { t: "❄", el, x: -200, y: -200, vx: 0, vy: 0, on: false, glace: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); glace = g; }
+      // 05/12 : de temps en temps une petite bulle bombe : la toucher la fait exploser et affole les bulles pendant 10 % du temps restant
+      if (P.i >= 1 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b bombe"; el.textContent = "💣"; el.setAttribute("aria-label", "Bulle bombe : elle affole les bulles"); el.hidden = true;
+        const g = { t: "💣", el, x: -200, y: -200, vx: 0, vy: 0, on: false, bombe: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); }
       bulles.forEach(b => { if (b.piege) b.fond = 13 + Math.random() * 5; });   // un piège clignote vers 13-18 s puis s'en va
     }
-    bulles.forEach((b, j) => setTimeout(() => lance(b), 120 + j * 260));
+    bulles.forEach((b, j) => setTimeout(() => { lance(b); if (phase === "jeu" && C && C.SONS.bulle) C.SONS.bulle(j); }, 120 + j * 260));   // 05/12 : un « plop » par bulle qui sort, de plus en plus aigu
     t0 = performance.now() - (depuis || 0); phase = "jeu"; gel = 0; $("#mgBoutons").classList.remove("off"); majHaut(); cases();
   }
   function prend(b) {
     if (phase !== "jeu" || !b.on || performance.now() < gel) return;
+    if (b.bombe) {
+      const r = b.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; b.on = false; b.el.hidden = true;
+      const reste = Math.max(0, TEMPS - (performance.now() - t0) / 1000); accel = performance.now() + Math.max(1500, reste * 100);   // 10 % du temps restant (1,5 s au moins)
+      bulles.forEach(o => { if (!o.on) return; const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy) || 1; o.vx += dx / d * 3.2; o.vy += dy / d * 3.2 - 1.5; });
+      etincelles(cx, cy, "#ff8a3d", 22); etincelles(cx, cy, "#ffd23f", 14);
+      if (!reduit) { const o = document.createElement("i"); o.className = "mg-onde"; document.body.appendChild(o); o.animate([{ transform: "translate(" + cx + "px," + cy + "px) translate(-50%,-50%) scale(.2)", opacity: 1 }, { transform: "translate(" + cx + "px," + cy + "px) translate(-50%,-50%) scale(3)", opacity: 0 }], { duration: 550, easing: "ease-out" }).onfinish = () => o.remove();
+        const ch = $("#mgChamp"); ch.classList.remove("secousse"); void ch.offsetWidth; ch.classList.add("secousse"); ch.classList.add("affole"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("affole"); }, accel - performance.now()); }
+      if (C.SONS.bombe) C.SONS.bombe(); vibre([90, 40, 140]); C.bulle("💥 Les bulles s'affolent !", 1500); return;
+    }
     if (b.glace) { const gr = b.el.getBoundingClientRect(); etincelles(gr.left + 36, gr.top + 36, "#bfeaff", 18); vibre([30, 50, 30]); b.on = false; b.el.hidden = true; gele = performance.now() + 3000; t0 += 3000; $("#mgChamp").classList.add("gel"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("gel"); }, 3000); if (C.SONS.ok) C.SONS.ok(); C.bulle("❄ Temps arrêté 3 s", 1500); return; }
     const k = places.indexOf(null);
     if (k < 0) { C.bulle("Toutes les cases sont pleines : valide ou retire une syllabe."); return; }
@@ -177,7 +189,7 @@
     raf = requestAnimationFrame(boucle); if (!C || !$("#mgChamp")) return cancelAnimationFrame(raf);
     let dt = Math.min(2, (now - lt) / 16.67); lt = now;
     if (phase !== "jeu" && phase !== "envoi") return;
-    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : 1; dt = dt * vitesse() * gk;
+    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : now2 < accel ? 1.8 : 1; dt = dt * vitesse() * gk;
     const ecoule = (now2 - t0) / 1000;
     for (const b of on) if (b.fond && ecoule > b.fond) { if (!b.el.classList.contains("clign")) b.el.classList.add("clign"); if (ecoule > b.fond + 1.6) { b.on = false; b.el.hidden = true; b.fond = 0; } }
     const am = $("#mgAim"); if (aim) { am.hidden = false; am.style.transform = "translate(" + (aim.x - 60) + "px," + (aim.y - 60) + "px)"; }
@@ -193,6 +205,7 @@
     for (let p = 0; p < on.length; p++) for (let q = p + 1; q < on.length; q++) {
       const a = on[p], c = on[q], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d >= 2 * R || d === 0) continue;
       const nx = dx / d, ny = dy / d, ov = 2 * R - d, rel = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
+      if (rel > 0.35 && now2 - dernierChoc > 70 && C.SONS.choc) { dernierChoc = now2; C.SONS.choc(Math.min(1, rel / 3)); }
       if (rel > 0) { a.vx -= rel * nx; a.vy -= rel * ny; c.vx += rel * nx; c.vy += rel * ny; }
       a.x -= nx * ov / 2; a.y -= ny * ov / 2; c.x += nx * ov / 2; c.y += ny * ov / 2;
     }

@@ -33,6 +33,11 @@
   const jeuSon = () => VUE === "jeu" && JEU_ACTIF ? JEU_ACTIF.id : mode === "md" ? "md" : "ml";
   const joue = (nom, secours, v, vit) => { if (coupe()) return; if (VUE === "ml") v = (v == null ? 1 : v) * 0.8;   // 30/11 : sons adoucis dans Mot du jour et Mot libre
     if (!(window.BRUIT && BRUIT.play(nom, v, vit))) secours(); };
+  // 05/12 : explosion de la bulle bombe (bruit filtré qui retombe + grave qui descend), fabriquée sur place
+  function boum() { if (coupe()) return; try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime, n = AC.sampleRate * 0.6, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; f.type = "lowpass"; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(140, t + 0.5); g.gain.value = 0.55; s.connect(f); f.connect(g); g.connect(AC.destination); s.start(t);
+    const o = AC.createOscillator(), g2 = AC.createGain(); o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.45); g2.gain.setValueAtTime(0.5, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g2); g2.connect(AC.destination); o.start(t); o.stop(t + 0.52); } catch (e) {} }
   // 30/11 : son propre à Magnético : la syllabe « se colle » comme un aimant (petit glissé vers l'aigu + tintement doux), plus aigu à chaque syllabe
   function aimantSynth(k) { if (coupe()) return; try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume();
     const t = AC.currentTime, base = 392 * Math.pow(1.122, k || 0), g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.063, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .42); g.connect(AC.destination);
@@ -42,7 +47,10 @@
   const SONS = {
     aimant: k => joue("mgPrise", () => aimantSynth(k), 2.2, Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, k || 0)] / 12)),   // 05/12 : notes de la gamme, une marche plus haut à chaque syllabe
     accord: () => [1, 1.26, 1.5, 2].forEach((r, i) => setTimeout(() => joue("mgPrise", () => aimantSynth(i * 2), 1.5, r), i * 80)),   // 05/12 : petit accord quand le mot est trouvé                           // 30/11 : Magnético, syllabe attrapée (son de Juvenal)
-    apparition: () => joue("mgApp", () => {}, 1.3),   // 05/12 : les sons de Magnético étaient 7 dB plus faibles que les autres                                                        // 30/11 : Magnético, les bulles arrivent
+    apparition: () => joue("mgApp", () => {}, 1.3),
+    bulle: j => joue("pop", () => ton(380 + j * 70, .09, "sine", .08), 1.1, 0.8 + (j || 0) * 0.1),   // 05/12 : Magnético, une bulle sort (une note par bulle)
+    choc: f => joue("pop", () => ton(240, .05, "triangle", .05 * f), 0.25 + 0.6 * f, 1.5 + Math.random() * 0.3),   // 05/12 : deux bulles s'entrechoquent (plus fort si le choc est fort)
+    bombe: () => boum(),   // 05/12 : bulle bombe   // 05/12 : les sons de Magnético étaient 7 dB plus faibles que les autres                                                        // 30/11 : Magnético, les bulles arrivent
     pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
     place: () => joue(VUE === "ml" ? "tuileL" : "tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
     retour: () => joue(VUE === "ml" ? "tuileL" : "efface", () => ton(420, .08, "triangle", .06), VUE === "ml" ? .5 : undefined, VUE === "ml" ? .85 : undefined),                                     // effacer
