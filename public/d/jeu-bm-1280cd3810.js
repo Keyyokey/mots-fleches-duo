@@ -102,15 +102,84 @@
     P.utilises.push(m); P.echanges++; P.joues.push({ m, qui }); peintJoues();
     if (qui === 0) { P.mots++; const g = m.length + (m.length >= 8 ? 3 : 0); P.score += g; C.score(P.score); flotte("+" + g, "moi"); C.SONS.ok(); vibre(20); }
     else { if (C.SONS.pop) C.SONS.pop(2); }
-    phase = "passe"; const b = $("#bmBombe"); b.className = "bm-bombe " + (qui === 0 ? "vers-adv" : "vers-moi");
-    setTimeout(() => C && tour(1 - qui), reduit ? 100 : 420);
+    phase = "passe"; lancer(qui);
+    setTimeout(() => C && tour(1 - qui), reduit ? 100 : 560);
   }
   function refus(t) { $("#bmMsg").textContent = t; const s = $("#bmSaisie"); s.classList.remove("ko"); void s.offsetWidth; s.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); vibre(40); }
   function flotte(t, ou) { if (reduit) return; const e = document.createElement("b"); e.className = "bm-flotte " + ou; e.textContent = t; $("#bmScene").appendChild(e); e.animate([{ transform: "translate(-50%,0) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-30px) scale(1.2)", opacity: 1, offset: 0.3 }, { transform: "translate(-50%,-70px)", opacity: 0 }], { duration: 900 }).onfinish = () => e.remove(); }
+
+  // ---------- 05/12 (v6) : effets — passe en cloche avec traînée d'étincelles, mèche qui crépite, explosion en couches
+  // (éclair, onde de choc, boule de feu, éclats, étincelles, fumée, « BOUM », cœur qui s'envole). Canvas + Web Animations, sans bibliothèque.
+  const FX = { cv: null, x: null, p: [], raf: 0, w: 0, t: 0 };
+  function fxPrep() {
+    const a = $("#bmArene"); if (!a) return null; let cv = a.querySelector(".bm-fx");
+    if (!cv) { cv = document.createElement("canvas"); cv.className = "bm-fx"; cv.setAttribute("aria-hidden", "true"); a.appendChild(cv); FX.w = 0; }
+    const r = a.getBoundingClientRect(); FX.r = r;
+    if (FX.cv !== cv || FX.w !== r.width || FX.h !== r.height) { const d = Math.min(2, devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; FX.cv = cv; FX.x = cv.getContext("2d"); FX.x.setTransform(d, 0, 0, d, 0, 0); FX.w = r.width; FX.h = r.height; }
+    return r;
+  }
+  const centre = (el, fx, fy) => { const r = el.getBoundingClientRect(), a = FX.r; return { x: r.left + r.width * (fx ?? 0.5) - a.left, y: r.top + r.height * (fy ?? 0.5) - a.top, w: r.width }; };
+  const alea = (a, b) => a + Math.random() * (b - a), choix = l => l[Math.floor(Math.random() * l.length)];
+  function emet(o) { if (reduit || !FX.x) return; o.v0 = o.vie; FX.p.push(o); if (!FX.raf) { FX.t = performance.now(); FX.raf = requestAnimationFrame(fxBoucle); } }
+  function fxBoucle(t) {
+    const g = FX.x; if (!C || !g || !FX.cv.isConnected) { FX.p = []; FX.raf = 0; return; }
+    const dt = Math.min(0.05, (t - FX.t) / 1000); FX.t = t; g.clearRect(0, 0, FX.w, FX.h);
+    FX.p = FX.p.filter(p => (p.vie -= dt) > 0 && (p.retard = (p.retard || 0) - dt, true));
+    for (const p of FX.p) {
+      if (p.retard > 0) { p.vie += dt; continue; }
+      const k = 1 - p.vie / p.v0;   // 0 → 1 sur la vie de la particule
+      p.vx *= p.frein || 1; p.vy = p.vy * (p.frein || 1) + (p.grav || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      g.globalAlpha = Math.max(0, p.alpha ?? 1 - k);
+      if (p.t === "etin") { g.strokeStyle = p.c; g.lineWidth = p.l || 2.5; g.lineCap = "round"; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04); g.stroke(); }
+      else if (p.t === "onde") { const r = p.r0 + (p.r1 - p.r0) * (1 - (1 - k) ** 3); g.strokeStyle = p.c; g.lineWidth = Math.max(0.5, p.l * (1 - k)); g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.stroke(); }
+      else if (p.t === "feu") { const r = p.r * (0.6 + k * 0.9), gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, "#fff6c8"); gr.addColorStop(0.35, p.c); gr.addColorStop(1, "rgba(255,93,93,0)"); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); }
+      else if (p.t === "fumee") { g.globalAlpha = 0.32 * Math.sin(Math.PI * k); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r * (0.5 + k), 0, 7); g.fill(); }
+      else if (p.t === "eclat") { p.a += p.va * dt; g.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3; g.fillStyle = p.c; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.beginPath(); g.moveTo(-p.r, -p.r * 0.6); g.lineTo(p.r, -p.r * 0.3); g.lineTo(p.r * 0.4, p.r); g.lineTo(-p.r * 0.8, p.r * 0.5); g.closePath(); g.fill(); g.restore(); }
+    }
+    g.globalAlpha = 1; FX.raf = FX.p.length ? requestAnimationFrame(fxBoucle) : 0; if (!FX.raf) g.clearRect(0, 0, FX.w, FX.h);
+  }
+  const FEU = ["#ffd23f", "#ffa94d", "#ff8a3d", "#ff6b6b"];
+  function gerbe(x, y, n, v0, v1, cols, opt) { for (let i = 0; i < n; i++) { const a = alea(0, Math.PI * 2), v = alea(v0, v1); emet(Object.assign({ t: "etin", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: alea(0.35, 0.8), c: choix(cols), frein: 0.94, grav: 260, l: alea(1.6, 3.2) }, opt)); } }
+  // la mèche crépite pendant le tour, de plus en plus fort quand le temps file
+  function crepite(k) { if (reduit || Math.random() > 0.2 + 0.7 * k) return; const e = $("#bmBombe .bm-etin"); if (!e || !fxPrep()) return; const c = centre(e); gerbe(c.x, c.y, k > 0.8 ? 2 : 1, 40, 120 + 160 * k, FEU, { vie: alea(0.2, 0.45), l: 1.8 }); }
+  // passe : la bombe part en cloche vers celui qui la reçoit, en tournant, traîne d'étincelles ; il la « rattrape » (son avatar sursaute), puis elle revient au centre
+  function lancer(qui) {
+    const b = $("#bmBombe"), dest = $(qui === 0 ? "#bmAdv .bm-av" : "#bmMoi .bm-av"); b.className = "bm-bombe"; if (!b.animate || reduit || !fxPrep() || !dest) return;
+    const o = centre(b), d = centre(dest), dx = d.x - o.x, dy = d.y - o.y, s = Math.sign(dx) || 1;
+    const an = b.animate([
+      { transform: "none" },
+      { transform: "scale(1.15,.82)", offset: 0.12 },
+      { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 70}px) rotate(${s * 200}deg) scale(.72)`, offset: 0.45, easing: "ease-in" },
+      { transform: `translate(${dx * 0.78}px,${dy * 0.78}px) rotate(${s * 330}deg) scale(.5)`, offset: 0.62 },
+      { transform: `translate(${dx * 0.4}px,${dy * 0.4 - 30}px) rotate(${s * 360}deg) scale(.8)`, offset: 0.82 },
+      { transform: "scale(1.12,.88)", offset: 0.93 }, { transform: "none" }], { duration: 760, easing: "cubic-bezier(.3,.7,.4,1)" });
+    const t0 = performance.now(), trace = () => { if (!C || performance.now() - t0 > 600) return; if (!fxPrep()) return; const c = centre(b); gerbe(c.x, c.y, 2, 20, 90, FEU, { vie: alea(0.25, 0.5), grav: 60 }); requestAnimationFrame(trace); }; trace();
+    setTimeout(() => { if (!C || !fxPrep()) return; const c = centre(dest); gerbe(c.x, c.y, 14, 120, 320, ["#fff3df", "#ffd23f", "#7cf5ea"]); dest.animate([{ transform: "scale(1)" }, { transform: "scale(1.3) rotate(-8deg)" }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" }); }, 470);
+    an.onfinish = () => { if (b.isConnected && phase !== "boum") b.className = "bm-bombe arrive"; };
+  }
+  // explosion en couches
+  function eclate(qui) {
+    const b = $("#bmBombe"); if (reduit || !fxPrep() || !b) return; const c = centre(b), w = c.w;
+    emet({ t: "onde", x: c.x, y: c.y, r0: w * 0.3, r1: w * 1.9, l: 14, c: "#fff3df", vie: 0.55, vx: 0, vy: 0 });
+    emet({ t: "onde", x: c.x, y: c.y, r0: w * 0.2, r1: w * 1.5, l: 9, c: "#ff8a3d", vie: 0.7, retard: 0.08, vx: 0, vy: 0 });
+    for (let i = 0; i < 16; i++) { const a = alea(0, 7), v = alea(20, 140); emet({ t: "feu", x: c.x + Math.cos(a) * w * 0.12, y: c.y + Math.sin(a) * w * 0.12, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, r: alea(w * 0.14, w * 0.3), c: choix(FEU), vie: alea(0.45, 0.8), frein: 0.92 }); }
+    gerbe(c.x, c.y, 46, 260, 720, ["#fff6c8", "#ffd23f", "#ffa94d", "#ff6b6b"], { vie: alea(0.5, 1), frein: 0.95, grav: 380 });
+    for (let i = 0; i < 20; i++) { const a = alea(0, 7), v = alea(220, 560); emet({ t: "eclat", x: c.x, y: c.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 140, grav: 1100, frein: 0.985, a: alea(0, 7), va: alea(-14, 14), r: alea(3, 8), c: choix(["#3a2a5c", "#241640", "#55327a", "#e2b97a"]), vie: alea(0.8, 1.3) }); }
+    for (let i = 0; i < 12; i++) { const a = alea(0, 7), v = alea(20, 70); emet({ t: "fumee", x: c.x, y: c.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, r: alea(w * 0.2, w * 0.4), c: choix(["#5c4a7a", "#463a5c", "#6b5a85"]), vie: alea(1.1, 1.8), retard: 0.15, frein: 0.97 }); }
+    // « BOUM » façon bande dessinée
+    const sc = $("#bmArene"), mot = document.createElement("div"); mot.style.left = c.x + "px"; mot.style.top = c.y + "px"; mot.style.width = Math.round(w * 1.5) + "px"; mot.className = "bm-boum-txt"; mot.setAttribute("aria-hidden", "true");
+    mot.innerHTML = '<svg viewBox="0 0 200 120"><polygon points="100,4 118,32 152,14 146,46 196,44 160,66 190,96 146,88 140,118 112,94 84,116 78,86 30,104 52,70 6,58 48,44 34,12 76,30" fill="#ffd23f" stroke="#2b1442" stroke-width="6" stroke-linejoin="round"/></svg><b>BOUM</b>';
+    sc.appendChild(mot); mot.animate([{ transform: "translate(-50%,-50%) scale(.2) rotate(-25deg)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.25) rotate(6deg)", opacity: 1, offset: 0.25 }, { transform: "translate(-50%,-50%) scale(1) rotate(-3deg)", opacity: 1, offset: 0.7 }, { transform: "translate(-50%,-50%) scale(1.1)", opacity: 0 }], { duration: 1300, easing: "ease-out" }).onfinish = () => mot.remove();
+    // le cœur perdu s'envole de chez le perdant
+    const vies = $$((qui === 0 ? "#bmMoi" : "#bmAdv") + " .bm-vies i.perdu"), h = vies[0];
+    if (h) { const r = h.getBoundingClientRect(), f = document.createElement("i"); f.className = "bm-coeur-vole"; f.innerHTML = RT.icone("coeur"); f.style.left = r.left + r.width / 2 + "px"; f.style.top = r.top + r.height / 2 + "px"; document.body.appendChild(f);
+      f.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: "translate(-50%,-50%) scale(2.2)", opacity: 1, offset: 0.25 }, { transform: "translate(-50%,-160%) scale(.6) rotate(25deg)", opacity: 0 }], { duration: 1100, easing: "ease-out" }).onfinish = () => f.remove(); }
+  }
   function boum(qui) {
     phase = "boum"; vibre(qui === 0 ? [140, 50, 220] : [60]); if (C.SONS.bombe) C.SONS.bombe();
-    const a = $("#bmArene"), b = $("#bmBombe"); b.className = "bm-bombe boum"; a.classList.remove("secoue", "flash"); void a.offsetWidth; a.classList.add("secoue", "flash");
+    const a = $("#bmArene"), b = $("#bmBombe"); b.getAnimations().forEach(x => x.cancel()); b.className = "bm-bombe boum"; a.classList.remove("secoue", "flash"); void a.offsetWidth; a.classList.add("secoue", "flash");
     $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.add("touche"); setTimeout(() => C && $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.remove("touche"), 900);
+    eclate(qui);
   }
   async function explose() {
     const qui = P.tour; botT++; P.vies[qui]--; peintVies(); boum(qui);
@@ -132,7 +201,7 @@
     const e = (now - t0) / 1000, reste = Math.max(0, duree - e), k = Math.min(1, e / duree);
     const ch = $("#bmChrono"), txt = reste < 10 ? reste.toFixed(1).replace(".", ",") : String(Math.ceil(reste)); if (ch.textContent !== txt) ch.textContent = txt;
     $("#bmArene").style.setProperty("--k", k.toFixed(3)); $("#bmAnneau").style.strokeDashoffset = (k * 100).toFixed(2);
-    $("#bmArene").classList.toggle("urgence", reste <= 3);
+    $("#bmArene").classList.toggle("urgence", reste <= 3); crepite(k);
     if (now >= ticProchain) { ticProchain = now + (900 - 720 * k); if (C.SONS.tic) C.SONS.tic(k); if (reste <= 3 && P.tour === 0) vibre(15); }
     if (reste <= 0) { if (P.multi) phase = "attente"; else explose(); }   // à deux joueurs, c'est le serveur qui fait exploser la bombe
   }
@@ -149,7 +218,7 @@
     P.joues = (v.joues || []).map(x => ({ m: x.m, qui: x.q === me ? 0 : 1 }));
     if (v.nMots > M.nMots) {   // un mot vient d'être joué : bulle, bombe passée à l'autre
       const d = P.joues[P.joues.length - 1]; M.nMots = v.nMots;
-      if (d) { P.utilises.push(d.m); bulle(d.qui === 0 ? "#bmMoi" : "#bmAdv", d.m); const b = $("#bmBombe"); b.className = "bm-bombe " + (d.qui === 0 ? "vers-adv" : "vers-moi");
+      if (d) { P.utilises.push(d.m); bulle(d.qui === 0 ? "#bmMoi" : "#bmAdv", d.m); lancer(d.qui);
         if (d.qui === 0) { P.mots++; C.score(P.mots); flotte("+1", "moi"); C.SONS.ok(); vibre(20); } else if (C.SONS.pop) C.SONS.pop(2); }
     }
     peintJoues();

@@ -3250,3 +3250,13 @@ body.plein #v-ml .zone {
 .jeu-bm .bm-bulle span.dans { background: none; color: #e8590c; }
 .jeu-bm .bm-bulle { gap: 0; }
 .jeu-bm .bm-av .rt-av { width: 100% !important; height: 100% !important; font-size: 1.5rem !important; background: none; }
+/* 05/12 (v6) : effets de la bombe */
+.jeu-bm .bm-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+.jeu-bm .bm-boum-txt { position: absolute; left: 50%; top: 45%; width: 92%; z-index: 5; pointer-events: none; display: grid; place-items: center; }
+.jeu-bm .bm-boum-txt svg { width: 100%; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.3)); }
+.jeu-bm .bm-boum-txt b { position: absolute; font: 1000 clamp(1.6rem, 11cqw, 3rem) Nunito, sans-serif; color: #2b1442; letter-spacing: 0.04em; transform: rotate(-6deg); }
+.jeu-bm .bm-table { container-type: inline-size; }
+.bm-coeur-vole { position: fixed; z-index: 200; width: 26px; height: 26px; pointer-events: none; color: #ff6b6b; }
+.bm-coeur-vole .ic { width: 100%; height: 100%; fill: #ff6b6b; stroke: #ff6b6b; }
+.jeu-bm .bm-boum-txt { top: auto; z-index: 6; container-type: inline-size; }
+.jeu-bm .bm-boum-txt b { font-size: 19cqw; }
