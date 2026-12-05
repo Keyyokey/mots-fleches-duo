@@ -79,7 +79,7 @@
   function majHaut() {
     if (P.multi) { $("#mgNum").textContent = "Mot " + (P.i + 1) + "/" + P.n; $("#mgPieges").textContent = ""; return; }
     C.score(P.score); $("#mgNum").textContent = "Mot " + Math.min(P.i + 1, P.mots.length) + "/" + P.mots.length; const n = P.i < 5 ? 1 : 2; $("#mgPieges").textContent = n + " piège" + (n > 1 ? "s" : "");
-    const sr = $("#mgSerie"), m = mult(); sr.hidden = m < 2; if (m >= 2 && sr.textContent !== "🔥 ×" + m) { sr.textContent = "🔥 ×" + m; sr.classList.remove("monte"); void sr.offsetWidth; sr.classList.add("monte"); }
+    const sr = $("#mgSerie"), m = mult(); sr.hidden = m < 2; if (m >= 2 && sr.dataset.m !== String(m)) { sr.dataset.m = m; sr.innerHTML = RT.icone("flamme") + "×" + m; sr.classList.remove("monte"); void sr.offsetWidth; sr.classList.add("monte"); }
   }
   function cases() {
     const box = $("#mgCases"); box.innerHTML = "";
@@ -104,11 +104,11 @@
     if (!P.multi && m.s) {
       const reste = m.s.slice(); bulles.forEach(b => { const j = reste.indexOf(b.t); if (j >= 0) reste.splice(j, 1); else b.piege = true; });   // pièges : syllabes qui ne sont pas dans le mot
       if (Math.random() < 0.35) { const bonnes = bulles.filter(b => !b.piege), o = bonnes[Math.floor(Math.random() * bonnes.length)]; o.or = true; o.el.classList.add("or"); o.el.setAttribute("aria-label", "Syllabe dorée " + o.t); }
-      if (P.i >= 2 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b glace"; el.textContent = "❄"; el.setAttribute("aria-label", "Bulle glacée : arrête le temps 3 secondes"); el.hidden = true;
-        const g = { t: "❄", el, x: -200, y: -200, vx: 0, vy: 0, on: false, glace: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); glace = g; }
+      if (P.i >= 2 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b glace"; el.innerHTML = RT.icone("flocon"); el.setAttribute("aria-label", "Bulle glacée : arrête le temps 3 secondes"); el.hidden = true;
+        const g = { t: "glace", el, x: -200, y: -200, vx: 0, vy: 0, on: false, glace: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); glace = g; }
       // 05/12 : de temps en temps une petite bulle bombe : la toucher la fait exploser et affole les bulles pendant 10 % du temps restant
-      if (P.i >= 1 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b bombe"; el.textContent = "💣"; el.setAttribute("aria-label", "Bulle bombe : elle affole les bulles"); el.hidden = true;
-        const g = { t: "💣", el, x: -200, y: -200, vx: 0, vy: 0, on: false, bombe: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); }
+      if (P.i >= 1 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b bombe"; el.innerHTML = RT.icone("bombe"); el.setAttribute("aria-label", "Bulle bombe : elle affole les bulles"); el.hidden = true;
+        const g = { t: "bombe", el, x: -200, y: -200, vx: 0, vy: 0, on: false, bombe: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); }
       bulles.forEach(b => { if (b.piege) b.fond = 13 + Math.random() * 5; });   // un piège clignote vers 13-18 s puis s'en va
     }
     bulles.forEach((b, j) => setTimeout(() => { lance(b); if (phase === "jeu" && C && C.SONS.bulle) C.SONS.bulle(j); }, 120 + j * 260));   // 05/12 : un « plop » par bulle qui sort, de plus en plus aigu
@@ -123,9 +123,9 @@
       etincelles(cx, cy, "#ff8a3d", 22); etincelles(cx, cy, "#ffd23f", 14);
       if (!reduit) { const o = document.createElement("i"); o.className = "mg-onde"; document.body.appendChild(o); o.animate([{ transform: "translate(" + cx + "px," + cy + "px) translate(-50%,-50%) scale(.2)", opacity: 1 }, { transform: "translate(" + cx + "px," + cy + "px) translate(-50%,-50%) scale(3)", opacity: 0 }], { duration: 550, easing: "ease-out" }).onfinish = () => o.remove();
         const ch = $("#mgChamp"); ch.classList.remove("secousse"); void ch.offsetWidth; ch.classList.add("secousse"); ch.classList.add("affole"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("affole"); }, accel - performance.now()); }
-      if (C.SONS.bombe) C.SONS.bombe(); vibre([90, 40, 140]); C.bulle("💥 Les bulles s'affolent !", 1500); return;
+      if (C.SONS.bombe) C.SONS.bombe(); vibre([90, 40, 140]); C.bulle("Les bulles s'affolent" + C.N + "!", 1500); return;
     }
-    if (b.glace) { const gr = b.el.getBoundingClientRect(); etincelles(gr.left + 36, gr.top + 36, "#bfeaff", 18); vibre([30, 50, 30]); b.on = false; b.el.hidden = true; gele = performance.now() + 3000; t0 += 3000; $("#mgChamp").classList.add("gel"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("gel"); }, 3000); if (C.SONS.ok) C.SONS.ok(); C.bulle("❄ Temps arrêté 3 s", 1500); return; }
+    if (b.glace) { const gr = b.el.getBoundingClientRect(); etincelles(gr.left + 36, gr.top + 36, "#bfeaff", 18); vibre([30, 50, 30]); b.on = false; b.el.hidden = true; gele = performance.now() + 3000; t0 += 3000; $("#mgChamp").classList.add("gel"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("gel"); }, 3000); if (C.SONS.ok) C.SONS.ok(); C.bulle("Temps arrêté 3 s", 1500); return; }
     const k = places.indexOf(null);
     if (k < 0) { C.bulle("Toutes les cases sont pleines : valide ou retire une syllabe."); return; }
     places[k] = b; b.on = false; const de = b.el.getBoundingClientRect(); b.el.hidden = true;
@@ -170,10 +170,10 @@
     phase = "res"; P.bilan.push({ mot: mot.s.join(""), ok, pts: gain }); P.i++; garde();
     bulles.forEach(b => { b.on = false; b.el.hidden = true; }); $("#mgBoutons").classList.add("off");
     if (ok) { $("#mgBoite").className = "mg-boite ok"; places = mot.s.map(t => ({ t })); cases(); C.SONS.ok(); if (C.SONS.accord) C.SONS.accord(); confettis($("#mgCases")); vibre([25, 40, 25, 40, 90]);
-      { const r = $("#mgCases").getBoundingClientRect(); if (info.or) flotte(r.left + r.width / 2, r.top, "+" + info.or + " ✦", "#ffd23f"); if (info.mu > 1) setTimeout(() => flotte(r.left + r.width / 2, r.top + 20, "🔥 ×" + info.mu, "#ff8a3d"), 250); if (info.mu >= 3) { const bo = $("#mgBoite"); bo.classList.add("flash"); setTimeout(() => bo.classList.remove("flash"), 600); } } } else C.SONS.perdu();
+      { const r = $("#mgCases").getBoundingClientRect(); if (info.or) flotte(r.left + r.width / 2, r.top, "+" + info.or, "#ffd23f"); if (info.mu > 1) setTimeout(() => flotte(r.left + r.width / 2, r.top + 20, "Série ×" + info.mu, "#ff8a3d"), 250); if (info.mu >= 3) { const bo = $("#mgBoite"); bo.classList.add("flash"); setTimeout(() => bo.classList.remove("flash"), 600); } } } else C.SONS.perdu();
     const m = mot.s.join(""), r = $("#mgRes"); r.className = "mg-res" + (ok ? " ok" : "");
     r.innerHTML = '<div class="ttl" style="color:' + (ok ? "var(--ok)" : "var(--act)") + '">' + (ok ? "Bien joué" + C.N + "!" : C.esc(info.pourquoi || "Raté")) + '</div><div class="mot" style="--n:' + m.length + '">' + [...m].map((l, i) => '<span style="animation-delay:' + i * 0.05 + 's">' + C.esc(l) + "</span>").join("") + '</div><div class="dfn">' + C.esc(mot.def) + "</div>" +
-      (ok ? '<div class="lignes"><div><span>Syllabes × 10' + (mot.rar !== 1 ? " × rareté" : "") + "</span><b>" + info.base + '</b></div><div><span>Bonus vitesse</span><b>+' + info.bonus + '</b></div>' + (info.mu > 1 ? '<div class="serie"><span>🔥 Série</span><b>×' + info.mu + '</b></div>' : "") + (info.or ? '<div class="or"><span>Bulle dorée</span><b>+' + info.or + "</b></div>" : "") + '<div class="tot"><span>Ce mot</span><b>+' + gain + "</b></div></div>" : "") +
+      (ok ? '<div class="lignes"><div><span>Syllabes × 10' + (mot.rar !== 1 ? " × rareté" : "") + "</span><b>" + info.base + '</b></div><div><span>Bonus vitesse</span><b>+' + info.bonus + '</b></div>' + (info.mu > 1 ? '<div class="serie"><span>Série</span><b>×' + info.mu + '</b></div>' : "") + (info.or ? '<div class="or"><span>Bulle dorée</span><b>+' + info.or + "</b></div>" : "") + '<div class="tot"><span>Ce mot</span><b>+' + gain + "</b></div></div>" : "") +
       '<button class="btn jaune" id="mgSuite" type="button">' + (P.i >= P.mots.length ? "Voir mon résultat" : "Mot suivant") + "</button>";
     r.hidden = false; majHaut(); $("#mgSuite").onclick = () => P.i >= P.mots.length ? fin() : prepare(P.mots[P.i]); $("#mgSuite").focus();
   }

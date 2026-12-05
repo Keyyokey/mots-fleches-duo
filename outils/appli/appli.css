@@ -2954,7 +2954,7 @@ body.plein #v-ml .zone {
 .jeu-mg .mg-aim[hidden] { display: none; }
 @keyframes mgAimP { 50% { opacity: 0.6; } }
 .jeu-mg .mg-b.or { --g: #ffd23f; --d: #b8860b; --k: #3b1d5c; box-shadow: inset 0 -6px 0 var(--d), 0 0 18px rgba(255, 210, 63, 0.75), 0 6px 14px rgba(16, 4, 30, 0.35); }
-.jeu-mg .mg-b.or::before { content: "✦"; position: absolute; right: 6px; top: 2px; font-size: 0.8rem; color: #fff; animation: mgAimP 1s infinite; }
+.jeu-mg .mg-b.or::before { content: ""; position: absolute; right: 9px; top: 7px; width: 11px; height: 11px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: mgAimP 1s infinite; }
 .jeu-mg .mg-b.glace { --g: #bfeaff; --d: #6fb6d9; --k: #1b4b66; font-size: 1.6rem; }
 .jeu-mg .mg-champ.gel { box-shadow: inset 0 0 0 3px #9fdcff, inset 0 0 40px rgba(159, 220, 255, 0.45); }
 .jeu-mg .mg-b.clign { animation: mgClign 0.32s steps(2) infinite; }
@@ -2977,3 +2977,10 @@ body.plein #v-ml .zone {
 .mg-onde { position: fixed; left: 0; top: 0; width: 90px; height: 90px; border-radius: 50%; border: 6px solid #ff8a3d; z-index: 61; pointer-events: none; }
 .jeu-mg .mg-champ.secousse { animation: secoue 0.45s; }
 .jeu-mg .mg-champ.affole { box-shadow: inset 0 0 0 3px #ff8a3d, inset 0 0 40px rgba(255, 138, 61, 0.4); }
+
+/* 05/12 : icônes au trait du thème (plus d'émojis) dans Magnético et le Serpent */
+.jeu-mg .mg-b.glace .ic, .jeu-mg .mg-b.bombe .ic { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.jeu-mg .mg-b.bombe { --k: #ffd8a8; }
+.jeu-mg .mg-serie { display: inline-flex; align-items: center; gap: 2px; }
+.jeu-mg .mg-serie .ic { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.sp-a-joy .ic { width: 1.3em; height: 1.3em; vertical-align: -0.3em; margin-right: 6px; fill: none; stroke: var(--act); stroke-width: 2; }

@@ -93,7 +93,7 @@
   function annonce() {
     const a = $("#annonce"); if (!a || !G) return; const premier = A.LS.get("mp-sp-tuto") !== "1";
     a.innerHTML = '<div class="sp-carte"><small>Mot ' + (G.nbMots + 1) + (G.duel ? " · premier à " + BUT : "") + '</small><p class="sp-a-def">' + (G.mot.def || "") + '</p><div class="sp-a-mot">' + [...G.mot.w].map((ch, j) => '<span' + (j === 0 ? ' class="suiv"' : "") + ">" + ch + "</span>").join("") +
-      '</div><p class="sp-a-aide">Mange les lettres <b>dans l\'ordre</b> : la prochaine <b>brille en jaune</b>.</p>' + (premier ? '<p class="sp-a-joy">👉 Pousse le <b>joystick</b> pour diriger le serpent.</p>' : "") + '<button type="button" class="btn jaune" id="annGo">C\'est parti</button></div>';
+      '</div><p class="sp-a-aide">Mange les lettres <b>dans l\'ordre</b> : la prochaine <b>brille en jaune</b>.</p>' + (premier ? '<p class="sp-a-joy">' + (window.RT ? RT.icone("joy") : "") + 'Pousse le <b>joystick</b> pour diriger le serpent.</p>' : "") + '<button type="button" class="btn jaune" id="annGo">C\'est parti</button></div>';
     a.hidden = false; G.annonce = performance.now() + (premier ? 5200 : 2600); if (premier) A.LS.set("mp-sp-tuto", "1");
     $("#annGo").onclick = finAnnonce; a.onclick = e => { if (e.target === a) finAnnonce(); };
   }

@@ -28,6 +28,9 @@
   const ICP = {
     groupe: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
     eclair: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    bombe: '<circle cx="11" cy="14" r="7"/><path d="m15.5 9.5 2-2"/><path d="M17.5 7.5c.5-2 2-3 3.5-2.5"/><path d="M8 12a3 3 0 0 1 2-2"/>',   // 05/12 : Magnético
+    flocon: '<path d="M12 2v20M4 7l16 10M20 7 4 17"/><path d="m9.5 4 2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/>',
+    joy: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/>',
     defi: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/><path d="m11 19-6-6"/><path d="m8 16-4 4"/>',
     envoi: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
