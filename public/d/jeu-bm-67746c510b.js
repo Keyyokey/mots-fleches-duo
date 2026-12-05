@@ -1,0 +1,133 @@
+/* Bombe à mots (05/12, v2) : toujours à deux — contre l'ordinateur (ici) ou contre un autre joueur (à venir).
+   Une syllabe est posée sur la bombe ; à tour de rôle, chacun doit donner un mot qui la contient (dictionnaire de Mot libre,
+   jamais un mot déjà joué). Chacun a SON chrono, bien visible, remis à neuf à chaque tour : personne n'est avantagé.
+   Plus l'échange dure sur la même syllabe, plus le chrono raccourcit (le même pour les deux joueurs à chaque aller-retour).
+   Chrono à zéro ou mot raté : la bombe explose sur celui qui la tient, il perd un cœur ; nouvelle syllabe, il commence.
+   3 cœurs chacun ; le dernier debout gagne. Facile : syllabes de 2 lettres, 15 s ; Normal : 3 lettres, 11 s ; Difficile : 3 lettres rares, 8 s. */
+(function () {
+  "use strict";
+  const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"], BASE = { facile: 15, normal: 11, difficile: 8 }, VIES = 3;
+  const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.12, t: [2, 5] }, difficile: { rate: 0.06, t: [1.2, 3.5] } };
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
+  const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
+  const vibre = m => { try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) {} };
+  const hasard = (a, b) => a + Math.random() * (b - a);
+  const BOMBE = '<svg class="bm-svg" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="bmG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#6b5590"/><stop offset="1" stop-color="#1f1430"/></radialGradient></defs>' +
+    '<path class="bm-meche" d="M128 52 C140 30 160 28 172 16"/><rect x="112" y="44" width="26" height="20" rx="5" transform="rotate(35 125 54)" fill="#5b4a72"/>' +
+    '<circle class="bm-corps" cx="100" cy="112" r="64"/><circle cx="100" cy="112" r="64" fill="url(#bmG)" opacity=".85"/><ellipse cx="74" cy="86" rx="16" ry="10" fill="#fff" opacity=".22" transform="rotate(-30 74 86)"/></svg>';
+  const joueur = (id, nom, ic) => '<div class="bm-j" id="' + id + '"><span class="bm-av">' + ic + '</span><span class="bm-nom">' + nom + '</span><span class="bm-vies"></span><span class="bm-dit"></span></div>';
+
+  function ecran() {
+    const moi = C.moi();
+    C.corps.innerHTML = '<div class="bm-arene" id="bmArene">' + joueur("bmAdv", "L'ordinateur", RT.icone("cible")) +
+      '<div class="bm-scene" id="bmScene"><svg class="bm-anneau" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="v" id="bmAnneau" cx="50" cy="50" r="45" pathLength="100"/></svg>' +
+      '<div class="bm-bombe" id="bmBombe">' + BOMBE + '<b class="bm-syl" id="bmSyl">…</b><i class="bm-etin"></i></div><b class="bm-chrono" id="bmChrono"></b></div>' +
+      joueur("bmMoi", moi ? C.esc(moi.name) : "Toi", RT.icone("etoile")) + "</div>" +
+      '<p class="bm-msg" id="bmMsg" aria-live="polite"></p><div class="bm-saisie" id="bmSaisie"></div>' +
+      '<div class="bm-clavier" id="bmClavier">' + LIGNES.map(li => "<div>" + [...li].map(k => k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : '<button class="k" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("") + "</div>";
+    $$(".bm-clavier .k").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); touche(b.dataset.k); }));
+  }
+  function clavierPhysique(e) { if (!C || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.length === 1 ? e.key.toUpperCase() : e.key; if (/^[A-Z]$/.test(k) || k === "Backspace" || k === "Enter") { e.preventDefault(); touche(k); } }
+  function peintVies() { [["#bmMoi", P.vies[0]], ["#bmAdv", P.vies[1]]].forEach(([s, n]) => { $(s + " .bm-vies").innerHTML = Array.from({ length: VIES }, (_, i) => '<i class="' + (i < n ? "" : "perdu") + '">' + RT.icone("coeur") + "</i>").join(""); }); }
+  const marque = (m, cl) => { const i = syl && m.includes(syl) ? m.indexOf(syl) : -1; return [...m].map((l, k) => '<span class="' + (i >= 0 && k >= i && k < i + syl.length ? "dans" : "") + (cl ? " " + cl : "") + '">' + l + "</span>").join(""); };
+  function peintSaisie() { $("#bmSaisie").innerHTML = saisie ? marque(saisie) : '<span class="vide">' + (P && P.tour === 0 && phase === "jeu" ? "À toi" + C.N + "!" : "…") + "</span>"; }
+  function peintTour() {
+    const a = $("#bmArene"); a.classList.toggle("tour-moi", P.tour === 0); a.classList.toggle("tour-adv", P.tour === 1);
+    $("#bmClavier").classList.toggle("off", P.tour !== 0);
+  }
+  function touche(k) {
+    if (phase !== "jeu" || P.tour !== 0 || envoi) return;
+    if (k === "Backspace") { saisie = saisie.slice(0, -1); if (C.SONS.retour) C.SONS.retour(); }
+    else if (k === "Enter") return valide();
+    else if (/^[A-Z]$/.test(k) && saisie.length < 20) { saisie += k; if (C.SONS.touche) C.SONS.touche(); }
+    peintSaisie();
+  }
+  // ---------- déroulé ----------
+  async function manche(qui) {
+    phase = "attente"; P.tour = qui; P.echanges = 0; saisie = ""; $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
+    let r; try { r = await C.api("bombe", { op: "syl", niv: P.niv, deja: P.syls.slice(-30) }); } catch (e) { $("#bmMsg").textContent = e.message; return; }
+    if (!C) return; syl = r.syl; P.syls.push(syl); $("#bmSyl").textContent = syl;
+    const b = $("#bmBombe"); b.className = "bm-bombe"; void b.offsetWidth; b.classList.add("arrive");
+    $("#bmMsg").innerHTML = "Nouvelle syllabe : <b>" + syl + "</b>"; setTimeout(() => C && tour(qui), reduit ? 100 : 900);
+  }
+  function tour(qui) {
+    P.tour = qui; saisie = ""; peintSaisie(); peintTour();
+    duree = Math.max(4, (BASE[P.niv] || 11) - Math.floor(P.echanges / 2) * 1.5);   // même temps pour les deux joueurs à chaque aller-retour
+    t0 = performance.now(); ticProchain = 0; phase = "jeu";
+    $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : "L'ordinateur cherche…";
+    if (qui === 1) botJoue();
+  }
+  async function botJoue() {
+    const cfg = BOT[P.niv] || BOT.normal, rate = cfg.rate + Math.floor(P.echanges / 2) * 0.07, delai = hasard(cfg.t[0], cfg.t[1]) * 1000, id = ++botT;
+    let mot = ""; try { mot = (await C.api("bombe", { op: "bot", syl, niv: P.niv, deja: P.utilises })).mot || ""; } catch (e) {}
+    if (Math.random() < rate) mot = "";
+    setTimeout(async () => {
+      if (!C || id !== botT || phase !== "jeu" || P.tour !== 1) return;
+      if (!mot || (performance.now() - t0) / 1000 >= duree) return;   // l'ordinateur sèche : la bombe lui explosera dessus
+      const dit = $("#bmAdv .bm-dit");   // il « tape » son mot lettre par lettre
+      for (let i = 1; i <= mot.length; i++) { if (!C || id !== botT || phase !== "jeu") return; dit.innerHTML = marque(mot.slice(0, i)); if (C.SONS.touche) C.SONS.touche(); await new Promise(r => setTimeout(r, reduit ? 0 : 90)); }
+      if (!C || id !== botT || phase !== "jeu") return; passe(mot, 1);
+    }, Math.min(delai, duree * 1000 - mot.length * 90 - 300));
+  }
+  async function valide() {
+    const m = saisie; if (!m) return;
+    if (m.length < 3) return refus("3 lettres au moins");
+    if (!m.includes(syl)) return refus("Le mot doit contenir « " + syl + " »");
+    if (P.utilises.includes(m)) return refus("Déjà joué dans cette partie");
+    envoi = true; let r; try { r = await C.api("bombe", { op: "mot", mot: m, syl }); } catch (e) { r = { ok: false, raison: e.message }; } envoi = false;
+    if (!C || phase !== "jeu" || P.tour !== 0) return;
+    if (!r.ok) return refus(r.raison || "Pas dans le dictionnaire");
+    $("#bmMoi .bm-dit").innerHTML = marque(m); passe(m, 0);
+  }
+  function passe(m, qui) {
+    P.utilises.push(m); P.echanges++;
+    if (qui === 0) { P.mots++; const g = m.length + (m.length >= 8 ? 3 : 0); P.score += g; C.score(P.score); flotte("+" + g, "moi"); C.SONS.ok(); vibre(20); }
+    else { if (C.SONS.pop) C.SONS.pop(2); }
+    phase = "passe"; const b = $("#bmBombe"); b.className = "bm-bombe " + (qui === 0 ? "vers-adv" : "vers-moi");
+    setTimeout(() => C && tour(1 - qui), reduit ? 100 : 420);
+  }
+  function refus(t) { $("#bmMsg").textContent = t; const s = $("#bmSaisie"); s.classList.remove("ko"); void s.offsetWidth; s.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); vibre(40); }
+  function flotte(t, ou) { if (reduit) return; const e = document.createElement("b"); e.className = "bm-flotte " + ou; e.textContent = t; $("#bmScene").appendChild(e); e.animate([{ transform: "translate(-50%,0) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-30px) scale(1.2)", opacity: 1, offset: 0.3 }, { transform: "translate(-50%,-70px)", opacity: 0 }], { duration: 900 }).onfinish = () => e.remove(); }
+  async function explose() {
+    const qui = P.tour; phase = "boum"; botT++; P.vies[qui]--; peintVies(); vibre(qui === 0 ? [140, 50, 220] : [60]); if (C.SONS.bombe) C.SONS.bombe();
+    const a = $("#bmArene"), b = $("#bmBombe"); b.className = "bm-bombe boum"; a.classList.remove("secoue", "flash"); void a.offsetWidth; a.classList.add("secoue", "flash");
+    $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.add("touche"); setTimeout(() => C && $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.remove("touche"), 900);
+    let ex = ""; if (qui === 0) { try { ex = (await C.api("bombe", { op: "ex", syl })).ex || ""; } catch (e) {} }
+    if (!C) return; $("#bmMsg").innerHTML = (qui === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (ex ? " Il y avait par exemple <b>" + C.esc(ex) + "</b>." : "") : "Boum" + C.N + "! L'ordinateur perd un cœur.");
+    if (P.vies[0] <= 0 || P.vies[1] <= 0) return setTimeout(fin, 1800);
+    setTimeout(() => C && manche(qui), 2000);   // celui qui a perdu le cœur commence la syllabe suivante
+  }
+  async function fin() {
+    phase = "fini"; P.fini = true; const gagne = P.vies[0] > 0; if (gagne) P.score += 20; C.score(P.score);
+    let txt = (gagne ? "Tu as eu le dernier mot" + C.N + "!" : "L'ordinateur a gagné cette fois.") + "<br>" + P.mots + " mot" + (P.mots > 1 ? "s" : "") + " trouvé" + (P.mots > 1 ? "s" : "") + (gagne ? " · +20 de victoire" : "");
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "bombe", gid: P.gid, score: P.score }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
+    const best = P.utilises.filter((_, i) => true).sort((a, b) => b.length - a.length)[0];
+    C.fin({ titre: gagne ? "Victoire" + C.N + "!" : "Perdu", score: P.score, texte: txt, bon: gagne, niv: P.niv, detail: best ? '<div class="mg-bilan"><span class="ok">' + C.esc(best) + "</span></div>" : "" });
+  }
+  function boucle(now) {
+    raf = requestAnimationFrame(boucle); if (!C || !$("#bmBombe")) return cancelAnimationFrame(raf);
+    if (phase !== "jeu") return;
+    const e = (now - t0) / 1000, reste = Math.max(0, duree - e), k = Math.min(1, e / duree);
+    const ch = $("#bmChrono"), txt = reste < 10 ? reste.toFixed(1).replace(".", ",") : String(Math.ceil(reste)); if (ch.textContent !== txt) ch.textContent = txt;
+    $("#bmArene").style.setProperty("--k", k.toFixed(3)); $("#bmAnneau").style.strokeDashoffset = (k * 100).toFixed(2);
+    $("#bmArene").classList.toggle("urgence", reste <= 3);
+    if (now >= ticProchain) { ticProchain = now + (900 - 720 * k); if (C.SONS.tic) C.SONS.tic(k); if (reste <= 3 && P.tour === 0) vibre(15); }
+    if (reste <= 0) explose();
+  }
+  J.bm = {
+    ouvre(ctx, opts) {
+      C = ctx; ecran(); addEventListener("keydown", clavierPhysique);
+      const niv = opts.niv || "normal"; P = { niv, vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], gid: null, tour: 0, echanges: 0 };
+      if (ctx.moi()) ctx.api("act", { op: "start", jeu: "bombe", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
+      ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[niv] || "") + " · contre l'ordinateur"); peintVies(); peintSaisie();
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
+      const qui = Math.random() < 0.5 ? 0 : 1; $("#bmMsg").innerHTML = qui === 0 ? "C'est toi qui commences" + C.N + "!" : "L'ordinateur commence.";
+      setTimeout(() => C && manche(qui), 1200);
+    },
+    enCours: () => !!(P && !P.fini),
+    pause(on) { if (!P) return; if (on && phase === "jeu") { P.pauseA = performance.now(); phase = "pause"; } else if (!on && phase === "pause") { t0 += performance.now() - P.pauseA; ticProchain = 0; phase = "jeu"; } },
+    quitte() { cancelAnimationFrame(raf); botT++; removeEventListener("keydown", clavierPhysique); phase = "fini"; C = null; P = null; },
+  };
+})();

@@ -1191,6 +1191,11 @@ function bombeApi(b, out, ip) {
   const syl = ML.strip(b.syl).slice(0, 3);
   if (op === "mot") { const m = ML.strip(b.mot); if (m.length < 3 || m.length > 25) return out(200, { ok: false, raison: "3 lettres au moins" }); if (!syl || !m.includes(syl)) return out(200, { ok: false, raison: "Le mot doit contenir « " + syl + " »" });
     return out(200, ML.valid.has(m) ? { ok: true } : { ok: false, raison: "« " + m + " » n'est pas dans le dictionnaire" }); }
+  if (op === "bot") {   // 05/12 : mot de l'ordinateur (jamais un mot déjà joué) ; sa force dépend du niveau
+    const deja = new Set((Array.isArray(b.deja) ? b.deja : []).slice(0, 200).map(x => ML.strip(x))), maxL = b.niv === "difficile" ? 11 : b.niv === "facile" ? 7 : 9, l = [];
+    if (syl) for (const w of ML.valid) { if (w.length >= 4 && w.length <= maxL && w.includes(syl) && !deja.has(w) && !/(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES|ISSIONS|ISSIEZ)$/.test(w)) { l.push(w); if (l.length >= 120) break; } }
+    return out(200, { mot: l.length ? l[crypto.randomInt(l.length)] : "" });
+  }
   if (op === "ex") { if (!syl) return out(200, { ex: "" }); const l = []; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(syl) && !/(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES)$/.test(w)) { l.push(w); if (l.length >= 60) break; } } return out(200, { ex: l.length ? l[crypto.randomInt(l.length)] : "" }); }
   return out(400, { error: "op" });
 }
