@@ -24,7 +24,7 @@
   // vrais bruitages (banque de Juvenal, sons_appli.js) choisis pour chaque jeu ; le bip fabriqué reste en secours
   //  Tranche-mots : syllabe juste = tuile, coup de lame « pas encore » = pop, mot = mot ; Vrai ou faux : juste = ok, série = ding ;
   //  Serpent : lettre mangée = pop, mot = mot ; tous : erreur = faux, dernières secondes = tic-tac, record = victoire, fin = ding
-  const CARTE = { tranche: { bon: "tmCoupe2", coupe: "tmCoupe", app: "tmApp" }, vraifaux: { bon: "ok", coupe: "efface" }, serpent: { bon: "spGobe", coupe: "efface" } };   // 30/11 : sons de Juvenal pour Tranche-mots et le Serpent
+  const CARTE = { tranche: { bon: "tmCoupe2", coupe: "tmCoupe", app: "tmApp" }, vraifaux: { bon: "ok", coupe: "efface" } };   // 30/11 : sons de Juvenal pour Tranche-mots et le Serpent
   const vrai = (k, secours, v) => { if (muet) return; const n = (CARTE[CFG && CFG.cle] || {})[k] || k; if (!(window.BRUIT && BRUIT.play(n, v))) secours(); };
   const SON = {
     app: () => vrai("app", () => {}, 0.45),   // 30/11 : une bulle apparaît (Tranche-mots)
@@ -79,7 +79,7 @@
     // (même fenêtre que celle de l'appli : niveau, défier des joueurs de mon salon, partie rapide, comment jouer)
     if (CFG.multi && window.RT) { $("#defierSalon").hidden = false; $("#defierSalon").onclick = () => RT.choisir(CFG.multi, LS.get("mp-act-niv-" + cfg.cle) || "normal"); }
     if (CFG.rapide) { $("#rapide").hidden = false; $("#rapideT").textContent = "Défier un inconnu"; $("#rapide").onclick = () => CFG.rapide.fn(); }
-    if (window.RT) RT.ou(cfg.cle === "vraifaux" ? "vf" : cfg.cle === "tranche" ? "tm" : "sp");
+    if (window.RT) RT.ou(cfg.cle === "vraifaux" ? "vf" : "tm");
     const mp = location.hash.match(/^#partie\/([A-Z]{6})$/);
     if (mp && CFG.joueMulti) { history.replaceState(null, "", location.pathname); return multi(mp[1]); }
     // 29/11 : le niveau (ou la partie rapide) est choisi dans la fenêtre de l'appli, sur l'accueil : la partie démarre tout de suite

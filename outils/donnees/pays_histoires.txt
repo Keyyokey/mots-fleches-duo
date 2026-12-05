@@ -1,0 +1,198 @@
+# Pays mystère (05/12) : code ISO | niveau (1 très connu, 2 connu, 3 rare) | petite histoire affichée à la fin de la manche
+AF|2|Capitale : Kaboul. Pays de hautes montagnes, traversé par l'Hindou Kouch, au cœur de l'Asie centrale.
+ZA|1|Pays aux trois capitales : Pretoria, Le Cap et Bloemfontein. Nelson Mandela y a été le premier président noir, en 1994.
+AL|2|Capitale : Tirana. Les Albanais appellent leur pays Shqipëria, « le pays des aigles », d'où l'aigle noir du drapeau.
+DZ|1|Capitale : Alger. Le plus grand pays d'Afrique, couvert en grande partie par le Sahara.
+DE|1|Capitale : Berlin. Le mur qui coupait Berlin en deux est tombé en 1989 ; le pays s'est réunifié l'année suivante.
+AD|2|Capitale : Andorre-la-Vieille. Petit pays des Pyrénées, entre la France et l'Espagne, dirigé par deux coprinces.
+AO|2|Capitale : Luanda. Ancienne colonie portugaise, on y parle portugais ; c'est un grand producteur de pétrole.
+AG|3|Capitale : Saint John's. Deux îles des Antilles ; Antigua aurait une plage pour chaque jour de l'année.
+SA|1|Capitale : Riyad. Le pays abrite La Mecque et Médine, les deux villes saintes de l'islam.
+AR|1|Capitale : Buenos Aires. Pays du tango et de la pampa ; il a gagné trois Coupes du monde de football.
+AM|2|Capitale : Erevan. En 301, ce fut le premier pays à faire du christianisme sa religion officielle.
+AU|1|Capitale : Canberra. Un pays grand comme un continent, peuplé de kangourous et de koalas.
+AT|1|Capitale : Vienne. Patrie de Mozart, né à Salzbourg ; Vienne est célèbre pour ses valses et ses cafés.
+AZ|2|Capitale : Bakou. Au bord de la mer Caspienne, on l'appelle « le pays du feu » pour ses flammes de gaz naturel.
+BS|2|Capitale : Nassau. Un archipel de 700 îles dans l'Atlantique, aux eaux turquoise.
+BH|3|Capitale : Manama. Un archipel du golfe Persique, relié à l'Arabie saoudite par un long pont.
+BD|2|Capitale : Dacca. Un des pays les plus peuplés du monde, traversé par le Gange et le Brahmapoutre.
+BB|3|Capitale : Bridgetown. Île des Antilles, pays natal de la chanteuse Rihanna.
+BE|1|Capitale : Bruxelles. Pays des frites, des gaufres, du chocolat et de la bande dessinée : Tintin y est né.
+BZ|3|Capitale : Belmopan. Seul pays d'Amérique centrale où l'anglais est la langue officielle.
+BJ|2|Capitale : Porto-Novo. Ancien royaume du Dahomey, en Afrique de l'Ouest.
+BT|3|Capitale : Thimphou. Royaume de l'Himalaya qui mesure le « bonheur national brut » de ses habitants.
+BY|2|Capitale : Minsk. Pays de grandes forêts, où vivent les derniers bisons d'Europe.
+MM|2|Capitale : Naypyidaw. Aussi appelé Myanmar ; le pays compte des milliers de pagodes dorées.
+BO|2|Capitale : Sucre (le gouvernement siège à La Paz). On y trouve le plus grand désert de sel du monde, le salar d'Uyuni.
+BA|2|Capitale : Sarajevo. Célèbre pour le vieux pont de Mostar, reconstruit après la guerre des années 1990.
+BW|3|Capitale : Gaborone. Le delta de l'Okavango y accueille éléphants et hippopotames.
+BR|1|Capitale : Brasília. Le plus grand pays d'Amérique du Sud, avec la forêt amazonienne et cinq Coupes du monde de football.
+BN|3|Capitale : Bandar Seri Begawan. Petit sultanat de l'île de Bornéo, riche en pétrole.
+BG|2|Capitale : Sofia. Pays des roses, dont on tire une huile parfumée réputée dans le monde entier.
+BF|2|Capitale : Ouagadougou. On l'appelle le « pays des hommes intègres » ; il accueille un grand festival de cinéma africain.
+BI|3|Capitale : Gitega. Petit pays des Grands Lacs africains, au bord du lac Tanganyika.
+KH|2|Capitale : Phnom Penh. Les temples d'Angkor Vat, immenses, sont dessinés sur son drapeau.
+CM|2|Capitale : Yaoundé. On le surnomme « l'Afrique en miniature » pour ses paysages variés ; ses footballeurs sont les Lions indomptables.
+CA|1|Capitale : Ottawa. Le deuxième plus grand pays du monde ; la feuille d'érable orne son drapeau.
+CV|3|Capitale : Praia. Archipel au large du Sénégal, patrie de la chanteuse Cesária Évora.
+CL|1|Capitale : Santiago. Un pays tout en longueur, de plus de 4 000 km, entre la cordillère des Andes et l'océan Pacifique.
+CN|1|Capitale : Pékin. La Grande Muraille de Chine s'étend sur des milliers de kilomètres.
+CY|2|Capitale : Nicosie. Île de la Méditerranée où, selon la légende, est née la déesse Aphrodite.
+CO|1|Capitale : Bogota. Grand producteur de café, pays de l'écrivain Gabriel García Márquez.
+KM|3|Capitale : Moroni. Archipel de l'océan Indien, surnommé « les îles de la Lune » et des parfums (ylang-ylang).
+CG|2|Capitale : Brazzaville. Situé face à Kinshasa, de l'autre côté du fleuve Congo.
+KP|2|Capitale : Pyongyang. Pays très fermé, séparé de la Corée du Sud depuis 1953 par une zone démilitarisée.
+KR|1|Capitale : Séoul. Pays de la K-pop, des grandes marques d'électronique et du kimchi.
+CR|2|Capitale : San José. Le pays a supprimé son armée en 1948 ; un quart de son territoire est protégé.
+CI|1|Capitale : Yamoussoukro. Premier producteur mondial de cacao ; Abidjan en est la plus grande ville.
+HR|1|Capitale : Zagreb. Pays de la côte dalmate et de Dubrovnik ; la cravate viendrait des cavaliers croates.
+CU|1|Capitale : La Havane. Île des Caraïbes célèbre pour ses vieilles voitures américaines, ses cigares et la salsa.
+DK|1|Capitale : Copenhague. Pays des Lego, de la Petite Sirène et du conteur Andersen.
+DJ|3|Capitale : Djibouti. Petit pays de la Corne de l'Afrique ; le lac Assal y est le point le plus bas d'Afrique.
+DM|3|Capitale : Roseau. Île des Antilles surnommée « l'île nature » pour ses forêts et ses sources chaudes.
+EG|1|Capitale : Le Caire. Pays des pyramides de Gizeh et du Nil, le plus long fleuve d'Afrique.
+AE|2|Capitale : Abou Dabi. Dubaï y abrite la plus haute tour du monde, le Burj Khalifa.
+EC|2|Capitale : Quito. Traversé par la ligne de l'équateur, qui lui donne son nom ; les îles Galápagos lui appartiennent.
+ER|3|Capitale : Asmara. Au bord de la mer Rouge ; Asmara est célèbre pour ses bâtiments de style italien.
+ES|1|Capitale : Madrid. Pays du flamenco, de la paella et de la Sagrada Família de Barcelone.
+EE|2|Capitale : Tallinn. Petit pays balte très numérique : on peut y voter par Internet.
+SZ|3|Capitale : Mbabane. Petit royaume d'Afrique australe, autrefois appelé Swaziland.
+US|1|Capitale : Washington. Cinquante États, la statue de la Liberté à New York et Hollywood en Californie.
+ET|2|Capitale : Addis-Abeba. Berceau du café ; on y a découvert Lucy, une ancêtre de l'homme de 3,2 millions d'années.
+FJ|3|Capitale : Suva. Plus de 300 îles du Pacifique ; le rugby y est une passion nationale.
+FI|1|Capitale : Helsinki. Pays aux milliers de lacs, du sauna et, selon la tradition, du Père Noël en Laponie.
+FR|1|Capitale : Paris. Pays de la tour Eiffel, du fromage et du Tour de France.
+GA|2|Capitale : Libreville. Couvert de forêt équatoriale aux trois quarts ; on y croise des gorilles.
+GM|3|Capitale : Banjul. Le plus petit pays d'Afrique continentale, tout en longueur autour du fleuve Gambie.
+GE|2|Capitale : Tbilissi. Au pied du Caucase, c'est un des berceaux du vin, fabriqué ici depuis 8 000 ans.
+GH|1|Capitale : Accra. Premier pays d'Afrique noire à devenir indépendant, en 1957 ; grand producteur de cacao.
+GR|1|Capitale : Athènes. Berceau de la démocratie et des Jeux olympiques ; elle compte des milliers d'îles.
+GD|3|Capitale : Saint-Georges. Île des Antilles surnommée « l'île aux épices » ; une noix de muscade figure sur son drapeau.
+GT|2|Capitale : Guatemala. Terre des anciens Mayas, dont on visite les pyramides de Tikal.
+GN|2|Capitale : Conakry. On l'appelle le « château d'eau de l'Afrique de l'Ouest » : le Niger et le Sénégal y prennent leur source.
+GQ|3|Capitale : Malabo. Seul pays d'Afrique où l'espagnol est langue officielle.
+GW|3|Capitale : Bissau. Pays d'Afrique de l'Ouest bordé par l'archipel des Bijagos et ses îles sauvages.
+GY|3|Capitale : Georgetown. Seul pays d'Amérique du Sud où l'on parle anglais ; on y voit les chutes de Kaieteur.
+HT|2|Capitale : Port-au-Prince. En 1804, première république noire indépendante du monde ; on y parle créole et français.
+HN|3|Capitale : Tegucigalpa. Pays d'Amérique centrale, connu pour les ruines mayas de Copán.
+HU|1|Capitale : Budapest. Pays du goulasch et du paprika ; le Danube coupe sa capitale en deux.
+MH|3|Capitale : Majuro. Atolls du Pacifique, à peine plus hauts que la mer.
+SB|3|Capitale : Honiara. Archipel du Pacifique, théâtre de grandes batailles en 1942.
+IN|1|Capitale : New Delhi. Le pays le plus peuplé du monde ; on y visite le Taj Mahal.
+ID|1|Capitale : Jakarta. Le plus grand archipel du monde, avec plus de 17 000 îles, dont Bali.
+IQ|2|Capitale : Bagdad. L'ancienne Mésopotamie, entre le Tigre et l'Euphrate, où l'écriture est apparue.
+IR|2|Capitale : Téhéran. L'ancienne Perse, célèbre pour ses tapis et ses poètes.
+IE|1|Capitale : Dublin. L'île verte, pays du trèfle, de la Saint-Patrick et de la harpe.
+IS|1|Capitale : Reykjavik. Terre de glaciers, de volcans et de geysers, où l'on voit des aurores boréales.
+IL|2|Pays du Proche-Orient qui borde la mer Morte, si salée qu'on y flotte sans effort.
+IT|1|Capitale : Rome. Pays de la pizza, des pâtes, du Colisée et de la tour penchée de Pise.
+JM|1|Capitale : Kingston. Île du reggae et de Bob Marley, et du sprinteur Usain Bolt.
+JP|1|Capitale : Tokyo. Le pays du soleil levant, du mont Fuji, des sushis et des trains à grande vitesse.
+JO|2|Capitale : Amman. On y visite Pétra, une ville taillée dans la roche rose.
+KZ|2|Capitale : Astana. Le plus grand pays sans accès à l'océan ; les fusées partent de Baïkonour.
+KE|1|Capitale : Nairobi. Pays des safaris et des grands coureurs de fond.
+KG|3|Capitale : Bichkek. Pays de montagnes où les bergers vivent encore sous la yourte.
+KI|3|Capitale : Tarawa-Sud. Ses îles s'étendent de part et d'autre de la ligne de changement de date : c'est le premier pays à fêter le Nouvel An.
+XK|3|Capitale : Pristina. Indépendant depuis 2008, reconnu par une partie des pays du monde.
+KW|2|Capitale : Koweït. Petit pays du golfe Persique, très riche en pétrole.
+LA|3|Capitale : Vientiane. Traversé par le Mékong, on l'appelle « le pays du million d'éléphants ».
+LS|3|Capitale : Maseru. Royaume entièrement entouré par l'Afrique du Sud, tout en altitude.
+LV|2|Capitale : Riga. Pays balte aux grandes forêts ; Riga est célèbre pour ses bâtiments Art nouveau.
+LB|2|Capitale : Beyrouth. Le cèdre de son drapeau est l'arbre symbole du pays depuis l'Antiquité.
+LR|3|Capitale : Monrovia. Fondé par d'anciens esclaves venus d'Amérique ; la plus ancienne république d'Afrique.
+LY|2|Capitale : Tripoli. Pays couvert à 90 % par le Sahara, avec les ruines romaines de Leptis Magna.
+LI|2|Capitale : Vaduz. Minuscule principauté des Alpes, entre la Suisse et l'Autriche.
+LT|2|Capitale : Vilnius. Le pays le plus au sud des pays baltes ; le basket y est une passion.
+LU|1|Capitale : Luxembourg. Petit grand-duché, l'un des pays fondateurs de l'Union européenne.
+MK|2|Capitale : Skopje. Pays des Balkans, célèbre pour le lac d'Ohrid ; Mère Teresa est née à Skopje.
+MG|1|Capitale : Antananarivo. Grande île de l'océan Indien, patrie des lémuriens et des baobabs.
+MY|2|Capitale : Kuala Lumpur. On y voit les tours jumelles Petronas.
+MW|3|Capitale : Lilongwe. Surnommé « le cœur chaud de l'Afrique », au bord d'un immense lac.
+MV|2|Capitale : Malé. Des atolls de l'océan Indien : le pays le plus bas du monde, à peine au-dessus de la mer.
+ML|1|Capitale : Bamako. Tombouctou, la ville aux manuscrits, borde le Sahara.
+MT|2|Capitale : La Valette. Petit archipel de la Méditerranée, plein de temples très anciens et de remparts.
+MA|1|Capitale : Rabat. Pays des souks de Marrakech, du thé à la menthe et des montagnes de l'Atlas.
+MU|2|Capitale : Port-Louis. Île de l'océan Indien, où vivait le dodo, un oiseau disparu.
+MR|2|Capitale : Nouakchott. Pays du désert ; un des trains les plus longs du monde y transporte du minerai de fer.
+MX|1|Capitale : Mexico. Pays des Aztèques, des tacos et du Jour des morts, fêté en couleurs.
+FM|3|Capitale : Palikir. Plus de 600 îles du Pacifique ; on y utilisait des pierres géantes comme monnaie.
+MD|2|Capitale : Chișinău. Pays de vignobles, avec d'immenses caves à vin souterraines.
+MC|1|Capitale : Monaco. Le plus petit pays après le Vatican, célèbre pour son Grand Prix et son casino.
+MN|2|Capitale : Oulan-Bator. Pays de Gengis Khan, des steppes et des chevaux.
+ME|2|Capitale : Podgorica. Petit pays des Balkans au bord de l'Adriatique, avec les bouches de Kotor.
+MZ|2|Capitale : Maputo. Long pays côtier de l'océan Indien, où l'on parle portugais.
+NA|2|Capitale : Windhoek. Pays des dunes rouges du désert du Namib, parmi les plus hautes du monde.
+NR|3|Capitale : Yaren (de fait). Le plus petit pays insulaire du monde, dans le Pacifique.
+NP|1|Capitale : Katmandou. Le mont Everest, le plus haut sommet du monde, est à sa frontière ; son drapeau n'est pas rectangulaire.
+NI|3|Capitale : Managua. Pays des lacs et des volcans en Amérique centrale.
+NE|2|Capitale : Niamey. Grand pays du Sahel, traversé par le fleuve Niger qui lui donne son nom.
+NG|1|Capitale : Abuja. Le pays le plus peuplé d'Afrique ; son cinéma, « Nollywood », produit énormément de films.
+NO|1|Capitale : Oslo. Pays des fjords, des aurores boréales et des Vikings.
+NZ|1|Capitale : Wellington. Pays des kiwis et des All Blacks, qui dansent le haka avant les matchs de rugby.
+OM|2|Capitale : Mascate. Sultanat de la péninsule arabique, connu pour l'encens et ses forts.
+UG|2|Capitale : Kampala. Le Nil y prend sa source au lac Victoria ; on y voit des gorilles des montagnes.
+UZ|2|Capitale : Tachkent. Sur la route de la soie, avec les mosquées bleues de Samarcande.
+PK|2|Capitale : Islamabad. Le K2, deuxième sommet du monde, se trouve à sa frontière ; le cricket y est roi.
+PW|3|Capitale : Ngerulmud. Petites îles du Pacifique, célèbres pour un lac rempli de méduses.
+PS|2|Bethléem, ville de la Nativité, se trouve en Cisjordanie ; Ramallah et Gaza en sont les principales villes.
+PA|2|Capitale : Panama. Son canal relie l'océan Atlantique à l'océan Pacifique.
+PG|3|Capitale : Port Moresby. On y parle plus de 800 langues, un record mondial.
+PY|2|Capitale : Asunción. Pays d'Amérique du Sud où le guarani est parlé à côté de l'espagnol ; son drapeau n'a pas la même face des deux côtés.
+NL|1|Capitale : Amsterdam. Pays des tulipes, des moulins à vent et des vélos ; une partie est sous le niveau de la mer.
+PE|1|Capitale : Lima. On y visite le Machu Picchu, la cité perdue des Incas.
+PH|2|Capitale : Manille. Un archipel de plus de 7 000 îles en Asie du Sud-Est.
+PL|1|Capitale : Varsovie. Pays du compositeur Chopin et de la savante Marie Curie.
+PT|1|Capitale : Lisbonne. Pays des grands navigateurs, du fado et des pastéis de nata.
+QA|2|Capitale : Doha. Petit pays du Golfe qui a accueilli la Coupe du monde de football en 2022.
+CF|3|Capitale : Bangui. Pays situé au centre exact de l'Afrique, couvert de savanes et de forêts.
+CD|2|Capitale : Kinshasa. Le plus grand pays d'Afrique francophone, traversé par le fleuve Congo.
+DO|2|Capitale : Saint-Domingue. Partage l'île d'Hispaniola avec Haïti ; pays du merengue et du baseball.
+RO|1|Capitale : Bucarest. Pays des Carpates et de la Transylvanie, terre de la légende de Dracula.
+GB|1|Capitale : Londres. Pays de Big Ben, de la famille royale et du thé de 5 heures.
+RU|1|Capitale : Moscou. Le plus grand pays du monde, sur deux continents et onze fuseaux horaires.
+RW|2|Capitale : Kigali. Le pays des mille collines, où vivent des gorilles des montagnes.
+KN|3|Capitale : Basseterre. Le plus petit pays des Amériques, deux îles des Antilles.
+SM|2|Capitale : Saint-Marin. Enclavé en Italie, il se dit la plus ancienne république du monde, fondée en 301.
+VC|3|Capitale : Kingstown. Une île et un chapelet d'îlots des Antilles, les Grenadines.
+LC|3|Capitale : Castries. Île des Antilles célèbre pour ses deux pitons volcaniques.
+SV|2|Capitale : San Salvador. Le plus petit pays d'Amérique centrale, surnommé « le pays des volcans ».
+WS|3|Capitale : Apia. Îles du Pacifique, pays des tatouages traditionnels et du rugby.
+ST|3|Capitale : São Tomé. Deux îles volcaniques sur l'équateur, réputées pour leur cacao.
+SN|1|Capitale : Dakar. Pays de la Teranga, l'hospitalité ; le lac Rose est près de Dakar.
+RS|2|Capitale : Belgrade. Pays du joueur de tennis Novak Djokovic, au confluent du Danube et de la Save.
+SC|2|Capitale : Victoria. 115 îles de l'océan Indien, où pousse le coco de mer, la plus grosse graine du monde.
+SL|3|Capitale : Freetown. Ville fondée pour accueillir d'anciens esclaves libérés ; pays riche en diamants.
+SG|2|Cité-État d'Asie du Sud-Est, une des villes les plus propres et les plus modernes du monde.
+SK|2|Capitale : Bratislava. Ancienne moitié de la Tchécoslovaquie ; le pays compte des centaines de châteaux.
+SI|2|Capitale : Ljubljana. Pays de forêts et de grottes, avec le lac de Bled et son île.
+SO|2|Capitale : Mogadiscio. Le pays a la plus longue côte d'Afrique continentale.
+SD|2|Capitale : Khartoum. Le Nil Blanc et le Nil Bleu s'y rejoignent ; il compte plus de pyramides que l'Égypte.
+SS|3|Capitale : Djouba. Le plus jeune pays du monde, indépendant depuis 2011.
+LK|2|Capitale : Sri Jayawardenapura Kotte. L'île en forme de goutte, célèbre pour son thé de Ceylan.
+SE|1|Capitale : Stockholm. Pays d'Ikea, du groupe ABBA et des prix Nobel.
+CH|1|Capitale : Berne. Pays des Alpes, des montres, du chocolat et des banques ; on y parle quatre langues.
+SR|3|Capitale : Paramaribo. Petit pays d'Amérique du Sud où l'on parle néerlandais, couvert de forêt.
+SY|2|Capitale : Damas. Damas est l'une des plus anciennes villes habitées du monde.
+TJ|3|Capitale : Douchanbé. Pays de très hautes montagnes, les monts Pamir, surnommés « le toit du monde ».
+TW|2|Ville principale : Taipei. Île d'Asie de l'Est, grande fabricante de puces électroniques.
+TZ|1|Capitale : Dodoma. On y trouve le Kilimandjaro, le plus haut sommet d'Afrique, et l'île de Zanzibar.
+TD|2|Capitale : N'Djaména. Il porte le nom du lac Tchad, qui a beaucoup rétréci depuis 60 ans.
+CZ|1|Capitale : Prague. Pays de la bière et des châteaux ; Prague est surnommée la ville aux cent clochers.
+TH|1|Capitale : Bangkok. Le pays du sourire, des temples bouddhistes et des éléphants.
+TL|3|Capitale : Dili. Moitié d'une île d'Asie du Sud-Est, indépendant depuis 2002.
+TG|2|Capitale : Lomé. Pays tout en longueur entre le Ghana et le Bénin, avec le marché aux fétiches de Lomé.
+TO|3|Capitale : Nuku'alofa. Dernier royaume de Polynésie, dans le Pacifique Sud.
+TT|3|Capitale : Port-d'Espagne. Deux îles des Antilles, pays du carnaval et du steel drum, un tambour fait de bidons.
+TN|1|Capitale : Tunis. Pays de Carthage, de la médina et des plages de Djerba.
+TM|3|Capitale : Achgabat. Pays du désert où brûle depuis des décennies un cratère de gaz, « la porte de l'enfer ».
+TR|1|Capitale : Ankara. Istanbul y est à cheval sur l'Europe et l'Asie.
+TV|3|Capitale : Funafuti. Petit pays du Pacifique ; son nom de domaine Internet « .tv » lui rapporte de l'argent.
+UA|1|Capitale : Kiev. Le plus grand pays situé entièrement en Europe, aux grandes plaines de blé.
+UY|2|Capitale : Montevideo. Il a organisé et gagné la première Coupe du monde de football, en 1930.
+VU|3|Capitale : Port-Vila. Îles du Pacifique ; le saut du Gol, du haut de tours de bois, aurait inspiré le saut à l'élastique.
+VA|1|Le plus petit pays du monde, au cœur de Rome, où vit le pape.
+VE|2|Capitale : Caracas. On y trouve le Salto Ángel, la plus haute chute d'eau du monde.
+VN|1|Capitale : Hanoï. Pays de la baie d'Halong, des rizières et de la soupe pho.
+YE|2|Capitale : Sanaa. Pays de l'ancienne reine de Saba ; Sanaa a des maisons-tours en terre décorées.
+ZM|3|Capitale : Lusaka. Les chutes Victoria y forment un rideau d'eau immense avec le Zimbabwe.
+ZW|2|Capitale : Harare. Pays des chutes Victoria et des ruines du Grand Zimbabwe.

@@ -2767,19 +2767,6 @@ body.plein #v-ml .zone {
 @keyframes anVfV { 0%, 25% { transform: scale(0); } 30% { transform: scale(1.3); } 34%, 44% { transform: scale(1); } 48%, 100% { transform: scale(0); } }
 @keyframes anVfK { 0%, 27% { transform: none; } 29% { transform: translateX(-3px); } 31% { transform: translateX(3px); } 33% { transform: translateX(-2px); } 35%, 100% { transform: none; } }
 
-/* Serpent des mots : le serpent ondule et mange les lettres dans l'ordre */
-.an-sp .sn { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 0; margin-top: -8px; animation: anSpX 5s linear infinite; z-index: 2; }
-.an-sp .sn i { width: 15px; height: 15px; margin-left: -3px; border-radius: 50%; background: #2ec4b6; box-shadow: inset 0 -3px 0 #1a8f84; animation: anSpW .9s calc(var(--i) * -.15s) ease-in-out infinite alternate; }
-.an-sp .sn .tete { width: 20px; height: 18px; background: #5b2a91; box-shadow: inset 0 -3px 0 #3b1d5c; display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding-right: 3px; box-sizing: border-box; }
-.an-sp .tete u { width: 4px; height: 5px; border-radius: 50%; background: #fff; }
-.an-sp .l { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 7px; display: grid; place-items: center; font: 1000 .8rem Nunito, sans-serif;
-  background: #fff3df; color: #3b1d5c; box-shadow: inset 0 -3px 0 #e2b97a; transform: translateX(var(--x)); animation-duration: 5s; animation-iteration-count: infinite; animation-fill-mode: both; }
-@keyframes anSpX { from { transform: translateX(-150px); } to { transform: translateX(100px); } }
-@keyframes anSpW { from { transform: translateY(-5px); } to { transform: translateY(5px); } }
-@keyframes anSpE { 0%, 28% { opacity: 1; transform: translateX(var(--x)) scale(1); } 33% { opacity: 0; transform: translateX(var(--x)) scale(1.6); } 88% { opacity: 0; transform: translateX(var(--x)) scale(0); } 96%, 100% { opacity: 1; transform: translateX(var(--x)) scale(1); } }
-@keyframes anSpR { 0%, 48% { opacity: 1; transform: translateX(var(--x)) scale(1); } 53% { opacity: 0; transform: translateX(var(--x)) scale(1.6); } 88% { opacity: 0; transform: translateX(var(--x)) scale(0); } 96%, 100% { opacity: 1; transform: translateX(var(--x)) scale(1); } }
-@keyframes anSpP { 0%, 67% { opacity: 1; transform: translateX(var(--x)) scale(1); } 72% { opacity: 0; transform: translateX(var(--x)) scale(1.6); } 88% { opacity: 0; transform: translateX(var(--x)) scale(0); } 96%, 100% { opacity: 1; transform: translateX(var(--x)) scale(1); } }
-
 /* Mots fléchés : une petite grille (même style que le jeu), FLÉCHÉS s'écrit lettre à lettre après la flèche */
 .an-fl { display: grid; grid-template-columns: repeat(8, 15px); gap: 2px; padding: 4px; border-radius: 8px; background: #f4effa; box-shadow: 0 4px 0 rgba(0, 0, 0, .15); margin-top: 28px; }
 .an-fl i { width: 15px; height: 15px; border-radius: 3px; background: #fff; display: grid; place-items: center; font: 1000 .62rem Nunito, sans-serif; color: #3b1d5c; }
@@ -2803,7 +2790,6 @@ body.plein #v-ml .zone {
   .an-mg .b { transform: translate(var(--bx), var(--by)); }
   .an-tm .tb { transform: translate(var(--x), 0); }
   .an-vf .ok { opacity: 1; } .an-vf .ok .vd { transform: none; }
-  .an-sp .sn { transform: translateX(-70px); }
   .an-fl .L { color: #3b1d5c; }
   .an-mm .pi { transform: none; }
   .an-mm .dg { display: none; }
@@ -2983,7 +2969,7 @@ body.plein #v-ml .zone {
 .jeu-mg .mg-b.bombe { --k: #ffd8a8; }
 .jeu-mg .mg-serie { display: inline-flex; align-items: center; gap: 2px; }
 .jeu-mg .mg-serie .ic { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.4; }
-.sp-a-joy .ic { width: 1.3em; height: 1.3em; vertical-align: -0.3em; margin-right: 6px; fill: none; stroke: var(--act); stroke-width: 2; }
+
 
 /* 05/12 : médailles (bronze / argent / or) et niveau du joueur */
 .mdl { display: inline-flex; align-items: center; gap: 1px; font-weight: 1000; font-size: 0.85em; }
@@ -3287,3 +3273,97 @@ body.plein #v-ml .zone {
 /* 05/12 : le mot tapé tient toujours sur une ligne (les tuiles rétrécissent pour les mots longs) */
 .jeu-bm .bm-saisie { flex-wrap: nowrap; --w: min(34px, calc((100vw - 20px - (var(--n, 8) - 1) * 4px) / var(--n, 8))); }
 .jeu-bm .bm-saisie span:not(.vide) { min-width: 0; width: var(--w); padding: 0; font-size: min(1.3rem, calc(var(--w) * 0.7)); }
+/* ===== 05/12 : Pays mystère ===== */
+.jeu-py { display: flex; flex-direction: column; }
+.jeu-py .py-arene { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 6px; margin: 0 8px; padding: 8px 10px; border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 30%, #3f2a6b 0%, #2a1748 70%); overflow: hidden; }
+.jeu-py .py-haut { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
+.jeu-py .py-j { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 4px 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); transition: box-shadow 0.3s, transform 0.3s; }
+.jeu-py #pyAdv { flex-direction: row-reverse; padding: 4px 4px 4px 8px; }
+.jeu-py .py-av { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: #2ec4b6; border: 2px solid #fff3df; }
+.jeu-py #pyAdv .py-av { background: #3b1d5c; }
+.jeu-py .py-av img { width: 100%; height: 100%; object-fit: cover; }
+.jeu-py .py-av svg { width: 34px; height: 34px; }
+.jeu-py .py-av b { font: 1000 1.2rem Nunito, sans-serif; color: #fff; }
+.jeu-py .py-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 900 0.8rem Nunito, sans-serif; color: #fff3df; }
+.jeu-py .py-pts { flex: none; min-width: 1.6em; text-align: center; font: 1000 1.35rem Nunito, sans-serif; color: var(--act); }
+.jeu-py .tour-moi #pyMoi, .jeu-py .tour-adv #pyAdv { box-shadow: 0 0 0 3px var(--act), 0 0 18px rgba(255, 210, 63, 0.45); transform: scale(1.04); }
+.jeu-py .py-centre { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.jeu-py .py-centre small { font: 900 0.85rem Nunito, sans-serif; color: var(--doux, #e9d8ff); white-space: nowrap; }
+.jeu-py .py-temps { width: 64px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.jeu-py .py-temps i { display: block; height: 100%; background: #2ec4b6; transform-origin: left; }
+.jeu-py .urgence .py-temps i { background: #ff6b6b; }
+.jeu-py .py-flotte { position: absolute; left: 50%; top: 0; font: 1000 1.2rem Nunito, sans-serif; color: var(--act); pointer-events: none; }
+/* le cadre au-dessus du mot : un « ? » tant que plusieurs pays sont possibles, puis le drapeau pixelisé et flouté */
+.jeu-py .py-cadre { position: relative; width: min(64vw, 260px, calc((var(--hv, 100dvh) - 470px) * 4 / 3)); min-width: 150px; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden;
+  background: repeating-linear-gradient(45deg, #2e1a4f 0 12px, #35205a 12px 24px); border: 4px solid #fff3df; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25), 0 14px 30px rgba(10, 2, 20, 0.45); display: grid; place-items: center; }
+.jeu-py .py-q { font: 1000 clamp(3rem, 18vw, 5rem) Nunito, sans-serif; color: rgba(255, 243, 223, 0.35); transition: opacity 0.4s; }
+.jeu-py .py-cadre canvas { position: absolute; inset: -12px; width: calc(100% + 24px); height: calc(100% + 24px); image-rendering: pixelated; filter: blur(var(--flou, 6px)); opacity: 0; transition: opacity 0.6s, filter 0.6s; }
+.jeu-py .py-cadre.indice canvas { opacity: 1; }
+.jeu-py .py-cadre.indice .py-q { opacity: 0; }
+.jeu-py .py-cadre.indice { animation: pyIndice 0.6s ease-out; }
+@keyframes pyIndice { 40% { transform: scale(1.06); } }
+/* le mot qui se forme : tuiles couleur du joueur qui a posé la lettre, toujours sur une ligne */
+.jeu-py .py-mot { display: flex; justify-content: center; flex-wrap: nowrap; gap: 4px; min-height: 48px; width: 100%; --w: min(40px, calc((100vw - 40px - (var(--n, 8) - 1) * 4px) / var(--n, 8))); }
+.jeu-py .py-mot span { width: var(--w); height: 46px; display: grid; place-items: center; border-radius: 10px; font: 1000 min(1.5rem, calc(var(--w) * 0.7)) Nunito, sans-serif; background: var(--bois); color: var(--boisL); box-shadow: 0 4px 0 var(--boisB); }
+.jeu-py .py-mot span.moi { background: #2ec4b6; color: #fff; box-shadow: 0 4px 0 #1a8f84; }
+.jeu-py .py-mot span.adv { background: #ff8a3d; color: #fff; box-shadow: 0 4px 0 #c8602a; }
+.jeu-py .py-mot span.vide { background: rgba(255, 255, 255, 0.08); color: rgba(255, 243, 223, 0.5); box-shadow: inset 0 0 0 2px rgba(255, 243, 223, 0.3); }
+.jeu-py .py-mot span.vide.a-toi { box-shadow: inset 0 0 0 3px var(--act); color: var(--act); animation: pyAtoi 1s ease-in-out infinite; }
+@keyframes pyAtoi { 50% { transform: translateY(-3px); } }
+.jeu-py .py-mot span.pose { opacity: 0.75; }
+.jeu-py .py-mot span.tape { background: #fff3df; color: #3b1d5c; }
+.jeu-py .py-mot .curseur { width: 4px; background: var(--act); box-shadow: none; animation: pyCurseur 0.9s steps(2) infinite; }
+@keyframes pyCurseur { 50% { opacity: 0; } }
+.jeu-py .py-mot.ko { animation: secoue 0.4s; }
+.jeu-py .py-info { margin: 0; text-align: center; font: 800 0.95rem Nunito, sans-serif; color: var(--doux, #e9d8ff); }
+.jeu-py .py-info b { color: #fff3df; }
+.jeu-py .py-info .cg { color: var(--act); }
+.jeu-py .py-msg { min-height: 2.6em; margin: 6px 12px 2px; text-align: center; font: 900 1rem/1.3 Nunito, sans-serif; color: #fff3df; }
+.jeu-py .py-msg b { color: var(--act); }
+.jeu-py .py-actions { display: flex; justify-content: center; gap: 8px; margin: 0 12px 6px; }
+.jeu-py .py-actions .btn { min-height: 46px; flex: 1; max-width: 320px; }
+.jeu-py .py-actions .btn[hidden] { display: none; }
+.jeu-py .py-actions .btn:disabled { opacity: 0.45; }
+.jeu-py .py-clavier { display: flex; flex-direction: column; gap: 6px; padding: 4px 6px calc(8px + env(safe-area-inset-bottom)); }
+.jeu-py .py-clavier div { display: flex; gap: 5px; justify-content: center; }
+.jeu-py .k { all: unset; box-sizing: border-box; flex: 1; max-width: 44px; height: 50px; border-radius: 10px; display: grid; place-items: center; background: var(--sec); font: 1000 1.15rem Nunito, sans-serif; box-shadow: 0 3px 0 #2b1442; cursor: pointer; }
+.jeu-py .k:active { transform: translateY(2px); box-shadow: 0 1px 0 #2b1442; }
+.jeu-py .k.large { max-width: 84px; flex: 1.6; }
+.jeu-py .k.ok-k { background: var(--act); color: var(--actI); box-shadow: 0 3px 0 var(--actB); font-size: 1rem; }
+.jeu-py .k svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.jeu-py .py-clavier.off { opacity: 0.4; pointer-events: none; filter: grayscale(0.6); }
+@media (max-height: 700px) { .jeu-py .k { height: 44px; } .jeu-py .py-mot span { height: 40px; } }
+/* fin de manche : drapeau révélé et petite histoire */
+.jeu-py .py-revele { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 10px; background: rgba(20, 8, 36, 0.78); backdrop-filter: blur(3px); }
+.jeu-py .py-revele[hidden] { display: none; }
+.jeu-py .py-carte { width: min(100%, 360px); max-height: 100%; overflow: auto; padding: 14px 14px 16px; border-radius: 22px; background: #3b1d5c; box-shadow: 0 14px 34px rgba(10, 2, 20, 0.55); text-align: center; animation: pyCarte 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes pyCarte { from { transform: scale(0.85); opacity: 0; } }
+.jeu-py .py-drap { width: min(70%, 200px); margin: 0 auto 8px; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; border: 3px solid #fff3df; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); }
+.jeu-py .py-drap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jeu-py .py-carte h3 { margin: 0 0 4px; font: 1000 1.5rem Nunito, sans-serif; color: #fff3df; }
+.jeu-py .py-qui { margin: 0 0 8px; font: 900 1rem Nunito, sans-serif; }
+.jeu-py .py-qui.moi { color: #7cf5ea; } .jeu-py .py-qui.adv { color: #ffa94d; }
+.jeu-py .py-histoire { margin: 0 0 12px; font: 700 1rem/1.4 Nunito, sans-serif; color: #fff3df; text-align: left; }
+.jeu-py .py-carte .btn { width: 100%; }
+.py-bilan { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.py-bilan span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; font: 900 0.9rem Nunito, sans-serif; background: rgba(46, 196, 182, 0.2); }
+.py-bilan span.adv { background: rgba(255, 138, 61, 0.2); }
+.py-bilan img { width: 28px; height: 21px; border-radius: 4px; object-fit: cover; }
+/* vignette de la carte du jeu (accueil) */
+.an-py .fr { position: absolute; left: 50%; top: 18%; width: 64px; height: 48px; margin-left: -32px; display: flex; border-radius: 6px; overflow: hidden; border: 2px solid #fff3df; filter: blur(2px); animation: anPyNet 4s ease-in-out infinite; }
+.an-py .fr i { flex: 1; } .an-py .fr i:nth-child(1) { background: #2b4fa3; } .an-py .fr i:nth-child(2) { background: #fff; } .an-py .fr i:nth-child(3) { background: #e0403a; }
+@keyframes anPyNet { 0%, 40% { filter: blur(4px); } 70%, 100% { filter: blur(0); } }
+.an-py .lt { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); display: flex; gap: 3px; }
+.an-py .lt b { width: 22px; height: 26px; display: grid; place-items: center; border-radius: 6px; background: #2ec4b6; color: #fff; font: 1000 0.9rem Nunito, sans-serif; }
+.an-py .lt b:nth-child(2) { background: #ff8a3d; } .an-py .lt b.q { background: rgba(255, 255, 255, 0.15); color: #fff3df; }
+/* 05/12 (dimensions) : joueur en colonne — avatar avec ses points, nom entier dessous ; cadre du drapeau plus grand */
+.jeu-py .py-j, .jeu-py #pyAdv { flex-direction: column; gap: 2px; padding: 4px 6px; border-radius: 16px; container-type: inline-size; }
+.jeu-py .py-av { width: 46px; height: 46px; }
+.jeu-py .py-nom { flex: none; max-width: 100%; font-size: min(0.85rem, 13cqw); text-align: center; }
+.jeu-py .py-pts { position: absolute; top: 0; right: calc(50% - 40px); min-width: 26px; height: 26px; display: grid; place-items: center; border-radius: 13px; background: var(--act); color: var(--actI, #2a0f1a); font-size: 1rem; box-shadow: 0 2px 0 var(--actB, #c99a12); }
+.jeu-py .py-cadre { width: min(80vw, 320px, calc((var(--hv, 100dvh) - 440px) * 4 / 3)); }
+/* la carte de fin de manche couvre tout l'écran du jeu (clavier compris) : drapeau, histoire et bouton toujours visibles */
+.jeu-py { position: relative; }
+.jeu-py .py-revele { border-radius: 0; }
+.jeu-py .py-drap { width: min(70%, 220px, calc((var(--hv, 100dvh) - 380px) * 4 / 3)); min-width: 120px; }

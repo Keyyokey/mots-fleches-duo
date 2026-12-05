@@ -1,5 +1,5 @@
 /* Motipop — l'appli « temps réel » (29/11) : présence dans le salon, invitations à un défi, choix des joueurs à défier.
-   Chargé par l'appli (/appli) ET par les jeux d'action (/tranche, /vraifaux, /serpent) : une invitation arrive où qu'on soit.
+   Chargé par l'appli (/appli) ET par les jeux d'action (/tranche, /vraifaux) : une invitation arrive où qu'on soit.
    window.RT : api, salon(), ou(x), ecoute(fn), choisir(jeu, niv), va(go), dernier. */
 (function () {
   "use strict";
@@ -9,8 +9,8 @@
   const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
   const moi = () => { try { const m = JSON.parse(LS.get("fl-me") || "null"); return m && m.name && m.token ? m : null; } catch (e) { return null; } };
-  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", sp: "Serpent des mots", bm: "Bombe à mots" };
-  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, sp: 2, bm: 2 };
+  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", bm: "Bombe à mots" };
+  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, bm: 2 };
   const NIVN = { facile: "Facile", normal: "Normal", difficile: "Difficile" };
   const OU = { accueil: "sur l'accueil", salon: "dans le salon", classement: "au classement", profil: "dans son profil", regles: "dans les règles" };
   const skinImg = id => { const S = window.SKINS, o = S && S.BY && S.BY[id]; return o ? "/d/skins/" + o.file : ""; };
@@ -223,7 +223,7 @@
   }
 
   // ---------- aller dans la partie ----------
-  RT.url = go => go.jeu === "vf" ? "/vraifaux#partie/" + go.code : go.jeu === "tm" ? "/tranche#partie/" + go.code : go.jeu === "sp" ? "/serpent#duel/" + go.code : go.jeu === "ml" ? "/appli#course/" + go.code : "/appli#partie/" + go.jeu + "/" + go.code;
+  RT.url = go => go.jeu === "vf" ? "/vraifaux#partie/" + go.code : go.jeu === "tm" ? "/tranche#partie/" + go.code : go.jeu === "ml" ? "/appli#course/" + go.code : "/appli#partie/" + go.jeu + "/" + go.code;
   RT.va = go => { if (window.RT_ALLER && window.RT_ALLER(go)) return; const u = RT.url(go); if (location.pathname + location.hash === u) location.reload(); else location.href = u; };
 
   tic();
@@ -243,7 +243,7 @@
     const oublie = () => { B.hidden = true; cible = null; };
     B.onclick = () => { const c = cible; oublie(); if (c && zone() === zB) c.hidden = false; };
     const pose = () => {   // au-dessus du clavier de l'écran, sinon au-dessus de la barre du bas ; toujours dans l'écran visible
-      const k = [...document.querySelectorAll("#clavier, .fl-clavier, .mg-boutons, .vf-btns, .sp-pad")].find(e => e.offsetParent && e.getBoundingClientRect().height > 0);
+      const k = [...document.querySelectorAll("#clavier, .fl-clavier, .mg-boutons, .vf-btns")].find(e => e.offsetParent && e.getBoundingClientRect().height > 0);
       const r = k && k.getBoundingClientRect(), nav = document.getElementById("nav"), n = nav && nav.offsetParent ? nav.getBoundingClientRect() : null;
       const bas = n && n.top > 0 ? innerHeight - n.top + 14 : 24, h = innerHeight;
       if (r && r.top > 120 && r.top < h) { B.style.top = Math.max(70, Math.min(r.top - 54, h - bas - 46)) + "px"; B.style.bottom = ""; }

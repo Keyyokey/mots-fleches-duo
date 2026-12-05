@@ -12,7 +12,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = r
 const MELES = require("./outils/appli/meles_gen.js"), FLECHES = require("./outils/appli/fleches_mots.js");
 
 module.exports = function (D) {
-  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY, creeCourse, creeDuel, send, bombe } = D;
+  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY, creeCourse, send, bombe } = D;
   const DIR = path.join(__dirname, "public", "d");
   const fichier = prefixe => { const f = fs.readdirSync(DIR).filter(x => x.startsWith(prefixe) && /-[0-9a-f]{10}\.js$/.test(x)).sort(); return f.length ? path.join(DIR, f[f.length - 1]) : null; };
   const charge = (f, cle) => { const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(f, "utf8"), sb); return sb.window[cle]; };
@@ -35,9 +35,9 @@ module.exports = function (D) {
   const PRES = new Map();          // pseudo → { t, salon, ou, skin }
   const EN_LIGNE = 25e3;
   const enLigne = n => { const x = PRES.get(n); return !!(x && Date.now() - x.t < EN_LIGNE); };
-  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", sp: "Serpent des mots", bm: "Bombe à mots", md: "Mot du jour" };
+  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", bm: "Bombe à mots", md: "Mot du jour" };
   const MOTEUR = { vf: 1, tm: 1, mg: 1, mm: 1, fl: 1, bm: 1 };     // jeux joués avec le moteur commun (les autres ont leur propre course / duel)
-  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, sp: 2, bm: 2 };
+  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, bm: 2 };
 
   // ---------------------------------------------------------------- défis
   const DEFIS = new Map();         // id → { id, de, a:[…], jeu, niv, salon, t, rep:{pseudo: true|false}, etat, go }
@@ -121,8 +121,8 @@ module.exports = function (D) {
   }
   function lance(d) {
     const joueurs = [d.de].concat(d.a.filter(n => d.rep[n]));
-    // Mot libre et Serpent ont leur propre course / duel : on le crée au nom de celui qui défie, les autres le rejoignent par son code
-    const code = d.jeu === "ml" ? creeCourse(d.de) : d.jeu === "sp" ? creeDuel(d.de, d.niv) : nouvellePartie(d.jeu, d.niv, joueurs, d.salon).code;
+    // Mot libre a sa propre course : on le crée au nom de celui qui défie, les autres le rejoignent par son code
+    const code = d.jeu === "ml" ? creeCourse(d.de) : nouvellePartie(d.jeu, d.niv, joueurs, d.salon).code;
     d.etat = "lance"; d.lanceA = Date.now(); d.go = { jeu: d.jeu, code, niv: d.niv, joueurs, id: d.id };
     for (const n of d.a) if (d.rep[n] === undefined) d.rep[n] = false;
   }

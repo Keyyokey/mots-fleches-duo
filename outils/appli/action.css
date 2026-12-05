@@ -452,77 +452,8 @@ body {
   .vf-dessin {
     animation: none;
   }
-}
+}/* 29/11 (v3) : plateau réduit d'un quart ; joystick au milieu, « Cacher » en bas à gauche, Turbo en bas à droite */
 
-/* ---------- Serpent des mots ---------- */
-.sp {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-}
-.sp .tm-def span {
-  font-size: 1.3rem;
-}
-.sp-slots span {
-  min-width: 36px;
-  height: 40px;
-  padding: 0 4px;
-  font-size: 1.15rem;
-}
-.sp-zone {
-  background: radial-gradient(90% 70% at 50% 100%, #3a1f5a 0%, #2b1546 70%);
-}
-.sp-dec {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font: 1000 5rem Nunito, sans-serif;
-  color: var(--act);
-  text-shadow: 0 5px 0 #2b1442;
-  background: rgba(36, 17, 61, 0.45);
-}
-.sp-dec[hidden] {
-  display: none;
-}
-/* 29/11 (v3) : plateau réduit d'un quart ; joystick au milieu, « Cacher » en bas à gauche, Turbo en bas à droite */
-.sp .sp-zone {
-  flex: 0 1 auto;
-  height: min(49dvh, calc(var(--hv, 100dvh) - 400px));
-  min-height: 210px;
-}
-.sp-pad {
-  flex: 1;
-  min-height: 190px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 0 6px 4px 10px;
-}
-.sp-pad > button {
-  all: unset;
-  box-sizing: border-box;
-  cursor: pointer;
-  height: 72px;
-  width: min(150px, 100%);
-  border-radius: 22px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  position: relative;
-  align-self: end;
-  margin-bottom: 14px;
-}
-.sp-pad > button:active {
-  transform: translateY(3px);
-}
 /* joystick à droite, à deux anneaux : disque central = direction ; anneau doré extérieur = turbo (jauge d'énergie autour) */
 .joy {
   --e: 360deg;
@@ -606,15 +537,6 @@ body {
 .joy-fl.b { bottom: 14%; border-top-color: #fff3df; }
 .joy-fl.g { left: 14%; border-right-color: #fff3df; }
 .joy-fl.d { right: 14%; border-left-color: #fff3df; }
-.sp-pad .lettre-off {
-  grid-column: 1;
-  justify-self: start;
-  background: #8b5cf6;
-  color: #fff;
-  box-shadow: 0 4px 0 #5b2fb3;
-  font: 1000 0.92rem Nunito, sans-serif;
-  overflow: hidden;
-}
 .lettre-off svg {
   width: 22px;
   height: 22px;
@@ -650,44 +572,6 @@ body {
   opacity: 0.75;
   cursor: default;
 }
-.sp-adv {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  font-weight: 900;
-  font-size: 0.85rem;
-}
-.sp-adv[hidden] {
-  display: none;
-}
-.sp-adv > div {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.sp-adv i {
-  display: block;
-  height: 8px;
-  border-radius: 99px;
-  background: var(--prune);
-  overflow: hidden;
-}
-.sp-adv b {
-  display: block;
-  height: 100%;
-  width: 0;
-  border-radius: 99px;
-  background: #2ec4b6;
-  transition: width 0.4s ease;
-}
-.sp-adv .lui {
-  color: #c9b3ff;
-  text-align: right;
-}
-.sp-adv .lui b {
-  background: rgba(139, 92, 246, 0.6);
-  margin-left: auto;
-}
 #defier {
   margin-top: 10px;
   width: 100%;
@@ -719,18 +603,6 @@ body {
   word-break: break-all;
   color: var(--bois);
 }
-.sp-pad .turbo span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.sp-pad .turbo span svg {
-  width: 22px;
-  height: 22px;
-  fill: #2a0f1a;
-  stroke: #2a0f1a;
-  stroke-width: 1.5;
-}
 
 /* 29/11 : partie à plusieurs — pas de vies, bande des joueurs sous l'en-tête */
 .act-multi #vies {
@@ -756,47 +628,7 @@ body {
   .act-h { gap: 6px; }
   .act-s { gap: 6px; padding: 6px 10px; }
   .vies i { width: 14px; height: 13px; }
-}
+}/* 29/11 : compte à rebours du duel centré sur toute la page (et non plus sur le seul plateau) */
 
-/* 29/11 : compte à rebours du duel centré sur toute la page (et non plus sur le seul plateau) */
-.sp-dec{position:fixed;inset:0;z-index:150;font:1000 7rem/1 Nunito,sans-serif;color:#ffd23f;text-shadow:0 6px 0 #2b1442;background:rgba(14,4,26,.82);text-align:center;padding-bottom:8vh}
-
-/* 05/12 (refonte du Serpent) : mot affiché en entier, lettre à manger en jaune qui pulse ; carte d'annonce avant chaque mot */
-.sp-slots span.avenir { color: var(--doux); border-style: solid; opacity: 0.75; }
-.sp-slots span.suiv { background: var(--act); color: #2a0f1a; border: 0; box-shadow: inset 0 -4px 0 #c99a12; animation: spSuiv 1s ease-in-out infinite; }
-@keyframes spSuiv { 50% { transform: translateY(-3px) scale(1.06); } }
-.sp-annonce { position: absolute; inset: 0; display: grid; place-items: center; padding: 14px; background: rgba(29, 13, 51, 0.72); z-index: 5; }
-.sp-annonce[hidden] { display: none; }
-.sp-carte { width: min(420px, 100%); background: var(--carte, #3b1d5c); border-radius: 22px; padding: 16px 16px 14px; text-align: center; box-shadow: 0 10px 30px rgba(10, 2, 20, 0.5); animation: spCarte 0.35s ease; }
-@keyframes spCarte { from { transform: scale(0.9); opacity: 0; } }
-.sp-carte small { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--act); color: #2a0f1a; font-weight: 1000; }
-.sp-a-def { margin: 10px 0 12px; font-size: 1.15rem; font-weight: 800; color: #fff3df; }
-.sp-a-mot { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 12px; }
-.sp-a-mot span { min-width: 38px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: var(--bois, #fff3df); color: var(--boisL, #4a2470); font: 1000 1.35rem Nunito, sans-serif; box-shadow: 0 4px 0 var(--boisB, #e2b97a); }
-.sp-a-mot span.suiv { background: var(--act); color: #2a0f1a; box-shadow: 0 4px 0 #c99a12; }
-.sp-a-aide, .sp-a-joy { margin: 0 0 10px; color: var(--doux); font-weight: 700; }
-.sp-a-joy { color: #fff3df; }
-.sp-carte .btn { width: 100%; }
-
-/* 05/12 (interface du Serpent, v4) : une seule carte « mot » (définition + tuiles du mot), plateau qui prend toute la place libre,
-   joystick un peu plus compact, étiquettes des robots plus discrètes */
-.sp .tm-haut { gap: 6px; }
-.sp-mot { background: var(--bois); border-radius: 18px; padding: 8px 10px 10px; box-shadow: 0 4px 0 var(--boisB); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.sp-def { margin: 0; color: var(--prune); font: 1000 1.15rem/1.2 Nunito, sans-serif; text-align: center; }
-.sp-mot .sp-slots { gap: 5px; flex-wrap: wrap; justify-content: center; }
-.sp-mot .sp-slots span { min-width: 34px; height: 38px; border-radius: 10px; font-size: 1.15rem; background: #f3dfc0; color: #8a6a9e; border: 0; box-shadow: inset 0 -3px 0 #e2c597; opacity: 1; }
-.sp-mot .sp-slots span.ok { background: #2ec4b6; color: #fff; box-shadow: inset 0 -3px 0 #1a8f84; }
-.sp-mot .sp-slots span.suiv { background: var(--act); color: #2a0f1a; box-shadow: inset 0 -3px 0 #c99a12; }
-.sp .sp-zone { flex: 1 1 auto; height: auto; min-height: 230px; }
-.sp .sp-pad { flex: none; min-height: 0; padding-top: 2px; }
-.sp .joy { width: 176px; height: 176px; }
-.sp .sp-pad > button { height: 66px; margin-bottom: 10px; }
-@media (max-height: 700px) { .sp .joy { width: 150px; height: 150px; } .sp-def { font-size: 1rem; } }
-.sp .sp-zone { background: none; box-shadow: none; border: 0; }
-.sp .sp-zone { flex: none; aspect-ratio: 100 / 110; height: auto; max-height: calc(var(--hv, 100dvh) - 370px); min-height: 220px; }
-.sp .sp-pad { flex: 1; align-items: center; }
-.sp .sp-pad > button { align-self: center; margin-bottom: 0; }
 /* 05/12 : disposition équilibrée — l'espace libre se répartit entre la carte du mot, le plateau et les commandes ; commandes centrées ensemble */
-.sp { justify-content: space-evenly; }
-.sp .sp-pad { flex: none; display: flex; justify-content: center; align-items: center; gap: 26px; padding: 0 10px 6px; }
-.sp .sp-pad > button { width: 136px; }
+

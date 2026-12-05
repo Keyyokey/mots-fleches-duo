@@ -21,8 +21,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const SHOT = process.en
       if (j === jeux.find(x => x === 'mg')) await p.screenshot({ path: SHOT + '/tel_' + j + '.png' });
       await p.click('#fjNiv button[data-v=difficile]'); await p.click('#fjSeul'); await sleep(1500);
       const url = p.url(), vue = await p.evaluate(() => [...document.querySelectorAll('main.vue')].filter(e => !e.hidden).map(e => e.id).join());
-      const nivAct = /vraifaux|tranche|serpent/.test(url) ? await p.evaluate(() => (document.getElementById('niv') || {}).textContent) : await p.evaluate(() => (document.getElementById('jeuS') || {}).textContent);
-      ok((vue === 'v-jeu' || /vraifaux|tranche|serpent/.test(url)) && /Difficile/.test(nivAct || ''), j + ' : « Jouer seul » lance au niveau choisi (' + (nivAct || vue) + ')');
+      const nivAct = /vraifaux|tranche/.test(url) ? await p.evaluate(() => (document.getElementById('niv') || {}).textContent) : await p.evaluate(() => (document.getElementById('jeuS') || {}).textContent);
+      ok((vue === 'v-jeu' || /vraifaux|tranche/.test(url)) && /Difficile/.test(nivAct || ''), j + ' : « Jouer seul » lance au niveau choisi (' + (nivAct || vue) + ')');
     } else {
       await p.click('#fjSeul'); await sleep(1500);
       const vue = await p.evaluate(() => [...document.querySelectorAll('main.vue')].filter(e => !e.hidden).map(e => e.id).join());
@@ -31,21 +31,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const SHOT = process.en
     await p.context().close();
   }
   // jeux d'action ouverts directement : fenêtre de départ
-  for (const g of ['tranche', 'vraifaux', 'serpent']) {
+  for (const g of ['tranche', 'vraifaux']) {
     const p = await page(390, 844, true); await p.goto(U + '/' + g); await sleep(900);
     ok(await p.isVisible('#debut') && await p.isVisible('#jouerSeul'), g + ' : fenêtre de départ avec « Jouer seul »');
     await p.click('#niveaux button[data-v=facile]'); await sleep(300);
     ok(await p.isVisible('#debut') && await p.getAttribute('#niveaux button[data-v=facile]', 'aria-checked') === 'true', g + ' : choisir « Facile » ne lance pas');
     const o = await p.evaluate(() => { const n = document.getElementById('niveaux').getBoundingClientRect(), s = document.getElementById('jouerSeul').getBoundingClientRect(); return s.top > n.bottom; }); ok(o, g + ' : « Jouer seul » sous les niveaux');
-    if (g === 'serpent') await p.screenshot({ path: SHOT + '/tel_debut_' + g + '.png' });
     await p.click('#jouerSeul'); await sleep(900);
     ok(await p.isHidden('#debut') && /Facile/.test(await p.textContent('#niv')), g + ' : « Jouer seul » lance en Facile');
   }
   // tailles : tablette et ordinateur
   for (const [w, h, n] of [[820, 1180, 'tablette'], [1440, 900, 'ordinateur']]) {
-    const q = await page(w, h, n === 'tablette'); await q.goto(U + '/appli'); await sleep(1200); await q.click('#jeux [data-j=sp]'); await sleep(400);
+    const q = await page(w, h, n === 'tablette'); await q.goto(U + '/appli'); await sleep(1200); await q.click('#jeux [data-j=py]'); await sleep(400);
     const d = await q.evaluate(() => { const f = document.querySelector('#fenJeu .fen').getBoundingClientRect(), b = [...document.querySelectorAll('#fenJeu .fen button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()); return { inside: b.every(r => r.left >= f.left - 1 && r.right <= f.right + 1), fh: f.bottom <= innerHeight + 1 }; });
-    ok(d.inside && d.fh, n + ' : fenêtre et boutons dans l\'écran'); await q.screenshot({ path: SHOT + '/' + n + '_sp.png' });
+    ok(d.inside && d.fh, n + ' : fenêtre et boutons dans l\'écran'); await q.screenshot({ path: SHOT + '/' + n + '_py.png' });
   }
   ok(!errs.length, 'aucune erreur JavaScript ' + errs.slice(0, 3).join(' | '));
   console.log(res.join('\n')); await br.close(); process.exit(res.some(r => r.startsWith('❌')) ? 1 : 0);
