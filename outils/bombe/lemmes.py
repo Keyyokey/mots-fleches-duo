@@ -11,8 +11,9 @@ with open(sys.argv[1], encoding="latin-1") as f:
     for l in f:
         c = l.rstrip("\n").split("\t"); o = strip(c[0])
         if not o.isalpha(): continue
-        lex.setdefault(o, []).append((strip(c[2]), c[3], c[10].strip('"'), c[0]))
-infs = {lem for es in lex.values() for (lem, cg, inf, _o) in es if cg.startswith("VER") or cg.startswith("AUX")}
+        fq = lambda x: float(x.replace(",", ".") or 0)
+        lex.setdefault(o, []).append((strip(c[2]), c[3], c[10].strip('"'), c[0], fq(c[8]) + fq(c[9])))
+infs = {lem for es in lex.values() for (lem, cg, inf, _o, _f) in es if cg.startswith("VER") or cg.startswith("AUX")}
 infs &= valid
 # terminaisons des verbes réguliers en -ER et -IR (formes absentes de Lexique, ex. CHOMERAI)
 ER = "E ES ENT ONS EZ AIS AIT AIENT IONS IEZ ERAI ERAS ERA ERONS EREZ ERONT ERAIS ERAIT ERIONS ERIEZ ERAIENT AI AS A AMES ATES ERENT ASSE ASSES AT ASSIONS ASSIEZ ASSENT EE EES ANT".split()
@@ -24,21 +25,23 @@ for w in valid:
     if es:
         noms = [e for e in es if e[1] == "NOM"]
         verbes = [e for e in es if e[1].startswith("VER") or e[1].startswith("AUX")]
-        # 05/12 : un nom ou adjectif qui est aussi un participe (ÉTUDIANT, BLESSÉ, ENTRÉE) est refusé comme le participe ;
-        # les autres noms qui ressemblent à une forme conjuguée (PORTE, MARCHE) restent acceptés.
-        # (les accents sont effacés dans le jeu : PORTE vient de « porte » et de « porté » ; on garde le mot s'il existe une forme
-        #  sans accent ou avec accent qui est un vrai nom sans être un participe, comme « la porte » ou « la fatigue »)
-        partic = [e for e in verbes if "par:" in e[2] and e[0] != w]
-        vrai_nom = any(e[1] == "NOM" and not any(v[3] == e[3] and "par:" in v[2] for v in verbes) for e in noms)
-        if noms and partic and not vrai_nom and not any("inf" in e[2] for e in verbes):
-            k = "pp" if any("par:pas" in e[2] for e in partic) else "ppr"
-            conj[w] = partic[0][0] + "|" + k; continue
-        if not noms and verbes and not any("inf" in e[2] for e in verbes):
-            inf = verbes[0][0]; tout = ";".join(e[2] for e in verbes)
-            parts = [x for x in tout.split(";") if x]
-            k = "pp" if parts and all(x.startswith("par:pas") for x in parts) else "ppr" if parts and all(x.startswith("par:pre") for x in parts) else "c"
-            if inf != w: conj[w] = inf + "|" + k; continue
-        lem = (noms or es)[0][0]
+        # 05/12 (règle de Juvenal) : seul l'infinitif compte pour un verbe. Un mot qui est AUSSI un nom ou un adjectif reste
+        # accepté quand ce sens est au moins aussi courant que le participe (ÉTUDIANT, ENTRÉE, SORTIE, MORT) ; sinon il est
+        # refusé comme participe (BLESSÉ, FATIGUÉ, FINI). Les accents sont effacés dans le jeu : chaque orthographe d'origine
+        # (« porte », « porté ») est jugée à part, et le mot est gardé si l'une d'elles est un vrai nom ou adjectif.
+        if verbes and not any("inf" in e[2] for e in verbes):
+            garde = False
+            for o in {e[3] for e in es}:
+                eo = [e for e in es if e[3] == o]; na = [e for e in eo if e[1] in ("NOM", "ADJ")]; vo = [e for e in eo if e in verbes]
+                if not na: continue
+                vpar = sum(e[4] for e in vo if "par:" in e[2])
+                if not vo or not vpar or sum(e[4] for e in na) >= vpar: garde = True; break
+            if not garde:
+                parts = [x for e in verbes for x in e[2].split(";") if x]
+                k = "pp" if parts and all(x.startswith("par:pas") for x in parts) else "ppr" if parts and all(x.startswith("par:pre") for x in parts) else "c"
+                inf = verbes[0][0]
+                if inf != w: conj[w] = inf + "|" + k; continue
+        lem = (noms or [e for e in es if e[1] == "ADJ"] or es)[0][0]
         if lem != w and lem in valid: fam[w] = lem
         continue
     for t, fin in SUF:
@@ -51,5 +54,5 @@ for w in valid:
 out = os.path.join(RACINE, "bombe_lemmes.json")
 json.dump({"source": "Lexique 383 (www.lexique.org), CC BY-SA 4.0", "c": conj, "f": fam}, open(out, "w"), separators=(",", ":"))
 print(len(valid), "mots ;", len(conj), "formes conjuguées ;", len(fam), "familles ;", os.path.getsize(out) // 1024, "Ko")
-for t in ["MARCHE", "SORTIE", "ARRIVEE", "BLESSER", "BLESSURE", "ETUDIANT", "ENTREE", "COURANT", "PASSE", "ECRIT", "CHOMER", "CHOMERAI", "CHOMERA", "CHOMEREZ", "CHOME", "CHOMEUR", "CHOMEURS", "PORTE", "FATIGUE", "ETUDIANT", "DEPETRIONS", "AMENES", "CAMERA", "BLESSE", "FINISSONS", "CHAMELLE"]:
+for t in ["MORT", "FINI", "ASSIS", "MANGE", "MANGEES", "MARCHE", "SORTIE", "ARRIVEE", "BLESSER", "BLESSURE", "ETUDIANT", "ENTREE", "COURANT", "PASSE", "ECRIT", "CHOMER", "CHOMERAI", "CHOMERA", "CHOMEREZ", "CHOME", "CHOMEUR", "CHOMEURS", "PORTE", "FATIGUE", "ETUDIANT", "DEPETRIONS", "AMENES", "CAMERA", "BLESSE", "FINISSONS", "CHAMELLE"]:
     print(t, "conj→" + conj[t] if t in conj else "fam→" + fam[t] if t in fam else ("ok" if t in valid else "absent"))
