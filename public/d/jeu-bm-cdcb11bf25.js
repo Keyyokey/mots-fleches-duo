@@ -21,7 +21,17 @@
     '<ellipse cx="100" cy="186" rx="52" ry="8" fill="#000" opacity=".25"/>' +
     '<path class="bm-meche" d="M126 50 C136 30 152 24 168 20"/><rect x="108" y="40" width="30" height="22" rx="6" transform="rotate(32 123 51)" fill="url(#bmCap)"/>' +
     '<circle class="bm-corps" cx="100" cy="112" r="66"/><circle cx="100" cy="112" r="66" fill="url(#bmG)" opacity=".9"/>' +
-    '<path d="M58 92 A48 48 0 0 1 92 62" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".28"/><circle cx="64" cy="112" r="5" fill="#fff" opacity=".22"/></svg>';
+    '<path d="M58 92 A48 48 0 0 1 92 62" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".28"/>' +
+    '<g class="bm-face">' +
+    '<g class="f f-calme"><g class="oe"><ellipse cx="78" cy="108" rx="13" ry="15" fill="#fff"/><ellipse cx="122" cy="108" rx="13" ry="15" fill="#fff"/><g class="pup"><circle cx="80" cy="111" r="7" fill="#1d0d33"/><circle cx="124" cy="111" r="7" fill="#1d0d33"/><circle cx="83" cy="107" r="2.5" fill="#fff"/><circle cx="127" cy="107" r="2.5" fill="#fff"/></g></g>' +
+    '<ellipse cx="62" cy="130" rx="9" ry="5" fill="#ff6b9e" opacity=".55"/><ellipse cx="138" cy="130" rx="9" ry="5" fill="#ff6b9e" opacity=".55"/><path d="M88 138 Q100 148 112 138" stroke="#1d0d33" stroke-width="5" fill="none" stroke-linecap="round"/></g>' +
+    '<g class="f f-inquiet"><g class="oe"><ellipse cx="78" cy="110" rx="14" ry="16" fill="#fff"/><ellipse cx="122" cy="110" rx="14" ry="16" fill="#fff"/><g class="pup"><circle cx="79" cy="114" r="6" fill="#1d0d33"/><circle cx="121" cy="114" r="6" fill="#1d0d33"/></g></g>' +
+    '<path d="M62 96 L90 86 M138 96 L110 86" stroke="#1d0d33" stroke-width="6" stroke-linecap="round"/><path d="M84 142 Q92 136 100 142 T116 142" stroke="#1d0d33" stroke-width="5" fill="none" stroke-linecap="round"/><path class="goutte" d="M152 92 q8 12 0 18 q-8 -6 0 -18z" fill="#7cf5ea"/></g>' +
+    '<g class="f f-panique"><circle cx="76" cy="106" r="19" fill="#fff"/><circle cx="124" cy="106" r="19" fill="#fff"/><g class="pup"><circle cx="76" cy="106" r="4" fill="#1d0d33"/><circle cx="124" cy="106" r="4" fill="#1d0d33"/></g>' +
+    '<path d="M56 80 L90 72 M144 80 L110 72" stroke="#1d0d33" stroke-width="6" stroke-linecap="round"/><ellipse cx="100" cy="145" rx="12" ry="15" fill="#1d0d33"/><ellipse cx="100" cy="151" rx="7" ry="5" fill="#ff6b6b"/>' +
+    '<path class="goutte" d="M150 86 q9 13 0 20 q-9 -7 0 -20z" fill="#7cf5ea"/><path class="goutte g2" d="M46 96 q7 10 0 16 q-7 -6 0 -16z" fill="#7cf5ea"/></g>' +
+    '<g class="f f-soulage"><path d="M66 110 Q78 98 90 110 M110 110 Q122 98 134 110" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="62" cy="128" rx="9" ry="5" fill="#ff6b9e" opacity=".55"/><ellipse cx="138" cy="128" rx="9" ry="5" fill="#ff6b9e" opacity=".55"/>' +
+    '<path d="M84 134 Q100 156 116 134 Z" fill="#1d0d33"/><path d="M90 140 Q100 150 110 140" fill="#ff6b6b"/></g></g></svg>';
   const ROBOT = '<svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="6" x2="32" y2="14" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="6" r="4" fill="#ff6b6b"/>' +
     '<rect x="10" y="14" width="44" height="38" rx="14" fill="#2ec4b6"/><rect x="16" y="22" width="32" height="18" rx="9" fill="#1d0d33"/><circle class="oeil" cx="25" cy="31" r="4" fill="#7cf5ea"/><circle class="oeil" cx="39" cy="31" r="4" fill="#7cf5ea"/>' +
     '<rect x="24" y="44" width="16" height="3" rx="1.5" fill="#1a8f84"/><rect x="5" y="27" width="6" height="12" rx="3" fill="#1a8f84"/><rect x="53" y="27" width="6" height="12" rx="3" fill="#1a8f84"/></svg>';
@@ -30,10 +40,10 @@
   function ecran() {
     const moi = C.moi(), sk = C.skin ? C.skin() : "", av = sk ? '<img src="' + sk + '" alt="">' : '<b>' + C.esc(((moi && moi.name) || "T").slice(0, 1)) + "</b>";
     // 05/12 (v5) : une rangée en 3 colonnes mesurées — joueur | table | joueur — rien ne déborde ; la bulle du mot tient dans sa colonne
-    C.corps.innerHTML = '<div class="bm-arene" id="bmArene"><div class="bm-rayons" aria-hidden="true"></div><div class="bm-rangee">' + joueur("bmAdv", "Ordinateur", ROBOT) +
+    C.corps.innerHTML = '<div class="bm-arene" id="bmArene"><div class="bm-rayons" aria-hidden="true"></div><div class="bm-pancarte" id="bmPancarte" aria-live="polite"><small>Un mot avec</small><b class="bm-syl" id="bmSyl">…</b></div><div class="bm-rangee">' + joueur("bmAdv", "Ordinateur", ROBOT) +
       '<div class="bm-table" id="bmScene"><svg class="bm-anneau" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle class="v" id="bmAnneau" cx="50" cy="50" r="47" pathLength="100"/></svg>' +
       '<div class="bm-plateau"></div><div class="bm-fleche" id="bmFleche" aria-hidden="true"><i></i></div>' +
-      '<div class="bm-bombe" id="bmBombe">' + BOMBE + '<b class="bm-syl" id="bmSyl">…</b><i class="bm-etin"></i></div><b class="bm-chrono" id="bmChrono"></b></div>' +
+      '<div class="bm-bombe" id="bmBombe" data-h="calme">' + BOMBE + '<i class="bm-etin"></i></div><b class="bm-chrono" id="bmChrono"></b></div>' +
       joueur("bmMoi", moi ? C.esc(moi.name) : "Toi", av) + "</div>" +
       '<div class="bm-joues" id="bmJoues" aria-label="Mots déjà joués sur cette syllabe"></div></div>' +
       '<p class="bm-msg" id="bmMsg" aria-live="polite"></p><div class="bm-saisie" id="bmSaisie"></div>' +
@@ -63,7 +73,7 @@
   async function manche(qui) {
     phase = "attente"; P.tour = qui; P.echanges = 0; saisie = ""; P.joues = []; peintJoues(); $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
     let r; try { r = await C.api("bombe", { op: "syl", niv: P.niv, deja: P.syls.slice(-30) }); } catch (e) { $("#bmMsg").textContent = e.message; return; }
-    if (!C) return; syl = r.syl; P.syls.push(syl); $("#bmSyl").textContent = syl;
+    if (!C) return; syl = r.syl; P.syls.push(syl); $("#bmSyl").textContent = syl; pancarte(); humeur("calme", 1);
     const b = $("#bmBombe"); b.className = "bm-bombe"; void b.offsetWidth; b.classList.add("arrive");
     $("#bmMsg").innerHTML = "Nouvelle syllabe : <b>" + syl + "</b>"; setTimeout(() => C && tour(qui), reduit ? 100 : 900);
   }
@@ -144,7 +154,7 @@
   function crepite(k) { if (reduit || Math.random() > 0.2 + 0.7 * k) return; const e = $("#bmBombe .bm-etin"); if (!e || !fxPrep()) return; const c = centre(e); gerbe(c.x, c.y, k > 0.8 ? 2 : 1, 40, 120 + 160 * k, FEU, { vie: alea(0.2, 0.45), l: 1.8 }); }
   // passe : la bombe part en cloche vers celui qui la reçoit, en tournant, traîne d'étincelles ; il la « rattrape » (son avatar sursaute), puis elle revient au centre
   function lancer(qui) {
-    const b = $("#bmBombe"), dest = $(qui === 0 ? "#bmAdv .bm-av" : "#bmMoi .bm-av"); b.className = "bm-bombe"; if (!b.animate || reduit || !fxPrep() || !dest) return;
+    const b = $("#bmBombe"), dest = $(qui === 0 ? "#bmAdv .bm-av" : "#bmMoi .bm-av"); b.className = "bm-bombe"; humeur("soulage", 1300); if (!b.animate || reduit || !fxPrep() || !dest) return;
     const o = centre(b), d = centre(dest), dx = d.x - o.x, dy = d.y - o.y, s = Math.sign(dx) || 1;
     const an = b.animate([
       { transform: "none" },
@@ -175,8 +185,12 @@
     if (h) { const r = h.getBoundingClientRect(), f = document.createElement("i"); f.className = "bm-coeur-vole"; f.innerHTML = RT.icone("coeur"); f.style.left = r.left + r.width / 2 + "px"; f.style.top = r.top + r.height / 2 + "px"; document.body.appendChild(f);
       f.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: "translate(-50%,-50%) scale(2.2)", opacity: 1, offset: 0.25 }, { transform: "translate(-50%,-160%) scale(.6) rotate(25deg)", opacity: 0 }], { duration: 1100, easing: "ease-out" }).onfinish = () => f.remove(); }
   }
+  // 05/12 (v7) : la bombe a un visage — tranquille, inquiète (10 s), panique (3 s), soulagée juste après une passe
+  let humeurJusqua = 0;
+  function humeur(h, ms) { const b = $("#bmBombe"); if (!b) return; const now = performance.now(); if (ms) humeurJusqua = now + ms; else if (now < humeurJusqua) return; if (b.dataset.h !== h) b.dataset.h = h; }
+  function pancarte() { const e = $("#bmPancarte"); if (!e || !e.animate || reduit) return; e.animate([{ transform: "scale(.6) rotate(-6deg)", opacity: 0 }, { transform: "scale(1.15) rotate(2deg)", opacity: 1, offset: 0.6 }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.3,1.5,.5,1)" }); }
   function boum(qui) {
-    phase = "boum"; vibre(qui === 0 ? [140, 50, 220] : [60]); if (C.SONS.bombe) C.SONS.bombe();
+    phase = "boum"; humeur("panique", 1); vibre(qui === 0 ? [140, 50, 220] : [60]); if (C.SONS.bombe) C.SONS.bombe();
     const a = $("#bmArene"), b = $("#bmBombe"); b.getAnimations().forEach(x => x.cancel()); b.className = "bm-bombe boum"; a.classList.remove("secoue", "flash"); void a.offsetWidth; a.classList.add("secoue", "flash");
     $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.add("touche"); setTimeout(() => C && $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.remove("touche"), 900);
     eclate(qui);
@@ -201,7 +215,7 @@
     const e = (now - t0) / 1000, reste = Math.max(0, duree - e), k = Math.min(1, e / duree);
     const ch = $("#bmChrono"), txt = reste < 10 ? reste.toFixed(1).replace(".", ",") : String(Math.ceil(reste)); if (ch.textContent !== txt) ch.textContent = txt;
     $("#bmArene").style.setProperty("--k", k.toFixed(3)); $("#bmAnneau").style.strokeDashoffset = (k * 100).toFixed(2);
-    $("#bmArene").classList.toggle("urgence", reste <= 3); crepite(k);
+    $("#bmArene").classList.toggle("urgence", reste <= 3); crepite(k); humeur(reste <= 3 ? "panique" : reste <= 10 ? "inquiet" : "calme");
     if (now >= ticProchain) { ticProchain = now + (900 - 720 * k); if (C.SONS.tic) C.SONS.tic(k); if (reste <= 3 && P.tour === 0) vibre(15); }
     if (reste <= 0) { if (P.multi) phase = "attente"; else explose(); }   // à deux joueurs, c'est le serveur qui fait exploser la bombe
   }
@@ -212,7 +226,7 @@
     if (M.adv !== adv.name) { M.adv = adv.name; $("#bmAdv .bm-av").innerHTML = RT.av(adv.name, adv.skin, 64); $("#bmAdv .bm-nom").textContent = adv.name || ""; C.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[v.niv] || "") + " · contre " + adv.name); }
     P.vies = [v.vies[me] ?? VIES, v.vies[adv.name] ?? VIES]; peintVies();
     if (v.syl && v.syl !== syl) {   // nouvelle syllabe
-      syl = v.syl; $("#bmSyl").textContent = syl; saisie = ""; $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
+      syl = v.syl; $("#bmSyl").textContent = syl; pancarte(); humeur("calme", 1); saisie = ""; $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
       const b = $("#bmBombe"); b.className = "bm-bombe"; void b.offsetWidth; b.classList.add("arrive");
     }
     P.joues = (v.joues || []).map(x => ({ m: x.m, qui: x.q === me ? 0 : 1 }));
