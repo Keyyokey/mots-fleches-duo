@@ -238,6 +238,7 @@
       setTimeout(() => prepare(P.mots[P.i]), 80);
     },
     enCours: () => !!(P && !P.fini),
+    etat: () => ({ phase, gel: Math.round(gel - performance.now()), on: bulles.map(b => b.t + ":" + b.on), places: places.map(p => p && p.t) }),   // pour les tests
     pause(on) {   // pause (seul) : les bulles et le chrono s'arrêtent
       if (!P || P.multi) return;
       if (on && phase === "jeu") { P.pauseA = performance.now(); phase = "pause"; }

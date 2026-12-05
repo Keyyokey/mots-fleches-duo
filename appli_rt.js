@@ -240,10 +240,10 @@ module.exports = function (D) {
       if (x.mode === "seq") {
         const i = Number(b.i); if (i !== x.i || x.revele) return out(200, { tard: true, ...vuePartie(x, moi.name) });
         const it = x.items[i]; x.rates[i] = x.rates[i] || [];
-        if (x.rates[i].includes(moi.name)) return out(200, { faux: true, ...vuePartie(x, moi.name) });
+        if (x.jeu === "vf" && x.rates[i].includes(moi.name)) return out(200, { faux: true, ...vuePartie(x, moi.name) });   // 05/12 : une seule réponse en Vrai ou faux ; en Magnético, on peut réessayer après la pause de 1,5 s (l'écran le dit)
         const ok = x.jeu === "vf" ? (!!b.rep) === it.rep : strip(b.rep) === it.rep;
         if (!ok) {
-          x.rates[i].push(moi.name);
+          if (!x.rates[i].includes(moi.name)) x.rates[i].push(moi.name);
           if (x.jeu === "vf" && x.joueurs.filter(y => !y.parti).every(y => x.rates[i].includes(y.name))) revele(x, null);   // tout le monde s'est trompé
           return out(200, { faux: true, ...vuePartie(x, moi.name) });
         }
