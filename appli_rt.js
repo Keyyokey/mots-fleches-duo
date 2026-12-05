@@ -45,7 +45,7 @@ module.exports = function (D) {
   function nettoie() {
     const now = Date.now();
     for (const [k, d] of DEFIS) if (now - d.t > (d.etat === "lance" ? 10 * 60e3 : DEFI_TTL + 30e3)) DEFIS.delete(k);
-    for (const [k, x] of PARTIES) if (now - x.cree > 60 * 60e3 || (x.etat === "fin" && now - x.fin > 15 * 60e3)) PARTIES.delete(k);
+    for (const [k, x] of PARTIES) if (now - x.cree > 60 * 60e3 || (x.etat === "fin" && now - x.fin > 15 * 60e3)) { PARTIES.delete(k); ABOS.delete(k); }
     for (const [k, x] of PRES) if (now - x.t > 10 * 60e3) PRES.delete(k);
   }
   setInterval(nettoie, 30e3).unref();

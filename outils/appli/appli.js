@@ -111,14 +111,14 @@
   $("#fqReprendre").onclick = () => {
     fermeFens(); if (!REPRISE) return pauseJeu(false);
     const o = REPRISE; REPRISE = null;
-    if (o.id === "md") return jouerMd(); if (o.course) return lanceCourse("cjoin", o.course); if (o.id === "ml") return jouerSolo();
+    if (o.id === "md") return jouerMd(); if (o.course) return lanceCourse("cjoin", o.course); if (o.id === "ml") return jouerSolo(o.tok);
     ouvreNatif(o.id, o.partie ? { partie: o.partie } : { reprendre: true });
   };
   function repriseApresActualisation() {
     let o = null; try { o = JSON.parse(SS.get("mp-jeu-encours") || "null"); } catch (e) {} if (!o || !o.id) return false;
     if (CONF[o.id] && CONF[o.id].save && !o.partie && !partieGardee(CONF[o.id].save)) return false;
     REPRISE = o; const nom = (JEUX.find(x => x.id === o.id) || {}).nom || "ta partie";
-    $("#fqT").textContent = (o.partie || o.course ? "Ta partie à plusieurs de " : "Ta partie de ") + nom + " est encore en cours." + (o.id === "ml" && !o.course ? " (Mot libre recommence une nouvelle partie.)" : "");
+    $("#fqT").textContent = (o.partie || o.course ? "Ta partie à plusieurs de " : "Ta partie de ") + nom + " est encore en cours." + (o.id === "ml" && !o.course && !o.tok ? " (Mot libre recommence une nouvelle partie.)" : "");
     $("#fqPause").hidden = true; $("#fqAnnuler").hidden = o.id === "md"; libelle($("#fqAnnuler"), o.partie || o.course ? "Abandonner la partie" : "Annuler la partie"); libelle($("#fqAccueil"), "Accueil");
     ouvreFen("#fenQuit"); return true;
   }
@@ -567,7 +567,7 @@
     catch (e) { occupe = false; return bulle(e.message); }
     if (r.refus) { occupe = false; return secoue(r.refus); }
     if (mode === "md") { const n = versMd(r); r = { trouve: n.ok ? n.mot : null, rate: n.fini && !n.ok ? n.mot : null, last: n.essais[n.essais.length - 1], gain: r.gained, gained: r.gained > 0 }; r.moi = n; E.board = n.board; Object.assign(r, n); }
-    const nouv = mode === "solo" || mode === "md" ? (mode === "md" ? r.moi : r) : r.moi; if (mode === "solo") TOK = r.tok; else if (mode === "course") majCourse(r);
+    const nouv = mode === "solo" || mode === "md" ? (mode === "md" ? r.moi : r) : r.moi; if (mode === "solo") { TOK = r.tok; if (!r.fini) retiens({ id: "ml", tok: TOK }); } else if (mode === "course") majCourse(r);
     const essai = r.last || (nouv.essais[nouv.essais.length - 1]); const essais = r.trouve || r.rate ? avant.concat([essai]) : nouv.essais;
     actif = false; grille(L, essais, essais.length - 1);
     essai.c.forEach((c, i) => { setTimeout(() => { if (c === 2) SONS.pop(i); else if (c === 1) SONS.place(); }, i * DELAI); });
@@ -659,10 +659,11 @@
     E = versMd(r); montre("ml"); marche(); if (!E.fini) retiens({ id: "md" });
     if (E.fini) setTimeout(fin, 400);
   }
-  async function jouerSolo() {
+  async function jouerSolo(tok) {   // tok : jeton gardé pendant la partie → « Reprendre le jeu » après une actualisation repart où on en était
     fermeFens(); quitteCourse(); mode = "solo"; COURSE = null; $("#adv").hidden = true; $("#depart").hidden = true; $("#entre").hidden = true;
-    try { const r = await api("mlp", { op: "new" }); TOK = r.tok; E = r; } catch (e) { return bulle(e.message); }
-    montre("ml"); marche(); retiens({ id: "ml" });
+    let r = null; if (tok) { try { r = await api("mlp", { op: "vue", tok }); if (r.fini) r = null; } catch (e) { r = null; } }
+    try { if (!r) r = await api("mlp", { op: "new" }); TOK = r.tok; E = r; } catch (e) { return bulle(e.message); }
+    montre("ml"); marche(); retiens({ id: "ml", tok: TOK });
   }
 
   // ---- course à deux

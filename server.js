@@ -86,7 +86,9 @@ function scheduleSave(code) {
   if (code && code[0] === "~") return;
   if (code) dirty.add(code);
   if (saveTimer) return;
-  saveTimer = setTimeout(() => {
+  saveTimer = setTimeout(ecritSalons, 1500);
+}
+function ecritSalons() {
     saveTimer = null;
     const out = {};
     for (const [code, s] of salons) if (code[0] !== "~" && Object.keys(s.docs).length) out[code] = { docs: s.docs, touched: s.touched };
@@ -95,7 +97,6 @@ function scheduleSave(code) {
     if (REDIS) for (const code of [...dirty]) { dirty.delete(code); const sl = salons.get(code); if (!sl) continue;
       const cmd = Object.keys(sl.docs).length ? ["SET", "salon:" + code, JSON.stringify({ docs: sl.docs, touched: sl.touched }), "EX", "2592000"] : ["DEL", "salon:" + code];
       redis(cmd).catch(e => { console.error("Écriture Redis impossible :", e.message); dirty.add(code); }); }
-  }, 1500);
 }
 
 function send(ws, o) {
@@ -117,7 +118,7 @@ async function histsOf(names) {               // lève une erreur si un historiq
   return out;
 }
 const roomLock = new Map();
-function locked1(room, fn) { const prev = roomLock.get(room) || Promise.resolve(); const next = prev.then(fn, fn); roomLock.set(room, next.catch(() => {})); return next; }
+function locked1(room, fn) { const prev = roomLock.get(room) || Promise.resolve(); const next = prev.then(fn, fn), fin = next.catch(() => {}); roomLock.set(room, fin); fin.then(() => { if (roomLock.get(room) === fin) roomLock.delete(room); }); return next; }
 async function handleDraw(ws, s, m) {
   const game = String(m.game || ""); const reply = o => send(ws, { t: "drawn", req: m.req, ...o });
   if (!CAT.GAMES.includes(game)) return reply({ ok: false, msg: MSG_ERR });
@@ -365,7 +366,14 @@ function savePlayer(name) {
 const fails = new Map();             // pseudo ou ip -> { n, until }
 // blocage progressif : max erreurs → blocage ms, puis 2×, 4×… (24 h au plus) tant que les erreurs continuent
 function locked(k) { const f = fails.get(k); return f && f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 60e3) : 0; }
-function fail(k, max, ms) { const f = fails.get(k) || { n: 0, until: 0, lvl: 0 }; f.n++; if (f.n >= max) { f.until = Date.now() + Math.min(ms * 2 ** f.lvl, 24 * 3600e3); f.lvl++; f.n = 0; } fails.set(k, f); }
+// 05/12 (contrôle de nuit 🟠2) : le compteur ne vaut que sur une fenêtre de temps (ms) et le niveau de blocage retombe après 24 h calmes
+function fail(k, max, ms) {
+  const now = Date.now(), f = fails.get(k) || { n: 0, until: 0, lvl: 0, t: now };
+  if (now - (f.t || 0) > ms) f.n = 0;
+  if (f.lvl && f.until && now - f.until > 24 * 3600e3) f.lvl = 0;
+  f.t = now; f.n++; if (f.n >= max) { f.until = now + Math.min(ms * 2 ** f.lvl, 24 * 3600e3); f.lvl++; f.n = 0; } fails.set(k, f);
+}
+setInterval(() => { const now = Date.now(); for (const [k, f] of fails) if (f.until < now && now - (f.t || 0) > 24 * 3600e3) fails.delete(k); }, 3600e3).unref();
 const normPseudo = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
 const tokOk = (p, t) => !!(p && t && (p.toks || []).includes(sha(String(t))));
 const DUMMY_SALT = crypto.randomBytes(12).toString("hex");
@@ -1006,7 +1014,7 @@ const MJ = (() => {
     if (past.has(day)) return past.get(day);
     const m = new Map();
     if (REDIS) { try { const a = await redis(["HGETALL", "mj:" + day]); if (Array.isArray(a)) for (let i = 0; i < a.length; i += 2) { try { m.set(a[i], JSON.parse(a[i + 1])); } catch {} } } catch (e) { return m; } }
-    past.set(day, m); return m;
+    past.set(day, m); if (past.size > 40) past.delete([...past.keys()].sort()[0]); return m;
   }
   let totCache = null;
   const gTag = id => "Invité " + crypto.createHash("sha1").update(id).digest("hex").slice(0, 3).toUpperCase();
@@ -1109,6 +1117,11 @@ async function mlpApi(b, out, ip) {
     const k = "mlp:" + ip, f = fails.get(k); if (f && f.until > Date.now()) return out(429, { error: "trop", msg: "Trop de parcours d'affilée : souffle un instant." }); fail(k, 120, 3600e3);
     const s = { ...mlpPlayer(mlpNew()), id: crypto.randomBytes(8).toString("hex"), u: who || "" }; statAdd("appli:motlibre");
     return out(200, { tok: ML.seal(s), ...mlpView(s) });
+  }
+  if (b.op === "vue") {   // 05/12 : reprise après une actualisation — l'appli renvoie son jeton, on redonne l'état sans essai
+    const s = ML.open(b.tok); if (!s || !Array.isArray(s.w)) return out(400, { error: "jeton", msg: "Parcours introuvable : relance une partie." });
+    if (s.u && s.u !== (who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
+    return out(200, { tok: b.tok, ...mlpView(s) });
   }
   if (b.op === "essai") {
     const s = ML.open(b.tok); if (!s || !Array.isArray(s.w)) return out(400, { error: "jeton", msg: "Parcours introuvable : relance une partie." });
@@ -1507,6 +1520,7 @@ async function api(req, res, route) {
   const MAXB = route === "solo" ? 96 * 1024 : 4096;
   let body = ""; for await (const ch of req) { body += ch; if (body.length > MAXB) return out(413, { error: "trop long" }); }
   let b; try { b = JSON.parse(body || "{}"); } catch { return out(400, { error: "json" }); }
+  if (!b || typeof b !== "object" || Array.isArray(b)) return out(400, { error: "json" });   // 05/12 : null, nombre, texte → 400
   const ip = clientIp(req);
   const name = normPseudo(b.name);
   if (route === "rank") return out(200, await topRank(PSEUDO_RE.test(name) ? name : null));
@@ -1794,7 +1808,15 @@ function visitSource(req, url) {
 const cookieOf = (req, n) => { const m = (req.headers.cookie || "").match(new RegExp("(?:^|;\\s*)" + n + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : ""; };
 function statFlush() { if (!REDIS || !STAT.day || !STAT.dirty) return; STAT.dirty = false; redis(["SET", "stat:" + STAT.day, JSON.stringify({ c: STAT.c, errs: STAT.errs }), "EX", String(60 * 86400)]).catch(e => { STAT.dirty = true; console.error("Compteurs non sauvegardés :", e.message); }); }
 setInterval(statFlush, 10 * 60e3).unref();
-process.on("SIGTERM", () => { try { statFlush(); } catch {} });
+// 05/12 (contrôle de nuit 🟠3) : arrêt propre quand Render le demande — on écrit tout, on ferme les WebSockets avec le code 1012
+// (« redémarrage » : l'appli se reconnecte aussitôt à la nouvelle instance) et on quitte en 3 s au plus.
+process.on("SIGTERM", () => {
+  try { statFlush(); } catch {}
+  try { clearTimeout(saveTimer); ecritSalons(); } catch {}
+  try { for (const c of wss.clients) try { c.close(1012, "redemarrage"); } catch {} } catch {}
+  try { server.close(() => process.exit(0)); } catch {}
+  setTimeout(() => process.exit(0), 3000).unref();
+});
 if (REDIS) { const d = parisDay(); redis(["GET", "stat:" + d]).then(v => { try { const o = JSON.parse(v || "null"); if (!o) return; statDay(); for (const k in o.c || {}) STAT.c[k] = (STAT.c[k] || 0) + o.c[k]; STAT.errs = (o.errs || []).concat(STAT.errs).slice(-60); } catch {} }).catch(() => {}); }
 const errRate = new Map();   // limite : 20 erreurs par adresse et par heure (l'adresse reste en mémoire, seulement pour cette limite)
 const JRN_HASH = "d7feea7014d936e81949add5f9e27efc5003d17d86d9240ff9788d7a227613bf", JRN = [], jrnRate = new Map();
@@ -2141,7 +2163,7 @@ function handleHttp(req, res) {
     LOBBY.duelGet(dm[1]).then(o => { res.writeHead(302, { location: o ? PG[o.game] + "?duel=" + o.id : "/", "cache-control": "no-store" }); res.end(); }, () => { res.writeHead(302, { location: "/" }); res.end(); }); return; } }
   { const dm = url.pathname.match(/^\/api\/duel\/(new|get|res)$/); if (dm) { if (req.method !== "POST") { res.writeHead(405); return res.end("{}"); }
     let body = ""; req.on("data", d => { body += d; if (body.length > 2000) req.destroy(); });
-    req.on("end", async () => { let b = {}; try { b = JSON.parse(body || "{}"); } catch {} const ip = clientIp(req);
+    req.on("end", async () => { let b = {}; try { b = JSON.parse(body || "{}"); } catch {} if (!b || typeof b !== "object" || Array.isArray(b)) b = {}; const ip = clientIp(req);
       if (dm[1] === "new") { const k = "duel:" + ip, f = fails.get(k); if (f && f.until > Date.now()) { res.writeHead(429, { "content-type": "application/json" }); return res.end('{"error":"trop"}'); } fail(k, 30, 3600e3); }
       let r; try { r = await LOBBY.duelApi(dm[1], b, String(b.id || "")); } catch (e) { console.error("défi :", e.message); r = [500, { error: "erreur" }]; }
       res.writeHead(r[0], { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(r[1])); }); return; } }
