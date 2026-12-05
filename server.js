@@ -809,7 +809,7 @@ async function addPoints(name, p, game, raw, jx) {
 // classements de la semaine (lundi → dimanche, heure de Paris), du jour et de chaque jeu dans la semaine ; tendance depuis le matin ;
 // série de jours joués ; jeu préféré ; joueur actif dans l'heure. Les points jour par jour (p.pts.d, 60 jours) restent la référence :
 // si un classement de période manque (redémarrage, première visite), il est reconstruit à partir d'eux.
-const JEUX_NOM = { serpent: "Serpent des mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
+const JEUX_NOM = { bombe: "Bombe à mots", serpent: "Serpent des mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
 const ROIS = ["motdujour", "motlibre", "magnetico", "fleches", "meles", "tranche", "vraifaux", "serpent"];
 const weekOf = day => { const d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 const weekDays = wk => Array.from({ length: 7 }, (_, i) => { const d = new Date(wk + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); });
@@ -1174,7 +1174,26 @@ async function champInfo(me) {
 // Contrôles : partie d'au moins 8 s, score plafonné selon la durée réelle, 150 pts par jour et par jeu au plus.
 // 05/12 : points selon la difficulté (Facile ×1, Normal ×1,5, Difficile ×2) ; médailles par jeu et par niveau (bronze = Facile,
 // argent = Normal, or = Difficile) après 5 parties réussies à ce niveau ; « réussie » = score d'au moins « reussi » (Magnético : 5 mots…).
-const ACT_JEUX = { tranche: { parSec: 1.6, reussi: 20 }, vraifaux: { parSec: 2.2, reussi: 15 }, serpent: { parSec: 1.2, reussi: 15 }, magnetico: { parSec: 0.5, reussi: 15 }, meles: { parSec: 0.3, reussi: 1 }, fleches: { parSec: 0.2, reussi: 1 } }, ACT_CAP = 150, ACTS = new Map();
+const ACT_JEUX = { tranche: { parSec: 1.6, reussi: 20 }, vraifaux: { parSec: 2.2, reussi: 15 }, serpent: { parSec: 1.2, reussi: 15 }, magnetico: { parSec: 0.5, reussi: 15 }, meles: { parSec: 0.3, reussi: 1 }, fleches: { parSec: 0.2, reussi: 1 }, bombe: { parSec: 1.4, reussi: 40 } }, ACT_CAP = 150, ACTS = new Map();
+// 05/12 : Bombe à mots — syllabes tirées du dictionnaire de Mot libre (assez de mots pour chacune), vérification des mots, exemple après explosion
+let BM_SYL = null;
+function bmSyllabes() {
+  if (BM_SYL) return BM_SYL; const c = new Map();
+  for (const w of ML.valid) { if (w.length < 4 || w.length > 10) continue; const vu = new Set(); for (const k of [2, 3]) for (let i = 0; i + k <= w.length; i++) { const s = w.slice(i, i + k); if (!vu.has(s)) { vu.add(s); c.set(s, (c.get(s) || 0) + 1); } } }
+  const r = { facile: [], normal: [], difficile: [] };
+  for (const [s, n] of c) { if (s.length === 2 && n >= 3000) r.facile.push(s); else if (s.length === 3 && n >= 1500) r.normal.push(s); else if (s.length === 3 && n >= 400) r.difficile.push(s); }
+  BM_SYL = r; return r;
+}
+function bombeApi(b, out, ip) {
+  const kb = "bombe:" + ip; if (locked(kb)) return out(429, { error: "trop", msg: "Doucement : réessaie dans un instant." }); fail(kb, 1500, 60e3);   // garde-fou contre les robots (une vraie partie reste loin en dessous)
+  const S = bmSyllabes(), op = b.op;
+  if (op === "syl") { const l = S[b.niv] && S[b.niv].length ? S[b.niv] : S.normal, deja = new Set(Array.isArray(b.deja) ? b.deja.slice(0, 40) : []); let s; for (let t = 0; t < 30; t++) { s = l[crypto.randomInt(l.length)]; if (!deja.has(s)) break; } return out(200, { syl: s }); }
+  const syl = ML.strip(b.syl).slice(0, 3);
+  if (op === "mot") { const m = ML.strip(b.mot); if (m.length < 3 || m.length > 25) return out(200, { ok: false, raison: "3 lettres au moins" }); if (!syl || !m.includes(syl)) return out(200, { ok: false, raison: "Le mot doit contenir « " + syl + " »" });
+    return out(200, ML.valid.has(m) ? { ok: true } : { ok: false, raison: "« " + m + " » n'est pas dans le dictionnaire" }); }
+  if (op === "ex") { if (!syl) return out(200, { ex: "" }); const l = []; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(syl) && !/(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES)$/.test(w)) { l.push(w); if (l.length >= 60) break; } } return out(200, { ex: l.length ? l[crypto.randomInt(l.length)] : "" }); }
+  return out(400, { error: "op" });
+}
 const NIV_MULT = { facile: 1, normal: 1.5, difficile: 2 }, MED_NIV = { facile: "bronze", normal: "argent", difficile: "or" }, MED_OBJ = 5;
 const RANGS = [["Apprenti", 0], ["Joueur", 100], ["Expert", 500], ["Maître", 2000], ["Légende", 5000]];
 function rangJoueur(pts) { let i = 0; while (i + 1 < RANGS.length && pts >= RANGS[i + 1][1]) i++; return { nom: RANGS[i][0], min: RANGS[i][1], suivant: RANGS[i + 1] ? RANGS[i + 1][0] : null, seuil: RANGS[i + 1] ? RANGS[i + 1][1] : null }; }
@@ -1541,6 +1560,7 @@ async function api(req, res, route) {
   if (route === "mlp") return mlpApi(b, out, clientIp(req));
   if (route === "champ") return out(200, await champInfo(PSEUDO_RE.test(name) ? name : null));
   if (route === "act") return actApi(b, out);
+  if (route === "bombe") return bombeApi(b, out, ip);
   if (route === "snk") return snkApi(b, out);
   if (route === "sal") return RT.salApi(b, out);
   if (route === "pt") return RT.partieApi(b, out);
@@ -2112,7 +2132,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|snk|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|snk|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
   if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }

@@ -50,7 +50,8 @@
     apparition: () => joue("mgApp", () => {}, 1.3),
     bulle: j => joue("pop", () => ton(380 + j * 70, .09, "sine", .08), 1.1, 0.8 + (j || 0) * 0.1),   // 05/12 : Magnético, une bulle sort (une note par bulle)
     choc: f => joue("pop", () => ton(240, .05, "triangle", .05 * f), 0.25 + 0.6 * f, 1.5 + Math.random() * 0.3),   // 05/12 : deux bulles s'entrechoquent (plus fort si le choc est fort)
-    bombe: () => boum(),   // 05/12 : bulle bombe   // 05/12 : les sons de Magnético étaient 7 dB plus faibles que les autres                                                        // 30/11 : Magnético, les bulles arrivent
+    bombe: () => boum(),
+    tic: k => joue(Math.random() < 0.5 ? "tic" : "tac", () => ton(900 + 500 * (k || 0), .04, "square", .04), .5 + .6 * (k || 0), 1 + .35 * (k || 0)),   // 05/12 : Bombe à mots, tic-tac qui accélère et monte   // 05/12 : bulle bombe   // 05/12 : les sons de Magnético étaient 7 dB plus faibles que les autres                                                        // 30/11 : Magnético, les bulles arrivent
     pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
     place: () => joue(VUE === "ml" ? "tuileL" : "tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
     retour: () => joue(VUE === "ml" ? "tuileL" : "efface", () => ton(420, .08, "triangle", .06), VUE === "ml" ? .5 : undefined, VUE === "ml" ? .85 : undefined),                                     // effacer
@@ -152,7 +153,7 @@
   function peintMoi() { $("#moiNom").textContent = ME ? ME.name : "Mon pseudo"; if (ME) avatar($("#moiAv"), ME.name, moiSkin); else $("#moiAv").innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg>'; if ($("#skinNom")) peintSkinBox(); }
   let RENOM = 0, MED = {};
   // 05/12 : sur la carte de chaque jeu (accueil), tes médailles de ce jeu : bronze (Facile), argent (Normal), or (Difficile) — en couleur si gagnée, sinon grisée
-  const CLE_MED = { tm: "tranche", vf: "vraifaux", sp: "serpent", mg: "magnetico", mm: "meles", fl: "fleches" };
+  const CLE_MED = { bm: "bombe", tm: "tranche", vf: "vraifaux", sp: "serpent", mg: "magnetico", mm: "meles", fl: "fleches" };
   function peintMedJeux() {
     $$("#jeux .jeu").forEach(b => { const k = CLE_MED[b.dataset.j], old = b.querySelector(".jc-med"); if (old) old.remove(); if (!k || !ME) return; const x = MED[k] || {};
       const h = [["facile", "bronze", "Facile"], ["normal", "argent", "Normal"], ["difficile", "or", "Difficile"]].map(([n, t, nom]) => { const c = x[n] || 0; return '<span class="mdl ' + t + (c >= 5 ? "" : " pas") + '" title="' + nom + " : " + (c >= 5 ? "médaille gagnée" : c + "/5 parties réussies") + '">' + RT.icone("medaille") + "</span>"; }).join("");
@@ -176,6 +177,7 @@
     sp: () => '<div class="an an-abs an-sp"><b class="l" style="--x:-10px;animation-name:anSpE">E</b><b class="l" style="--x:40px;animation-name:anSpR">R</b><b class="l" style="--x:88px;animation-name:anSpP">P</b><div class="sn">' + [0, 1, 2, 3, 4].map(i => '<i style="--i:' + i + '"></i>').join("") + '<i class="tete" style="--i:5"><u></u><u></u></i></div></div>',
     fl: () => { const R = (m, row) => [...m].map((c, i) => c === "d" ? '<i class="d"></i>' : c === "a" ? '<i class="d a">' + '<svg viewBox="0 0 10 10"><path d="M2 5h5M5 2.5 7.5 5 5 7.5"/></svg></i>' : c === "w" ? "<i></i>" : '<i class="L" style="--i:' + (i - 1) + '">' + c + "</i>").join("");
       return '<div class="an an-fl">' + R("dwwdwwwd") + R("aFLÉCHÉS") + R("wwdwwwdw") + "</div>"; },
+    bm: () => '<div class="an an-abs an-bm"><span class="bb"><i class="me"></i><b>TRA</b></span></div>',
     mm: () => '<div class="an an-mm"><div class="g">' + ["RANOTUB", "KMÊLÉST", "OPLIVEA"].map(r => [...r].map(l => "<i>" + l + "</i>").join("")).join("") + '<b class="pi"></b><b class="dg"></b></div></div>',
   };
   const JEUX = [
@@ -187,6 +189,7 @@
     { id: "sp", nom: "Serpent des mots", c: "#8cc63f", txt: "Mange les lettres dans l'ordre, seul ou en duel", url: "/serpent", act: true, badge: "Action · Duel", scene: SC.sp },
     { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", badge: "Solo · Défi", scene: SC.fl },
     { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", badge: "Solo · Défi", scene: SC.mm },
+    { id: "bm", nom: "Bombe à mots", c: "#ff8a3d", txt: "Un mot avec la syllabe avant que ça saute" + N + "!", badge: "", scene: SC.bm },
   ];
   $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + (j.id === "md" ? '<span class="badge">' + esc(j.badge) + "</span>" : "") + j.scene() + '</div><div class="tx"><b>' + esc(j.nom) + "</b><span>" + esc(j.txt) + "</span></div></button>").join("");
   $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.id === "md") return jouerMd(); ouvreJeu(j); });
@@ -236,6 +239,7 @@
     ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.", seul: "Jouer seul", multi: "ml", rapide: "Défier un inconnu", regle: 6 },
     mg: { txt: "Lis la définition, puis attrape les syllabes dans l'ordre pour former le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
     fl: { txt: "Remplis la grille à l'aide des définitions.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", save: "mp-fl-partie", regle: 8 },
+    bm: { txt: "Une syllabe s'affiche sur la bombe : tape un mot qui la contient avant l'explosion.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], regle: 10 },
     mm: { txt: "Retrouve tous les mots cachés dans la grille, dans tous les sens.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie", regle: 9 },
     // jeux d'action : même fenêtre ; « Jouer seul » ouvre leur écran au niveau choisi et la partie démarre tout de suite
     tm: { txt: "Lis la définition, puis tranche les syllabes dans l'ordre pour écrire le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "tm", cle: "tranche", regle: 2 },
@@ -266,7 +270,7 @@
   let JEU_ACTIF = null;
   const chargeScript = u => new Promise((ok, ko) => { if (!u) return ko(new Error("fichier")); if (chargeScript.fait[u]) return ok(); const e = document.createElement("script"); e.src = u; e.onload = () => { chargeScript.fait[u] = 1; ok(); }; e.onerror = () => ko(new Error("Pas de connexion. Réessaie.")); document.head.appendChild(e); });
   chargeScript.fait = {};
-  const NOMS = { mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés" };
+  const NOMS = { mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", bm: "Bombe à mots" };
   async function ouvreNatif(id, opts) {
     const J = (window.JEUX_APPLI || {})[id]; if (!J) return bulle("Ce jeu arrive.");
     quitteJeu(); montre("jeu"); $("#jeuT").textContent = NOMS[id]; $("#jeuS").textContent = opts.partie ? "À plusieurs" : ""; $("#jeuScore").textContent = "0";
@@ -301,7 +305,7 @@
   // ---------- classement : général / semaine / aujourd'hui, ta carte, rois de la semaine ----------
   let PERIODE = "g";
   const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés", tranche: "Roi du Tranche-mots", serpent: "Roi du Serpent", vraifaux: "Roi de l'orthographe" };
-  const JEU_ID = { serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
+  const JEU_ID = { bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
   const JEU_IC = new Proxy({}, { get: (_, k) => RT.icone(JEU_ID[k] || "etoile") });   // icônes au trait (plus d'émojis)
   const AIDE = { g: "Tous les points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points gagnés depuis lundi. Tout repart à zéro chaque lundi matin.", d: "Les points gagnés aujourd'hui. Tout repart à zéro à minuit." };
   const finSemaine = () => { const j = (8 - new Date().getDay()) % 7 || 7; return j === 1 ? "Fin de la semaine ce soir à minuit" : "Fin de la semaine dans " + j + " jours"; };
@@ -444,7 +448,7 @@
     const qui = moi ? "Mes" : "Ses", vide = t => '<p class="vide fi-vide">' + t + "</p>";
     const maxp = Math.max(1, ...f.jeux.map(j => j.pts));
     // 05/12 : niveau du joueur (selon ses points) et médailles par jeu
-    const NOMJ = { tranche: "Tranche-mots", vraifaux: "Vrai ou faux", serpent: "Serpent des mots", magnetico: "Magnético", meles: "Mots mêlés", fleches: "Mots fléchés" };
+    const NOMJ = { bombe: "Bombe à mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", serpent: "Serpent des mots", magnetico: "Magnético", meles: "Mots mêlés", fleches: "Mots fléchés" };
     let niv = "";
     if (f.niveau) { const nv = f.niveau, pr = nv.seuil ? Math.max(0, Math.min(100, (f.pts - nv.min) / (nv.seuil - nv.min) * 100)) : 100;
       niv = '<section class="carte fi-b fi-niv"><div class="fn-h"><b>' + esc(nv.nom) + "</b>" + (nv.suivant ? "<span>" + pts(Math.max(0, nv.seuil - f.pts)) + " pour devenir " + esc(nv.suivant) + "</span>" : "<span>Niveau maximum</span>") + '</div><div class="fn-barre"><i style="width:' + pr.toFixed(0) + '%"></i></div>';
