@@ -1,6 +1,9 @@
 /* Magnético dans l'appli (29/11, recréé d'après l'écran de l'appli Reddit) : la définition s'affiche, les syllabes rebondissent,
    on les touche dans l'ordre pour remplir les cases, puis Valider.
    Seul : 10 mots, 30 s par mot, 1 piège puis 2. Points du mot = syllabes × 10 + secondes restantes ; une erreur coûte 5 points.
+   05/12 (plus ludique) : séries ×2 / ×3 (mots enchaînés sans erreur), aimant au doigt (glisser attire les bulles), bulles spéciales
+   (dorée : +15 ; glacée : temps arrêté 3 s ; les pièges clignotent puis disparaissent), bulles un peu plus rapides à chaque mot,
+   notes qui montent à chaque syllabe et accord au mot trouvé. Séries, bulles spéciales et accélération : seulement en solo.
    À plusieurs (défi) : mêmes mots pour tous ; le premier qui valide le bon mot gagne le point, puis tout le monde passe au suivant. */
 (function () {
   "use strict";
@@ -12,7 +15,9 @@
   // 05/12 : animations — la syllabe attrapée vole jusqu'à sa case (aimant), elle s'en retourne pareil ; les bulles s'écrasent
   // un peu en rebondissant et penchent selon leur élan ; bonne réponse = vague sur les cases + confettis ; mauvaise = cases rouges qui secouent.
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let fauxK = [];
+  let fauxK = [], aim = null, gele = 0, errMot = false, glace = null;
+  const mult = () => (P && P.serie >= 5 ? 3 : P && P.serie >= 3 ? 2 : 1);
+  const vitesse = () => (P && !P.multi ? 1 + Math.min(0.55, (P.i || 0) * 0.06) : 1);
   function vole(b, de, vers, fini) {
     if (reduit || !de || !vers) return fini && fini();
     const f = document.createElement("span"); f.className = b.el.className.replace(/\b(entre)\b/g, "") + " mg-vol"; f.textContent = b.t; document.body.appendChild(f);
@@ -47,16 +52,22 @@
 
   function ecran() {
     C.corps.innerHTML = '<div class="mg-barre"><i id="mgBarre"></i></div>' +
-      '<div class="mg-boite" id="mgBoite"><div class="mg-def" id="mgDef">…</div><div class="mg-aide"><span id="mgNum"></span><span id="mgPieges"></span><span id="mgMsg" aria-live="polite"></span></div><div class="mg-cases" id="mgCases"></div></div>' +
-      '<div class="mg-champ" id="mgChamp"><div class="mg-res" id="mgRes" hidden></div></div>' +
+      '<div class="mg-boite" id="mgBoite"><div class="mg-def" id="mgDef">…</div><div class="mg-aide"><span id="mgNum"></span><span id="mgPieges"></span><span class="mg-serie" id="mgSerie" hidden></span><span id="mgMsg" aria-live="polite"></span></div><div class="mg-cases" id="mgCases"></div></div>' +
+      '<div class="mg-champ" id="mgChamp"><i class="mg-aim" id="mgAim" hidden></i><div class="mg-res" id="mgRes" hidden></div></div>' +
       '<div class="mg-boutons" id="mgBoutons"><button class="btn" id="mgEff" type="button">Effacer</button><button class="btn" id="mgPasse" type="button">Passer</button><button class="btn jaune" id="mgVal" type="button">Valider</button></div>';
     $("#mgEff").onclick = efface; $("#mgPasse").onclick = () => passe(); $("#mgVal").onclick = valide;
+    // aimant au doigt : poser et glisser le doigt sur le plateau attire les bulles proches ; elles se collent quand elles touchent le doigt
+    const ch = $("#mgChamp"), pos = e => { const r = ch.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    ch.addEventListener("pointerdown", e => { if (e.target.closest(".mg-b, .mg-res")) return; aim = pos(e); try { ch.setPointerCapture(e.pointerId); } catch (x) {} });
+    ch.addEventListener("pointermove", e => { if (aim) aim = pos(e); });
+    const lache = () => { aim = null; const a = $("#mgAim"); if (a) a.hidden = true; }; ch.addEventListener("pointerup", lache); ch.addEventListener("pointercancel", lache);
     taille(); lt = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
   }
   function taille() { const c = $("#mgChamp"); if (!c) return; W = c.clientWidth; H = c.clientHeight; }
   function majHaut() {
     if (P.multi) { $("#mgNum").textContent = "Mot " + (P.i + 1) + "/" + P.n; $("#mgPieges").textContent = ""; return; }
     C.score(P.score); $("#mgNum").textContent = "Mot " + Math.min(P.i + 1, P.mots.length) + "/" + P.mots.length; const n = P.i < 5 ? 1 : 2; $("#mgPieges").textContent = n + " piège" + (n > 1 ? "s" : "");
+    const sr = $("#mgSerie"), m = mult(); sr.hidden = m < 2; if (m >= 2 && sr.textContent !== "🔥 ×" + m) { sr.textContent = "🔥 ×" + m; sr.classList.remove("monte"); void sr.offsetWidth; sr.classList.add("monte"); }
   }
   function cases() {
     const box = $("#mgCases"); box.innerHTML = "";
@@ -77,11 +88,21 @@
     places = Array(m.n || m.s.length).fill(null); bloques = places.map(() => false);
     bulles = m.bulles.map((t, j) => { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b c" + ((j + (P.i || 0)) % 4) + " l" + Math.min(5, t.length); el.textContent = t; el.setAttribute("aria-label", "Syllabe " + t); el.hidden = true;
       const b = { t, el, x: -200, y: -200, vx: 0, vy: 0, on: false }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(b); }); $("#mgChamp").insertBefore(el, $("#mgRes")); return b; });
+    errMot = false; glace = null; gele = 0;
+    if (!P.multi && m.s) {
+      const reste = m.s.slice(); bulles.forEach(b => { const j = reste.indexOf(b.t); if (j >= 0) reste.splice(j, 1); else b.piege = true; });   // pièges : syllabes qui ne sont pas dans le mot
+      if (Math.random() < 0.35) { const bonnes = bulles.filter(b => !b.piege), o = bonnes[Math.floor(Math.random() * bonnes.length)]; o.or = true; o.el.classList.add("or"); o.el.setAttribute("aria-label", "Syllabe dorée " + o.t); }
+      if (P.i >= 2 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b glace"; el.textContent = "❄"; el.setAttribute("aria-label", "Bulle glacée : arrête le temps 3 secondes"); el.hidden = true;
+        const g = { t: "❄", el, x: -200, y: -200, vx: 0, vy: 0, on: false, glace: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); glace = g; }
+      bulles.forEach(b => { if (b.piege) b.fond = 13 + Math.random() * 5; });   // un piège clignote vers 13-18 s puis s'en va
+    }
     bulles.forEach((b, j) => setTimeout(() => lance(b), 120 + j * 260));
     t0 = performance.now() - (depuis || 0); phase = "jeu"; gel = 0; $("#mgBoutons").classList.remove("off"); majHaut(); cases();
   }
   function prend(b) {
-    if (phase !== "jeu" || !b.on || performance.now() < gel) return; const k = places.indexOf(null);
+    if (phase !== "jeu" || !b.on || performance.now() < gel) return;
+    if (b.glace) { b.on = false; b.el.hidden = true; gele = performance.now() + 3000; t0 += 3000; $("#mgChamp").classList.add("gel"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("gel"); }, 3000); if (C.SONS.ok) C.SONS.ok(); C.bulle("❄ Temps arrêté 3 s", 1500); return; }
+    const k = places.indexOf(null);
     if (k < 0) { C.bulle("Toutes les cases sont pleines : valide ou retire une syllabe."); return; }
     places[k] = b; b.on = false; const de = b.el.getBoundingClientRect(); b.el.hidden = true;
     const a = document.createElement("span"); a.className = "mg-anneau"; $("#mgChamp").appendChild(a);
@@ -105,27 +126,28 @@
     }
     const bien = rep.map((t, k) => t === mot.s[k]);
     if (bien.every(Boolean)) {
-      const reste = Math.max(0, Math.ceil(TEMPS - (performance.now() - t0) / 1000)), base = Math.round(mot.s.length * 10 * mot.rar), gain = base + reste;
-      P.score += gain; P.trouves++; return resultat(true, gain, { base, bonus: reste });
+      const reste = Math.max(0, Math.ceil(TEMPS - (performance.now() - t0) / 1000)), base = Math.round(mot.s.length * 10 * mot.rar);
+      if (!errMot) P.serie = (P.serie || 0) + 1; const mu = mult(), or = places.some(p => p.or) ? 15 : 0, gain = (base + reste) * mu + or;
+      P.score += gain; P.trouves++; return resultat(true, gain, { base, bonus: reste, mu, or });
     }
-    P.score = Math.max(0, P.score - 5); bien.forEach((ok, k) => { if (ok) bloques[k] = true; });
+    P.score = Math.max(0, P.score - 5); errMot = true; P.serie = 0; bien.forEach((ok, k) => { if (ok) bloques[k] = true; });
     fauxK = bien.map((ok, k) => ok ? -1 : k).filter(k => k >= 0); const bons = bien.filter(Boolean).length; secoue((bons ? bons + " bien placée" + (bons > 1 ? "s" : "") + " · " : "") + "−5"); majHaut(); cases(); garde();
     const fk = fauxK; gel = performance.now() + 450;
     setTimeout(() => { if (phase !== "jeu") return; const rs = fk.map(k => { const c = $("#mgCases").children[k]; return c && c.getBoundingClientRect(); });
       fk.forEach((k, i) => { const p = places[k]; if (p && p.el) { places[k] = null; lance(p, true, rs[i]); } }); fauxK = []; cases(); }, reduit ? 0 : 450);
   }
   function passe(pourquoi) {
-    if (phase !== "jeu" || !mot) return;
+    if (phase !== "jeu" || !mot) return; if (P && !P.multi) P.serie = 0;
     if (P.multi) return;   // à plusieurs, le temps est commun : on attend la fin de la manche
     resultat(false, 0, { pourquoi: pourquoi || "Passé" });
   }
   function resultat(ok, gain, info) {
     phase = "res"; P.bilan.push({ mot: mot.s.join(""), ok, pts: gain }); P.i++; garde();
     bulles.forEach(b => { b.on = false; b.el.hidden = true; }); $("#mgBoutons").classList.add("off");
-    if (ok) { $("#mgBoite").className = "mg-boite ok"; places = mot.s.map(t => ({ t })); cases(); C.SONS.ok(); confettis($("#mgCases")); } else C.SONS.perdu();
+    if (ok) { $("#mgBoite").className = "mg-boite ok"; places = mot.s.map(t => ({ t })); cases(); C.SONS.ok(); if (C.SONS.accord) C.SONS.accord(); confettis($("#mgCases")); } else C.SONS.perdu();
     const m = mot.s.join(""), r = $("#mgRes"); r.className = "mg-res" + (ok ? " ok" : "");
     r.innerHTML = '<div class="ttl" style="color:' + (ok ? "var(--ok)" : "var(--act)") + '">' + (ok ? "Bien joué" + C.N + "!" : C.esc(info.pourquoi || "Raté")) + '</div><div class="mot" style="--n:' + m.length + '">' + [...m].map((l, i) => '<span style="animation-delay:' + i * 0.05 + 's">' + C.esc(l) + "</span>").join("") + '</div><div class="dfn">' + C.esc(mot.def) + "</div>" +
-      (ok ? '<div class="lignes"><div><span>Syllabes × 10' + (mot.rar !== 1 ? " × rareté" : "") + "</span><b>" + info.base + '</b></div><div><span>Bonus vitesse</span><b>+' + info.bonus + '</b></div><div class="tot"><span>Ce mot</span><b>+' + gain + "</b></div></div>" : "") +
+      (ok ? '<div class="lignes"><div><span>Syllabes × 10' + (mot.rar !== 1 ? " × rareté" : "") + "</span><b>" + info.base + '</b></div><div><span>Bonus vitesse</span><b>+' + info.bonus + '</b></div>' + (info.mu > 1 ? '<div class="serie"><span>🔥 Série</span><b>×' + info.mu + '</b></div>' : "") + (info.or ? '<div class="or"><span>Bulle dorée</span><b>+' + info.or + "</b></div>" : "") + '<div class="tot"><span>Ce mot</span><b>+' + gain + "</b></div></div>" : "") +
       '<button class="btn jaune" id="mgSuite" type="button">' + (P.i >= P.mots.length ? "Voir mon résultat" : "Mot suivant") + "</button>";
     r.hidden = false; majHaut(); $("#mgSuite").onclick = () => P.i >= P.mots.length ? fin() : prepare(P.mots[P.i]); $("#mgSuite").focus();
   }
@@ -139,10 +161,16 @@
 
   function boucle(now) {
     raf = requestAnimationFrame(boucle); if (!C || !$("#mgChamp")) return cancelAnimationFrame(raf);
-    const dt = Math.min(2, (now - lt) / 16.67); lt = now;
+    let dt = Math.min(2, (now - lt) / 16.67); lt = now;
     if (phase !== "jeu" && phase !== "envoi") return;
-    const on = bulles.filter(b => b.on);
+    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : 1; dt = dt * vitesse() * gk;
+    const ecoule = (now2 - t0) / 1000;
+    for (const b of on) if (b.fond && ecoule > b.fond) { if (!b.el.classList.contains("clign")) b.el.classList.add("clign"); if (ecoule > b.fond + 1.6) { b.on = false; b.el.hidden = true; b.fond = 0; } }
+    const am = $("#mgAim"); if (aim) { am.hidden = false; am.style.transform = "translate(" + (aim.x - 60) + "px," + (aim.y - 60) + "px)"; }
     for (const b of on) {
+      if (aim && b.on) { const dx = aim.x - b.x, dy = aim.y - b.y, d = Math.hypot(dx, dy) || 1;
+        if (d < R * 0.95) { prend(b); continue; }
+        if (d < 150) { const f = 0.22 * (1 - d / 150); b.vx += dx / d * f * dt; b.vy += dy / d * f * dt - GRAV * dt * 0.8; b.vx *= 0.96; b.vy *= 0.96; } }
       b.vy += GRAV * dt; if (Math.abs(b.vx) > VXMAX) b.vx *= 0.97; b.x += b.vx * dt; b.y += b.vy * dt;
       if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { b.x = W - R; b.vx = -Math.abs(b.vx); }
       if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy) * 0.9; }

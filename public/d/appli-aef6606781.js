@@ -40,7 +40,8 @@
     const g2 = AC.createGain(); g2.gain.setValueAtTime(.0001, t + .05); g2.gain.exponentialRampToValueAtTime(.025, t + .07); g2.gain.exponentialRampToValueAtTime(.0001, t + .5); g2.connect(AC.destination);
     const o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(base * 2, t + .05); o2.connect(g2); o2.start(t + .05); o2.stop(t + .52); } catch (e) {} }
   const SONS = {
-    aimant: k => joue("mgPrise", () => aimantSynth(k), .8, 1 + (k || 0) * .05),                           // 30/11 : Magnético, syllabe attrapée (son de Juvenal)
+    aimant: k => joue("mgPrise", () => aimantSynth(k), .8, Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, k || 0)] / 12)),   // 05/12 : notes de la gamme, une marche plus haut à chaque syllabe
+    accord: () => [1, 1.26, 1.5].forEach((r, i) => setTimeout(() => joue("mgPrise", () => {}, .45, r), i * 70)),   // 05/12 : petit accord quand le mot est trouvé                           // 30/11 : Magnético, syllabe attrapée (son de Juvenal)
     apparition: () => joue("mgApp", () => {}, .55),                                                        // 30/11 : Magnético, les bulles arrivent
     pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
     place: () => joue(VUE === "ml" ? "tuileL" : "tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
