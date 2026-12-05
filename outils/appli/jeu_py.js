@@ -69,9 +69,12 @@
   // chaque lettre posée ensuite le gratte un peu, tout seul ; à la fin de la manche, le ticket se gratte entièrement.
   function drapeau(p) {
     if (!p) return;
-    if (!P.tk) { P.tk = prepare(p); P.gratte = P.mot.length - 1; }
-    while (P.gratte < P.mot.length) { P.gratte++; trait(1); }
+    if (!P.tk) {   // le ticket est coupé en bandes égales : une par lettre qu'il reste à poser jusqu'à 85 % du nom (ou jusqu'au bout)
+      P.tk = prepare(p); const fin = Math.min(p.k.length, Math.ceil(p.k.length * 0.85)); P.tk.N = Math.max(1, fin - P.mot.length + 1); P.tk.fait = 0; P.gratte = P.mot.length - 1;
+    }
+    while (P.gratte < P.mot.length) { P.gratte++; bande(); }
   }
+
   function prepare(p) {
     const cadre = $("#pyCadre"), cv = $("#pyGratte"), net = $("#pyNet");
     net.src = "/d/flag-" + p.i.toLowerCase() + ".svg"; net.alt = "Drapeau : " + p.n; cadre.classList.add("ticket");
@@ -81,7 +84,7 @@
     g.globalAlpha = 1; g.globalCompositeOperation = "destination-out"; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = Math.max(22 * d, W * 0.15);
     cv.hidden = false; cv.style.opacity = 1;
     if (!reduit) cadre.animate([{ transform: "scale(.92) rotate(-2deg)" }, { transform: "scale(1.04) rotate(1deg)", offset: 0.6 }, { transform: "none" }], { duration: 500, easing: "ease-out" });
-    return { g, W, H, cv, file: [] };
+    return { g, W, H, cv, file: null };
   }
   // 05/12 (Juvenal : « imite une vraie carte à gratter, son côté doré ») : feuille d'or métallisée, grain, motif
   // de losanges en relief, reflet en biais, bande centrale « GRATTEZ ICI » gravée et liseré pointillé
@@ -108,27 +111,30 @@
     g.fillStyle = "rgba(255,246,200,.75)"; g.fillText("GRATTEZ ICI", W / 2 + 1.5 * d, H / 2 + 1.5 * d);
     g.fillStyle = "#6b4a00"; g.fillText("GRATTEZ ICI", W / 2, H / 2);
   }
-  // un trait de grattage animé (une pièce qui passe sur le ticket), avec des copeaux qui tombent
-  function trait(n, vite) {
-    const T = P.tk; if (!T) return Promise.resolve();
-    const { g, W, H, cv } = T; let fin = Promise.resolve();
-    for (let k = 0; k < n; k++) {
-      const y0 = hasard(0.12, 0.88) * H, y1 = Math.min(H * 0.95, Math.max(H * 0.05, y0 + hasard(-0.35, 0.35) * H)), x0 = hasard(-0.05, 0.25) * W, x1 = hasard(0.75, 1.05) * W, sens = Math.random() < 0.5;
-      const A = sens ? [x0, y0] : [x1, y1], B = sens ? [x1, y1] : [x0, y0], duree = reduit ? 1 : vite ? 160 : 420;
-      fin = fin.then(() => new Promise(ok => {
-        const t0 = performance.now(); let der = A, son = 0;
-        // une pièce dorée passe sur le ticket et le gratte
-        const pc = document.createElement("i"); pc.className = "py-piece"; pc.innerHTML = PIECE; $("#pyCadre").appendChild(pc);
-        const place = (x, y, q) => { const b = cv.getBoundingClientRect(); pc.style.transform = "translate(" + (x * b.width / W) + "px," + (y * b.height / H) + "px) rotate(" + (q * 540) + "deg)"; };
-        const pas = t => { if (!C || P.tk !== T) { pc.remove(); return ok(); } const q = Math.min(1, (t - t0) / duree), x = A[0] + (B[0] - A[0]) * q, y = A[1] + (B[1] - A[1]) * q + Math.sin(q * Math.PI * 3) * H * 0.05;
-          g.beginPath(); g.moveTo(der[0], der[1]); g.lineTo(x, y); g.stroke(); der = [x, y]; place(x, y, q); if (q >= 1) { pc.classList.add("part"); setTimeout(() => pc.remove(), 250); }
-          if (!reduit && Math.random() < 0.6) { const b = cv.getBoundingClientRect(); copeau(x * b.width / W, y * b.height / H); }
-          if (t > son) { son = t + 120; if (C.SONS.touche) C.SONS.touche(); }
-          if (q < 1) requestAnimationFrame(pas); else ok(); };
-        requestAnimationFrame(pas);
-      }));
-    }
-    return fin;
+  // une bande du ticket grattée entièrement, automatiquement : la pièce la parcourt en zigzag, la couche dorée disparaît
+  function bande(vite) {
+    const T = P.tk; if (!T || T.fait >= T.N) return T ? T.file || Promise.resolve() : Promise.resolve();
+    const k = T.fait++, { g, W, H, cv } = T, l = W / T.N, x0 = k * l, duree = reduit ? 1 : vite ? 260 : 650;
+    T.file = (T.file || Promise.resolve()).then(() => new Promise(ok => {
+      if (!C || P.tk !== T) return ok();
+      g.lineWidth = Math.max(l * 0.62, 10);
+      const pc = document.createElement("i"); pc.className = "py-piece"; pc.innerHTML = PIECE; $("#pyCadre").appendChild(pc);
+      const t0 = performance.now(); let der = null, son = 0;
+      const pas = t => {
+        if (!C || P.tk !== T) { pc.remove(); return ok(); }
+        const q = Math.min(1, (t - t0) / duree), z = q * 3, seg = Math.min(2, Math.floor(z)), f = z - seg;   // descend, remonte, redescend
+        const y = (seg % 2 === 0 ? f : 1 - f) * H, x = x0 + l * (seg === 0 ? 0.28 : seg === 1 ? 0.72 : 0.5);
+        g.beginPath(); g.moveTo(der ? der[0] : x, der ? der[1] : y - 0.1); g.lineTo(x, y); g.stroke(); der = [x, y];
+        const b = cv.getBoundingClientRect(); pc.style.transform = "translate(" + (x * b.width / W) + "px," + (y * b.height / H) + "px) rotate(" + (q * 720) + "deg)";
+        if (!reduit && Math.random() < 0.5) copeau(x * b.width / W, y * b.height / H);
+        if (t > son) { son = t + 120; if (C.SONS.touche) C.SONS.touche(); }
+        if (q < 1) return requestAnimationFrame(pas);
+        g.save(); g.globalCompositeOperation = "destination-out"; g.fillRect(Math.floor(x0) - 1, 0, Math.ceil(l) + 2, H); g.restore();   // la bande est entièrement découverte
+        pc.classList.add("part"); setTimeout(() => pc.remove(), 250); ok();
+      };
+      requestAnimationFrame(pas);
+    }));
+    return T.file;
   }
   function pips() { $$("#pyPips i").forEach((e, k) => { const b = P.bilan[k]; e.className = b ? (b.qui === 0 ? "moi" : "adv") : k === P.manche - 1 ? "cours" : ""; }); }
   function msg(t) { $("#pyMsg").innerHTML = t; }
@@ -192,8 +198,8 @@
     const hc = $("#pyClavier").offsetHeight; peint(); $("#pyClavier").hidden = true;
     const r = $("#pyRevele"); r.hidden = false; r.style.minHeight = hc + "px";   // même hauteur que le clavier : rien ne saute
     r.innerHTML = '<p class="py-qui ' + (qui === 0 ? "moi" : "adv") + '">' + (qui === 0 ? "Tu " + comment.replace("a ", "as ") : "L'ordinateur " + comment) + " : +" + g + " pt" + (g > 1 ? "s" : "") + "</p>";
-    msg(""); if (!P.tk) { P.tk = prepare(p); await new Promise(ok => setTimeout(ok, 300)); }
-    const T = P.tk; await trait(6, true); if (!C || P.tk !== T) return;
+    msg(""); if (!P.tk) { P.tk = prepare(p); P.tk.N = 3; P.tk.fait = 0; await new Promise(ok => setTimeout(ok, 300)); }
+    const T = P.tk; while (T.fait < T.N) bande(true); await T.file; if (!C || P.tk !== T) return;
     T.cv.style.opacity = 0; setTimeout(() => { if (T.cv) T.cv.hidden = true; }, 500); revele(p);
   }
   function copeau(x, y) {
