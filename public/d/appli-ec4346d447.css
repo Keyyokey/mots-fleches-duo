@@ -3201,3 +3201,22 @@ body.plein #v-ml .zone {
 .jeu-bm .bm-bombe { width: 64%; margin-top: -6%; }
 .jeu-bm .bm-syl { font-size: clamp(1.3rem, 6vw, 1.9rem); }
 .jeu-bm .bm-fleche i { top: 1%; }
+/* 05/12 (v4) : les deux joueurs de part et d'autre de la table, à l'horizontale (adversaire à gauche, toi à droite) */
+.jeu-bm .bm-table { width: min(50vw, 210px, calc(var(--hv, 100dvh) - 520px)); min-width: 160px; margin: 40px 0 74px; }
+.jeu-bm .bm-j { top: 50%; bottom: auto; transform: translateY(-58%); grid-template-columns: auto; grid-template-areas: "av" "nom" "vies"; justify-items: center; row-gap: 3px; width: auto; }
+.jeu-bm #bmAdv { left: auto; right: calc(100% + 6px); bottom: auto; }
+.jeu-bm #bmMoi { left: calc(100% + 6px); top: 50%; grid-template-areas: "av" "nom" "vies"; }
+.jeu-bm .bm-nom { max-width: 24vw; overflow: hidden; text-overflow: ellipsis; font-size: 0.8rem; }
+.jeu-bm .bm-bulle { position: absolute; top: calc(100% + 10px); margin: 0 !important; white-space: nowrap; max-width: 60vw; overflow: hidden; }
+.jeu-bm #bmAdv .bm-bulle { left: 0; }
+.jeu-bm #bmMoi .bm-bulle { right: 0; }
+.jeu-bm #bmAdv .bm-bulle::before { top: -13px; left: 24px; margin: 0; border-bottom-color: #fff3df; }
+.jeu-bm #bmMoi .bm-bulle::after { content: ""; position: absolute; top: -13px; bottom: auto; left: auto; right: 24px; margin: 0; border: 7px solid transparent; border-bottom-color: #fff3df; }
+.jeu-bm .bm-bulle span { font-size: 0.85rem; }
+.jeu-bm .tour-adv .bm-fleche { transform: rotate(-90deg); }
+.jeu-bm .tour-moi .bm-fleche { transform: rotate(90deg); }
+@keyframes bmVersAdv { 50% { transform: translateX(-35%) rotate(-180deg) scale(0.75); } }
+@keyframes bmVersMoi { 50% { transform: translateX(35%) rotate(180deg) scale(0.75); } }
+.jeu-bm .bm-joues { margin-top: 0; }
+.jeu-bm .bm-table { width: min(54vw, 240px, calc(var(--hv, 100dvh) - 500px)); margin: 30px 0 90px; }
+.jeu-bm .bm-nom { font-size: 0.75rem; max-width: 22vw; }

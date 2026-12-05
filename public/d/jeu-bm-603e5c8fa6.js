@@ -33,7 +33,7 @@
       '<div class="bm-table" id="bmScene"><svg class="bm-anneau" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle class="v" id="bmAnneau" cx="50" cy="50" r="47" pathLength="100"/></svg>' +
       '<div class="bm-plateau"></div><div class="bm-fleche" id="bmFleche" aria-hidden="true"><i></i></div>' +
       '<div class="bm-bombe" id="bmBombe">' + BOMBE + '<b class="bm-syl" id="bmSyl">…</b><i class="bm-etin"></i></div><b class="bm-chrono" id="bmChrono"></b>' +
-      joueur("bmAdv", "L'ordinateur", ROBOT) + joueur("bmMoi", moi ? C.esc(moi.name) : "Toi", av) + "</div>" +
+      joueur("bmAdv", "Ordinateur", ROBOT) + joueur("bmMoi", moi ? C.esc(moi.name) : "Toi", av) + "</div>" +
       '<div class="bm-joues" id="bmJoues" aria-label="Mots déjà joués sur cette syllabe"></div></div>' +
       '<p class="bm-msg" id="bmMsg" aria-live="polite"></p><div class="bm-saisie" id="bmSaisie"></div>' +
       '<div class="bm-clavier" id="bmClavier">' + LIGNES.map(li => "<div>" + [...li].map(k => k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : '<button class="k" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("") + "</div>";
