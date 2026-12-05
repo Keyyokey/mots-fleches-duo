@@ -14,18 +14,27 @@
   const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
   const vibre = m => { try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) {} };
   const hasard = (a, b) => a + Math.random() * (b - a);
-  const BOMBE = '<svg class="bm-svg" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="bmG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#6b5590"/><stop offset="1" stop-color="#1f1430"/></radialGradient></defs>' +
-    '<path class="bm-meche" d="M128 52 C140 30 160 28 172 16"/><rect x="112" y="44" width="26" height="20" rx="5" transform="rotate(35 125 54)" fill="#5b4a72"/>' +
-    '<circle class="bm-corps" cx="100" cy="112" r="64"/><circle cx="100" cy="112" r="64" fill="url(#bmG)" opacity=".85"/><ellipse cx="74" cy="86" rx="16" ry="10" fill="#fff" opacity=".22" transform="rotate(-30 74 86)"/></svg>';
-  const joueur = (id, nom, ic) => '<div class="bm-j" id="' + id + '"><span class="bm-av">' + ic + '</span><span class="bm-nom">' + nom + '</span><span class="bm-vies"></span><span class="bm-dit"></span></div>';
+  // 05/12 (v3, design inspiré de BombParty et Word Bomb) : table ronde, joueurs autour, flèche qui pointe celui qui doit jouer,
+  // bombe dessinée façon dessin animé moderne, robot pour l'ordinateur, bulles de paroles pour les mots, anneau de chrono autour de la table.
+  const BOMBE = '<svg class="bm-svg" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="bmG" cx=".32" cy=".28" r=".85"><stop offset="0" stop-color="#7a64a8"/><stop offset=".55" stop-color="#3a2a5c"/><stop offset="1" stop-color="#170c2b"/></radialGradient>' +
+    '<linearGradient id="bmCap" x1="0" x2="1"><stop offset="0" stop-color="#8c7aa8"/><stop offset="1" stop-color="#4c3c66"/></linearGradient></defs>' +
+    '<ellipse cx="100" cy="186" rx="52" ry="8" fill="#000" opacity=".25"/>' +
+    '<path class="bm-meche" d="M126 50 C136 30 152 24 168 20"/><rect x="108" y="40" width="30" height="22" rx="6" transform="rotate(32 123 51)" fill="url(#bmCap)"/>' +
+    '<circle class="bm-corps" cx="100" cy="112" r="66"/><circle cx="100" cy="112" r="66" fill="url(#bmG)" opacity=".9"/>' +
+    '<path d="M58 92 A48 48 0 0 1 92 62" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".28"/><circle cx="64" cy="112" r="5" fill="#fff" opacity=".22"/></svg>';
+  const ROBOT = '<svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="6" x2="32" y2="14" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="6" r="4" fill="#ff6b6b"/>' +
+    '<rect x="10" y="14" width="44" height="38" rx="14" fill="#2ec4b6"/><rect x="16" y="22" width="32" height="18" rx="9" fill="#1d0d33"/><circle class="oeil" cx="25" cy="31" r="4" fill="#7cf5ea"/><circle class="oeil" cx="39" cy="31" r="4" fill="#7cf5ea"/>' +
+    '<rect x="24" y="44" width="16" height="3" rx="1.5" fill="#1a8f84"/><rect x="5" y="27" width="6" height="12" rx="3" fill="#1a8f84"/><rect x="53" y="27" width="6" height="12" rx="3" fill="#1a8f84"/></svg>';
+  const joueur = (id, nom, av) => '<div class="bm-j" id="' + id + '"><div class="bm-bulle bm-dit"></div><span class="bm-av">' + av + '</span><span class="bm-nom">' + nom + '</span><span class="bm-vies"></span></div>';
 
   function ecran() {
-    const moi = C.moi();
-    C.corps.innerHTML = '<div class="bm-arene" id="bmArene">' + joueur("bmAdv", "L'ordinateur", RT.icone("cible")) +
-      '<div class="bm-scene" id="bmScene"><svg class="bm-anneau" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="v" id="bmAnneau" cx="50" cy="50" r="45" pathLength="100"/></svg>' +
-      '<div class="bm-bombe" id="bmBombe">' + BOMBE + '<b class="bm-syl" id="bmSyl">…</b><i class="bm-etin"></i></div><b class="bm-chrono" id="bmChrono"></b></div>' +
-      '<div class="bm-joues" id="bmJoues" aria-label="Mots déjà joués sur cette syllabe"></div>' +
-      joueur("bmMoi", moi ? C.esc(moi.name) : "Toi", RT.icone("etoile")) + "</div>" +
+    const moi = C.moi(), sk = C.skin ? C.skin() : "", av = sk ? '<img src="' + sk + '" alt="">' : '<b>' + C.esc(((moi && moi.name) || "T").slice(0, 1)) + "</b>";
+    C.corps.innerHTML = '<div class="bm-arene" id="bmArene"><div class="bm-rayons" aria-hidden="true"></div>' +
+      '<div class="bm-table" id="bmScene"><svg class="bm-anneau" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle class="v" id="bmAnneau" cx="50" cy="50" r="47" pathLength="100"/></svg>' +
+      '<div class="bm-plateau"></div><div class="bm-fleche" id="bmFleche" aria-hidden="true"><i></i></div>' +
+      '<div class="bm-bombe" id="bmBombe">' + BOMBE + '<b class="bm-syl" id="bmSyl">…</b><i class="bm-etin"></i></div><b class="bm-chrono" id="bmChrono"></b>' +
+      joueur("bmAdv", "L'ordinateur", ROBOT) + joueur("bmMoi", moi ? C.esc(moi.name) : "Toi", av) + "</div>" +
+      '<div class="bm-joues" id="bmJoues" aria-label="Mots déjà joués sur cette syllabe"></div></div>' +
       '<p class="bm-msg" id="bmMsg" aria-live="polite"></p><div class="bm-saisie" id="bmSaisie"></div>' +
       '<div class="bm-clavier" id="bmClavier">' + LIGNES.map(li => "<div>" + [...li].map(k => k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : '<button class="k" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("") + "</div>";
     $$(".bm-clavier .k").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); touche(b.dataset.k); }));

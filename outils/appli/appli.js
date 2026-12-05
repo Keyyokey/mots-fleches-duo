@@ -280,7 +280,7 @@
     JEU_ACTIF = J; J.id = id; retiens({ id, partie: opts.partie || "" });
     J.ouvre({ corps: $("#jeuCorps"), bande: $("#jeuBande"), sous: t => { $("#jeuS").textContent = t; }, score: n => { const e = $("#jeuScore"); e.textContent = n; e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); },
       api, bulle, SONS, confettis, esc, N, LS, pts, moi: () => ME, chargeScript, D: window.APPLI_D || {},
-      fin: o => finNatif(id, o), accueil: () => montre("accueil") }, opts);
+      fin: o => finNatif(id, o), accueil: () => montre("accueil"), skin: () => skinImg(moiSkin) }, opts);
   }
   $("#jeuRetour").onclick = () => { if (enPartie()) return demandeQuitter(); montre("accueil"); };
   // fin d'une partie seule (les parties à plusieurs ont leur propre écran de fin, partie.js)
