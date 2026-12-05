@@ -1,7 +1,9 @@
 // 29/11 (v2) : Serpent des mots — mouvement continu (angle + vitesse, rayon de braquage, turbo), serpents-robots à capteurs
 // (16 rayons + petit réseau de neurones entraîné par neuroévolution : serpent_ia.js / serpent_ia_poids.json), rendu Canvas 2D
 // (orbes lumineux, rayures, traînée du turbo, particules).
-// But : manger les lettres dans l'ordre pour écrire le mot dont la définition est affichée.
+// 05/12 (refonte) : chaque mot est ANNONCÉ avant de jouer (définition + mot en tuiles, chrono arrêté) ; la lettre à manger
+// brille en jaune, une flèche guide la tête (Facile, Normal) ; le serpent porte les lettres mangées et avale avec une bosse.
+// But : écrire le plus de mots possible en 2 minutes en mangeant leurs lettres dans l'ordre.
 // Mauvaise lettre, mur, ou tête contre le corps d'un robot : une vie en moins. Un robot qui heurte ton corps explose (+3).
 // Duel : mêmes mots et mêmes lettres pour les deux joueurs (sans robots) ; le serpent de l'autre passe en transparence ;
 // le premier à 5 mots gagne (+10 pts).
@@ -10,8 +12,8 @@
   const $ = s => document.querySelector(s), A = window.ACT, M = window.MG_MOTS || {}, IA = window.SERPENT_IA, POIDS = window.SERPENT_POIDS;
   const W = 100, H = 110, R = 2.2, ESP = 1.4, ROrbe = 3.8, DUREE = 120, BUT = 5, DUREE_DUEL = 150, CACHE_S = 5, CACHE_MAX = 2, CACHE_RECH = 15;
   const NIV = {
-    facile: { src: ["facile"], min: 4, max: 6, v: 14, vir: 3.4, pieges: 2, tout: false, robots: 1, doux: true },
-    normal: { src: ["facile", "normal"], min: 4, max: 7, v: 15, vir: 3.6, pieges: 3, tout: true, robots: 2 },
+    facile: { src: ["facile"], min: 4, max: 6, v: 14, vir: 3.4, pieges: 2, tout: false, robots: 1, doux: true, fleche: true },
+    normal: { src: ["facile", "normal"], min: 4, max: 7, v: 15, vir: 3.6, pieges: 3, tout: true, robots: 2, fleche: true },
     difficile: { src: ["normal", "difficile"], min: 5, max: 8, v: 17.5, vir: 3.9, pieges: 4, tout: true, robots: 3 },
   };
   const ABC = "ABCDEFGHIJLMNOPRSTUV";
@@ -65,7 +67,7 @@
   function motSuivant() {
     G.i++; G.mot = G.mots[G.i % G.mots.length]; G.k = 0; G.lettres = [];
     G.R = rng(G.seed ^ Math.imul(G.i + 1, 2654435761));
-    $("#def").textContent = G.mot.def || "Trouve le mot"; peintSlots();
+    $("#def").textContent = G.mot.def || "Trouve le mot"; peintSlots(); annonce();
     const pieges = []; while (pieges.length < G.c.pieges) { const l = ABC[Math.floor(G.R() * ABC.length)]; if (!G.mot.w.includes(l) && !pieges.includes(l)) pieges.push(l); }
     if (G.c.tout) [...G.mot.w].forEach((ch, j) => pose(ch, "mot", j)); else pose(G.mot.w[0], "mot", 0);
     pieges.forEach(ch => pose(ch, "piege"));
@@ -78,7 +80,18 @@
       G.lettres.push({ x, y, ch, role, j, t: performance.now(), ph: R1() * 6 }); return;
     }
   }
-  function peintSlots() { $("#slots").innerHTML = [...G.mot.w].map((ch, j) => '<span class="' + (j < G.k ? "ok" : j === G.k ? "suiv" : "") + '">' + (j < G.k ? ch : j === G.k ? "?" : "") + "</span>").join(""); }
+  // le mot est connu : lettres mangées en turquoise, lettre à manger en jaune qui pulse, les suivantes en clair
+  function peintSlots() { $("#slots").innerHTML = [...G.mot.w].map((ch, j) => '<span class="' + (j < G.k ? "ok" : j === G.k ? "suiv" : "avenir") + '">' + ch + "</span>").join(""); }
+  // 05/12 : annonce du mot avant de jouer — définition + mot en tuiles ; chrono arrêté ; toucher la carte pour commencer tout de suite.
+  // La toute première fois, une ligne d'aide montre le joystick.
+  function annonce() {
+    const a = $("#annonce"); if (!a || !G) return; const premier = A.LS.get("mp-sp-tuto") !== "1";
+    a.innerHTML = '<div class="sp-carte"><small>Mot ' + (G.nbMots + 1) + (G.duel ? " · premier à " + BUT : "") + '</small><p class="sp-a-def">' + (G.mot.def || "") + '</p><div class="sp-a-mot">' + [...G.mot.w].map((ch, j) => '<span' + (j === 0 ? ' class="suiv"' : "") + ">" + ch + "</span>").join("") +
+      '</div><p class="sp-a-aide">Mange les lettres <b>dans l\'ordre</b> : la prochaine <b>brille en jaune</b>.</p>' + (premier ? '<p class="sp-a-joy">👉 Pousse le <b>joystick</b> pour diriger le serpent.</p>' : "") + '<button type="button" class="btn jaune" id="annGo">C\'est parti</button></div>';
+    a.hidden = false; G.annonce = performance.now() + (premier ? 5200 : 2600); if (premier) A.LS.set("mp-sp-tuto", "1");
+    $("#annGo").onclick = finAnnonce; a.onclick = e => { if (e.target === a) finAnnonce(); };
+  }
+  function finAnnonce() { if (!G) return; G.annonce = 0; const a = $("#annonce"); if (a) a.hidden = true; last = performance.now(); }
   function message(t) { const m = $("#msg"); m.textContent = t; m.classList.remove("on"); void m.offsetWidth; m.classList.add("on"); }
   function texte(x, y, t, coul) { G.effets.push({ x, y, t, coul, v: 1 }); }
   function eclats(x, y, coul, n, vit) { if (reduit) n = Math.min(n, 4); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (vit || 30) * (0.4 + Math.random()); G.part.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 0.5 + Math.random() * 1.1, coul, v: 1 }); } }
@@ -92,7 +105,7 @@
   function mange(l, idx) {
     const att = G.mot.w[G.k];
     if (l.ch === att) {
-      G.lettres.splice(idx, 1); G.k++; G.score++; A.score(G.score); A.SON.bon(); G.moi.long = Math.min(90, G.moi.long + 4); peintSlots(); texte(l.x, l.y - 4, "+1", "#ffd23f"); eclats(l.x, l.y, "#ffd23f", 14, 28);
+      G.lettres.splice(idx, 1); G.k++; G.score++; A.score(G.score); A.SON.bon(); G.moi.long = Math.min(90, G.moi.long + 4); G.moi.gulp = 1; peintSlots(); texte(l.x, l.y - 4, "+1", "#ffd23f"); eclats(l.x, l.y, "#ffd23f", 14, 28);
       if (G.k >= G.mot.w.length) {
         const bonus = G.mot.w.length * 2; G.score += bonus; G.nbMots++; A.score(G.score); A.SON.mot(); message("Bravo" + A.N + "! " + G.mot.w + " +" + bonus); eclats(G.moi.x, G.moi.y, "#ffd23f", 30, 45);
         if (G.duel) envoie(); if (G.duel && G.nbMots >= BUT) { G.pause = Infinity; return; }
@@ -126,7 +139,7 @@
     // 29/11 (retour de Juvenal) : grand disque de direction, turbo seulement tout au bord (fine bande), avec un petit écart
     // entre l'entrée et la sortie du turbo pour qu'il ne s'allume pas par mégarde
     const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy);
-    const turbo = joy.classList.contains("turbo") ? d > r.width * 0.40 : d > r.width * 0.445, max = r.width * (turbo ? 0.42 : 0.26), k = d > max ? max / d : 1;
+    const turbo = joy.classList.contains("turbo") ? d > r.width * 0.435 : d > r.width * 0.46, max = r.width * (turbo ? 0.44 : 0.31), k = d > max ? max / d : 1;   // 05/12 : disque lent agrandi, bande turbo affinée
     bouton.style.transform = "translate(" + dx * k + "px," + dy * k + "px)";
     joy.classList.toggle("turbo", turbo);
     if (G) { if (d > 10) { G.dirCible = Math.atan2(dy, dx); G.cible = null; } G.boostJoy = turbo; }
@@ -165,7 +178,7 @@
     if (tb && !G.tbAvant) A.SON.turbo(); G.tbAvant = tb;
     me.vk = (me.vk || 1) + ((tb ? 1.75 : 1) - (me.vk || 1)) * Math.min(1, dt * (tb ? 6 : 4));   // accélère et ralentit en douceur
     me.turbo = Math.max(0, Math.min(1, (me.vk - 1) / 0.75));   // intensité de l'effet de vitesse (0 → 1)
-    avance(me, vir, c.v * me.vk, dt); me.invul = Math.max(0, me.invul - dt);
+    avance(me, vir, c.v * me.vk, dt); me.invul = Math.max(0, me.invul - dt); if (me.gulp > 0) me.gulp = Math.max(0, me.gulp - dt * 1.8);
     if (me.turbo > 0.05) vent(me, dt);
     if (Math.abs(me.energie - (G.jaugeVue || 0)) > 0.02) { G.jaugeVue = me.energie; joy.style.setProperty("--e", (me.energie * 360).toFixed(0) + "deg"); }
     if (me.x < R || me.y < R || me.x > W - R || me.y > H - R) { if (me.invul > 0) { me.x = Math.max(R, Math.min(W - R, me.x)); me.y = Math.max(R, Math.min(H - R, me.y)); me.a += Math.PI; } else return perdVie("Aïe, le mur" + A.N + "!"); }
@@ -197,6 +210,7 @@
     if (!G.fini && A.en() && !A.fige()) {
       const attente = G.duel && DUEL && DUEL.depart && Date.now() + DUEL.decal < DUEL.depart;
       if (attente) { if ($("#decompte").hidden && window.BRUIT && localStorage.getItem("mp-act-muet") !== "1") BRUIT.play("depart", .8); $("#decompte").hidden = false; $("#decompte").textContent = Math.ceil((DUEL.depart - Date.now() - DUEL.decal) / 1000); }
+      else if (G.annonce) { if (now > G.annonce) finAnnonce(); }
       else {
         $("#decompte").hidden = true; G.t += dt;
         const lim = G.duel ? DUREE_DUEL : DUREE, reste = Math.max(0, lim - G.t);
@@ -218,7 +232,7 @@
     return P;
   }
   function trace(P) { ctx.beginPath(); ctx.moveTo(X(P[0][0]), Y(P[0][1])); for (let i = 1; i < P.length; i++) ctx.lineTo(X(P[i][0]), Y(P[i][1])); }
-  function dessineSerpent(s, alpha, regard) {
+  function dessineSerpent(s, alpha, regard, porte, vise) {
     if (!s.corps || !s.corps.length) return; const P = chemin(s), w = s.r * S * 2; ctx.save(); ctx.globalAlpha = alpha; ctx.lineJoin = "round"; ctx.lineCap = "round";
     const tk = s.turbo || 0;
     if (tk > 0.03) {   // images rémanentes : le corps laisse deux traînées décalées vers l'arrière, d'autant plus nettes que ça va vite
@@ -232,10 +246,19 @@
     ctx.strokeStyle = s.peau[0]; ctx.lineWidth = w; ctx.stroke();
     ctx.setLineDash([ESP * S * 0.5, ESP * S * 2.7]); ctx.lineDashOffset = -(s.dist || 0) * S; ctx.strokeStyle = s.peau[1]; ctx.lineWidth = w * 0.55; ctx.stroke(); ctx.setLineDash([]);
     const q = P[P.length - 1]; ctx.fillStyle = s.peau[0]; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), w * 0.42, 0, 6.283); ctx.fill();
+    const aLong = k => { let reste = k, i = 1; for (; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (reste <= d) { const u = reste / (d || 1); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u]; } reste -= d; } return null; };
+    if (s.gulp > 0) { const p = aLong((1 - s.gulp) * (s.long - 1) * ESP * 0.6); if (p) { ctx.fillStyle = s.peau[1]; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), w * (0.62 + 0.18 * s.gulp), 0, 6.283); ctx.fill(); } }
+    if (porte) [...porte].reverse().forEach((ch, i) => {   // les lettres déjà mangées voyagent sur le dos du serpent (la plus récente près de la tête)
+      const p = aLong(4.2 + i * 3.4); if (!p) return; const x = X(p[0]), y = Y(p[1]), r2 = w * 0.48;
+      ctx.fillStyle = "#fff3df"; ctx.beginPath(); ctx.arc(x, y, r2, 0, 6.283); ctx.fill(); ctx.fillStyle = s.peau[2]; ctx.font = "1000 " + Math.round(r2 * 1.25) + "px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, x, y + 0.5);
+    });
     const hx = X(s.x), hy = Y(s.y), rr = s.r * S * 1.15;   // tête : reflet + yeux qui regardent la direction (ou la lettre visée)
     ctx.fillStyle = s.peau[2]; ctx.beginPath(); ctx.arc(hx, hy, rr * 1.12, 0, 6.283); ctx.fill(); ctx.fillStyle = s.peau[0]; ctx.beginPath(); ctx.arc(hx, hy, rr, 0, 6.283); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(hx - rr * 0.25, hy - rr * 0.35, rr * 0.38, rr * 0.22, -0.5, 0, 6.283); ctx.fill();
     const ra = regard != null ? regard : s.a;
+    if (vise && Math.hypot(vise.x - s.x, vise.y - s.y) < 13) {   // bouche qui s'ouvre quand la lettre visée est toute proche
+      ctx.fillStyle = "#2a0f3d"; ctx.beginPath(); ctx.arc(hx + Math.cos(s.a) * rr * 0.62, hy + Math.sin(s.a) * rr * 0.62, rr * 0.34, s.a - 1.2, s.a + 1.2); ctx.closePath(); ctx.fill();
+    }
     for (const sg of [-1, 1]) {
       const ex = hx + Math.cos(s.a + sg * 0.7) * rr * 0.55, ey = hy + Math.sin(s.a + sg * 0.7) * rr * 0.55;
       ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex, ey, rr * 0.36, 0, 6.283); ctx.fill();
@@ -256,9 +279,16 @@
     return (ORBES[k] = { c, t });
   }
   function orbe(l, now, att, voileRobots) {
-    const apparu = Math.max(0.01, Math.min(1, (now - l.t) / 300)), puls = reduit ? 1 : 1 + Math.sin(now / 380 + l.ph) * 0.05, k = apparu * puls;
-    const sp = spriteOrbe(l.ch, !G.c.tout && l.ch === att, voileRobots), t = sp.t * k;
-    ctx.drawImage(sp.c, X(l.x) - t / 2, Y(l.y) - t / 2, t, t);
+    const vise = l.role === "mot" && l.ch === att, apparu = Math.max(0.01, Math.min(1, (now - l.t) / 300));
+    const puls = reduit ? 1 : vise ? 1.12 + Math.sin(now / 170) * 0.1 : 1 + Math.sin(now / 380 + l.ph) * 0.04, k = apparu * puls;
+    const sp = spriteOrbe(l.ch, vise, voileRobots), t = sp.t * k;
+    if (!vise) ctx.globalAlpha = 0.72; ctx.drawImage(sp.c, X(l.x) - t / 2, Y(l.y) - t / 2, t, t); ctx.globalAlpha = 1;
+  }
+  // 05/12 : petite flèche dorée devant la tête, vers la lettre à manger (Facile et Normal), quand elle est encore loin
+  function fleche(me, cible, now) {
+    const d = Math.hypot(cible.x - me.x, cible.y - me.y); if (d < 16) return; const a = Math.atan2(cible.y - me.y, cible.x - me.x), r = (R * 3.4 + (reduit ? 0 : Math.sin(now / 200) * 0.6)) * S;
+    const x = X(me.x) + Math.cos(a) * r, y = Y(me.y) + Math.sin(a) * r, t = S * 1.6;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#2b1442"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(t, 0); ctx.lineTo(-t * 0.7, -t * 0.8); ctx.lineTo(-t * 0.3, 0); ctx.lineTo(-t * 0.7, t * 0.8); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
   }
   function brume(l, now) {   // lettre cachée par l'adversaire : une brume violette et un « ? »
     const x = X(l.x), y = Y(l.y), r = ROrbe * S * (1 + Math.sin(now / 200) * 0.05);
@@ -291,8 +321,9 @@
       dessineSerpent(o, 0.35); ctx.save(); ctx.globalAlpha = 0.8; pastille(X(o.x), Y(o.y) - R * S * 3, o.name, "#8b5cf6"); ctx.restore();
     }
     for (const r of G.robots) if (r.vivant) { dessineSerpent(r, r.invul > 0 ? 0.5 : 1); ctx.save(); ctx.globalAlpha = 0.85; pastille(X(r.x), Y(r.y) - R * S * 3, r.nom + " · IA", r.peau[2]); ctx.restore(); }
-    let regard = null; const prochaine = G.lettres.find(l => l.ch === att); if (prochaine) regard = Math.atan2(prochaine.y - G.moi.y, prochaine.x - G.moi.x);
-    dessineSerpent(G.moi, G.moi.invul > 0 ? 0.55 : 1, regard);
+    let regard = null; const prochaine = G.lettres.find(l => l.role === "mot" && l.ch === att); if (prochaine) regard = Math.atan2(prochaine.y - G.moi.y, prochaine.x - G.moi.x);
+    dessineSerpent(G.moi, G.moi.invul > 0 ? 0.55 : 1, regard, G.mot ? G.mot.w.slice(0, G.k) : "", prochaine);
+    if (prochaine && G.c.fleche && !G.annonce) fleche(G.moi, prochaine, now);
     if (G.traits.length) {
       ctx.lineCap = "round"; ctx.strokeStyle = "#fff3df";
       for (const t of G.traits) { const ca = Math.cos(t.a), sa = Math.sin(t.a), l = t.l * t.k; ctx.globalAlpha = Math.min(1, t.v) * 0.55 * t.k; ctx.lineWidth = 1.6 + 1.6 * t.v; ctx.beginPath(); ctx.moveTo(X(t.x), Y(t.y)); ctx.lineTo(X(t.x - ca * l), Y(t.y - sa * l)); ctx.stroke(); }
@@ -355,7 +386,7 @@
   window.__sp = { etat: () => G, duel: () => DUEL, vise: (x, y) => { if (G) G.cible = x == null ? null : { x, y }; } };   // pour les tests automatiques
   A.init({
     cle: "serpent", txt: "Lis la définition, puis mange les lettres dans l'ordre pour écrire le mot.", nom: "Serpent des mots",
-    multi: "sp", regles: ["Lis la définition, puis <b>mange les lettres dans l'ordre</b> pour écrire le mot.", "Dirige avec le <b>joystick</b> (pousse vers où tu veux aller) ou pose le doigt sur le plateau. Pour le <b>turbo</b>, pousse le pouce jusqu'au bord, dans le fin <b>anneau doré</b>.", "Mauvaise lettre ou mur : une vie en moins (et tête contre un robot, sauf en Facile). Si un robot se cogne contre toi : +3. 3 vies, 2 minutes.", "<b>Cacher</b> (2 fois, 15 s de recharge) : en duel, cache 5 s la prochaine lettre de ton adversaire ; seul, rend tes lettres invisibles aux robots.", "<b>En duel</b> : le serpent de ton adversaire passe en transparence. Le premier à 5 mots gagne."],
+    multi: "sp", regles: ["<b>But</b> : écrire le plus de mots possible en <b>2 minutes</b>.", "Chaque mot est <b>annoncé</b> avant de jouer, avec sa définition (le temps est arrêté).", "Mange ses lettres <b>dans l'ordre</b> : la lettre à manger <b>brille en jaune</b>. En Facile et Normal, une <b>flèche</b> t'y guide.", "Dirige avec le <b>joystick</b> (ou le doigt sur le plateau). <b>Turbo</b> : pousse le pouce tout au bord, dans l'anneau doré.", "<b>+1</b> par lettre, <b>bonus</b> à chaque mot fini. Mauvaise lettre, mur ou robot : <b>une vie en moins</b> (3 vies).", "<b>Cacher</b> (2 fois) : rend tes lettres invisibles aux robots 5 s ; en duel, cache la prochaine lettre de l'adversaire.", "<b>En duel</b> : le premier à 5 mots gagne."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
     demarre, rapide: { label: "Duel contre un inconnu", fn: () => duel("cquick") },
   });

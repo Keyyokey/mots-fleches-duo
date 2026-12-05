@@ -4,7 +4,7 @@ const { chromium } = require(process.env.PW || 'playwright'); const fs = require
 const U = process.env.U || 'http://localhost:3999'; const res = []; const ok = (c, l) => { res.push((c ? '✅ ' : '❌ ') + l); return c };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // pilote (v2, mouvement continu) : vise la prochaine lettre ; s'écarte des robots trop proches
-const PILOTE = `window.__pilote = setInterval(() => {
+const PILOTE = `window.__pilote = setInterval(() => { { const g0 = __sp.etat(); if (g0 && g0.annonce) document.getElementById('annGo').click(); }
   const G = window.__sp && __sp.etat(); if (!G || G.fini || !G.mot) return; const me = G.moi, att = G.mot.w[G.k];
   const l = G.lettres.find(l => l.ch === att); if (!l) return; let x = l.x, y = l.y;
   for (const r of G.robots) if (r.vivant) for (const p of r.corps) { const d = Math.hypot(p[0] - me.x, p[1] - me.y); if (d < 9) { x = me.x + (me.x - p[0]) * 3; y = me.y + (me.y - p[1]) * 3; break; } }
@@ -20,6 +20,13 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await a.goto(U + '/serpent'); await sleep(700);
   ok(await a.isVisible('#debut') && await a.isVisible('#defierSalon') && await a.isVisible('#rapide'), 'fenêtre de départ (comme celle de l\'appli) : niveaux, « Défier des joueurs de mon salon », duel rapide');
   await a.click('#niveaux button[data-v=facile]'); await a.click('#jouerSeul'); await sleep(800);
+  // 05/12 : annonce du mot avant de jouer (chrono arrêté), lettre à manger en jaune, flèche guide
+  { const an = await a.evaluate(() => ({ vu: !document.getElementById('annonce').hidden, tuiles: document.querySelectorAll('#annonce .sp-a-mot span').length, mot: __sp.etat().mot.w, t: __sp.etat().t, joy: !!document.querySelector('#annonce .sp-a-joy') }));
+    await sleep(700); const t2 = await a.evaluate(() => __sp.etat().t);
+    ok(an.vu && an.tuiles === an.mot.length && an.t === t2 && an.joy, 'mot annoncé avant de jouer (' + an.mot + ', ' + an.tuiles + ' tuiles), chrono arrêté, aide joystick la 1re fois');
+    await a.click('#annGo'); await sleep(500);
+    const sl = await a.evaluate(() => ({ suiv: (document.querySelector('#slots .suiv') || {}).textContent, att: __sp.etat().mot.w[0], cache: document.getElementById('annonce').hidden, t: __sp.etat().t, txt: document.getElementById('slots').textContent }));
+    ok(sl.cache && sl.t > 0 && sl.suiv === sl.att && sl.txt === an.mot, '« C\'est parti » : la partie démarre, le mot est écrit en entier et la lettre à manger est en jaune (' + sl.suiv + ')'); }
   const e0 = await a.evaluate(() => { const G = __sp.etat(); return { mot: G.mot.w, lettres: G.lettres.length, def: document.querySelector('#def').textContent }; });
   ok(e0.mot.length >= 4 && e0.lettres === 3 && e0.def.length > 2, 'Facile : la prochaine lettre et 2 pièges (' + e0.mot + ', « ' + e0.def + ' »)');
   await a.click('#maison'); await sleep(300);
@@ -33,6 +40,7 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await a.reload(); await sleep(1500);
   ok(await a.isVisible('#quitter') && await a.isVisible('#quitNon') && await a.isVisible('#quitAnnule') && await a.isVisible('#quitOui'), 'actualiser pendant la partie : au retour, la fenêtre propose reprendre / annuler / accueil');
   await a.click('#quitNon'); await sleep(800); ok(await a.evaluate(() => ACT.en() && !!__sp.etat()), '« Reprendre le jeu » relance la partie au même niveau');
+  await a.evaluate(() => { const b = document.getElementById('annGo'); if (b && !document.getElementById('annonce').hidden) b.click(); }); await sleep(200);
   ok(await a.evaluate(() => __sp.etat().robots.length === 1 && !!window.SERPENT_POIDS && window.SERPENT_POIDS.length === window.SERPENT_IA.TAILLE), 'Facile : un serpent-robot piloté par son réseau de neurones');
   const p0 = await a.evaluate(() => { const r = __sp.etat().robots[0]; return [r.x, r.y]; }); await sleep(1500);
   const p1 = await a.evaluate(() => { const r = __sp.etat().robots[0]; return [r.x, r.y, r.vivant]; });
@@ -43,15 +51,15 @@ const PILOTE = `window.__pilote = setInterval(() => {
   await a.evaluate(() => { clearInterval(__pilote); __sp.vise(50, 75); __sp.etat().robots.forEach(r => { r.vivant = false; r.mort = 999; }); });
   await sleep(900);
   { const bj = await a.locator('#joy').boundingBox(), cx = bj.x + bj.width / 2, cy = bj.y + bj.height / 2;
-    await a.evaluate(() => { const g = __sp.etat(); g.moi.invul = 9; g.pause = 0; g.moi.x = 50; g.moi.y = 55; g.moi.energie = 1; g.gardeL = g.lettres; g.lettres = []; });   // pas de choc ni de lettre pendant la mesure
+    await a.evaluate(() => { const g = __sp.etat(); g.moi.invul = 9; g.pause = 0; g.annonce = 0; document.getElementById('annonce').hidden = true; g.moi.x = 50; g.moi.y = 55; g.moi.energie = 1; g.gardeL = g.lettres; g.lettres = []; });   // pas de choc ni de lettre pendant la mesure
     await a.mouse.move(cx, cy); await a.mouse.down(); await a.mouse.move(cx + bj.width * 0.38, cy, { steps: 3 });
     ok(!(await a.evaluate(() => document.querySelector('#joy').classList.contains('turbo'))), 'joystick : grand disque de direction (jusqu\'à 38 % de la largeur) sans turbo');
     await a.mouse.move(cx + bj.width * 0.47, cy, { steps: 3 }); await sleep(700);
     ok(await a.evaluate(() => document.querySelector('#joy').classList.contains('turbo') && __sp.etat().moi.energie < 0.9 && __sp.etat().moi.turbo > 0.5), 'turbo : anneau extérieur du joystick, la jauge se vide, la vitesse monte en douceur');
     await a.mouse.up(); await sleep(900); await a.evaluate(() => { const g = __sp.etat(); g.lettres = g.gardeL; }); ok(await a.evaluate(() => __sp.etat().moi.turbo < 0.2 && !document.querySelector('#joy').classList.contains('turbo')), 'turbo : relâché, la vitesse redescend'); }
   { const pj = await a.locator('#joy').boundingBox(), pc = await a.locator('#bC').boundingBox(); ok(pj.x > pc.x + pc.width, 'joystick à droite, Cacher à gauche'); ok(!(await a.$('#bT')), 'plus de bouton Turbo séparé'); }
-  const jb = await a.locator('#joy').boundingBox(), x0 = await a.evaluate(() => __sp.etat().moi.x);
-  await a.evaluate(() => __sp.vise(null)); await a.mouse.move(jb.x + jb.width / 2, jb.y + jb.height / 2); await a.mouse.down(); await a.mouse.move(jb.x + 4, jb.y + jb.height / 2, { steps: 4 }); await sleep(1000);
+  await a.evaluate(() => { const g = __sp.etat(); if (g.annonce) document.getElementById('annGo').click(); }); const jb = await a.locator('#joy').boundingBox(), x0 = await a.evaluate(() => __sp.etat().moi.x);
+  await a.evaluate(() => { __sp.vise(null); const g = __sp.etat(); if (g.annonce) document.getElementById('annGo').click(); g.moi.invul = 3; }); await a.mouse.move(jb.x + jb.width / 2, jb.y + jb.height / 2); await a.mouse.down(); await a.mouse.move(jb.x + 4, jb.y + jb.height / 2, { steps: 4 }); await sleep(1000);
   const x1 = await a.evaluate(() => __sp.etat().moi.x); await a.mouse.up();
   ok(x1 < x0 - 5, 'joystick poussé à gauche : le serpent part vers la gauche de l\'écran (' + x0.toFixed(0) + ' → ' + x1.toFixed(0) + ')');
   await a.click('#bC'); ok((await a.textContent('#bC em')) === '×1' && await a.evaluate(() => __sp.etat().cacheFin > __sp.etat().t), '« Cacher » : une charge utilisée, lettres cachées aux robots');
