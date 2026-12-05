@@ -67,7 +67,7 @@
   function ecran() {
     C.corps.innerHTML = '<div class="mg-barre"><i id="mgBarre"></i></div>' +
       '<div class="mg-boite" id="mgBoite"><div class="mg-def" id="mgDef">…</div><div class="mg-aide"><span id="mgNum"></span><span id="mgPieges"></span><span class="mg-serie" id="mgSerie" hidden></span><span id="mgMsg" aria-live="polite"></span></div><div class="mg-cases" id="mgCases"></div></div>' +
-      '<div class="mg-champ" id="mgChamp"><i class="mg-aim" id="mgAim" hidden></i><div class="mg-res" id="mgRes" hidden></div></div>' +
+      '<div class="mg-champ" id="mgChamp"><i class="mg-rail h" aria-hidden="true"></i><i class="mg-rail b" aria-hidden="true"></i><i class="mg-rail g" aria-hidden="true"></i><i class="mg-rail d" aria-hidden="true"></i><i class="mg-aim" id="mgAim" hidden></i><div class="mg-res" id="mgRes" hidden></div></div>' +
       '<div class="mg-boutons" id="mgBoutons"><button class="btn jaune" id="mgVal" type="button">Valider</button><button class="btn" id="mgPasse" type="button">Passer</button><button class="btn" id="mgEff" type="button">Effacer</button></div>';
     $("#mgEff").onclick = efface; $("#mgPasse").onclick = () => passe(); $("#mgVal").onclick = valide;
     // aimant au doigt : poser et glisser le doigt sur le plateau attire les bulles proches ; elles se collent quand elles touchent le doigt
@@ -78,6 +78,17 @@
     taille(); lt = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
     // 06/12 : le plateau peut changer de taille après le début (boutons, clavier, rotation) : rebonds et bords suivent sa taille réelle
     try { if (window.ResizeObserver) { if (C.ro) C.ro.disconnect(); C.ro = new ResizeObserver(() => taille()); C.ro.observe($("#mgChamp")); } } catch (e) {}
+  }
+  // 06/12 : effets de choc — une onde au point d'impact ; contre une barrière, la barrière s'allume ; entre deux bulles, des étincelles
+  let dernierFx = 0;
+  function choc(x, y, f, cote) {
+    if (reduit || !C) return; const t = performance.now(); if (t - dernierFx < 45) return; dernierFx = t;
+    const ch = $("#mgChamp"); if (!ch) return; const k = Math.min(1, f / 4), o = document.createElement("i");
+    o.className = "mg-onde" + (cote === "c" ? " c" : ""); o.style.left = x + "px"; o.style.top = y + "px"; o.style.setProperty("--s", (0.6 + k * 1.1).toFixed(2)); ch.appendChild(o);
+    o.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: 0.9 }, { transform: "translate(-50%,-50%) scale(var(--s))", opacity: 0 }], { duration: 420, easing: "ease-out" }).onfinish = () => o.remove();
+    if (cote !== "c") { const bar = ch.querySelector(".mg-rail." + cote); if (bar) { bar.classList.remove("flash"); void bar.offsetWidth; bar.classList.add("flash"); bar.style.setProperty("--p", (cote === "g" || cote === "d" ? y / H : x / W) * 100 + "%"); } return; }
+    for (let i = 0; i < 9; i++) { const e = document.createElement("i"), a = Math.random() * Math.PI * 2, v = 24 + Math.random() * 34 * (0.5 + k); e.className = "mg-etin"; e.style.left = x + "px"; e.style.top = y + "px"; ch.appendChild(e);
+      e.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: "translate(calc(-50% + " + (Math.cos(a) * v).toFixed(1) + "px), calc(-50% + " + (Math.sin(a) * v).toFixed(1) + "px)) scale(.3)", opacity: 0 }], { duration: 380 + Math.random() * 160, easing: "ease-out" }).onfinish = () => e.remove(); }
   }
   function taille() { const c = $("#mgChamp"); if (!c) return; W = c.clientWidth; H = c.clientHeight; R = Math.round(Math.max(36, Math.min(48, Math.min(W, H) * 0.13))); c.style.setProperty("--mgR", R + "px"); }
   function majHaut() {
@@ -202,14 +213,14 @@
         if (d < R * 0.95) { prend(b); continue; }
         if (d < 150) { const f = 0.22 * (1 - d / 150); b.vx += dx / d * f * dt; b.vy += dy / d * f * dt - GRAV * dt * 0.8; b.vx *= 0.96; b.vy *= 0.96; } }
       b.vy += GRAV * dt; if (Math.abs(b.vx) > VXMAX) b.vx *= 0.97; b.x += b.vx * dt; b.y += b.vy * dt;
-      if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { b.x = W - R; b.vx = -Math.abs(b.vx); }
-      if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy) * 0.9; }
-      if (b.y > H - R) { b.y = H - R; b.sq = Math.min(1, Math.abs(b.vy) / 3.5); const h = Math.max(60, (H - 2 * R) * (0.45 + Math.random() * 0.4)); b.vy = -Math.sqrt(2 * GRAV * h); if (Math.abs(b.vx) < 0.45) b.vx = (b.vx < 0 ? -1 : 1) * (0.6 + Math.random() * 0.6); }
+      if (b.x < R) { if (b.vx < -0.6) choc(0, b.y, -b.vx, "g"); b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { if (b.vx > 0.6) choc(W, b.y, b.vx, "d"); b.x = W - R; b.vx = -Math.abs(b.vx); }
+      if (b.y < R) { if (b.vy < -1) choc(b.x, 0, -b.vy, "h"); b.y = R; b.vy = Math.abs(b.vy) * 0.9; }
+      if (b.y > H - R) { if (b.vy > 1.4) choc(b.x, H, b.vy, "b"); b.y = H - R; b.sq = Math.min(1, Math.abs(b.vy) / 3.5); const h = Math.max(60, (H - 2 * R) * (0.45 + Math.random() * 0.4)); b.vy = -Math.sqrt(2 * GRAV * h); if (Math.abs(b.vx) < 0.45) b.vx = (b.vx < 0 ? -1 : 1) * (0.6 + Math.random() * 0.6); }
     }
     for (let p = 0; p < on.length; p++) for (let q = p + 1; q < on.length; q++) {
       const a = on[p], c = on[q], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d >= 2 * R || d === 0) continue;
       const nx = dx / d, ny = dy / d, ov = 2 * R - d, rel = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
-      if (rel > 0.35 && now2 - dernierChoc > 70 && C.SONS.choc) { dernierChoc = now2; C.SONS.choc(Math.min(1, rel / 3)); }
+      if (rel > 0.35 && now2 - dernierChoc > 70) { dernierChoc = now2; if (C.SONS.choc) C.SONS.choc(Math.min(1, rel / 3)); choc(a.x + nx * R, a.y + ny * R, rel * 1.6, "c"); }
       if (rel > 0) { a.vx -= rel * nx; a.vy -= rel * ny; c.vx += rel * nx; c.vy += rel * ny; }
       a.x -= nx * ov / 2; a.y -= ny * ov / 2; c.x += nx * ov / 2; c.y += ny * ov / 2;
     }
