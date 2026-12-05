@@ -1,13 +1,13 @@
 /* Bombe à mots (05/12, v2) : toujours à deux — contre l'ordinateur (ici) ou contre un autre joueur (à venir).
    Une syllabe est posée sur la bombe ; à tour de rôle, chacun doit donner un mot qui la contient (dictionnaire de Mot libre,
-   jamais un mot déjà joué). Chacun a SON chrono, bien visible, remis à neuf à chaque tour : personne n'est avantagé.
-   Plus l'échange dure sur la même syllabe, plus le chrono raccourcit (le même pour les deux joueurs à chaque aller-retour).
+   jamais un mot déjà joué). Chacun a SON chrono de 30 s, bien visible, remis à neuf à chaque tour : personne n'est avantagé.
+   Les mots déjà joués sur la syllabe restent affichés : ils ne peuvent plus servir.
    Chrono à zéro ou mot raté : la bombe explose sur celui qui la tient, il perd un cœur ; nouvelle syllabe, il commence.
-   3 cœurs chacun ; le dernier debout gagne. Facile : syllabes de 2 lettres, 15 s ; Normal : 3 lettres, 11 s ; Difficile : 3 lettres rares, 8 s. */
+   3 cœurs chacun ; le dernier debout gagne. Facile : syllabes de 2 lettres ; Normal : 3 lettres ; Difficile : 3 lettres rares (l'ordinateur est aussi plus fort). */
 (function () {
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
-  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"], BASE = { facile: 15, normal: 11, difficile: 8 }, VIES = 3;
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"], BASE = { facile: 30, normal: 30, difficile: 30 }, VIES = 3;
   const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.12, t: [2, 5] }, difficile: { rate: 0.06, t: [1.2, 3.5] } };
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
@@ -24,6 +24,7 @@
     C.corps.innerHTML = '<div class="bm-arene" id="bmArene">' + joueur("bmAdv", "L'ordinateur", RT.icone("cible")) +
       '<div class="bm-scene" id="bmScene"><svg class="bm-anneau" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="v" id="bmAnneau" cx="50" cy="50" r="45" pathLength="100"/></svg>' +
       '<div class="bm-bombe" id="bmBombe">' + BOMBE + '<b class="bm-syl" id="bmSyl">…</b><i class="bm-etin"></i></div><b class="bm-chrono" id="bmChrono"></b></div>' +
+      '<div class="bm-joues" id="bmJoues" aria-label="Mots déjà joués sur cette syllabe"></div>' +
       joueur("bmMoi", moi ? C.esc(moi.name) : "Toi", RT.icone("etoile")) + "</div>" +
       '<p class="bm-msg" id="bmMsg" aria-live="polite"></p><div class="bm-saisie" id="bmSaisie"></div>' +
       '<div class="bm-clavier" id="bmClavier">' + LIGNES.map(li => "<div>" + [...li].map(k => k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : '<button class="k" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("") + "</div>";
@@ -33,6 +34,8 @@
   function peintVies() { [["#bmMoi", P.vies[0]], ["#bmAdv", P.vies[1]]].forEach(([s, n]) => { $(s + " .bm-vies").innerHTML = Array.from({ length: VIES }, (_, i) => '<i class="' + (i < n ? "" : "perdu") + '">' + RT.icone("coeur") + "</i>").join(""); }); }
   const marque = (m, cl) => { const i = syl && m.includes(syl) ? m.indexOf(syl) : -1; return [...m].map((l, k) => '<span class="' + (i >= 0 && k >= i && k < i + syl.length ? "dans" : "") + (cl ? " " + cl : "") + '">' + l + "</span>").join(""); };
   function peintSaisie() { $("#bmSaisie").innerHTML = saisie ? marque(saisie) : '<span class="vide">' + (P && P.tour === 0 && phase === "jeu" ? "À toi" + C.N + "!" : "…") + "</span>"; }
+  // 05/12 : les mots déjà joués sur la syllabe restent affichés (et ne peuvent plus servir) ; couleur de celui qui l'a joué
+  function peintJoues() { const e = $("#bmJoues"); e.innerHTML = P.joues.length ? '<small>Déjà joués</small>' + P.joues.map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + marque(x.m) + "</span>").join("") : ""; e.scrollLeft = e.scrollWidth; }
   function peintTour() {
     const a = $("#bmArene"); a.classList.toggle("tour-moi", P.tour === 0); a.classList.toggle("tour-adv", P.tour === 1);
     $("#bmClavier").classList.toggle("off", P.tour !== 0);
@@ -46,7 +49,7 @@
   }
   // ---------- déroulé ----------
   async function manche(qui) {
-    phase = "attente"; P.tour = qui; P.echanges = 0; saisie = ""; $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
+    phase = "attente"; P.tour = qui; P.echanges = 0; saisie = ""; P.joues = []; peintJoues(); $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
     let r; try { r = await C.api("bombe", { op: "syl", niv: P.niv, deja: P.syls.slice(-30) }); } catch (e) { $("#bmMsg").textContent = e.message; return; }
     if (!C) return; syl = r.syl; P.syls.push(syl); $("#bmSyl").textContent = syl;
     const b = $("#bmBombe"); b.className = "bm-bombe"; void b.offsetWidth; b.classList.add("arrive");
@@ -54,7 +57,7 @@
   }
   function tour(qui) {
     P.tour = qui; saisie = ""; peintSaisie(); peintTour();
-    duree = Math.max(4, (BASE[P.niv] || 11) - Math.floor(P.echanges / 2) * 1.5);   // même temps pour les deux joueurs à chaque aller-retour
+    duree = BASE[P.niv] || 30;   // 05/12 : 30 s pour chacun, à chaque tour
     t0 = performance.now(); ticProchain = 0; phase = "jeu";
     $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : "L'ordinateur cherche…";
     if (qui === 1) botJoue();
@@ -63,9 +66,10 @@
     const cfg = BOT[P.niv] || BOT.normal, rate = cfg.rate + Math.floor(P.echanges / 2) * 0.07, delai = hasard(cfg.t[0], cfg.t[1]) * 1000, id = ++botT;
     let mot = ""; try { mot = (await C.api("bombe", { op: "bot", syl, niv: P.niv, deja: P.utilises })).mot || ""; } catch (e) {}
     if (Math.random() < rate) mot = "";
+    if (!mot) { setTimeout(() => { if (C && id === botT && phase === "jeu" && P.tour === 1) { $("#bmMsg").textContent = "L'ordinateur sèche…"; setTimeout(() => { if (C && id === botT && phase === "jeu" && P.tour === 1) explose(); }, 1500); } }, hasard(8, 16) * 1000); return; }   // il abandonne avant la fin du chrono : pas d'attente interminable
     setTimeout(async () => {
       if (!C || id !== botT || phase !== "jeu" || P.tour !== 1) return;
-      if (!mot || (performance.now() - t0) / 1000 >= duree) return;   // l'ordinateur sèche : la bombe lui explosera dessus
+      if (!mot || (performance.now() - t0) / 1000 >= duree) return;
       const dit = $("#bmAdv .bm-dit");   // il « tape » son mot lettre par lettre
       for (let i = 1; i <= mot.length; i++) { if (!C || id !== botT || phase !== "jeu") return; dit.innerHTML = marque(mot.slice(0, i)); if (C.SONS.touche) C.SONS.touche(); await new Promise(r => setTimeout(r, reduit ? 0 : 90)); }
       if (!C || id !== botT || phase !== "jeu") return; passe(mot, 1);
@@ -82,7 +86,7 @@
     $("#bmMoi .bm-dit").innerHTML = marque(m); passe(m, 0);
   }
   function passe(m, qui) {
-    P.utilises.push(m); P.echanges++;
+    P.utilises.push(m); P.echanges++; P.joues.push({ m, qui }); peintJoues();
     if (qui === 0) { P.mots++; const g = m.length + (m.length >= 8 ? 3 : 0); P.score += g; C.score(P.score); flotte("+" + g, "moi"); C.SONS.ok(); vibre(20); }
     else { if (C.SONS.pop) C.SONS.pop(2); }
     phase = "passe"; const b = $("#bmBombe"); b.className = "bm-bombe " + (qui === 0 ? "vers-adv" : "vers-moi");
@@ -119,7 +123,7 @@
   J.bm = {
     ouvre(ctx, opts) {
       C = ctx; ecran(); addEventListener("keydown", clavierPhysique);
-      const niv = opts.niv || "normal"; P = { niv, vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], gid: null, tour: 0, echanges: 0 };
+      const niv = opts.niv || "normal"; P = { niv, vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], gid: null, tour: 0, echanges: 0, joues: [] };
       if (ctx.moi()) ctx.api("act", { op: "start", jeu: "bombe", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
       ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[niv] || "") + " · contre l'ordinateur"); peintVies(); peintSaisie();
       cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);

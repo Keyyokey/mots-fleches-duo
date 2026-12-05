@@ -3118,3 +3118,13 @@ body.plein #v-ml .zone {
 .jeu-bm .urgence .bm-bombe { animation: bmTremble 0.12s linear infinite; }
 .jeu-bm .bm-anneau { overflow: visible; filter: drop-shadow(0 0 calc(4px + var(--k) * 8px) rgba(255, 80, 60, calc(0.2 + var(--k) * 0.6))); }
 .jeu-bm .bm-anneau circle.v { filter: none; }
+
+/* 05/12 : mots déjà joués sur la syllabe (bande sous la bombe), couleur du joueur qui l'a donné */
+.jeu-bm .bm-joues { display: flex; align-items: center; gap: 6px; overflow-x: auto; min-height: 34px; padding: 2px 2px 4px; scrollbar-width: none; }
+.jeu-bm .bm-joues small { flex: none; color: var(--doux); font-weight: 800; font-size: 0.8rem; }
+.jeu-bm .bm-joues > span { flex: none; display: inline-flex; gap: 1px; padding: 3px 5px; border-radius: 10px; text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.5); }
+.jeu-bm .bm-joues > span.moi { background: rgba(46, 196, 182, 0.25); }
+.jeu-bm .bm-joues > span.adv { background: rgba(255, 138, 61, 0.25); }
+.jeu-bm .bm-joues > span span { min-width: 16px; height: 22px; padding: 0 2px; display: grid; place-items: center; border-radius: 5px; background: var(--bois); color: var(--boisL); font: 1000 0.8rem Nunito, sans-serif; }
+.jeu-bm .bm-joues > span span.dans { background: var(--act); color: #2a0f1a; }
+.jeu-bm .bm-dit span { height: 30px; min-width: 24px; font-size: 1.05rem; }
