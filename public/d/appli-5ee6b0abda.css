@@ -3485,3 +3485,7 @@ body.plein #v-ml .zone {
 @media (max-height: 700px) { .jeu-py .py-mot span.faux { height: 38px; } }
 .jeu-py .py-pts { display: inline-block; transform-origin: center; }
 #pyAdv .py-pts { transform-origin: right center; } #pyMoi .py-pts { transform-origin: left center; }
+/* 05/12 (Juvenal) : claviers remontés — un peu d'air sous la dernière rangée, loin de la barre des gestes du téléphone */
+:root { --clavier-bas: 18px; }
+#v-ml .clavier, .jeu-fl .fl-clavier, .jeu-bm .bm-clavier, .jeu-py .py-clavier { padding-bottom: calc(var(--clavier-bas) + env(safe-area-inset-bottom)); }
+.jeu-py .py-revele { padding-bottom: calc(var(--clavier-bas) + env(safe-area-inset-bottom)); }
