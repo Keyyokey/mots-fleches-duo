@@ -9,6 +9,7 @@
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   let R = 40;   // 06/12 : rayon des bulles calculé selon la taille du plateau (plus grosses sur grand écran, jamais trop petites)
+  const VIT = 1.1;   // 06/12 (Juvenal) : bulles 10 % plus rapides
   const TEMPS = 30, GRAV = 0.035, VXMAX = 1.8, PLAN = { facile: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3], normal: [2, 2, 2, 2, 3, 3, 3, 3, 4, 4], difficile: [2, 2, 3, 3, 3, 3, 4, 4, 4, 4] };
   let C = null, O = null, P = null, mot = null, bulles = [], places = [], bloques = [], phase = "attente", t0 = 0, W = 0, H = 0, raf = 0, lt = 0, dernierTic = -1, gel = 0;
   const $ = s => C.corps.querySelector(s);
@@ -190,7 +191,7 @@
     raf = requestAnimationFrame(boucle); if (!C || !$("#mgChamp")) return cancelAnimationFrame(raf);
     let dt = Math.min(2, (now - lt) / 16.67); lt = now;
     if (phase !== "jeu" && phase !== "envoi") return;
-    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : now2 < accel ? 1.8 : 1; dt = dt * vitesse() * gk;
+    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : now2 < accel ? 1.8 : 1; dt = dt * vitesse() * gk * VIT;
     const ecoule = (now2 - t0) / 1000;
     for (const b of on) if (b.fond && ecoule > b.fond) { if (!b.el.classList.contains("clign")) b.el.classList.add("clign"); if (ecoule > b.fond + 1.6) { b.on = false; b.el.hidden = true; b.fond = 0; } }
     const am = $("#mgAim"); if (aim) { am.hidden = false; am.style.transform = "translate(" + (aim.x - 60) + "px," + (aim.y - 60) + "px)"; }

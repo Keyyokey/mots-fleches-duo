@@ -3518,3 +3518,5 @@ body.plein #v-ml .zone {
 @media (max-height: 700px) { .jeu-mg .mg-case { min-width: 66px; height: 54px; font-size: 1.35rem; } .jeu-mg .mg-def { font-size: 1.2rem; } }
 .jeu-mg .mg-boutons { padding-bottom: calc(var(--clavier-bas, 18px) + env(safe-area-inset-bottom)); }
 .jeu-mg .mg-boutons { grid-template-columns: 1.3fr 1fr 1fr; }
+/* 06/12 (Juvenal) : boutons remontés de 10 % de la hauteur de l'écran ; le plateau des bulles rétrécit d'autant */
+.jeu-mg .mg-boutons { padding-bottom: calc(var(--hv, 100dvh) * 0.1 + env(safe-area-inset-bottom)); }
