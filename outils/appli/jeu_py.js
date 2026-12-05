@@ -69,8 +69,8 @@
   // chaque lettre posée ensuite le gratte un peu, tout seul ; à la fin de la manche, le ticket se gratte entièrement.
   function drapeau(p) {
     if (!p) return;
-    if (!P.tk) {   // le ticket est coupé en bandes égales : une par lettre qu'il reste à poser jusqu'à 85 % du nom (ou jusqu'au bout)
-      P.tk = prepare(p); const fin = Math.min(p.k.length, Math.ceil(p.k.length * 0.85)); P.tk.N = Math.max(1, fin - P.mot.length + 1); P.tk.fait = 0; P.gratte = P.mot.length - 1;
+    if (!P.tk) {   // chaque bonne lettre découvre une part égale du ticket, jusqu'à la dernière lettre
+      P.tk = prepare(p); P.tk.N = Math.max(1, p.k.length - P.mot.length + 1); P.tk.fait = 0; P.gratte = P.mot.length - 1;
     }
     while (P.gratte < P.mot.length) { P.gratte++; bande(); }
   }
@@ -111,30 +111,39 @@
     g.fillStyle = "rgba(255,246,200,.75)"; g.fillText("GRATTEZ ICI", W / 2 + 1.5 * d, H / 2 + 1.5 * d);
     g.fillStyle = "#6b4a00"; g.fillText("GRATTEZ ICI", W / 2, H / 2);
   }
-  // une bande du ticket grattée entièrement, automatiquement : la pièce la parcourt en zigzag, la couche dorée disparaît
+  // 05/12 (Juvenal) : grattage automatique en directions aléatoires (pas de bandes carrées) : à chaque bonne lettre,
+  // la pièce passe en traits ondulés dans tous les sens jusqu'à découvrir sa part du ticket (k / N) ; la dernière lettre découvre tout
   function bande(vite) {
     const T = P.tk; if (!T || T.fait >= T.N) return T ? T.file || Promise.resolve() : Promise.resolve();
-    const k = T.fait++, { g, W, H, cv } = T, l = W / T.N, x0 = k * l, duree = reduit ? 1 : vite ? 260 : 650;
-    T.file = (T.file || Promise.resolve()).then(() => new Promise(ok => {
-      if (!C || P.tk !== T) return ok();
-      g.lineWidth = Math.max(l * 0.62, 10);
+    const k = ++T.fait, cible = k >= T.N ? 1 : k / T.N;
+    T.file = (T.file || Promise.resolve()).then(async () => {
+      for (let n = 0; n < 14 && C && P.tk === T && couvert(T) < cible - 0.02; n++) await trait(T, vite);
+      if (cible >= 1 && C && P.tk === T) { const { g, W, H } = T; g.save(); g.globalCompositeOperation = "destination-out"; g.fillRect(0, 0, W, H); g.restore(); }
+    });
+    return T.file;
+  }
+  function couvert(T) { const im = T.g.getImageData(0, 0, T.W, T.H).data; let v = 0, t = 0; for (let i = 3; i < im.length; i += 4 * 41) { t++; if (im[i] < 40) v++; } return v / t; }
+  function trait(T, vite) {
+    return new Promise(ok => {
+      const { g, W, H, cv } = T, a = Math.random() * Math.PI, cx = hasard(0.15, 0.85) * W, cy = hasard(0.15, 0.85) * H, R = Math.hypot(W, H) * 0.55;
+      const A = [cx - Math.cos(a) * R, cy - Math.sin(a) * R], B = [cx + Math.cos(a) * R, cy + Math.sin(a) * R], onde = hasard(0.04, 0.09) * H, tours = hasard(1.5, 3);
+      g.lineWidth = Math.max(18, Math.min(W, H) * hasard(0.16, 0.24));
       const pc = document.createElement("i"); pc.className = "py-piece"; pc.innerHTML = PIECE; $("#pyCadre").appendChild(pc);
-      const t0 = performance.now(); let der = null, son = 0;
+      const duree = reduit ? 1 : vite ? 220 : 480, t0 = performance.now(); let der = null, son = 0;
       const pas = t => {
         if (!C || P.tk !== T) { pc.remove(); return ok(); }
-        const q = Math.min(1, (t - t0) / duree), z = q * 3, seg = Math.min(2, Math.floor(z)), f = z - seg;   // descend, remonte, redescend
-        const y = (seg % 2 === 0 ? f : 1 - f) * H, x = x0 + l * (seg === 0 ? 0.28 : seg === 1 ? 0.72 : 0.5);
+        const q = Math.min(1, (t - t0) / duree), o = Math.sin(q * Math.PI * 2 * tours) * onde;
+        const x = A[0] + (B[0] - A[0]) * q - Math.sin(a) * o, y = A[1] + (B[1] - A[1]) * q + Math.cos(a) * o;
         g.beginPath(); g.moveTo(der ? der[0] : x, der ? der[1] : y - 0.1); g.lineTo(x, y); g.stroke(); der = [x, y];
-        const b = cv.getBoundingClientRect(); pc.style.transform = "translate(" + (x * b.width / W) + "px," + (y * b.height / H) + "px) rotate(" + (q * 720) + "deg)";
-        if (!reduit && Math.random() < 0.5) copeau(x * b.width / W, y * b.height / H);
+        const b = cv.getBoundingClientRect(), px = Math.max(0, Math.min(b.width, x * b.width / W)), py = Math.max(0, Math.min(b.height, y * b.height / H));
+        pc.style.transform = "translate(" + px + "px," + py + "px) rotate(" + (q * 720) + "deg)";
+        if (!reduit && Math.random() < 0.45 && x > 0 && x < W && y > 0 && y < H) copeau(px, py);
         if (t > son) { son = t + 120; if (C.SONS.touche) C.SONS.touche(); }
         if (q < 1) return requestAnimationFrame(pas);
-        g.save(); g.globalCompositeOperation = "destination-out"; g.fillRect(Math.floor(x0) - 1, 0, Math.ceil(l) + 2, H); g.restore();   // la bande est entièrement découverte
         pc.classList.add("part"); setTimeout(() => pc.remove(), 250); ok();
       };
       requestAnimationFrame(pas);
-    }));
-    return T.file;
+    });
   }
   function pips() { $$("#pyPips i").forEach((e, k) => { const b = P.bilan[k]; e.className = b ? (b.qui === 0 ? "moi" : "adv") : k === P.manche - 1 ? "cours" : ""; }); }
   function msg(t) { $("#pyMsg").innerHTML = t; }
@@ -155,8 +164,6 @@
     if (!c.length) { if (qui === 0) { refus(); vibre(40); } passe(qui, (qui === 0 ? "Aucun pays ne s'écrit " : "L'ordinateur s'est trompé : aucun pays ne s'écrit ") + "<b>" + C.esc(m.replace(/ /g, "␣")) + "…</b> La main passe."); tombe(l); return; }
     P.mot.push({ l, qui }); P.neuf = true; P.pts[qui]++; if (qui === 0) { C.score(P.pts[0]); C.SONS.ok(); vibre(15); } else if (C.SONS.pop) C.SONS.pop(2);
     const fini = c.find(p => p.k === m); if (fini) return gagneManche(qui, fini, "a posé la dernière lettre");   // le mot formé est un pays entier
-    // 05/12 (Juvenal) : un seul pays possible et 85 % du nom rempli : le mot se complète tout seul, la manche est gagnée
-    if (c.length === 1 && m.length / c[0].k.length >= 0.85) { P.auto = c[0].k.slice(m.length); return gagneManche(qui, c[0], "a rempli 85 % du nom"); }
     phase = "attente"; peint(); setTimeout(() => C && P && !P.fini && tour(1 - qui), reduit ? 150 : 600);
   }
   function refus() { const e = $("#pyMot"); e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); }
@@ -198,8 +205,8 @@
     const hc = $("#pyClavier").offsetHeight; peint(); $("#pyClavier").hidden = true;
     const r = $("#pyRevele"); r.hidden = false; r.style.minHeight = hc + "px";   // même hauteur que le clavier : rien ne saute
     r.innerHTML = '<p class="py-qui ' + (qui === 0 ? "moi" : "adv") + '">' + (qui === 0 ? "Tu " + comment.replace("a ", "as ") : "L'ordinateur " + comment) + " : +" + g + " pt" + (g > 1 ? "s" : "") + "</p>";
-    msg(""); if (!P.tk) { P.tk = prepare(p); P.tk.N = 3; P.tk.fait = 0; await new Promise(ok => setTimeout(ok, 300)); }
-    const T = P.tk; while (T.fait < T.N) bande(true); await T.file; if (!C || P.tk !== T) return;
+    msg(""); if (!P.tk) { P.tk = prepare(p); P.tk.N = 1; P.tk.fait = 0; await new Promise(ok => setTimeout(ok, 300)); }
+    const T = P.tk; T.fait = T.N - 1; bande(true); await T.file; if (!C || P.tk !== T) return;
     T.cv.style.opacity = 0; setTimeout(() => { if (T.cv) T.cv.hidden = true; }, 500); revele(p);
   }
   function copeau(x, y) {
