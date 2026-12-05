@@ -796,3 +796,7 @@ body {
 .sp .sp-zone { flex: none; aspect-ratio: 100 / 110; height: auto; max-height: calc(var(--hv, 100dvh) - 370px); min-height: 220px; }
 .sp .sp-pad { flex: 1; align-items: center; }
 .sp .sp-pad > button { align-self: center; margin-bottom: 0; }
+/* 05/12 : disposition équilibrée — l'espace libre se répartit entre la carte du mot, le plateau et les commandes ; commandes centrées ensemble */
+.sp { justify-content: space-evenly; }
+.sp .sp-pad { flex: none; display: flex; justify-content: center; align-items: center; gap: 26px; padding: 0 10px 6px; }
+.sp .sp-pad > button { width: 136px; }
