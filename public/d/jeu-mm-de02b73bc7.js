@@ -15,9 +15,9 @@
     C.corps.innerHTML = '<div class="mm-haut"><span id="mmInfo"></span><span id="mmTemps"></span></div><div class="mm-zone" id="mmZone"><div class="mm-grille" id="mmGrille"></div></div><div class="mm-bas"><p class="mm-titre">Trouve les mots</p><div class="mm-mots" id="mmMots" aria-live="polite"></div></div>';
     const g = $("#mmGrille"), N = G.size;
     g.style.setProperty("--n", N);
-    g.innerHTML = G.grid.map((ligne, r) => [...ligne].map((l, c) => '<span class="mm-c" data-r="' + r + '" data-c="' + c + '">' + l + "</span>").join("")).join("") + '<div class="mm-caps" id="mmCaps"></div><div class="mm-sel" id="mmSel" hidden></div>';
+    g.innerHTML = G.grid.map((ligne, r) => [...ligne].map((l, c) => '<span class="mm-c" data-r="' + r + '" data-c="' + c + '">' + l + "</span>").join("")).join("");
     taille(); addEventListener("resize", taille);
-    g.addEventListener("pointerdown", bas); g.addEventListener("pointermove", bouge); g.addEventListener("pointerup", haut); g.addEventListener("pointercancel", () => { sel = null; $("#mmSel").hidden = true; });
+    g.addEventListener("pointerdown", bas); g.addEventListener("pointermove", bouge); g.addEventListener("pointerup", haut); g.addEventListener("pointercancel", () => { sel = null; effaceSel(); });
     mots(); caps(); taille(); requestAnimationFrame(() => C && taille());   // 05/12 : la taille dépend aussi de la hauteur du panneau des mots
   }
   // 05/12 : chaque lettre est une tuile séparée des autres par un petit espace (GAP) ; la grille est centrée dans la place libre
@@ -44,7 +44,7 @@
     if (r !== sel.b[0] || c !== sel.b[1]) { sel.b = [r, c]; C.SONS.touche(); dessineSel(); }
   }
   function haut() {
-    if (!sel) return; const { a, b } = sel; sel = null; $("#mmSel").hidden = true;
+    if (!sel) return; const { a, b } = sel; sel = null; effaceSel();
     if (a[0] === b[0] && a[1] === b[1]) return;
     const i = G.words.findIndex((w, k) => !pris(k) && (eq([w.r, w.c], a) && eq(fin2(w), b) || eq([w.r, w.c], b) && eq(fin2(w), a)));
     if (i < 0) { C.SONS.faux(); secoueGrille(); return; }
@@ -56,17 +56,23 @@
   const jouable = () => P && !P.fini && (!P.multi || P.lance);
   function secoueGrille() { const g = $("#mmZone"); g.classList.remove("ko"); void g.offsetWidth; g.classList.add("ko"); }
   function trouve(i, qui, provisoire) {
-    if (pris(i)) return; P.trouves.push({ i, g: qui, prov: provisoire }); C.SONS.ok(); caps(); mots();
+    if (pris(i)) return; P.trouves.push({ i, g: qui, prov: provisoire }); C.SONS.ok(); caps(); mots(); { const w = G.words[i]; cases([w.r, w.c], fin2(w)).forEach(([r, c]) => { const t = tuile(r, c); if (t) { t.classList.add("trouve"); setTimeout(() => t.classList.remove("trouve"), 400); } }); }
     if (!P.multi) { P.score = P.trouves.length; C.score(P.score); garde(); if (P.trouves.length === G.words.length) fin(); }
   }
   function centre(r, c) { const q = pasG(), s = q - GAP; return [c * q + s / 2, r * q + s / 2, s]; }
-  function capsule(a, b, coul, cls) {
-    const [x1, y1, s] = centre(a[0], a[1]), [x2, y2] = centre(b[0], b[1]), L = Math.hypot(x2 - x1, y2 - y1), H = s * 0.78, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
-    return '<i class="' + cls + '" style="left:' + ((x1 + x2) / 2 - (L + H) / 2) + "px;top:" + ((y1 + y2) / 2 - H / 2) + "px;width:" + (L + H) + "px;height:" + H + "px;border-radius:" + H / 2 + "px;transform:rotate(" + ang + "deg);--k:" + coul + '"></i>';
-  }
+
   const couleur = qui => P.multi && qui ? PARTIE.couleur(qui) : COUL[0];
-  function caps() { const e = $("#mmCaps"); if (!e || !G) return; e.innerHTML = P.trouves.map(x => { const w = G.words[x.i]; return capsule([w.r, w.c], fin2(w), couleur(x.g), "mm-cap"); }).join(""); }
-  function dessineSel() { const e = $("#mmSel"); e.hidden = false; e.outerHTML = capsule(sel.a, sel.b, "#ffd23f", "mm-sel").replace('<i class="mm-sel"', '<i class="mm-sel" id="mmSel"'); }
+  // 05/12 : surlignage façon Dribbble — ce sont les tuiles qui se colorent (plus de capsule par-dessus) :
+  // jaune pendant le glissé, couleur du joueur (turquoise en solo) une fois le mot trouvé
+  const tuile = (r, c) => $('.mm-c[data-r="' + r + '"][data-c="' + c + '"]');
+  function cases(a, b) { const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]), L = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])), l = []; for (let k = 0; k <= L; k++) l.push([a[0] + dr * k, a[1] + dc * k]); return l; }
+  function caps() {
+    const g = $("#mmGrille"); if (!g || !G) return;
+    g.querySelectorAll(".mm-c.pris").forEach(t => { t.classList.remove("pris"); t.style.removeProperty("--k"); });
+    P.trouves.forEach(x => { const w = G.words[x.i], k = couleur(x.g); cases([w.r, w.c], fin2(w)).forEach(([r, c]) => { const t = tuile(r, c); if (t) { t.classList.add("pris"); t.style.setProperty("--k", k); } }); });
+  }
+  function effaceSel() { const g = $("#mmGrille"); if (g) g.querySelectorAll(".mm-c.sel").forEach(t => t.classList.remove("sel")); }
+  function dessineSel() { effaceSel(); cases(sel.a, sel.b).forEach(([r, c]) => { const t = tuile(r, c); if (t) t.classList.add("sel"); }); }
   function mots() {
     const tot = G.words.length, n = P.trouves.length;
     $("#mmInfo").innerHTML = "<b>" + n + "/" + tot + "</b> mots · " + C.esc(G.theme);

@@ -2924,3 +2924,10 @@ body.plein #v-ml .zone {
 .jeu-mm .mm-mots { padding: 2px 0 0; }
 .jeu-mm .mm-mots span { background: rgba(255, 255, 255, 0.1); }
 @media (min-width: 700px) { .jeu-mm .mm-bas { width: min(640px, 92%); align-self: center; margin-left: auto; margin-right: auto; } }
+
+/* 05/12 : Mots mêlés — surlignage par tuiles (modèle Dribbble) : tuiles jaunes pendant le glissé, colorées une fois le mot trouvé */
+.jeu-mm .mm-c { transition: background 0.15s, color 0.15s, transform 0.12s; }
+.jeu-mm .mm-c.pris { background: var(--k); color: #fff; box-shadow: 0 calc(var(--s) * 0.09) 0 color-mix(in srgb, var(--k) 65%, #000); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.jeu-mm .mm-c.sel { background: var(--act); color: #2a0f1a; box-shadow: 0 calc(var(--s) * 0.09) 0 #c99a12; transform: translateY(-2px); text-shadow: none; }
+.jeu-mm .mm-c.pris.trouve { animation: mmPop 0.35s; }
+@keyframes mmPop { 50% { transform: scale(1.15); } }
