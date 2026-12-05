@@ -54,7 +54,7 @@
   function peintVies() { [["#bmMoi", P.vies[0]], ["#bmAdv", P.vies[1]]].forEach(([s, n]) => { $(s + " .bm-vies").innerHTML = Array.from({ length: VIES }, (_, i) => '<i class="' + (i < n ? "" : "perdu") + '">' + RT.icone("coeur") + "</i>").join(""); }); }
   const bulle = (sel, m) => { const e = $(sel + " .bm-dit"); e.style.setProperty("--n", Math.max(6, m.length)); e.innerHTML = marque(m); };
   const marque = (m, cl) => { const i = syl && m.includes(syl) ? m.indexOf(syl) : -1; return [...m].map((l, k) => '<span class="' + (i >= 0 && k >= i && k < i + syl.length ? "dans" : "") + (cl ? " " + cl : "") + '">' + l + "</span>").join(""); };
-  function peintSaisie() { $("#bmSaisie").innerHTML = saisie ? marque(saisie) : '<span class="vide">' + (P && P.tour === 0 && phase === "jeu" ? "À toi" + C.N + "!" : "…") + "</span>"; }
+  function peintSaisie() { $("#bmSaisie").style.setProperty("--n", Math.max(8, saisie.length)); $("#bmSaisie").innerHTML = saisie ? marque(saisie) : '<span class="vide">' + (P && P.tour === 0 && phase === "jeu" ? "À toi" + C.N + "!" : "…") + "</span>"; }
   // 05/12 : les mots déjà joués sur la syllabe restent affichés (et ne peuvent plus servir) ; couleur de celui qui l'a joué
   function peintJoues() { const e = $("#bmJoues"); e.innerHTML = P.joues.length ? '<small>Déjà joués</small>' + P.joues.slice(-6).map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + marque(x.m) + "</span>").join("") : ""; e.scrollLeft = e.scrollWidth; }
   function peintTour() {
@@ -103,7 +103,7 @@
     if (!m.includes(syl)) return refus("Le mot doit contenir « " + syl + " »");
     if (P.utilises.includes(m)) return refus("Déjà joué dans cette partie");
     if (P.multi) { envoi = true; const r = await PARTIE.joue(0, m); envoi = false; if (C && r.faux) refus(r.raison || "Pas dans le dictionnaire"); return; }
-    envoi = true; let r; try { r = await C.api("bombe", { op: "mot", mot: m, syl }); } catch (e) { r = { ok: false, raison: e.message }; } envoi = false;
+    envoi = true; let r; try { r = await C.api("bombe", { op: "mot", mot: m, syl, deja: P.utilises }); } catch (e) { r = { ok: false, raison: e.message }; } envoi = false;
     if (!C || phase !== "jeu" || P.tour !== 0) return;
     if (!r.ok) return refus(r.raison || "Pas dans le dictionnaire");
     bulle("#bmMoi", m); passe(m, 0);

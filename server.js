@@ -1179,7 +1179,7 @@ const ACT_JEUX = { tranche: { parSec: 1.6, reussi: 20 }, vraifaux: { parSec: 2.2
 let BM_SYL = null;
 function bmSyllabes() {
   if (BM_SYL) return BM_SYL; const c = new Map();
-  for (const w of ML.valid) { if (w.length < 4 || w.length > 10) continue; const vu = new Set(); for (const k of [2, 3]) for (let i = 0; i + k <= w.length; i++) { const s = w.slice(i, i + k); if (!vu.has(s)) { vu.add(s); c.set(s, (c.get(s) || 0) + 1); } } }
+  for (const w of ML.valid) { if (w.length < 4 || w.length > 10 || bmConj(w)) continue; const vu = new Set(); for (const k of [2, 3]) for (let i = 0; i + k <= w.length; i++) { const s = w.slice(i, i + k); if (!vu.has(s)) { vu.add(s); c.set(s, (c.get(s) || 0) + 1); } } }
   const r = { facile: [], normal: [], difficile: [] };
   for (const [s, n] of c) { if (s.length === 2 && n >= 3000) r.facile.push(s); else if (s.length === 3 && n >= 1500) r.normal.push(s); else if (s.length === 3 && n >= 400) r.difficile.push(s); }
   BM_SYL = r; return r;
@@ -1187,17 +1187,28 @@ function bmSyllabes() {
 const BM_FIN = /(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES|ISSIONS|ISSIEZ)$/;
 // 05/12 : outils de Bombe à mots, partagés entre le duel contre l'ordinateur (route bombe) et le duel entre joueurs (appli_rt.js)
 function bmSyl(niv, deja) { const S = bmSyllabes(), l = S[niv] && S[niv].length ? S[niv] : S.normal, d = new Set(Array.isArray(deja) ? deja.slice(-40) : []); let s; for (let t = 0; t < 30; t++) { s = l[crypto.randomInt(l.length)]; if (!d.has(s)) break; } return s; }
-function bmMot(mot, syl) { const m = ML.strip(mot), y = ML.strip(syl).slice(0, 3); if (m.length < 3 || m.length > 25) return { ok: false, raison: "3 lettres au moins" }; if (!y || !m.includes(y)) return { ok: false, raison: "Le mot doit contenir « " + y + " »" }; return ML.valid.has(m) ? { ok: true, m } : { ok: false, raison: "« " + m + " » n'est pas dans le dictionnaire" }; }
-function bmEx(syl, deja) { const y = ML.strip(syl).slice(0, 3), d = new Set(deja || []), l = []; if (!y) return ""; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(y) && !d.has(w) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 60) break; } } return l.length ? l[crypto.randomInt(l.length)] : ""; }
+// 05/12 : pas de verbe conjugué (seul l'infinitif compte) et un seul mot par famille (pluriel, féminin) — table tirée de Lexique 383
+// (www.lexique.org, CC BY-SA 4.0) par outils/bombe/lemmes.py : c = forme conjuguée → « INFINITIF|genre », f = forme → mot de base
+let BM_LEM = null;
+const bmLem = () => BM_LEM || (BM_LEM = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "bombe_lemmes.json"), "utf8")); } catch (e) { console.error("Bombe à mots : table des familles illisible :", e.message); return { c: {}, f: {} }; } })());
+const bmFam = m => bmLem().f[m] || m, bmConj = m => !!bmLem().c[m];
+function bmMot(mot, syl, deja) {
+  const m = ML.strip(mot), y = ML.strip(syl).slice(0, 3); if (m.length < 3 || m.length > 25) return { ok: false, raison: "3 lettres au moins" }; if (!y || !m.includes(y)) return { ok: false, raison: "Le mot doit contenir « " + y + " »" };
+  if (!ML.valid.has(m)) return { ok: false, raison: "« " + m + " » n'est pas dans le dictionnaire" };
+  const c = bmLem().c[m]; if (c) { const [inf, k] = c.split("|"); return { ok: false, raison: m + (k === "pp" ? " est un participe passé de " : k === "ppr" ? " est un participe présent de " : " est une forme conjuguée de ") + inf + " : seul l'infinitif compte" }; }
+  if (Array.isArray(deja)) { const f = bmFam(m), d = deja.map(x => ML.strip(x)).find(x => x === m || bmFam(x) === f); if (d) return { ok: false, raison: d === m ? "Déjà joué dans cette partie" : m + " : même famille que " + d + ", déjà joué" }; }
+  return { ok: true, m };
+}
+function bmEx(syl, deja) { const y = ML.strip(syl).slice(0, 3), d = new Set((deja || []).map(bmFam)), l = []; if (!y) return ""; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(y) && !bmConj(w) && !d.has(bmFam(w)) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 60) break; } } return l.length ? l[crypto.randomInt(l.length)] : ""; }
 function bombeApi(b, out, ip) {
   const kb = "bombe:" + ip; if (locked(kb)) return out(429, { error: "trop", msg: "Doucement : réessaie dans un instant." }); fail(kb, 1500, 60e3);   // garde-fou contre les robots (une vraie partie reste loin en dessous)
   const op = b.op;
   if (op === "syl") return out(200, { syl: bmSyl(b.niv, b.deja) });
   const syl = ML.strip(b.syl).slice(0, 3);
-  if (op === "mot") { const r = bmMot(b.mot, syl); return out(200, r.ok ? { ok: true } : r); }
+  if (op === "mot") { const r = bmMot(b.mot, syl, Array.isArray(b.deja) ? b.deja.slice(0, 300) : null); return out(200, r.ok ? { ok: true } : r); }
   if (op === "bot") {   // 05/12 : mot de l'ordinateur (jamais un mot déjà joué) ; sa force dépend du niveau
-    const deja = new Set((Array.isArray(b.deja) ? b.deja : []).slice(0, 200).map(x => ML.strip(x))), maxL = b.niv === "difficile" ? 11 : b.niv === "facile" ? 7 : 9, l = [];
-    if (syl) for (const w of ML.valid) { if (w.length >= 4 && w.length <= maxL && w.includes(syl) && !deja.has(w) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 120) break; } }
+    const deja = new Set((Array.isArray(b.deja) ? b.deja : []).slice(0, 300).map(x => bmFam(ML.strip(x)))), maxL = b.niv === "difficile" ? 11 : b.niv === "facile" ? 7 : 9, l = [];
+    if (syl) for (const w of ML.valid) { if (w.length >= 4 && w.length <= maxL && w.includes(syl) && !bmConj(w) && !deja.has(bmFam(w)) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 120) break; } }
     return out(200, { mot: l.length ? l[crypto.randomInt(l.length)] : "" });
   }
   if (op === "ex") return out(200, { ex: bmEx(syl) });

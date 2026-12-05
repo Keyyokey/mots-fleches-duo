@@ -276,7 +276,7 @@ module.exports = function (D) {
         if (!x.syl || x.explo) return out(200, { tard: true, ...vuePartie(x, moi.name) });
         if (x.joueurs[x.tour].name !== moi.name) return out(200, { faux: true, raison: "Ce n'est pas ton tour", ...vuePartie(x, moi.name) });
         if (op === "tape") { x.tape = { n: moi.name, t: strip(b.rep).slice(0, 20) }; pousse(x); return out(200, { ok: true }); }
-        const r = bombe.mot(b.rep, x.syl); if (r.ok && x.utilises.includes(r.m)) { r.ok = false; r.raison = "Déjà joué dans cette partie"; }
+        const r = bombe.mot(b.rep, x.syl, x.utilises);   // refuse aussi les verbes conjugués et un 2e mot de la même famille
         if (!r.ok) return out(200, { faux: true, raison: r.raison, ...vuePartie(x, moi.name) });
         x.utilises.push(r.m); x.joues.push({ m: r.m, q: moi.name }); j.pts++; x.tape = null; x.tour = bmSuivant(x); x.tTour = Date.now();
         pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });

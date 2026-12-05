@@ -3284,3 +3284,6 @@ body.plein #v-ml .zone {
 /* 05/12 : la pancarte bat sur place (sans le décalage du chrono), bien centrée */
 .jeu-bm .urgence .bm-pancarte .bm-syl { animation: bmSylBat 0.5s ease-in-out infinite; transform-origin: 50% 50%; }
 @keyframes bmSylBat { 50% { transform: scale(1.1); } }
+/* 05/12 : le mot tapé tient toujours sur une ligne (les tuiles rétrécissent pour les mots longs) */
+.jeu-bm .bm-saisie { flex-wrap: nowrap; --w: min(34px, calc((100vw - 20px - (var(--n, 8) - 1) * 4px) / var(--n, 8))); }
+.jeu-bm .bm-saisie span:not(.vide) { min-width: 0; width: var(--w); padding: 0; font-size: min(1.3rem, calc(var(--w) * 0.7)); }

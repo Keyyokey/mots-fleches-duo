@@ -42,6 +42,8 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   // le même mot est refusé
   for (const l of mot) await autre.click('#bmClavier [data-k="' + l + '"]'); await autre.click('#bmClavier [data-k="Enter"]'); await sleep(900);
   ok(/Déjà joué/.test(await autre.textContent("#bmMsg")), "un mot déjà joué est refusé");
+  { const L = require(require("path").join(__dirname, "..", "..", "bombe_lemmes.json")), syl2 = (await a.evaluate(() => PARTIE.etat())).syl, conj = Object.keys(L.c).find(w => w.includes(syl2) && w.length <= 9);
+    const r = await autre.evaluate(m => PARTIE.joue(0, m), conj); ok(r.faux && /infinitif/.test(r.raison || ""), "verbe conjugué refusé avec l'explication : « " + (r.raison || "") + " »"); }
   // personne ne joue : explosion au bout de 30 s, un cœur en moins
   await sleep(31500); const v3 = await a.evaluate(() => PARTIE.etat());
   ok(Object.values(v3.vies).sort().join() === "2,3", "chrono à zéro : la bombe explose, un cœur perdu (" + JSON.stringify(v3.vies) + ")");
