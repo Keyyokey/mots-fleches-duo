@@ -29,11 +29,12 @@
 
   function ecran() {
     const moi = C.moi(), sk = C.skin ? C.skin() : "", av = sk ? '<img src="' + sk + '" alt="">' : '<b>' + C.esc(((moi && moi.name) || "T").slice(0, 1)) + "</b>";
-    C.corps.innerHTML = '<div class="bm-arene" id="bmArene"><div class="bm-rayons" aria-hidden="true"></div>' +
+    // 05/12 (v5) : une rangée en 3 colonnes mesurées — joueur | table | joueur — rien ne déborde ; la bulle du mot tient dans sa colonne
+    C.corps.innerHTML = '<div class="bm-arene" id="bmArene"><div class="bm-rayons" aria-hidden="true"></div><div class="bm-rangee">' + joueur("bmAdv", "Ordinateur", ROBOT) +
       '<div class="bm-table" id="bmScene"><svg class="bm-anneau" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle class="v" id="bmAnneau" cx="50" cy="50" r="47" pathLength="100"/></svg>' +
       '<div class="bm-plateau"></div><div class="bm-fleche" id="bmFleche" aria-hidden="true"><i></i></div>' +
-      '<div class="bm-bombe" id="bmBombe">' + BOMBE + '<b class="bm-syl" id="bmSyl">…</b><i class="bm-etin"></i></div><b class="bm-chrono" id="bmChrono"></b>' +
-      joueur("bmAdv", "Ordinateur", ROBOT) + joueur("bmMoi", moi ? C.esc(moi.name) : "Toi", av) + "</div>" +
+      '<div class="bm-bombe" id="bmBombe">' + BOMBE + '<b class="bm-syl" id="bmSyl">…</b><i class="bm-etin"></i></div><b class="bm-chrono" id="bmChrono"></b></div>' +
+      joueur("bmMoi", moi ? C.esc(moi.name) : "Toi", av) + "</div>" +
       '<div class="bm-joues" id="bmJoues" aria-label="Mots déjà joués sur cette syllabe"></div></div>' +
       '<p class="bm-msg" id="bmMsg" aria-live="polite"></p><div class="bm-saisie" id="bmSaisie"></div>' +
       '<div class="bm-clavier" id="bmClavier">' + LIGNES.map(li => "<div>" + [...li].map(k => k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : '<button class="k" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("") + "</div>";
@@ -41,10 +42,11 @@
   }
   function clavierPhysique(e) { if (!C || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.length === 1 ? e.key.toUpperCase() : e.key; if (/^[A-Z]$/.test(k) || k === "Backspace" || k === "Enter") { e.preventDefault(); touche(k); } }
   function peintVies() { [["#bmMoi", P.vies[0]], ["#bmAdv", P.vies[1]]].forEach(([s, n]) => { $(s + " .bm-vies").innerHTML = Array.from({ length: VIES }, (_, i) => '<i class="' + (i < n ? "" : "perdu") + '">' + RT.icone("coeur") + "</i>").join(""); }); }
+  const bulle = (sel, m) => { const e = $(sel + " .bm-dit"); e.style.setProperty("--n", Math.max(6, m.length)); e.innerHTML = marque(m); };
   const marque = (m, cl) => { const i = syl && m.includes(syl) ? m.indexOf(syl) : -1; return [...m].map((l, k) => '<span class="' + (i >= 0 && k >= i && k < i + syl.length ? "dans" : "") + (cl ? " " + cl : "") + '">' + l + "</span>").join(""); };
   function peintSaisie() { $("#bmSaisie").innerHTML = saisie ? marque(saisie) : '<span class="vide">' + (P && P.tour === 0 && phase === "jeu" ? "À toi" + C.N + "!" : "…") + "</span>"; }
   // 05/12 : les mots déjà joués sur la syllabe restent affichés (et ne peuvent plus servir) ; couleur de celui qui l'a joué
-  function peintJoues() { const e = $("#bmJoues"); e.innerHTML = P.joues.length ? '<small>Déjà joués</small>' + P.joues.map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + marque(x.m) + "</span>").join("") : ""; e.scrollLeft = e.scrollWidth; }
+  function peintJoues() { const e = $("#bmJoues"); e.innerHTML = P.joues.length ? '<small>Déjà joués</small>' + P.joues.slice(-6).map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + marque(x.m) + "</span>").join("") : ""; e.scrollLeft = e.scrollWidth; }
   function peintTour() {
     const a = $("#bmArene"); a.classList.toggle("tour-moi", P.tour === 0); a.classList.toggle("tour-adv", P.tour === 1);
     $("#bmClavier").classList.toggle("off", P.tour !== 0);
@@ -80,7 +82,7 @@
       if (!C || id !== botT || phase !== "jeu" || P.tour !== 1) return;
       if (!mot || (performance.now() - t0) / 1000 >= duree) return;
       const dit = $("#bmAdv .bm-dit");   // il « tape » son mot lettre par lettre
-      for (let i = 1; i <= mot.length; i++) { if (!C || id !== botT || phase !== "jeu") return; dit.innerHTML = marque(mot.slice(0, i)); if (C.SONS.touche) C.SONS.touche(); await new Promise(r => setTimeout(r, reduit ? 0 : 90)); }
+      for (let i = 1; i <= mot.length; i++) { if (!C || id !== botT || phase !== "jeu") return; bulle("#bmAdv", mot.slice(0, i)); void dit; if (C.SONS.touche) C.SONS.touche(); await new Promise(r => setTimeout(r, reduit ? 0 : 90)); }
       if (!C || id !== botT || phase !== "jeu") return; passe(mot, 1);
     }, Math.min(delai, duree * 1000 - mot.length * 90 - 300));
   }
@@ -92,7 +94,7 @@
     envoi = true; let r; try { r = await C.api("bombe", { op: "mot", mot: m, syl }); } catch (e) { r = { ok: false, raison: e.message }; } envoi = false;
     if (!C || phase !== "jeu" || P.tour !== 0) return;
     if (!r.ok) return refus(r.raison || "Pas dans le dictionnaire");
-    $("#bmMoi .bm-dit").innerHTML = marque(m); passe(m, 0);
+    bulle("#bmMoi", m); passe(m, 0);
   }
   function passe(m, qui) {
     P.utilises.push(m); P.echanges++; P.joues.push({ m, qui }); peintJoues();

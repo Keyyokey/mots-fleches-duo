@@ -3220,3 +3220,32 @@ body.plein #v-ml .zone {
 .jeu-bm .bm-joues { margin-top: 0; }
 .jeu-bm .bm-table { width: min(54vw, 240px, calc(var(--hv, 100dvh) - 500px)); margin: 30px 0 90px; }
 .jeu-bm .bm-nom { font-size: 0.75rem; max-width: 22vw; }
+/* ===== 05/12 (v5) : Bombe à mots — mise en page mesurée : rangée joueur | table | joueur ===== */
+.jeu-bm .bm-rangee { position: relative; z-index: 1; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; }
+.jeu-bm .bm-table { width: min(44vw, 230px, calc(var(--hv, 100dvh) - 500px)); min-width: 150px; margin: 0; }
+.jeu-bm .bm-j, .jeu-bm #bmAdv, .jeu-bm #bmMoi { position: relative; inset: auto; left: auto; right: auto; top: auto; bottom: auto; transform: none; width: 100%; max-width: none;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; container-type: inline-size; }
+.jeu-bm .bm-av { width: min(46px, 40cqw); height: min(46px, 40cqw); }
+.jeu-bm .bm-nom { max-width: 100%; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; }
+.jeu-bm .bm-bulle, .jeu-bm #bmAdv .bm-bulle, .jeu-bm #bmMoi .bm-bulle { position: relative; top: auto; left: auto; right: auto; order: 9; margin: 8px 0 0 !important; max-width: 100%; padding: 5px 4px; justify-content: center; }
+.jeu-bm .bm-bulle span { font-size: min(1rem, calc(100cqw / var(--n, 6) * 1.25)); padding: 0; }
+.jeu-bm #bmAdv .bm-bulle::before, .jeu-bm #bmMoi .bm-bulle::after { content: ""; position: absolute; top: -13px; bottom: auto; left: 50%; right: auto; margin-left: -7px; border: 7px solid transparent; border-bottom-color: #fff3df; }
+.jeu-bm .tour-adv .bm-fleche { transform: rotate(-90deg); }
+.jeu-bm .tour-moi .bm-fleche { transform: rotate(90deg); }
+.jeu-bm .bm-joues { margin-top: 10px; }
+.jeu-bm .bm-table { width: min(50vw, 260px, calc(var(--hv, 100dvh) - 480px)); }
+.jeu-bm .bm-av { width: min(58px, 62cqw); height: min(58px, 62cqw); }
+.jeu-bm .bm-av svg { width: 80%; height: 80%; }
+.jeu-bm .bm-vies i .ic { width: min(18px, 20cqw); height: min(18px, 20cqw); }
+.jeu-bm .bm-bulle span, .jeu-bm .bm-bulle span.dans { min-width: 0; height: auto; line-height: 1.25; padding: 0 1px; border-radius: 3px; }
+.jeu-bm .bm-bulle span.dans { color: #2a0f1a; }
+.jeu-bm .bm-nom { font-size: min(0.75rem, 11.5cqw); padding: 1px 6px; }
+.jeu-bm .bm-rangee { gap: 2px; }
+.jeu-bm .bm-table { width: min(60vw, 330px, calc(var(--hv, 100dvh) - 430px)); }
+.jeu-bm .bm-av { width: min(64px, 76cqw); height: min(64px, 76cqw); }
+.jeu-bm #bmJoues { margin-top: 18px; }
+.jeu-bm .bm-joues { flex-wrap: wrap; justify-content: center; overflow: hidden; gap: 5px; padding: 0 6px; }
+.jeu-bm .bm-joues small { flex-basis: 100%; text-align: center; }
+.jeu-bm .bm-joues > span span { min-width: 0; width: auto; height: 20px; padding: 0 3px; font-size: 0.75rem; }
+.jeu-bm .bm-bulle span.dans { background: none; color: #e8590c; }
+.jeu-bm .bm-bulle { gap: 0; }
