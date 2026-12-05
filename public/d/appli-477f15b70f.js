@@ -150,8 +150,15 @@
   // ---------- en-tête : mon pseudo ----------
   let moiSkin = "";
   function peintMoi() { $("#moiNom").textContent = ME ? ME.name : "Mon pseudo"; if (ME) avatar($("#moiAv"), ME.name, moiSkin); else $("#moiAv").innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor"/></svg>'; if ($("#skinNom")) peintSkinBox(); }
-  let RENOM = 0;   // 03/12 : date à partir de laquelle le pseudo peut de nouveau changer (0 = tout de suite)
-  async function chargeMoi() { if (!ME) { peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; RENOM = r.renom || 0; } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
+  let RENOM = 0, MED = {};
+  // 05/12 : sur la carte de chaque jeu (accueil), tes médailles de ce jeu : bronze (Facile), argent (Normal), or (Difficile) — en couleur si gagnée, sinon grisée
+  const CLE_MED = { tm: "tranche", vf: "vraifaux", sp: "serpent", mg: "magnetico", mm: "meles", fl: "fleches" };
+  function peintMedJeux() {
+    $$("#jeux .jeu").forEach(b => { const k = CLE_MED[b.dataset.j], old = b.querySelector(".jc-med"); if (old) old.remove(); if (!k || !ME) return; const x = MED[k] || {};
+      const h = [["facile", "bronze", "Facile"], ["normal", "argent", "Normal"], ["difficile", "or", "Difficile"]].map(([n, t, nom]) => { const c = x[n] || 0; return '<span class="mdl ' + t + (c >= 5 ? "" : " pas") + '" title="' + nom + " : " + (c >= 5 ? "médaille gagnée" : c + "/5 parties réussies") + '">' + RT.icone("medaille") + "</span>"; }).join("");
+      b.querySelector(".sc").insertAdjacentHTML("beforeend", '<span class="jc-med" aria-label="Tes médailles">' + h + "</span>"); });
+  }   // 03/12 : date à partir de laquelle le pseudo peut de nouveau changer (0 = tout de suite)
+  async function chargeMoi() { if (!ME) { peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; RENOM = r.renom || 0; MED = r.med || {}; peintMedJeux(); } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
 
   // ---------- accueil ----------
   // 29/11 (dernier acte de la soirée) : illustrations animées de l'accueil, une petite scène qui montre comment on joue (CSS seul, voir « an- » dans appli.css)
@@ -183,6 +190,7 @@
   ];
   $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc"><span class="badge">' + esc(j.badge) + "</span>" + j.scene() + '</div><div class="tx"><b>' + esc(j.nom) + "</b><span>" + esc(j.txt) + "</span></div></button>").join("");
   $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.id === "md") return jouerMd(); ouvreJeu(j); });
+  setTimeout(() => peintMedJeux(), 0);
 
   async function chargeAccueil() {
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }

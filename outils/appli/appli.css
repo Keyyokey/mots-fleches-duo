@@ -3014,3 +3014,9 @@ body.plein #v-ml .zone {
 [hidden] { display: none !important; }
 /* 05/12 : la carte « ta place » remplit toute la largeur, qu'elle ait 2 ou 3 chiffres clés */
 .macarte .mc-s { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+
+/* 05/12 : médailles du joueur sur la carte de chaque jeu (en haut à droite de l'illustration) */
+.jeu .sc { position: relative; }
+.jc-med { position: absolute; top: 8px; right: 8px; display: inline-flex; gap: 2px; padding: 3px 6px; border-radius: 999px; background: rgba(29, 13, 51, 0.72); }
+.jc-med .mdl .ic { width: 18px; height: 18px; }
+.jc-med .mdl.pas { opacity: 0.45; }

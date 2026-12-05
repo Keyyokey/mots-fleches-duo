@@ -1607,7 +1607,7 @@ async function api(req, res, route) {
   if (!authed()) return out(401, { error: "jeton", msg: "Reconnecte-toi avec ton code secret." });
   if (["salons", "sjoin", "screate", "skick", "scode", "sleave", "sdelete", "sdecide"].includes(route)) return void await salonApi(route, name, p, b, ip, out, bad);
   if (route === "rename") return renomme(name, p, b, out, bad);
-  if (route === "me") { let list = null; try { list = await salonList(name, p); } catch {} return out(200, { name, salons: list, renom: renomDispo(p), pts: ptsOut(p), solo: Object.keys(p.solo || {}), coins: ensureWallet(p).coins, skin: p.skin || "" }); }
+  if (route === "me") { let list = null; try { list = await salonList(name, p); } catch {} return out(200, { name, salons: list, renom: renomDispo(p), med: medailles(p).jeux, pts: ptsOut(p), solo: Object.keys(p.solo || {}), coins: ensureWallet(p).coins, skin: p.skin || "" }); }
   // skin du profil : le serveur vérifie que l'habillage existe et qu'il est débloqué (points au total, ou mois de décembre pour l'Hiver)
   if (route === "skin") {
     const id = String(b.skin || "");
