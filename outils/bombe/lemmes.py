@@ -26,16 +26,14 @@ for w in valid:
         noms = [e for e in es if e[1] == "NOM"]
         verbes = [e for e in es if e[1].startswith("VER") or e[1].startswith("AUX")]
         # 05/12 (règle de Juvenal) : seul l'infinitif compte pour un verbe. Un mot qui est AUSSI un nom ou un adjectif reste
-        # accepté quand ce sens est au moins aussi courant que le participe (ÉTUDIANT, ENTRÉE, SORTIE, MORT) ; sinon il est
-        # refusé comme participe (BLESSÉ, FATIGUÉ, FINI). Les accents sont effacés dans le jeu : chaque orthographe d'origine
+        # accepté (ÉTUDIANT, ENTRÉE, BLESSÉ, FINI) ; seuls les participes purs (MANGÉES) sont refusés. Les accents sont effacés dans le jeu : chaque orthographe d'origine
         # (« porte », « porté ») est jugée à part, et le mot est gardé si l'une d'elles est un vrai nom ou adjectif.
         if verbes and not any("inf" in e[2] for e in verbes):
             garde = False
             for o in {e[3] for e in es}:
                 eo = [e for e in es if e[3] == o]; na = [e for e in eo if e[1] in ("NOM", "ADJ")]; vo = [e for e in eo if e in verbes]
                 if not na: continue
-                vpar = sum(e[4] for e in vo if "par:" in e[2])
-                if not vo or not vpar or sum(e[4] for e in na) >= vpar: garde = True; break
+                garde = True; break   # 05/12 (Juvenal) : tout mot qui peut être un nom ou un adjectif est accepté (BLESSÉ, FINI, FATIGUÉ)
             if not garde:
                 parts = [x for e in verbes for x in e[2].split(";") if x]
                 k = "pp" if parts and all(x.startswith("par:pas") for x in parts) else "ppr" if parts and all(x.startswith("par:pre") for x in parts) else "c"
