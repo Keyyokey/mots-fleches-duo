@@ -2931,3 +2931,17 @@ body.plein #v-ml .zone {
 .jeu-mm .mm-c.sel { background: var(--act); color: #2a0f1a; box-shadow: 0 calc(var(--s) * 0.09) 0 #c99a12; transform: translateY(-2px); text-shadow: none; }
 .jeu-mm .mm-c.pris.trouve { animation: mmPop 0.35s; }
 @keyframes mmPop { 50% { transform: scale(1.15); } }
+
+/* 05/12 : Magnético — animations (vol aimanté, rebonds, vague, confettis) */
+.jeu-mg .mg-b { transform-origin: 50% 85%; }
+.jeu-mg .mg-b::after { content: ""; position: absolute; left: 18%; top: 12%; width: 34%; height: 24%; border-radius: 50%; background: rgba(255, 255, 255, 0.35); filter: blur(1px); pointer-events: none; }
+.mg-vol { all: unset; position: fixed; left: 0; top: 0; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font: 1000 1.25rem Nunito, sans-serif; background: var(--g); color: var(--k); box-shadow: inset 0 -6px 0 var(--d), 0 10px 22px rgba(16, 4, 30, 0.45); z-index: 60; pointer-events: none; }
+.mg-vol.c0 { --g: #2ec4b6; --d: #1a8f84; --k: #fff; } .mg-vol.c1 { --g: #8b5cf6; --d: #6236c9; --k: #fff; } .mg-vol.c2 { --g: #ffd23f; --d: #c79a00; --k: #3b1d5c; } .mg-vol.c3 { --g: #ff6b6b; --d: #c84a4a; --k: #2a0f1a; }
+.jeu-mg .mg-case.attend { color: transparent; animation: none; }
+.jeu-mg .mg-case.arrive { animation: mgArrive 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes mgArrive { 0% { transform: scale(1.25); } 60% { transform: scale(0.92); } }
+.jeu-mg .mg-case.faux { background: var(--corail, #ff6b6b); color: #2a0f1a; box-shadow: inset 0 -4px 0 #c84a4a; animation: secoue 0.4s; }
+.jeu-mg .mg-boite.ok .mg-case.pleine { animation: mgVague 0.6s ease calc(var(--i, 0) * 0.08s) both; }
+@keyframes mgVague { 40% { transform: translateY(-12px) scale(1.08); } 70% { transform: translateY(2px); } }
+.mg-conf { position: fixed; left: 0; top: 0; width: 9px; height: 14px; border-radius: 3px; z-index: 60; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .jeu-mg .mg-case.arrive, .jeu-mg .mg-boite.ok .mg-case.pleine { animation: none; } }
