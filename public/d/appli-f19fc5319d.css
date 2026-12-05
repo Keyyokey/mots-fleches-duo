@@ -3427,3 +3427,55 @@ body.plein #v-ml .zone {
 .jeu-py .py-revele { display: flex; flex-direction: column; justify-content: center; align-items: center; box-sizing: border-box; }
 .jeu-py .py-copeau { background: linear-gradient(135deg, #fff0a6, #c9971d); width: 8px; height: 5px; }
 .jeu-py .py-cadre.ticket .py-q { opacity: 0; }
+/* ===== 05/12 (v3, design) : Pays mystère — le ticket doré est la vedette ; autour, tout se calme.
+   Code couleur unique : turquoise = toi, corail = l'ordinateur (anneau, lettres, pastilles des pays) ; or = cagnotte et ticket. ===== */
+.jeu-py .py-arene { background: radial-gradient(circle at 50% 46%, rgba(255, 210, 63, 0.13), transparent 58%); border-radius: 0; margin: 0; padding: 6px 12px; justify-content: space-around; }
+/* barre de duel */
+.jeu-py .py-duel { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.jeu-py .py-j, .jeu-py #pyAdv { flex-direction: row; align-items: center; gap: 8px; padding: 0; background: none; border-radius: 0; box-shadow: none; transform: none; container-type: normal; }
+.jeu-py #pyAdv { flex-direction: row-reverse; }
+.jeu-py .tour-moi #pyMoi, .jeu-py .tour-adv #pyAdv { box-shadow: none; transform: none; }
+.jeu-py .py-av { position: relative; flex: none; width: 54px; height: 54px; border: 0; background: none; overflow: visible; display: grid; place-items: center; }
+.jeu-py #pyAdv .py-av { background: none; }
+.jeu-py .py-tete { width: 42px; height: 42px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #2ec4b6; }
+.jeu-py #pyAdv .py-tete { background: #3b1d5c; }
+.jeu-py .py-tete img { width: 100%; height: 100%; object-fit: cover; }
+.jeu-py .py-tete svg { width: 36px; height: 36px; }
+.jeu-py .py-tete b { font: 1000 1.25rem Nunito, sans-serif; color: #fff; }
+.jeu-py .py-anneau { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.jeu-py .py-anneau circle { fill: none; stroke: rgba(255, 243, 223, 0.16); stroke-width: 3.5; stroke-dasharray: 100; stroke-linecap: round; transition: stroke 0.3s; }
+.jeu-py .tour-moi #pyMoi .py-anneau circle { stroke: #2ec4b6; stroke-width: 4.5; }
+.jeu-py .tour-adv #pyAdv .py-anneau circle { stroke: #ff8a3d; stroke-width: 4.5; }
+.jeu-py .urgence.tour-moi #pyMoi .py-anneau circle, .jeu-py .urgence.tour-adv #pyAdv .py-anneau circle { stroke: #ff6b6b; }
+.jeu-py .py-id { min-width: 0; display: flex; flex-direction: column; line-height: 1.05; }
+.jeu-py #pyAdv .py-id { align-items: flex-end; }
+.jeu-py .py-nom { font: 800 0.85rem Nunito, sans-serif; color: rgba(255, 243, 223, 0.75); text-align: inherit; max-width: 100%; }
+.jeu-py .py-pts { position: static; min-width: 0; height: auto; display: block; padding: 0; background: none; box-shadow: none; border-radius: 0; font: 1000 1.9rem Nunito, sans-serif; font-variant-numeric: tabular-nums; color: #fff3df; }
+.jeu-py .tour-moi #pyMoi .py-nom, .jeu-py .tour-adv #pyAdv .py-nom { color: #fff3df; }
+/* les 5 pays de la partie : une pastille par pays, à la couleur du gagnant */
+.jeu-py .py-pips { display: flex; gap: 6px; }
+.jeu-py .py-pips i { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 243, 223, 0.3); }
+.jeu-py .py-pips i.cours { box-shadow: inset 0 0 0 2.5px #ffd23f; animation: pyPip 1.4s ease-in-out infinite; }
+.jeu-py .py-pips i.moi { background: #2ec4b6; box-shadow: none; }
+.jeu-py .py-pips i.adv { background: #ff8a3d; box-shadow: none; }
+@keyframes pyPip { 50% { transform: scale(1.3); } }
+/* le ticket : la cagnotte est une pièce accrochée à son bord */
+.jeu-py .py-cadre { overflow: visible; margin-top: 14px; }
+.jeu-py .py-net, .jeu-py .py-gratte { border-radius: 14px; }
+.jeu-py .py-cagnotte { position: absolute; left: 50%; top: -22px; z-index: 7; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 12px 3px 4px; border-radius: 999px;
+  background: linear-gradient(180deg, #ffe680, #f0b922); box-shadow: 0 0 0 2px #fff3df, 0 4px 0 #a8780c, 0 8px 16px rgba(10, 2, 20, 0.4); color: #3b1d5c; font: 1000 1.25rem Nunito, sans-serif; font-variant-numeric: tabular-nums; }
+.jeu-py .py-cagnotte[hidden] { display: none; }
+.jeu-py .py-cag-p { width: 30px; height: 30px; display: grid; place-items: center; }
+.jeu-py .py-cag-p svg { width: 100%; height: 100%; fill: #ffd23f; stroke: #a8780c; stroke-width: 1.8; }
+/* sous le mot : une seule ligne d'information, discrète */
+.jeu-py .py-info { display: block; font: 800 0.95rem Nunito, sans-serif; color: rgba(255, 243, 223, 0.6); }
+.jeu-py .py-info .un { color: #2ec4b6; font-weight: 1000; }
+.jeu-py .py-msg { color: rgba(255, 243, 223, 0.85); font-weight: 800; }
+.jeu-py .py-av svg.py-anneau { width: 100%; height: 100%; }
+.jeu-py .py-av .py-tete svg { width: 36px; height: 36px; }
+.jeu-py .py-cadre { width: min(80vw, 320px, calc((var(--hv, 100dvh) - 480px) * 4 / 3)); }
+@media (max-width: 380px) {
+  .jeu-py .py-av { width: 46px; height: 46px; } .jeu-py .py-tete { width: 36px; height: 36px; } .jeu-py .py-av .py-tete svg { width: 30px; height: 30px; }
+  .jeu-py .py-j, .jeu-py #pyAdv { gap: 5px; } .jeu-py .py-nom { font-size: 0.76rem; } .jeu-py .py-pts { font-size: 1.6rem; } .jeu-py .py-pips { gap: 4px; } .jeu-py .py-pips i { width: 9px; height: 9px; }
+}
+@media (max-height: 700px) { .jeu-py .py-arene { gap: 4px; padding: 4px 10px; } .jeu-py .py-mot span { height: 38px; } .jeu-py .py-cagnotte { top: -18px; font-size: 1.05rem; } .jeu-py .py-cag-p { width: 24px; height: 24px; } }

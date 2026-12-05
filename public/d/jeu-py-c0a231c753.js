@@ -25,14 +25,16 @@
   const ROBOT = '<svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="6" x2="32" y2="14" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="6" r="4" fill="#ff6b6b"/><rect x="10" y="14" width="44" height="38" rx="14" fill="#2ec4b6"/><rect x="16" y="22" width="32" height="18" rx="9" fill="#1d0d33"/><circle cx="25" cy="31" r="4" fill="#7cf5ea"/><circle cx="39" cy="31" r="4" fill="#7cf5ea"/><rect x="24" y="44" width="16" height="3" rx="1.5" fill="#1a8f84"/></svg>';
   const GLOBE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18M5 7.5h14M5 16.5h14"/></svg>';
   const PIECE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/></svg>';
-  const joueur = (id, nom, av) => '<div class="py-j" id="' + id + '"><span class="py-av">' + av + '</span><span class="py-nom">' + nom + '</span><b class="py-pts">0</b></div>';
+  // 05/12 (v3, design) : barre de duel — chaque joueur a son avatar entouré d'un anneau qui sert de chrono quand c'est son tour
+  const joueur = (id, nom, av) => '<div class="py-j" id="' + id + '"><span class="py-av"><svg class="py-anneau" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" pathLength="100"/></svg><span class="py-tete">' + av + '</span></span>' +
+    '<span class="py-id"><span class="py-nom">' + nom + '</span><b class="py-pts">0</b></span></div>';
 
   function ecran() {
     const moi = C.moi(), sk = C.skin ? C.skin() : "", av = sk ? '<img src="' + sk + '" alt="">' : "<b>" + C.esc(((moi && moi.name) || "T").slice(0, 1)) + "</b>";
     C.corps.innerHTML = '<div class="py-arene" id="pyArene">' +
-      '<div class="py-haut">' + joueur("pyMoi", moi ? C.esc(moi.name) : "Toi", av) + '<div class="py-centre"><small id="pyManche">Pays 1/' + MANCHES + '</small><div class="py-temps"><i id="pyTemps"></i></div></div>' + joueur("pyAdv", "Ordinateur", ROBOT) + "</div>" +
+      '<div class="py-duel">' + joueur("pyMoi", moi ? C.esc(moi.name) : "Toi", av) + '<div class="py-pips" id="pyPips" aria-label="Pays de la partie">' + "<i></i>".repeat(MANCHES) + "</div>" + joueur("pyAdv", "Ordinateur", ROBOT) + "</div>" +
       '<div class="py-cadre" id="pyCadre"><span class="py-q" aria-hidden="true">' + GLOBE + '</span>' +
-      '<img class="py-net" id="pyNet" alt=""><canvas class="py-gratte" id="pyGratte" hidden aria-hidden="true"></canvas></div>' +
+      '<span class="py-cagnotte" id="pyCag" hidden><span class="py-cag-p">' + PIECE + '</span><b>0</b></span><img class="py-net" id="pyNet" alt=""><canvas class="py-gratte" id="pyGratte" hidden aria-hidden="true"></canvas></div>' +
       '<div class="py-mot" id="pyMot" aria-live="polite"></div>' +
       '<p class="py-info" id="pyInfo"></p>' +
       '</div>' +
@@ -53,7 +55,9 @@
     $("#pyMot").style.setProperty("--n", Math.max(8, ...grp.map(g => g.length)));
     $("#pyMot").innerHTML = grp.filter(g => g.length).map(g => '<span class="grp">' + g.join("") + "</span>").join("");
     const cg = cagnotte(), monte = cg !== P.cgVu; P.cgVu = cg;
-    $("#pyInfo").innerHTML = !m.length ? '<span class="pill">197 pays possibles</span>' : '<span class="pill' + (un ? " un" : "") + '">' + (un ? "Un seul pays possible" : "<b>" + c.length + "</b> pays possibles") + '</span><span class="pill or' + (monte ? " monte" : "") + '">' + PIECE + "Cagnotte <b>" + cg + "</b></span>";
+    $("#pyInfo").innerHTML = !m.length ? "197 pays possibles" : un ? '<span class="un">Un seul pays possible</span>' : c.length + " pays possibles";
+    const cag = $("#pyCag"); cag.hidden = !cg; cag.querySelector("b").textContent = cg; cag.setAttribute("aria-label", "Cagnotte : " + cg + " point" + (cg > 1 ? "s" : ""));
+    if (monte && cg && !reduit) cag.animate([{ transform: "translateX(-50%) scale(1)" }, { transform: "translateX(-50%) scale(1.3) rotate(-8deg)" }, { transform: "translateX(-50%) scale(1)" }], { duration: 450, easing: "cubic-bezier(.3,1.6,.5,1)" });
     P.neuf = false;
     $("#pyMoi .py-pts").textContent = P.pts[0]; $("#pyAdv .py-pts").textContent = P.pts[1];
     const a = $("#pyArene"); a.classList.toggle("tour-moi", phase === "jeu" && P.tour === 0); a.classList.toggle("tour-adv", phase === "jeu" && P.tour === 1);
@@ -125,6 +129,7 @@
     }
     return fin;
   }
+  function pips() { $$("#pyPips i").forEach((e, k) => { const b = P.bilan[k]; e.className = b ? (b.qui === 0 ? "moi" : "adv") : k === P.manche - 1 ? "cours" : ""; }); }
   function msg(t) { $("#pyMsg").innerHTML = t; }
 
   // ---------- tours
@@ -140,7 +145,7 @@
   function passe(qui, t) { phase = "attente"; msg(t); peint(); setTimeout(() => C && P && !P.fini && phase === "attente" && tour(1 - qui), 1300); }
   function lettre(qui, l) {
     const m = mot() + l, c = cands(m);
-    if (!c.length) { if (qui === 0) { refus(); vibre(40); } return passe(qui, (qui === 0 ? "Aucun pays ne s'écrit " : "L'ordinateur s'est trompé : aucun pays ne s'écrit ") + "<b>" + C.esc(m.replace(/ /g, "␣")) + "…</b>. La main passe."); }
+    if (!c.length) { if (qui === 0) { refus(); vibre(40); } return passe(qui, (qui === 0 ? "Aucun pays ne s'écrit " : "L'ordinateur s'est trompé : aucun pays ne s'écrit ") + "<b>" + C.esc(m.replace(/ /g, "␣")) + "…</b> La main passe."); }
     P.mot.push({ l, qui }); P.neuf = true; P.pts[qui]++; if (qui === 0) { C.score(P.pts[0]); C.SONS.ok(); vibre(15); } else if (C.SONS.pop) C.SONS.pop(2);
     flotte("+1", qui);
     const fini = c.find(p => p.k === m); if (fini) return gagneManche(qui, fini, "a posé la dernière lettre");   // le mot formé est un pays entier
@@ -171,7 +176,7 @@
   // ---------- fin de manche : le drapeau révélé et la petite histoire
   // fin de manche : le ticket se gratte entièrement tout seul, puis le nom, la cagnotte et la petite histoire apparaissent
   async function gagneManche(qui, p, comment) {
-    phase = "revele"; botT++; P.neuf = false; const g = cagnotte(); P.pts[qui] += g; P.bilan.push({ p: p.i, n: p.n, qui }); P.gagnant = qui;
+    phase = "revele"; botT++; P.neuf = false; const g = cagnotte(); P.pts[qui] += g; P.bilan.push({ p: p.i, n: p.n, qui }); P.gagnant = qui; pips();
     if (qui === 0) { C.score(P.pts[0]); C.SONS.ok(); vibre([30, 40, 30]); } else if (C.SONS.pop) C.SONS.pop(1);
     const hc = $("#pyClavier").offsetHeight; peint(); $("#pyClavier").hidden = true;
     const r = $("#pyRevele"); r.hidden = false; r.style.minHeight = hc + "px";   // même hauteur que le clavier : rien ne saute
@@ -194,7 +199,7 @@
   }
 
   function manche() {
-    P.mot = []; P.unique = -1; P.auto = ""; P.tk = null; P.gratte = 0; $("#pyGratte").hidden = true; $("#pyManche").textContent = "Pays " + P.manche + "/" + MANCHES; const qui = (P.premier + P.manche - 1) % 2;
+    P.mot = []; P.unique = -1; P.auto = ""; P.tk = null; P.gratte = 0; $("#pyGratte").hidden = true; pips(); const qui = (P.premier + P.manche - 1) % 2;
     msg(qui === 0 ? "Nouveau pays : tu commences" : "Nouveau pays : l'ordinateur commence"); phase = "attente"; peint();
     setTimeout(() => C && P && !P.fini && tour(qui), reduit ? 200 : 1100);
   }
@@ -206,13 +211,16 @@
     C.fin({ titre: gagne ? "Victoire" + C.N + "!" : egal ? "Égalité" : "Perdu", score: P.pts[0], texte: txt, bon: gagne, niv: P.niv, detail: det });
   }
   function boucle(now) {
-    raf = requestAnimationFrame(boucle); if (!C || !$("#pyTemps")) return cancelAnimationFrame(raf);
-    if (phase !== "jeu") { $("#pyTemps").style.transform = "scaleX(1)"; return; }
+    raf = requestAnimationFrame(boucle); if (!C || !$("#pyPips")) return cancelAnimationFrame(raf);
+    const anneaux = [$("#pyMoi .py-anneau circle"), $("#pyAdv .py-anneau circle")];
+    if (phase !== "jeu") { anneaux.forEach(a => { a.style.strokeDashoffset = 0; }); $("#pyArene").classList.remove("urgence"); return; }
     const e = (now - t0) / 1000, reste = Math.max(0, TOUR - e), k = Math.min(1, e / TOUR);
-    $("#pyTemps").style.transform = "scaleX(" + (1 - k).toFixed(3) + ")"; $("#pyArene").classList.toggle("urgence", reste <= 5);
+    anneaux[P.tour].style.strokeDashoffset = (k * 100).toFixed(2); anneaux[1 - P.tour].style.strokeDashoffset = 0;
+    $("#pyArene").classList.toggle("urgence", reste <= 5);
     if (reste <= 5 && now >= ticProchain) { ticProchain = now + 1000; if (C.SONS.tic) C.SONS.tic(k); if (P.tour === 0) vibre(10); }
     if (reste <= 0) { botT++; passe(P.tour, (P.tour === 0 ? "Temps écoulé" : "L'ordinateur a dépassé le temps") + ". La main passe."); }
   }
+
   J.py = {
     ouvre(ctx, opts) {
       C = ctx; ecran(); addEventListener("keydown", clavierPhysique);
