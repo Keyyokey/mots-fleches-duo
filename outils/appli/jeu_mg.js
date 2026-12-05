@@ -8,7 +8,8 @@
 (function () {
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
-  const TEMPS = 30, R = 36, GRAV = 0.035, VXMAX = 1.8, PLAN = { facile: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3], normal: [2, 2, 2, 2, 3, 3, 3, 3, 4, 4], difficile: [2, 2, 3, 3, 3, 3, 4, 4, 4, 4] };
+  let R = 40;   // 06/12 : rayon des bulles calculé selon la taille du plateau (plus grosses sur grand écran, jamais trop petites)
+  const TEMPS = 30, GRAV = 0.035, VXMAX = 1.8, PLAN = { facile: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3], normal: [2, 2, 2, 2, 3, 3, 3, 3, 4, 4], difficile: [2, 2, 3, 3, 3, 3, 4, 4, 4, 4] };
   let C = null, O = null, P = null, mot = null, bulles = [], places = [], bloques = [], phase = "attente", t0 = 0, W = 0, H = 0, raf = 0, lt = 0, dernierTic = -1, gel = 0;
   const $ = s => C.corps.querySelector(s);
   const hasard = (a, b) => a + Math.random() * (b - a);
@@ -66,7 +67,7 @@
     C.corps.innerHTML = '<div class="mg-barre"><i id="mgBarre"></i></div>' +
       '<div class="mg-boite" id="mgBoite"><div class="mg-def" id="mgDef">…</div><div class="mg-aide"><span id="mgNum"></span><span id="mgPieges"></span><span class="mg-serie" id="mgSerie" hidden></span><span id="mgMsg" aria-live="polite"></span></div><div class="mg-cases" id="mgCases"></div></div>' +
       '<div class="mg-champ" id="mgChamp"><i class="mg-aim" id="mgAim" hidden></i><div class="mg-res" id="mgRes" hidden></div></div>' +
-      '<div class="mg-boutons" id="mgBoutons"><button class="btn" id="mgEff" type="button">Effacer</button><button class="btn" id="mgPasse" type="button">Passer</button><button class="btn jaune" id="mgVal" type="button">Valider</button></div>';
+      '<div class="mg-boutons" id="mgBoutons"><button class="btn jaune" id="mgVal" type="button">Valider</button><button class="btn" id="mgPasse" type="button">Passer</button><button class="btn" id="mgEff" type="button">Effacer</button></div>';
     $("#mgEff").onclick = efface; $("#mgPasse").onclick = () => passe(); $("#mgVal").onclick = valide;
     // aimant au doigt : poser et glisser le doigt sur le plateau attire les bulles proches ; elles se collent quand elles touchent le doigt
     const ch = $("#mgChamp"), pos = e => { const r = ch.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -75,7 +76,7 @@
     const lache = () => { aim = null; const a = $("#mgAim"); if (a) a.hidden = true; }; ch.addEventListener("pointerup", lache); ch.addEventListener("pointercancel", lache);
     taille(); lt = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
   }
-  function taille() { const c = $("#mgChamp"); if (!c) return; W = c.clientWidth; H = c.clientHeight; }
+  function taille() { const c = $("#mgChamp"); if (!c) return; W = c.clientWidth; H = c.clientHeight; R = Math.round(Math.max(36, Math.min(48, Math.min(W, H) * 0.13))); c.style.setProperty("--mgR", R + "px"); }
   function majHaut() {
     if (P.multi) { $("#mgNum").textContent = "Mot " + (P.i + 1) + "/" + P.n; $("#mgPieges").textContent = ""; return; }
     C.score(P.score); $("#mgNum").textContent = "Mot " + Math.min(P.i + 1, P.mots.length) + "/" + P.mots.length; const n = P.i < 5 ? 1 : 2; $("#mgPieges").textContent = n + " piège" + (n > 1 ? "s" : "");
