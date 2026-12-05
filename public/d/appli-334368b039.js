@@ -567,7 +567,7 @@
     $("#score").textContent = pts(E.pts);
     const r = ESSAIS - E.essais.length; $("#essais").textContent = E.fini ? "" : r + " essai" + (r > 1 ? "s" : "") + " restant" + (r > 1 ? "s" : "");
   }
-  function ajuste(L) { const g = $("#grille"), gap = L > 7 ? 4 : 6, z = $("#zone"); let c = Math.floor((z.clientWidth - 20 - (L - 1) * gap) / L); c = Math.min(c, Math.floor((z.clientHeight - 40 - 5 * gap) / ESSAIS)); c = Math.max(28, Math.min(62, c)); g.style.setProperty("--gap", gap + "px"); g.style.setProperty("--c", c + "px"); g.style.setProperty("--f", Math.round(c * .55) + "px"); }
+  function ajuste(L) { const g = $("#grille"), gap = L > 7 ? 4 : 6, z = $("#zone"); let c = Math.floor((z.clientWidth - 20 - (L - 1) * gap) / L); c = Math.min(c, Math.floor((z.clientHeight - 16 - 5 * gap) / ESSAIS)); c = Math.max(28, Math.min(68, c)); /* 05/12 : le message flotte au-dessus de la grille, les cases prennent toute la hauteur */ g.style.setProperty("--gap", gap + "px"); g.style.setProperty("--c", c + "px"); g.style.setProperty("--f", Math.round(c * .55) + "px"); }
   function grille(L, essais, anime) {
     ajuste(L); const R = [];
     essais.forEach((e, r) => R.push('<div class="rang">' + [...e.g].map((l, i) => '<span class="c s' + e.c[i] + (r === anime ? " flip" : "") + '" style="' + (r === anime ? "animation-delay:" + i * DELAI + "ms" : "") + '">' + esc(l) + "</span>").join("") + "</div>"));
@@ -592,7 +592,8 @@
     else if (/^[A-Z]$/.test(k) && saisie.length < E.L) { saisie += k; avance(); SONS.touche(); if (mode === "md" && !E.parti) { E.parti = 1; api("mj", { op: "start", guest: ENG }).catch(() => {}); } } else return;
     $("#msg").textContent = ""; grille(E.L, E.essais);
   }
-  function secoue(m) { $("#msg").textContent = m; SONS.faux(); const r = $("#enCours"); if (!r) return; r.classList.remove("secoue"); void r.offsetWidth; r.classList.add("secoue"); }
+  let msgT = 0;
+  function secoue(m) { $("#msg").textContent = m; clearTimeout(msgT); msgT = setTimeout(() => { if ($("#msg").textContent === m) $("#msg").textContent = ""; }, 2600); SONS.faux(); const r = $("#enCours"); if (!r) return; r.classList.remove("secoue"); void r.offsetWidth; r.classList.add("secoue"); }
   async function envoie() {
     if (saisie.length < E.L) return secoue("Le mot fait " + E.L + " lettres.");
     occupe = true; const avant = E.essais, L = E.L; let r;
