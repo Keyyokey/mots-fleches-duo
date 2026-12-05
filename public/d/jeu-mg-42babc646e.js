@@ -76,6 +76,8 @@
     ch.addEventListener("pointermove", e => { if (aim) aim = pos(e); });
     const lache = () => { aim = null; const a = $("#mgAim"); if (a) a.hidden = true; }; ch.addEventListener("pointerup", lache); ch.addEventListener("pointercancel", lache);
     taille(); lt = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
+    // 06/12 : le plateau peut changer de taille après le début (boutons, clavier, rotation) : rebonds et bords suivent sa taille réelle
+    try { if (window.ResizeObserver) { if (C.ro) C.ro.disconnect(); C.ro = new ResizeObserver(() => taille()); C.ro.observe($("#mgChamp")); } } catch (e) {}
   }
   function taille() { const c = $("#mgChamp"); if (!c) return; W = c.clientWidth; H = c.clientHeight; R = Math.round(Math.max(36, Math.min(48, Math.min(W, H) * 0.13))); c.style.setProperty("--mgR", R + "px"); }
   function majHaut() {
@@ -211,6 +213,11 @@
       if (rel > 0) { a.vx -= rel * nx; a.vy -= rel * ny; c.vx += rel * nx; c.vy += rel * ny; }
       a.x -= nx * ov / 2; a.y -= ny * ov / 2; c.x += nx * ov / 2; c.y += ny * ov / 2;
     }
+    // 06/12 : après les chocs, chaque bulle reste dans le plateau (un choc pouvait la pousser hors du cadre, où elle était coupée)
+    for (const b of on) {
+      if (b.x < R) { b.x = R; if (b.vx < 0) b.vx = -b.vx; } else if (b.x > W - R) { b.x = W - R; if (b.vx > 0) b.vx = -b.vx; }
+      if (b.y < R) { b.y = R; if (b.vy < 0) b.vy = -b.vy * 0.9; } else if (b.y > H - R) { b.y = H - R; if (b.vy > 0) b.vy = -Math.sqrt(2 * GRAV * Math.max(60, (H - 2 * R) * 0.5)); }
+    }
     for (const b of on) { const q = reduit ? 0 : (b.sq || 0); b.sq = q * Math.pow(0.82, dt);
       b.el.style.transform = "translate(" + (b.x - R).toFixed(1) + "px," + (b.y - R).toFixed(1) + "px)" + (reduit ? "" : " rotate(" + (b.vx * 5).toFixed(1) + "deg) scale(" + (1 + 0.16 * q).toFixed(3) + "," + (1 - 0.2 * q).toFixed(3) + ")"); }
     const duree = P.multi ? P.duree / 1000 : TEMPS, reste = Math.max(0, duree - (now - t0) / 1000), barre = $("#mgBarre");
@@ -246,7 +253,7 @@
       if (on && phase === "jeu") { P.pauseA = performance.now(); phase = "pause"; }
       else if (!on && phase === "pause") { t0 += performance.now() - P.pauseA; phase = "jeu"; lt = performance.now(); }
     },
-    quitte() { cancelAnimationFrame(raf); removeEventListener("resize", taille); phase = "fini"; bulles = []; if (P && !P.multi) garde(); C = null; P = null; },
+    quitte() { try { if (C && C.ro) C.ro.disconnect(); } catch (e) {} cancelAnimationFrame(raf); removeEventListener("resize", taille); phase = "fini"; bulles = []; if (P && !P.multi) garde(); C = null; P = null; },
   };
   const C0 = () => ({ chargeScript: u => new Promise((ok, ko) => { const e = document.createElement("script"); e.src = u; e.onload = ok; e.onerror = () => ko(new Error("Pas de connexion. Réessaie.")); document.head.appendChild(e); }) });
 })();
