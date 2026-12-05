@@ -1,0 +1,1581 @@
+{
+ "source": "Noms : world-countries (ODbL) revus en français ; drapeaux : flag-icons (MIT). 193 membres de l’ONU + 2 observateurs + 2 pays reconnus par une partie des États.",
+ "pays": [
+  {
+   "nom": "Afghanistan",
+   "officiel": "République islamique d'Afghanistan",
+   "iso": "AF",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-af.svg"
+  },
+  {
+   "nom": "Afrique du Sud",
+   "officiel": "République d'Afrique du Sud",
+   "iso": "ZA",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-za.svg"
+  },
+  {
+   "nom": "Albanie",
+   "officiel": "République d'Albanie",
+   "iso": "AL",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-al.svg"
+  },
+  {
+   "nom": "Algérie",
+   "officiel": "République démocratique et populaire d'Algérie",
+   "iso": "DZ",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-dz.svg"
+  },
+  {
+   "nom": "Allemagne",
+   "officiel": "République fédérale d'Allemagne",
+   "iso": "DE",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-de.svg"
+  },
+  {
+   "nom": "Andorre",
+   "officiel": "Principauté d'Andorre",
+   "iso": "AD",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ad.svg"
+  },
+  {
+   "nom": "Angola",
+   "officiel": "République d'Angola",
+   "iso": "AO",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ao.svg"
+  },
+  {
+   "nom": "Antigua-et-Barbuda",
+   "officiel": "Antigua -et-Barbuda",
+   "iso": "AG",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ag.svg"
+  },
+  {
+   "nom": "Arabie saoudite",
+   "officiel": "Royaume d'Arabie Saoudite",
+   "iso": "SA",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sa.svg"
+  },
+  {
+   "nom": "Argentine",
+   "officiel": "République argentine",
+   "iso": "AR",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ar.svg"
+  },
+  {
+   "nom": "Arménie",
+   "officiel": "République d'Arménie",
+   "iso": "AM",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-am.svg"
+  },
+  {
+   "nom": "Australie",
+   "officiel": "Australie",
+   "iso": "AU",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-au.svg"
+  },
+  {
+   "nom": "Autriche",
+   "officiel": "République d'Autriche",
+   "iso": "AT",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-at.svg"
+  },
+  {
+   "nom": "Azerbaïdjan",
+   "officiel": "République d'Azerbaïdjan",
+   "iso": "AZ",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-az.svg"
+  },
+  {
+   "nom": "Bahamas",
+   "officiel": "Commonwealth des Bahamas",
+   "iso": "BS",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bs.svg"
+  },
+  {
+   "nom": "Bahreïn",
+   "officiel": "Royaume de Bahreïn",
+   "iso": "BH",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bh.svg"
+  },
+  {
+   "nom": "Bangladesh",
+   "officiel": "La République populaire du Bangladesh",
+   "iso": "BD",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bd.svg"
+  },
+  {
+   "nom": "Barbade",
+   "officiel": "Barbade",
+   "iso": "BB",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bb.svg"
+  },
+  {
+   "nom": "Belgique",
+   "officiel": "Royaume de Belgique",
+   "iso": "BE",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-be.svg"
+  },
+  {
+   "nom": "Belize",
+   "officiel": "Belize",
+   "iso": "BZ",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bz.svg"
+  },
+  {
+   "nom": "Bénin",
+   "officiel": "République du Bénin",
+   "iso": "BJ",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bj.svg"
+  },
+  {
+   "nom": "Bhoutan",
+   "officiel": "Royaume du Bhoutan",
+   "iso": "BT",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bt.svg"
+  },
+  {
+   "nom": "Biélorussie",
+   "officiel": "République de Biélorussie",
+   "iso": "BY",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-by.svg"
+  },
+  {
+   "nom": "Birmanie",
+   "officiel": "République de l'Union du Myanmar",
+   "iso": "MM",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mm.svg"
+  },
+  {
+   "nom": "Bolivie",
+   "officiel": "État plurinational de Bolivie",
+   "iso": "BO",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bo.svg"
+  },
+  {
+   "nom": "Bosnie-Herzégovine",
+   "officiel": "Bosnie-et-Herzégovine",
+   "iso": "BA",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ba.svg"
+  },
+  {
+   "nom": "Botswana",
+   "officiel": "République du Botswana",
+   "iso": "BW",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bw.svg"
+  },
+  {
+   "nom": "Brésil",
+   "officiel": "République fédérative du Brésil",
+   "iso": "BR",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-br.svg"
+  },
+  {
+   "nom": "Brunei",
+   "officiel": "État de Brunei Darussalam",
+   "iso": "BN",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bn.svg"
+  },
+  {
+   "nom": "Bulgarie",
+   "officiel": "République de Bulgarie",
+   "iso": "BG",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bg.svg"
+  },
+  {
+   "nom": "Burkina Faso",
+   "officiel": "République du Burkina",
+   "iso": "BF",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bf.svg"
+  },
+  {
+   "nom": "Burundi",
+   "officiel": "République du Burundi",
+   "iso": "BI",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-bi.svg"
+  },
+  {
+   "nom": "Cambodge",
+   "officiel": "Royaume du Cambodge",
+   "iso": "KH",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-kh.svg"
+  },
+  {
+   "nom": "Cameroun",
+   "officiel": "République du Cameroun",
+   "iso": "CM",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cm.svg"
+  },
+  {
+   "nom": "Canada",
+   "officiel": "Canada",
+   "iso": "CA",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ca.svg"
+  },
+  {
+   "nom": "Cap-Vert",
+   "officiel": "République du Cap-Vert",
+   "iso": "CV",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cv.svg"
+  },
+  {
+   "nom": "Chili",
+   "officiel": "République du Chili",
+   "iso": "CL",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cl.svg"
+  },
+  {
+   "nom": "Chine",
+   "officiel": "République populaire de Chine",
+   "iso": "CN",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cn.svg"
+  },
+  {
+   "nom": "Chypre",
+   "officiel": "République de Chypre",
+   "iso": "CY",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cy.svg"
+  },
+  {
+   "nom": "Colombie",
+   "officiel": "République de Colombie",
+   "iso": "CO",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-co.svg"
+  },
+  {
+   "nom": "Comores",
+   "officiel": "Union des Comores",
+   "iso": "KM",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-km.svg"
+  },
+  {
+   "nom": "Congo",
+   "officiel": "République du Congo",
+   "iso": "CG",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cg.svg"
+  },
+  {
+   "nom": "Corée du Nord",
+   "officiel": "République populaire démocratique de Corée",
+   "iso": "KP",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-kp.svg"
+  },
+  {
+   "nom": "Corée du Sud",
+   "officiel": "République de Corée",
+   "iso": "KR",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-kr.svg"
+  },
+  {
+   "nom": "Costa Rica",
+   "officiel": "République du Costa Rica",
+   "iso": "CR",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cr.svg"
+  },
+  {
+   "nom": "Côte d'Ivoire",
+   "officiel": "République de Côte d' Ivoire",
+   "iso": "CI",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ci.svg"
+  },
+  {
+   "nom": "Croatie",
+   "officiel": "République de Croatie",
+   "iso": "HR",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-hr.svg"
+  },
+  {
+   "nom": "Cuba",
+   "officiel": "République de Cuba",
+   "iso": "CU",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cu.svg"
+  },
+  {
+   "nom": "Danemark",
+   "officiel": "Royaume du Danemark",
+   "iso": "DK",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-dk.svg"
+  },
+  {
+   "nom": "Djibouti",
+   "officiel": "République de Djibouti",
+   "iso": "DJ",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-dj.svg"
+  },
+  {
+   "nom": "Dominique",
+   "officiel": "Commonwealth de la Dominique",
+   "iso": "DM",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-dm.svg"
+  },
+  {
+   "nom": "Égypte",
+   "officiel": "République arabe d'Égypte",
+   "iso": "EG",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-eg.svg"
+  },
+  {
+   "nom": "Émirats arabes unis",
+   "officiel": "Émirats arabes unis",
+   "iso": "AE",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ae.svg"
+  },
+  {
+   "nom": "Équateur",
+   "officiel": "République de l'Équateur",
+   "iso": "EC",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ec.svg"
+  },
+  {
+   "nom": "Érythrée",
+   "officiel": "État d'Érythrée",
+   "iso": "ER",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-er.svg"
+  },
+  {
+   "nom": "Espagne",
+   "officiel": "Royaume d'Espagne",
+   "iso": "ES",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-es.svg"
+  },
+  {
+   "nom": "Estonie",
+   "officiel": "République d'Estonie",
+   "iso": "EE",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ee.svg"
+  },
+  {
+   "nom": "Eswatini",
+   "officiel": "Royaume d’Eswatini",
+   "iso": "SZ",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sz.svg"
+  },
+  {
+   "nom": "États-Unis",
+   "officiel": "Les états-unis d'Amérique",
+   "iso": "US",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-us.svg"
+  },
+  {
+   "nom": "Éthiopie",
+   "officiel": "République fédérale démocratique d'Éthiopie",
+   "iso": "ET",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-et.svg"
+  },
+  {
+   "nom": "Fidji",
+   "officiel": "République des Fidji",
+   "iso": "FJ",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-fj.svg"
+  },
+  {
+   "nom": "Finlande",
+   "officiel": "République de Finlande",
+   "iso": "FI",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-fi.svg"
+  },
+  {
+   "nom": "France",
+   "officiel": "République française",
+   "iso": "FR",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-fr.svg"
+  },
+  {
+   "nom": "Gabon",
+   "officiel": "République gabonaise",
+   "iso": "GA",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ga.svg"
+  },
+  {
+   "nom": "Gambie",
+   "officiel": "République de Gambie",
+   "iso": "GM",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gm.svg"
+  },
+  {
+   "nom": "Géorgie",
+   "officiel": "République de Géorgie",
+   "iso": "GE",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ge.svg"
+  },
+  {
+   "nom": "Ghana",
+   "officiel": "République du Ghana",
+   "iso": "GH",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gh.svg"
+  },
+  {
+   "nom": "Grèce",
+   "officiel": "République hellénique",
+   "iso": "GR",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gr.svg"
+  },
+  {
+   "nom": "Grenade",
+   "officiel": "Grenade",
+   "iso": "GD",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gd.svg"
+  },
+  {
+   "nom": "Guatemala",
+   "officiel": "République du Guatemala",
+   "iso": "GT",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gt.svg"
+  },
+  {
+   "nom": "Guinée",
+   "officiel": "République de Guinée",
+   "iso": "GN",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gn.svg"
+  },
+  {
+   "nom": "Guinée équatoriale",
+   "officiel": "République de Guinée équatoriale",
+   "iso": "GQ",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gq.svg"
+  },
+  {
+   "nom": "Guinée-Bissau",
+   "officiel": "République de Guinée-Bissau",
+   "iso": "GW",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gw.svg"
+  },
+  {
+   "nom": "Guyana",
+   "officiel": "République coopérative de Guyana",
+   "iso": "GY",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gy.svg"
+  },
+  {
+   "nom": "Haïti",
+   "officiel": "République d'Haïti",
+   "iso": "HT",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ht.svg"
+  },
+  {
+   "nom": "Honduras",
+   "officiel": "République du Honduras",
+   "iso": "HN",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-hn.svg"
+  },
+  {
+   "nom": "Hongrie",
+   "officiel": "Hongrie",
+   "iso": "HU",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-hu.svg"
+  },
+  {
+   "nom": "Îles Marshall",
+   "officiel": "République des Îles Marshall",
+   "iso": "MH",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mh.svg"
+  },
+  {
+   "nom": "Îles Salomon",
+   "officiel": "Îles Salomon",
+   "iso": "SB",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sb.svg"
+  },
+  {
+   "nom": "Inde",
+   "officiel": "République de l'Inde",
+   "iso": "IN",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-in.svg"
+  },
+  {
+   "nom": "Indonésie",
+   "officiel": "République d'Indonésie",
+   "iso": "ID",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-id.svg"
+  },
+  {
+   "nom": "Irak",
+   "officiel": "République d'Irak",
+   "iso": "IQ",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-iq.svg"
+  },
+  {
+   "nom": "Iran",
+   "officiel": "République islamique d'Iran",
+   "iso": "IR",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ir.svg"
+  },
+  {
+   "nom": "Irlande",
+   "officiel": "République d'Irlande",
+   "iso": "IE",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ie.svg"
+  },
+  {
+   "nom": "Islande",
+   "officiel": "République d'Islande",
+   "iso": "IS",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-is.svg"
+  },
+  {
+   "nom": "Israël",
+   "officiel": "État d'Israël",
+   "iso": "IL",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-il.svg"
+  },
+  {
+   "nom": "Italie",
+   "officiel": "République italienne",
+   "iso": "IT",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-it.svg"
+  },
+  {
+   "nom": "Jamaïque",
+   "officiel": "Jamaïque",
+   "iso": "JM",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-jm.svg"
+  },
+  {
+   "nom": "Japon",
+   "officiel": "Japon",
+   "iso": "JP",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-jp.svg"
+  },
+  {
+   "nom": "Jordanie",
+   "officiel": "Royaume hachémite de Jordanie",
+   "iso": "JO",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-jo.svg"
+  },
+  {
+   "nom": "Kazakhstan",
+   "officiel": "République du Kazakhstan",
+   "iso": "KZ",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-kz.svg"
+  },
+  {
+   "nom": "Kenya",
+   "officiel": "République du Kenya",
+   "iso": "KE",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ke.svg"
+  },
+  {
+   "nom": "Kirghizistan",
+   "officiel": "République kirghize",
+   "iso": "KG",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-kg.svg"
+  },
+  {
+   "nom": "Kiribati",
+   "officiel": "République de Kiribati",
+   "iso": "KI",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ki.svg"
+  },
+  {
+   "nom": "Kosovo",
+   "officiel": "République du Kosovo",
+   "iso": "XK",
+   "continent": "Europe",
+   "statut": "Reconnu par une partie des États",
+   "drapeau": "/d/flag-xk.svg"
+  },
+  {
+   "nom": "Koweït",
+   "officiel": "État du Koweït",
+   "iso": "KW",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-kw.svg"
+  },
+  {
+   "nom": "Laos",
+   "officiel": "République démocratique populaire lao",
+   "iso": "LA",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-la.svg"
+  },
+  {
+   "nom": "Lesotho",
+   "officiel": "Royaume du Lesotho",
+   "iso": "LS",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ls.svg"
+  },
+  {
+   "nom": "Lettonie",
+   "officiel": "République de Lettonie",
+   "iso": "LV",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-lv.svg"
+  },
+  {
+   "nom": "Liban",
+   "officiel": "République libanaise",
+   "iso": "LB",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-lb.svg"
+  },
+  {
+   "nom": "Liberia",
+   "officiel": "République du Libéria",
+   "iso": "LR",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-lr.svg"
+  },
+  {
+   "nom": "Libye",
+   "officiel": "Grande République arabe libyenne populaire et socialiste",
+   "iso": "LY",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ly.svg"
+  },
+  {
+   "nom": "Liechtenstein",
+   "officiel": "Principauté du Liechtenstein",
+   "iso": "LI",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-li.svg"
+  },
+  {
+   "nom": "Lituanie",
+   "officiel": "République de Lituanie",
+   "iso": "LT",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-lt.svg"
+  },
+  {
+   "nom": "Luxembourg",
+   "officiel": "Grand-Duché de Luxembourg",
+   "iso": "LU",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-lu.svg"
+  },
+  {
+   "nom": "Macédoine du Nord",
+   "officiel": "République de Macédoine du Nord",
+   "iso": "MK",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mk.svg"
+  },
+  {
+   "nom": "Madagascar",
+   "officiel": "République de Madagascar",
+   "iso": "MG",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mg.svg"
+  },
+  {
+   "nom": "Malaisie",
+   "officiel": "Fédération de Malaisie",
+   "iso": "MY",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-my.svg"
+  },
+  {
+   "nom": "Malawi",
+   "officiel": "République du Malawi",
+   "iso": "MW",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mw.svg"
+  },
+  {
+   "nom": "Maldives",
+   "officiel": "République des Maldives",
+   "iso": "MV",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mv.svg"
+  },
+  {
+   "nom": "Mali",
+   "officiel": "République du Mali",
+   "iso": "ML",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ml.svg"
+  },
+  {
+   "nom": "Malte",
+   "officiel": "République de Malte",
+   "iso": "MT",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mt.svg"
+  },
+  {
+   "nom": "Maroc",
+   "officiel": "Royaume du Maroc",
+   "iso": "MA",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ma.svg"
+  },
+  {
+   "nom": "Maurice",
+   "officiel": "République de Maurice",
+   "iso": "MU",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mu.svg"
+  },
+  {
+   "nom": "Mauritanie",
+   "officiel": "République islamique de Mauritanie",
+   "iso": "MR",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mr.svg"
+  },
+  {
+   "nom": "Mexique",
+   "officiel": "États-Unis du Mexique",
+   "iso": "MX",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mx.svg"
+  },
+  {
+   "nom": "Micronésie",
+   "officiel": "États fédérés de Micronésie",
+   "iso": "FM",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-fm.svg"
+  },
+  {
+   "nom": "Moldavie",
+   "officiel": "République de Moldavie",
+   "iso": "MD",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-md.svg"
+  },
+  {
+   "nom": "Monaco",
+   "officiel": "Principauté de Monaco",
+   "iso": "MC",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mc.svg"
+  },
+  {
+   "nom": "Mongolie",
+   "officiel": "Mongolie",
+   "iso": "MN",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mn.svg"
+  },
+  {
+   "nom": "Monténégro",
+   "officiel": "Monténégro",
+   "iso": "ME",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-me.svg"
+  },
+  {
+   "nom": "Mozambique",
+   "officiel": "République du Mozambique",
+   "iso": "MZ",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-mz.svg"
+  },
+  {
+   "nom": "Namibie",
+   "officiel": "République de Namibie",
+   "iso": "NA",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-na.svg"
+  },
+  {
+   "nom": "Nauru",
+   "officiel": "République de Nauru",
+   "iso": "NR",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-nr.svg"
+  },
+  {
+   "nom": "Népal",
+   "officiel": "République du Népal",
+   "iso": "NP",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-np.svg"
+  },
+  {
+   "nom": "Nicaragua",
+   "officiel": "République du Nicaragua",
+   "iso": "NI",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ni.svg"
+  },
+  {
+   "nom": "Niger",
+   "officiel": "République du Niger",
+   "iso": "NE",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ne.svg"
+  },
+  {
+   "nom": "Nigéria",
+   "officiel": "République fédérale du Nigeria",
+   "iso": "NG",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ng.svg"
+  },
+  {
+   "nom": "Norvège",
+   "officiel": "Royaume de Norvège",
+   "iso": "NO",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-no.svg"
+  },
+  {
+   "nom": "Nouvelle-Zélande",
+   "officiel": "Nouvelle-Zélande",
+   "iso": "NZ",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-nz.svg"
+  },
+  {
+   "nom": "Oman",
+   "officiel": "Sultanat d'Oman",
+   "iso": "OM",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-om.svg"
+  },
+  {
+   "nom": "Ouganda",
+   "officiel": "République de l'Ouganda",
+   "iso": "UG",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ug.svg"
+  },
+  {
+   "nom": "Ouzbékistan",
+   "officiel": "République d'Ouzbékistan",
+   "iso": "UZ",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-uz.svg"
+  },
+  {
+   "nom": "Pakistan",
+   "officiel": "République islamique du Pakistan",
+   "iso": "PK",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-pk.svg"
+  },
+  {
+   "nom": "Palaos",
+   "officiel": "République des Palaos (Palau)",
+   "iso": "PW",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-pw.svg"
+  },
+  {
+   "nom": "Palestine",
+   "officiel": "État de Palestine",
+   "iso": "PS",
+   "continent": "Asie",
+   "statut": "Observateur à l’ONU",
+   "drapeau": "/d/flag-ps.svg"
+  },
+  {
+   "nom": "Panama",
+   "officiel": "République du Panama",
+   "iso": "PA",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-pa.svg"
+  },
+  {
+   "nom": "Papouasie-Nouvelle-Guinée",
+   "officiel": "État indépendant de Papouasie-Nouvelle-Guinée",
+   "iso": "PG",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-pg.svg"
+  },
+  {
+   "nom": "Paraguay",
+   "officiel": "République du Paraguay",
+   "iso": "PY",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-py.svg"
+  },
+  {
+   "nom": "Pays-Bas",
+   "officiel": "Pays-Bas",
+   "iso": "NL",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-nl.svg"
+  },
+  {
+   "nom": "Pérou",
+   "officiel": "République du Pérou",
+   "iso": "PE",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-pe.svg"
+  },
+  {
+   "nom": "Philippines",
+   "officiel": "République des Philippines",
+   "iso": "PH",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ph.svg"
+  },
+  {
+   "nom": "Pologne",
+   "officiel": "République de Pologne",
+   "iso": "PL",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-pl.svg"
+  },
+  {
+   "nom": "Portugal",
+   "officiel": "République portugaise",
+   "iso": "PT",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-pt.svg"
+  },
+  {
+   "nom": "Qatar",
+   "officiel": "État du Qatar",
+   "iso": "QA",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-qa.svg"
+  },
+  {
+   "nom": "République centrafricaine",
+   "officiel": "République centrafricaine",
+   "iso": "CF",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cf.svg"
+  },
+  {
+   "nom": "République démocratique du Congo",
+   "officiel": "République démocratique du Congo",
+   "iso": "CD",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cd.svg"
+  },
+  {
+   "nom": "République dominicaine",
+   "officiel": "République Dominicaine",
+   "iso": "DO",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-do.svg"
+  },
+  {
+   "nom": "Roumanie",
+   "officiel": "Roumanie",
+   "iso": "RO",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ro.svg"
+  },
+  {
+   "nom": "Royaume-Uni",
+   "officiel": "Royaume-Uni de Grande-Bretagne et d'Irlande du Nord",
+   "iso": "GB",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-gb.svg"
+  },
+  {
+   "nom": "Russie",
+   "officiel": "Fédération de Russie",
+   "iso": "RU",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ru.svg"
+  },
+  {
+   "nom": "Rwanda",
+   "officiel": "République rwandaise",
+   "iso": "RW",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-rw.svg"
+  },
+  {
+   "nom": "Saint-Christophe-et-Niévès",
+   "officiel": "Fédération de Saint-Christophe-et-Niévès",
+   "iso": "KN",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-kn.svg"
+  },
+  {
+   "nom": "Saint-Marin",
+   "officiel": "République de Saint-Marin",
+   "iso": "SM",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sm.svg"
+  },
+  {
+   "nom": "Saint-Vincent-et-les-Grenadines",
+   "officiel": "Saint-Vincent-et-les Grenadines",
+   "iso": "VC",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-vc.svg"
+  },
+  {
+   "nom": "Sainte-Lucie",
+   "officiel": "Sainte-Lucie",
+   "iso": "LC",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-lc.svg"
+  },
+  {
+   "nom": "Salvador",
+   "officiel": "République du Salvador",
+   "iso": "SV",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sv.svg"
+  },
+  {
+   "nom": "Samoa",
+   "officiel": "Samoa",
+   "iso": "WS",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ws.svg"
+  },
+  {
+   "nom": "Sao Tomé-et-Principe",
+   "officiel": "République démocratique de São Tomé et Príncipe",
+   "iso": "ST",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-st.svg"
+  },
+  {
+   "nom": "Sénégal",
+   "officiel": "République du Sénégal",
+   "iso": "SN",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sn.svg"
+  },
+  {
+   "nom": "Serbie",
+   "officiel": "République de Serbie",
+   "iso": "RS",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-rs.svg"
+  },
+  {
+   "nom": "Seychelles",
+   "officiel": "République des Seychelles",
+   "iso": "SC",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sc.svg"
+  },
+  {
+   "nom": "Sierra Leone",
+   "officiel": "République de Sierra Leone",
+   "iso": "SL",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sl.svg"
+  },
+  {
+   "nom": "Singapour",
+   "officiel": "République de Singapour",
+   "iso": "SG",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sg.svg"
+  },
+  {
+   "nom": "Slovaquie",
+   "officiel": "République slovaque",
+   "iso": "SK",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sk.svg"
+  },
+  {
+   "nom": "Slovénie",
+   "officiel": "République de Slovénie",
+   "iso": "SI",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-si.svg"
+  },
+  {
+   "nom": "Somalie",
+   "officiel": "République fédérale de Somalie",
+   "iso": "SO",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-so.svg"
+  },
+  {
+   "nom": "Soudan",
+   "officiel": "République du Soudan",
+   "iso": "SD",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sd.svg"
+  },
+  {
+   "nom": "Soudan du Sud",
+   "officiel": "République du Soudan du Sud",
+   "iso": "SS",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ss.svg"
+  },
+  {
+   "nom": "Sri Lanka",
+   "officiel": "République démocratique socialiste du Sri Lanka",
+   "iso": "LK",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-lk.svg"
+  },
+  {
+   "nom": "Suède",
+   "officiel": "Royaume de Suède",
+   "iso": "SE",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-se.svg"
+  },
+  {
+   "nom": "Suisse",
+   "officiel": "Confédération suisse",
+   "iso": "CH",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ch.svg"
+  },
+  {
+   "nom": "Suriname",
+   "officiel": "République du Suriname",
+   "iso": "SR",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sr.svg"
+  },
+  {
+   "nom": "Syrie",
+   "officiel": "République arabe syrienne",
+   "iso": "SY",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-sy.svg"
+  },
+  {
+   "nom": "Tadjikistan",
+   "officiel": "République du Tadjikistan",
+   "iso": "TJ",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-tj.svg"
+  },
+  {
+   "nom": "Taïwan",
+   "officiel": "République de Chine (Taïwan)",
+   "iso": "TW",
+   "continent": "Asie",
+   "statut": "Reconnu par une partie des États",
+   "drapeau": "/d/flag-tw.svg"
+  },
+  {
+   "nom": "Tanzanie",
+   "officiel": "République -Unie de Tanzanie",
+   "iso": "TZ",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-tz.svg"
+  },
+  {
+   "nom": "Tchad",
+   "officiel": "République du Tchad",
+   "iso": "TD",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-td.svg"
+  },
+  {
+   "nom": "Tchéquie",
+   "officiel": "République tchèque",
+   "iso": "CZ",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-cz.svg"
+  },
+  {
+   "nom": "Thaïlande",
+   "officiel": "Royaume de Thaïlande",
+   "iso": "TH",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-th.svg"
+  },
+  {
+   "nom": "Timor oriental",
+   "officiel": "République démocratique du Timor oriental",
+   "iso": "TL",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-tl.svg"
+  },
+  {
+   "nom": "Togo",
+   "officiel": "République togolaise",
+   "iso": "TG",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-tg.svg"
+  },
+  {
+   "nom": "Tonga",
+   "officiel": "Royaume des Tonga",
+   "iso": "TO",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-to.svg"
+  },
+  {
+   "nom": "Trinité-et-Tobago",
+   "officiel": "République de Trinité-et-Tobago",
+   "iso": "TT",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-tt.svg"
+  },
+  {
+   "nom": "Tunisie",
+   "officiel": "République tunisienne",
+   "iso": "TN",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-tn.svg"
+  },
+  {
+   "nom": "Turkménistan",
+   "officiel": "Turkménistan",
+   "iso": "TM",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-tm.svg"
+  },
+  {
+   "nom": "Turquie",
+   "officiel": "République de Turquie",
+   "iso": "TR",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-tr.svg"
+  },
+  {
+   "nom": "Tuvalu",
+   "officiel": "Tuvalu",
+   "iso": "TV",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-tv.svg"
+  },
+  {
+   "nom": "Ukraine",
+   "officiel": "Ukraine",
+   "iso": "UA",
+   "continent": "Europe",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ua.svg"
+  },
+  {
+   "nom": "Uruguay",
+   "officiel": "République orientale de l'Uruguay",
+   "iso": "UY",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-uy.svg"
+  },
+  {
+   "nom": "Vanuatu",
+   "officiel": "République de Vanuatu",
+   "iso": "VU",
+   "continent": "Océanie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-vu.svg"
+  },
+  {
+   "nom": "Vatican",
+   "officiel": "Cité du Vatican",
+   "iso": "VA",
+   "continent": "Europe",
+   "statut": "Observateur à l’ONU",
+   "drapeau": "/d/flag-va.svg"
+  },
+  {
+   "nom": "Venezuela",
+   "officiel": "République bolivarienne du Venezuela",
+   "iso": "VE",
+   "continent": "Amériques",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ve.svg"
+  },
+  {
+   "nom": "Viêt Nam",
+   "officiel": "République socialiste du Viêt Nam",
+   "iso": "VN",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-vn.svg"
+  },
+  {
+   "nom": "Yémen",
+   "officiel": "République du Yémen",
+   "iso": "YE",
+   "continent": "Asie",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-ye.svg"
+  },
+  {
+   "nom": "Zambie",
+   "officiel": "République de Zambie",
+   "iso": "ZM",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-zm.svg"
+  },
+  {
+   "nom": "Zimbabwe",
+   "officiel": "République du Zimbabwe",
+   "iso": "ZW",
+   "continent": "Afrique",
+   "statut": "Membre de l’ONU",
+   "drapeau": "/d/flag-zw.svg"
+  }
+ ]
+}
