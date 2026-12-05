@@ -12,18 +12,27 @@
   const fin2 = w => [w.r + w.dr * (w.w.length - 1), w.c + w.dc * (w.w.length - 1)];
 
   function ecran() {
-    C.corps.innerHTML = '<div class="mm-haut"><span id="mmInfo"></span><span id="mmTemps"></span></div><div class="mm-zone" id="mmZone"><div class="mm-grille" id="mmGrille"></div></div><div class="mm-mots" id="mmMots" aria-live="polite"></div>';
+    C.corps.innerHTML = '<div class="mm-haut"><span id="mmInfo"></span><span id="mmTemps"></span></div><div class="mm-zone" id="mmZone"><div class="mm-grille" id="mmGrille"></div></div><div class="mm-bas"><p class="mm-titre">Trouve les mots</p><div class="mm-mots" id="mmMots" aria-live="polite"></div></div>';
     const g = $("#mmGrille"), N = G.size;
     g.style.setProperty("--n", N);
     g.innerHTML = G.grid.map((ligne, r) => [...ligne].map((l, c) => '<span class="mm-c" data-r="' + r + '" data-c="' + c + '">' + l + "</span>").join("")).join("") + '<div class="mm-caps" id="mmCaps"></div><div class="mm-sel" id="mmSel" hidden></div>';
     taille(); addEventListener("resize", taille);
     g.addEventListener("pointerdown", bas); g.addEventListener("pointermove", bouge); g.addEventListener("pointerup", haut); g.addEventListener("pointercancel", () => { sel = null; $("#mmSel").hidden = true; });
-    mots(); caps();
+    mots(); caps(); taille(); requestAnimationFrame(() => C && taille());   // 05/12 : la taille dépend aussi de la hauteur du panneau des mots
   }
-  function taille() { const z = $("#mmZone"); if (!z) return; const s = Math.max(20, Math.min(46, Math.floor((z.clientWidth - 16) / G.size))); $("#mmGrille").style.setProperty("--s", s + "px"); caps(); }
+  // 05/12 : chaque lettre est une tuile séparée des autres par un petit espace (GAP) ; la grille est centrée dans la place libre
+  let GAP = 4;
+  function taille() {
+    const z = $("#mmZone"); if (!z) return; const n = G.size, h = $(".mm-haut"), b = $(".mm-bas");
+    const libre = C.corps.clientHeight - (h ? h.offsetHeight : 0) - (b ? b.offsetHeight + 22 : 0) - 16;   // hauteur restante, sans compter la grille elle-même
+    const cote = Math.min(z.clientWidth - 20, Math.max(libre, 200));
+    const s = Math.max(18, Math.min(54, Math.floor(cote / (n + 0.14 * (n - 1))))); GAP = Math.max(3, Math.round(s * 0.14));
+    const g = $("#mmGrille"); g.style.setProperty("--s", s + "px"); g.style.setProperty("--g", GAP + "px"); caps();
+  }
+  const pasG = () => ($("#mmGrille").getBoundingClientRect().width + GAP) / G.size;   // tuile + espace
   function cellule(e) {
-    const g = $("#mmGrille"), r = g.getBoundingClientRect(), s = r.width / G.size;
-    return [Math.max(0, Math.min(G.size - 1, Math.floor((e.clientY - r.top) / s))), Math.max(0, Math.min(G.size - 1, Math.floor((e.clientX - r.left) / s)))];
+    const g = $("#mmGrille"), r = g.getBoundingClientRect(), q = pasG();
+    return [Math.max(0, Math.min(G.size - 1, Math.floor((e.clientY - r.top + GAP / 2) / q))), Math.max(0, Math.min(G.size - 1, Math.floor((e.clientX - r.left + GAP / 2) / q)))];
   }
   function bas(e) { if (!jouable()) return; e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {} const a = cellule(e); sel = { a, b: a }; dessineSel(); }
   function bouge(e) {
@@ -50,7 +59,7 @@
     if (pris(i)) return; P.trouves.push({ i, g: qui, prov: provisoire }); C.SONS.ok(); caps(); mots();
     if (!P.multi) { P.score = P.trouves.length; C.score(P.score); garde(); if (P.trouves.length === G.words.length) fin(); }
   }
-  function centre(r, c) { const s = $("#mmGrille").getBoundingClientRect().width / G.size; return [c * s + s / 2, r * s + s / 2, s]; }
+  function centre(r, c) { const q = pasG(), s = q - GAP; return [c * q + s / 2, r * q + s / 2, s]; }
   function capsule(a, b, coul, cls) {
     const [x1, y1, s] = centre(a[0], a[1]), [x2, y2] = centre(b[0], b[1]), L = Math.hypot(x2 - x1, y2 - y1), H = s * 0.78, ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
     return '<i class="' + cls + '" style="left:' + ((x1 + x2) / 2 - (L + H) / 2) + "px;top:" + ((y1 + y2) / 2 - H / 2) + "px;width:" + (L + H) + "px;height:" + H + "px;border-radius:" + H / 2 + "px;transform:rotate(" + ang + "deg);--k:" + coul + '"></i>';
