@@ -310,6 +310,7 @@
       const sous = [];
       if (l.fav && J[l.fav]) sous.push(JEU_IC[l.fav] + N + esc(J[l.fav]));
       if (l.serie >= 2) sous.push(RT.icone("flamme", "or") + N + l.serie + " j");
+      if (l.med && (l.med[0] + l.med[1] + l.med[2])) sous.push('<span class="mdls">' + RT.pastillesMed(l.med) + "</span>");
       return '<li data-n="' + esc(l.name) + '" class="' + (moi ? "moi" : "") + (rang <= 3 ? " r" + rang : "") + '"><span class="rg">' + rang + "</span>" + vignette(l.skin, l.name, l.actif, 38) +
         '<span class="nm"><span class="n1">' + esc(l.name) + (rang === 1 ? " " + RT.icone("couronne", "or") : "") + (moi ? " (toi)" : "") + (per === "g" ? tendance(l.tend) : "") + '</span><span class="n2">' + sous.join(" · ") + "</span></span>" +
         '<span class="pt"><b>' + pts(l.pts) + "</b>" + (per === "g" && l.sem > 0 ? '<span class="sem">+' + Math.round(l.sem).toLocaleString("fr-FR") + N + "cette sem.</span>" : "") + "</span></li>";
@@ -434,7 +435,16 @@
   function ficheHTML(f, moi) {
     const qui = moi ? "Mes" : "Ses", vide = t => '<p class="vide fi-vide">' + t + "</p>";
     const maxp = Math.max(1, ...f.jeux.map(j => j.pts));
-    let h = '<div class="mc-s fi-s"><div><b>' + f.parties + "</b><span>partie" + (f.parties > 1 ? "s" : "") + "</span></div><div><b>" + RT.icone("trophee", "or") + N + f.victoires + "</b><span>victoire" + (f.victoires > 1 ? "s" : "") + " à plusieurs</span></div><div><b>" + RT.icone("flamme", "or") + N + f.serie + "</b><span>jour" + (f.serie > 1 ? "s" : "") + " d'affilée</span></div></div>";
+    // 05/12 : niveau du joueur (selon ses points) et médailles par jeu
+    const NOMJ = { tranche: "Tranche-mots", vraifaux: "Vrai ou faux", serpent: "Serpent des mots", magnetico: "Magnético", meles: "Mots mêlés", fleches: "Mots fléchés" };
+    let niv = "";
+    if (f.niveau) { const nv = f.niveau, pr = nv.seuil ? Math.max(0, Math.min(100, (f.pts - nv.min) / (nv.seuil - nv.min) * 100)) : 100;
+      niv = '<section class="carte fi-b fi-niv"><div class="fn-h"><b>' + esc(nv.nom) + "</b>" + (nv.suivant ? "<span>" + pts(Math.max(0, nv.seuil - f.pts)) + " pour devenir " + esc(nv.suivant) + "</span>" : "<span>Niveau maximum</span>") + '</div><div class="fn-barre"><i style="width:' + pr.toFixed(0) + '%"></i></div>';
+      const md = f.med || { jeux: {} }, lj = Object.keys(NOMJ);
+      niv += '<ul class="fi-meds">' + lj.map(j => { const x = md.jeux[j] || {}; return '<li><span class="fi-ic">' + JEU_IC[j] + '</span><span class="fi-n"><b>' + NOMJ[j] + "</b></span>" +
+        [["facile", "bronze"], ["normal", "argent"], ["difficile", "or"]].map(([n, t]) => { const c = x[n] || 0; return '<span class="mdl ' + t + (c >= 5 ? "" : " pas") + '" title="' + (n === "facile" ? "Facile" : n === "normal" ? "Normal" : "Difficile") + " : " + c + '/5">' + RT.icone("medaille") + (c >= 5 ? "" : c + "/5") + "</span>"; }).join("") + "</li>"; }).join("") + "</ul>";
+      niv += '<p class="muet fi-aide">Bronze en Facile, argent en Normal, or en Difficile : 5 parties réussies. Plus c\'est difficile, plus ça rapporte (×1, ×1,5, ×2).</p></section>'; }
+    let h = niv + '<div class="mc-s fi-s"><div><b>' + f.parties + "</b><span>partie" + (f.parties > 1 ? "s" : "") + "</span></div><div><b>" + RT.icone("trophee", "or") + N + f.victoires + "</b><span>victoire" + (f.victoires > 1 ? "s" : "") + " à plusieurs</span></div><div><b>" + RT.icone("flamme", "or") + N + f.serie + "</b><span>jour" + (f.serie > 1 ? "s" : "") + " d'affilée</span></div></div>";
     h += '<section class="carte fi-b"><h3 class="sous">' + qui + " jeux</h3>" + (f.jeux.length ? '<ul class="fi-jeux">' + f.jeux.map(j => '<li><span class="fi-ic">' + JEU_IC[j.g] + '</span><span class="fi-n"><b>' + esc(j.nom) + "</b><small>" + (j.n ? j.n + " partie" + (j.n > 1 ? "s" : "") + (j.v || j.d ? " · " + j.v + " gagnée" + (j.v > 1 ? "s" : "") + ", " + j.d + " perdue" + (j.d > 1 ? "s" : "") : "") : "") + '</small><i class="fi-bar"><i style="width:' + Math.max(4, Math.round(100 * j.pts / maxp)) + '%"></i></i></span><span class="fi-p">' + pts(j.pts) + "</span></li>").join("") + "</ul>" : vide("Aucune partie pour l'instant.")) + "</section>";
     h += '<section class="carte fi-b"><h3 class="sous">' + qui + " adversaires</h3>" + (f.adv.length ? '<ul class="fi-adv">' + f.adv.map(a => '<li data-n="' + esc(a.name) + '">' + vignette(a.skin, a.name, false, 40) + '<span class="fi-n"><b>' + esc(a.name) + "</b><small>" + a.n + " partie" + (a.n > 1 ? "s" : "") + " ensemble</small></span>" + '<span class="fi-vd"><b class="v">' + a.v + '</b><i>–</i><b class="d">' + a.d + "</b></span></li>").join("") + '</ul><p class="muet fi-l">Victoires – défaites contre chaque joueur.</p>' : vide(moi ? "Défie un joueur de ton salon : il apparaîtra ici." : "Pas encore de partie à plusieurs.")) + "</section>";
     h += '<section class="carte fi-b"><h3 class="sous">Dernières parties</h3>' + (f.jx.length ? '<ul class="fi-hist">' + f.jx.map(e => { const r = e.res ? RES[e.res] : ["Seul", "s"];

@@ -766,7 +766,7 @@ async function ficheJoueur(qui) {
   const sk = await skinsOf([qui].concat(advs.map(a => a.name))); advs.forEach(a => { if (sk[a.name]) a.skin = sk[a.name]; });
   const jx = (p.jx || []).map(e => ({ ...e, nom: JEUX_NOM[e.g] || e.g }));
   const tot = jeux.reduce((s, j) => ({ n: s.n + j.n, v: s.v + j.v, d: s.d + j.d }), { n: 0, v: 0, d: 0 });
-  return [200, { name: qui, skin: sk[qui] || "", rang: r.me ? r.me.rank : null, pts: Math.round((p.pts && p.pts.tot) || 0), serie: serieOf(p), fav: favOf(p), favNom: JEUX_NOM[favOf(p)] || "", jeux, adv: advs, jx, parties: tot.n, victoires: tot.v, defaites: tot.d, actif: !!(p.seen && Date.now() - p.seen < 3600e3) }];
+  return [200, { name: qui, skin: sk[qui] || "", rang: r.me ? r.me.rank : null, niveau: rangJoueur((p.pts && p.pts.tot) || 0), med: medailles(p), pts: Math.round((p.pts && p.pts.tot) || 0), serie: serieOf(p), fav: favOf(p), favNom: JEUX_NOM[favOf(p)] || "", jeux, adv: advs, jx, parties: tot.n, victoires: tot.v, defaites: tot.d, actif: !!(p.seen && Date.now() - p.seen < 3600e3) }];
 }
 function journalSolo(p, game, pts) {
   p.jx = Array.isArray(p.jx) ? p.jx : []; const d = p.jx[0];
@@ -870,7 +870,7 @@ async function statsInfo(me, periode) {
   if (periode === "g") { const c = await champInfo(me); devant = c.devant; liste.total = c.joueurs; }
   const noms = [...new Set(lignes.map(l => l.name).concat(moi ? [moi.name] : []).concat(devant ? [devant.name] : []))];
   const semaine = await perTop(keyW, 1, null);
-  const enrich = async (l, rang) => { const p = await getPlayer(l.name); const o = { ...l }; o.fav = favOf(p); o.serie = serieOf(p); o.actif = !!(p && p.seen && Date.now() - p.seen < 3600e3);
+  const enrich = async (l, rang) => { const p = await getPlayer(l.name); const o = { ...l }; o.fav = favOf(p); o.serie = serieOf(p); { const md = medailles(p); o.med = [md.or, md.argent, md.bronze]; } o.actif = !!(p && p.seen && Date.now() - p.seen < 3600e3);
     if (periode === "g") { const r0 = snap[l.name]; o.tend = r0 && rang ? r0 - rang : null; }
     try { o.sem = REDIS ? Math.round(Number(await redis(["ZSCORE", "rank:" + keyW, l.name])) || 0) : Math.round((PER.get(keyW) || new Map()).get(l.name) || 0); } catch { o.sem = 0; }
     return o; };
@@ -1172,14 +1172,21 @@ async function champInfo(me) {
 // ===== 29/11 : jeux d'action de l'appli (Tranche-mots, Vrai ou faux express) =====
 // « start » ouvre une partie (jeton gardé en mémoire, 30 min) ; « fin » donne les points une seule fois par partie.
 // Contrôles : partie d'au moins 8 s, score plafonné selon la durée réelle, 150 pts par jour et par jeu au plus.
-const ACT_JEUX = { tranche: { parSec: 1.6 }, vraifaux: { parSec: 2.2 }, serpent: { parSec: 1.2 }, magnetico: { parSec: 0.5 }, meles: { parSec: 0.3 }, fleches: { parSec: 0.2 } }, ACT_CAP = 150, ACTS = new Map();
+// 05/12 : points selon la difficulté (Facile ×1, Normal ×1,5, Difficile ×2) ; médailles par jeu et par niveau (bronze = Facile,
+// argent = Normal, or = Difficile) après 5 parties réussies à ce niveau ; « réussie » = score d'au moins « reussi » (Magnético : 5 mots…).
+const ACT_JEUX = { tranche: { parSec: 1.6, reussi: 20 }, vraifaux: { parSec: 2.2, reussi: 15 }, serpent: { parSec: 1.2, reussi: 15 }, magnetico: { parSec: 0.5, reussi: 15 }, meles: { parSec: 0.3, reussi: 1 }, fleches: { parSec: 0.2, reussi: 1 } }, ACT_CAP = 150, ACTS = new Map();
+const NIV_MULT = { facile: 1, normal: 1.5, difficile: 2 }, MED_NIV = { facile: "bronze", normal: "argent", difficile: "or" }, MED_OBJ = 5;
+const RANGS = [["Apprenti", 0], ["Joueur", 100], ["Expert", 500], ["Maître", 2000], ["Légende", 5000]];
+function rangJoueur(pts) { let i = 0; while (i + 1 < RANGS.length && pts >= RANGS[i + 1][1]) i++; return { nom: RANGS[i][0], min: RANGS[i][1], suivant: RANGS[i + 1] ? RANGS[i + 1][0] : null, seuil: RANGS[i + 1] ? RANGS[i + 1][1] : null }; }
+function medailles(p) { const m = (p && p.med) || {}, out = { or: 0, argent: 0, bronze: 0, jeux: {} };
+  for (const j in m) { out.jeux[j] = {}; for (const n in MED_NIV) { const c = Number(m[j][n]) || 0; out.jeux[j][n] = Math.min(c, MED_OBJ); if (c >= MED_OBJ) out[MED_NIV[n]]++; } } return out; }
 async function actApi(b, out) {
   const jeu = String(b.jeu || ""), cfg = ACT_JEUX[jeu]; if (!cfg) return out(400, { error: "jeu" });
   const name = normPseudo(b.name); let p = null;
   if (PSEUDO_RE.test(name) && b.token) { try { const q = await getPlayer(name); if (tokOk(q, b.token)) p = q; } catch {} }
   if (!p || isGuest(name)) return out(200, { invite: 1 });
   if (b.op === "start") {
-    const gid = crypto.randomBytes(9).toString("base64url"); ACTS.set(gid, { name, jeu, t0: Date.now() });
+    const gid = crypto.randomBytes(9).toString("base64url"), niv = NIV_MULT[b.niv] ? b.niv : "normal"; ACTS.set(gid, { name, jeu, niv, t0: Date.now() });
     if (ACTS.size > 5000) for (const [k, v] of ACTS) if (Date.now() - v.t0 > 1800e3) ACTS.delete(k);
     statAdd(jeu + ":ouverte-solo"); return out(200, { gid });
   }
@@ -1189,9 +1196,14 @@ async function actApi(b, out) {
     let sc = Math.max(0, Math.min(Math.round(Number(b.score) || 0), Math.round(dur * cfg.parSec) + 5));
     if (dur < 8) sc = 0;
     const day = DAYKEY(); p.act = p.act && typeof p.act === "object" ? p.act : {}; const j = p.act[jeu] && p.act[jeu].d === day ? p.act[jeu] : { d: day, p: 0, n: 0 };
-    const add = Math.max(0, Math.min(sc, ACT_CAP - j.p)); j.p += add; j.n++; j.best = Math.max(j.best || 0, sc); p.act[jeu] = j;
-    let gain = 0; if (add) gain = await addPoints(name, p, jeu, add, { sc }); else journal(p, { g: jeu, pts: 0, sc }); statAdd(jeu + ":finie"); savePlayer(name);
-    return out(200, { gain: Math.round(gain * 10) / 10, plafond: j.p >= ACT_CAP, jour: j.p, cap: ACT_CAP });
+    const niv = s.niv || "normal", mult = NIV_MULT[niv] || 1;
+    const add = Math.max(0, Math.min(Math.round(sc * mult), ACT_CAP - j.p)); j.p += add; j.n++; j.best = Math.max(j.best || 0, sc); p.act[jeu] = j;
+    let med = null;
+    if (sc >= cfg.reussi) { p.med = p.med && typeof p.med === "object" ? p.med : {}; const mj = p.med[jeu] = p.med[jeu] || {}; mj[niv] = (Number(mj[niv]) || 0) + 1;
+      med = { type: MED_NIV[niv], n: Math.min(mj[niv], MED_OBJ), obj: MED_OBJ, nouvelle: mj[niv] === MED_OBJ }; }
+    else { const c = Number(((p.med || {})[jeu] || {})[niv]) || 0; med = { type: MED_NIV[niv], n: Math.min(c, MED_OBJ), obj: MED_OBJ, nouvelle: false, rate: true }; }
+    let gain = 0; if (add) gain = await addPoints(name, p, jeu, add, { sc }); else journal(p, { g: jeu, pts: 0, sc }); statAdd(jeu + ":finie"); if (med && med.nouvelle) statAdd("medaille:" + med.type); savePlayer(name);
+    return out(200, { gain: Math.round(gain * 10) / 10, plafond: j.p >= ACT_CAP, jour: j.p, cap: ACT_CAP, niv, mult, med });
   }
   return out(400, { error: "op" });
 }

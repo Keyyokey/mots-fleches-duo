@@ -180,7 +180,7 @@
   async function fin() {
     phase = "fini"; P.fini = true; garde(); C.LS.set("mp-mg-partie", "");
     let txt = P.trouves + " mot" + (P.trouves > 1 ? "s" : "") + " trouvé" + (P.trouves > 1 ? "s" : "") + " sur " + P.mots.length;
-    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "magnetico", gid: P.gid, score: P.trouves * 3 }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; } } catch (e) {}
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "magnetico", gid: P.gid, score: P.trouves * 3 }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
     C.fin({ titre: P.trouves >= 5 ? "Bravo" + C.N + "!" : "Partie terminée", score: P.score, texte: txt, bon: P.trouves >= 5, niv: P.niv,
       detail: '<div class="mg-bilan">' + P.bilan.map(b => '<span class="' + (b.ok ? "ok" : "") + '">' + C.esc(b.mot) + "</span>").join("") + "</div>" });
   }

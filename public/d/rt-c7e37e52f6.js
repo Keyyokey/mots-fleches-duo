@@ -29,6 +29,7 @@
     groupe: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
     eclair: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     bombe: '<circle cx="11" cy="14" r="7"/><path d="m15.5 9.5 2-2"/><path d="M17.5 7.5c.5-2 2-3 3.5-2.5"/><path d="M8 12a3 3 0 0 1 2-2"/>',   // 05/12 : Magnético
+    medaille: '<circle cx="12" cy="15" r="6"/><path d="M8.5 10.2 5 3h4.5l2.5 5M15.5 10.2 19 3h-4.5L12 8"/><path d="m12 12.6.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"/>',
     flocon: '<path d="M12 2v20M4 7l16 10M20 7 4 17"/><path d="m9.5 4 2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/>',
     joy: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2"/>',
     defi: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/><path d="m11 19-6-6"/><path d="m8 16-4 4"/>',
@@ -74,7 +75,15 @@
     peint(choisi); el.querySelectorAll("button").forEach(b => b.onclick = () => { peint(b.dataset.v); if (change) change(b.dataset.v); });
     return choisi;
   }
-  const RT = window.RT = { niveaux, nb, icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
+  // 05/12 : médailles (bronze = Facile, argent = Normal, or = Difficile, après 5 parties réussies) — ligne de fin de partie et pastilles
+  const MEDN = { bronze: "de bronze", argent: "d'argent", or: "d'or" }, NIVX = { facile: "Facile", normal: "Normal", difficile: "Difficile" };
+  function finMed(r) {
+    if (!r || !r.med) return ""; const m = r.med, mult = r.mult && r.mult !== 1 ? '<span class="fin-mult">' + (NIVX[r.niv] || "") + " : points ×" + String(r.mult).replace(".", ",") + "</span>" : "";
+    const t = m.nouvelle ? "Médaille " + MEDN[m.type] + " gagnée" + N + "!" : m.n >= m.obj ? "Médaille " + MEDN[m.type] + " déjà gagnée" : "Médaille " + MEDN[m.type] + " : " + m.n + "/" + m.obj + " parties réussies";
+    return mult + '<span class="fin-med ' + m.type + (m.nouvelle ? " neuve" : "") + '">' + icone("medaille") + t + "</span>";
+  }
+  const pastillesMed = m => !m || !(m[0] + m[1] + m[2]) ? "" : ["or", "argent", "bronze"].map((t, i) => m[i] ? '<span class="mdl ' + t + '" title="' + m[i] + " médaille" + (m[i] > 1 ? "s" : "") + " " + MEDN[t] + '">' + icone("medaille") + m[i] + "</span>" : "").join("");
+  const RT = window.RT = { niveaux, finMed, pastillesMed, nb, icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
 
   // ---------- styles des fenêtres (mêmes couleurs que l'appli, fonctionnent aussi dans les jeux d'action) ----------
   const css = document.createElement("style");

@@ -141,6 +141,7 @@
     if (!GID) { $("#finPts").textContent = "Points non comptés (pas de connexion)."; return; }
     try {
       const r = await api("act", { op: "fin", jeu: CFG.cle, gid: GID, score: sc });
+      { let m = $("#finMed"); if (!m) { m = document.createElement("p"); m.id = "finMed"; m.className = "act-med"; $("#finPts").after(m); } m.innerHTML = window.RT ? RT.finMed(r) : ""; if (r.med && r.med.nouvelle) SON.victoire(); }
       $("#finPts").textContent = r.gain > 0 ? "+" + (window.RT ? RT.nb(r.gain) : r.gain) + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Plafond du jour atteint pour ce jeu : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
     } catch (e) { $("#finPts").textContent = e.message; }
   }
