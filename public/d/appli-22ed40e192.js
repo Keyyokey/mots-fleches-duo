@@ -558,7 +558,7 @@
   // =====================================================================================
   const ESSAIS = 6, DELAI = 140;
   let E = null, TOK = null, saisie = "", occupe = false, actif = false, COURSE = null, poll = 0, mode = "solo";
-  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"];   // 30/11 : Effacer à gauche, Valider à droite (demande de Juvenal, tous les claviers);
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"];   // 05/12 (Juvenal) : Valider à gauche, Effacer à droite, sur tous les claviers
   function echelle() {
     $("#echelle").hidden = mode === "md"; $("#mdTop").hidden = mode !== "md";
     if (mode === "md") { $("#num").textContent = "Mot du jour"; $("#score").textContent = pts(E.pts || 0); const r = ESSAIS - E.essais.length; $("#essais").textContent = E.fini ? (E.ok ? "Trouvé" + N + "!" : "Terminé") : r + " essai" + (r > 1 ? "s" : "") + " restant" + (r > 1 ? "s" : ""); return; }

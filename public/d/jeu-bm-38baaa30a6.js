@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
-  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"], BASE = { facile: 30, normal: 30, difficile: 30 }, VIES = 3;
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"], BASE = { facile: 30, normal: 30, difficile: 30 }, VIES = 3;
   const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.12, t: [2, 5] }, difficile: { rate: 0.06, t: [1.2, 3.5] } };
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
