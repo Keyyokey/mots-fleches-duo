@@ -12,7 +12,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = r
 const MELES = require("./outils/appli/meles_gen.js"), FLECHES = require("./outils/appli/fleches_mots.js");
 
 module.exports = function (D) {
-  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY, creeCourse, creeDuel, send } = D;
+  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY, creeCourse, creeDuel, send, bombe } = D;
   const DIR = path.join(__dirname, "public", "d");
   const fichier = prefixe => { const f = fs.readdirSync(DIR).filter(x => x.startsWith(prefixe) && /-[0-9a-f]{10}\.js$/.test(x)).sort(); return f.length ? path.join(DIR, f[f.length - 1]) : null; };
   const charge = (f, cle) => { const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(f, "utf8"), sb); return sb.window[cle]; };
@@ -35,9 +35,9 @@ module.exports = function (D) {
   const PRES = new Map();          // pseudo → { t, salon, ou, skin }
   const EN_LIGNE = 25e3;
   const enLigne = n => { const x = PRES.get(n); return !!(x && Date.now() - x.t < EN_LIGNE); };
-  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", sp: "Serpent des mots", md: "Mot du jour" };
-  const MOTEUR = { vf: 1, tm: 1, mg: 1, mm: 1, fl: 1 };     // jeux joués avec le moteur commun (les autres ont leur propre course / duel)
-  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, sp: 2 };
+  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", sp: "Serpent des mots", bm: "Bombe à mots", md: "Mot du jour" };
+  const MOTEUR = { vf: 1, tm: 1, mg: 1, mm: 1, fl: 1, bm: 1 };     // jeux joués avec le moteur commun (les autres ont leur propre course / duel)
+  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, sp: 2, bm: 2 };
 
   // ---------------------------------------------------------------- défis
   const DEFIS = new Map();         // id → { id, de, a:[…], jeu, niv, salon, t, rep:{pseudo: true|false}, etat, go }
@@ -131,7 +131,7 @@ module.exports = function (D) {
   const PARTIES = new Map();
   const COMPTE = 3500, REVELE = 2200;
   const DUREE = { vf: 7e3, tm: 30e3, mg: 35e3 }, LIBRE = { mm: 8 * 60e3, fl: 12 * 60e3 }, NB = { vf: 12, tm: 8, mg: 8 };
-  const CLE_JEU = { vf: "vraifaux", tm: "tranche", mg: "magnetico", mm: "meles", fl: "fleches" };
+  const CLE_JEU = { vf: "vraifaux", tm: "tranche", mg: "magnetico", mm: "meles", fl: "fleches", bm: "bombe" };
   const nouveauCode = () => { for (;;) { const c = Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[crypto.randomInt(24)]).join(""); if (!PARTIES.has(c)) return c; } };
 
   function contenu(jeu, niv, R) {
@@ -167,6 +167,8 @@ module.exports = function (D) {
     } else if (jeu === "fl") {
       const lvl = niv === "normal" ? "moyen" : niv, L = grilles(lvl), def = L[Math.floor(R() * L.length)], F = FLECHES.lit(def);
       x.mode = "libre"; x.pub = { id: def.id, lvl }; x.F = F; x.rempli = {}; x.gagnes = {};
+    } else if (jeu === "bm") {   // 05/12 : Bombe à mots à deux, au tour par tour (30 s chacun, 3 cœurs)
+      x.mode = "bombe"; x.vies = Object.fromEntries(noms.map(n => [n, BM_VIES])); x.tour = Math.floor(R() * noms.length); x.syl = ""; x.syls = []; x.utilises = []; x.joues = []; x.nExplo = 0; x.gagnes = {};
     }
     PARTIES.set(x.code, x); statAdd(CLE_JEU[jeu] + ":ouverte-multi");
     return x;
@@ -185,7 +187,23 @@ module.exports = function (D) {
     if (x.mode === "seq") {
       if (x.revele && now >= x.revele.jusqua) { x.revele = null; x.i++; x.tItem = now; if (x.i >= x.items.length) return termine(x); }
       if (!x.revele && now - x.tItem > DUREE[x.jeu]) revele(x, null);
+    } else if (x.mode === "bombe") {
+      if (x.explo) { if (now < x.explo.jusqua) return; x.explo = null; if (x.joueurs.filter(j => !j.parti && x.vies[j.name] > 0).length < 2) return termine(x); return bmManche(x, x.perdant); }
+      if (!x.syl) return bmManche(x, x.joueurs[x.tour].name);
+      if (now - x.tTour > BM_TOUR) bmExplose(x);
     } else if (now - x.debut > LIBRE[x.jeu]) termine(x, "temps");
+  }
+  // ---------- Bombe à mots : manche (nouvelle syllabe), tour suivant, explosion
+  const BM_TOUR = 30e3, BM_VIES = 3, BM_BOUM = 3200;
+  const bmVivant = (x, j) => !j.parti && x.vies[j.name] > 0;
+  function bmSuivant(x) { for (let k = 1; k <= x.joueurs.length; k++) { const t = (x.tour + k) % x.joueurs.length; if (bmVivant(x, x.joueurs[t])) return t; } return x.tour; }
+  function bmManche(x, qui) {
+    x.syl = bombe.syl(x.niv, x.syls); x.syls.push(x.syl); x.joues = []; x.tape = null;
+    const t = x.joueurs.findIndex(j => j.name === qui); x.tour = t >= 0 && bmVivant(x, x.joueurs[t]) ? t : bmSuivant(x); x.tTour = Date.now() + 900;   // le temps de voir arriver la syllabe
+  }
+  function bmExplose(x) {
+    const j = x.joueurs[x.tour]; x.vies[j.name] = Math.max(0, x.vies[j.name] - 1); x.nExplo++; x.perdant = j.name; x.tape = null;
+    x.explo = { qui: j.name, ex: bombe.ex(x.syl, x.utilises), jusqua: Date.now() + BM_BOUM };
   }
   function revele(x, gagnant) {
     const it = x.items[x.i]; if (gagnant) { x.gagnes[x.i] = gagnant; x.joueurs.find(j => j.name === gagnant).pts++; }
@@ -195,6 +213,7 @@ module.exports = function (D) {
     if (x.etat === "fin") return; x.etat = "fin"; x.fin = Date.now(); x.pourquoi = pourquoi || "";
     const max = Math.max(...x.joueurs.map(j => j.pts)), gagnants = x.joueurs.filter(j => j.pts === max && max > 0);
     x.gagnant = gagnants.length === 1 ? gagnants[0].name : null;
+    if (x.mode === "bombe") { const debout = x.joueurs.filter(j => !j.parti && x.vies[j.name] > 0); x.gagnant = debout.length === 1 ? debout[0].name : null; }   // le dernier debout gagne (points = mots trouvés)
     if (pourquoi === "seul") { const reste = x.joueurs.filter(j => !j.parti); if (reste.length === 1) x.gagnant = reste[0].name; }
     statAdd(CLE_JEU[x.jeu] + ":finie-multi");
     const cle = CLE_JEU[x.jeu], day = DAYKEY();
@@ -221,6 +240,10 @@ module.exports = function (D) {
       v.pub = x.pub; v.trouves = Object.entries(x.gagnes).map(([i, g]) => ({ i: +i, g: g.name, l: g.l }));
       if (x.jeu === "fl") v.rempli = x.rempli;
       if (x.etat === "jeu") v.reste = Math.max(0, x.debut + LIBRE[x.jeu] - now);
+    } else if (x.mode === "bombe") {
+      v.syl = x.syl; v.vies = x.vies; v.joues = x.joues; v.nMots = x.utilises.length; v.tape = x.tape; v.nExplo = x.nExplo; v.duree = BM_TOUR;
+      if (x.syl && !x.explo) { v.tour = x.joueurs[x.tour].name; v.reste = Math.max(0, Math.min(BM_TOUR, x.tTour + BM_TOUR - now)); }
+      if (x.explo) v.explo = { qui: x.explo.qui, ex: x.explo.qui === moi ? x.explo.ex : "", reste: Math.max(0, x.explo.jusqua - now) };
     }
     if (x.etat === "fin") { v.gagnant = x.gagnant; v.pourquoi = x.pourquoi; v.gains = Object.fromEntries(x.joueurs.map(j => [j.name, j.gain || 0])); }
     return v;
@@ -234,7 +257,7 @@ module.exports = function (D) {
     if (op !== "quitte" && j.parti && !j.quitte && x.etat !== "fin") j.parti = false;   // revenu (après une actualisation de la page)
     if (op === "quitte") { j.parti = true; j.quitte = true; avance(x); pousse(x); return out(200, vuePartie(x, moi.name)); }
     if (op === "seul") { avance(x); return out(200, vuePartie(x, moi.name)); }
-    if (op === "joue") {
+    if (op === "joue" || op === "tape") {
       avance(x); const now = Date.now();
       if (x.etat !== "jeu" || now < x.debut) return out(200, { refus: "pas encore", ...vuePartie(x, moi.name) });
       if (x.mode === "seq") {
@@ -248,6 +271,15 @@ module.exports = function (D) {
           return out(200, { faux: true, ...vuePartie(x, moi.name) });
         }
         revele(x, moi.name); pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
+      }
+      if (x.mode === "bombe") {
+        if (!x.syl || x.explo) return out(200, { tard: true, ...vuePartie(x, moi.name) });
+        if (x.joueurs[x.tour].name !== moi.name) return out(200, { faux: true, raison: "Ce n'est pas ton tour", ...vuePartie(x, moi.name) });
+        if (op === "tape") { x.tape = { n: moi.name, t: strip(b.rep).slice(0, 20) }; pousse(x); return out(200, { ok: true }); }
+        const r = bombe.mot(b.rep, x.syl); if (r.ok && x.utilises.includes(r.m)) { r.ok = false; r.raison = "Déjà joué dans cette partie"; }
+        if (!r.ok) return out(200, { faux: true, raison: r.raison, ...vuePartie(x, moi.name) });
+        x.utilises.push(r.m); x.joues.push({ m: r.m, q: moi.name }); j.pts++; x.tape = null; x.tour = bmSuivant(x); x.tTour = Date.now();
+        pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
       }
       if (x.jeu === "mm") {
         const i = Number(b.i), m = x.mots[i]; if (!m) return out(400, { error: "mot" });
@@ -278,7 +310,7 @@ module.exports = function (D) {
   // Chaque joueur d'une partie s'abonne par la connexion temps réel (/ws) ; dès que la partie change (point marqué, manche suivante,
   // compte à rebours, mot pris…), le serveur pousse l'état à tout le monde, sans attendre la prochaine interrogation.
   const ABOS = new Map();   // code → Set(ws)
-  const cle = x => [x.etat, x.i, x.revele ? x.revele.i : -1, x.debut > Date.now() ? 1 : 0, x.joueurs.map(j => j.pts + (j.parti ? "p" : "")).join(","), Object.keys(x.gagnes || {}).length].join("|");
+  const cle = x => [x.etat, x.i, x.revele ? x.revele.i : -1, x.debut > Date.now() ? 1 : 0, x.joueurs.map(j => j.pts + (j.parti ? "p" : "")).join(","), Object.keys(x.gagnes || {}).length, x.syl || "", x.utilises ? x.utilises.length : 0, x.nExplo || 0, x.explo ? 1 : 0, x.tape ? x.tape.t : ""].join("|");
   function pousse(x) {
     x.cle = cle(x); const l = ABOS.get(x.code); if (!l || !send) return;
     for (const ws of l) { if (ws.readyState !== 1) { l.delete(ws); continue; } try { send(ws, { t: "pt", v: vuePartie(x, ws.ptNom) }); } catch (e) {} }

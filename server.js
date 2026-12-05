@@ -1184,19 +1184,23 @@ function bmSyllabes() {
   for (const [s, n] of c) { if (s.length === 2 && n >= 3000) r.facile.push(s); else if (s.length === 3 && n >= 1500) r.normal.push(s); else if (s.length === 3 && n >= 400) r.difficile.push(s); }
   BM_SYL = r; return r;
 }
+const BM_FIN = /(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES|ISSIONS|ISSIEZ)$/;
+// 05/12 : outils de Bombe à mots, partagés entre le duel contre l'ordinateur (route bombe) et le duel entre joueurs (appli_rt.js)
+function bmSyl(niv, deja) { const S = bmSyllabes(), l = S[niv] && S[niv].length ? S[niv] : S.normal, d = new Set(Array.isArray(deja) ? deja.slice(-40) : []); let s; for (let t = 0; t < 30; t++) { s = l[crypto.randomInt(l.length)]; if (!d.has(s)) break; } return s; }
+function bmMot(mot, syl) { const m = ML.strip(mot), y = ML.strip(syl).slice(0, 3); if (m.length < 3 || m.length > 25) return { ok: false, raison: "3 lettres au moins" }; if (!y || !m.includes(y)) return { ok: false, raison: "Le mot doit contenir « " + y + " »" }; return ML.valid.has(m) ? { ok: true, m } : { ok: false, raison: "« " + m + " » n'est pas dans le dictionnaire" }; }
+function bmEx(syl, deja) { const y = ML.strip(syl).slice(0, 3), d = new Set(deja || []), l = []; if (!y) return ""; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(y) && !d.has(w) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 60) break; } } return l.length ? l[crypto.randomInt(l.length)] : ""; }
 function bombeApi(b, out, ip) {
   const kb = "bombe:" + ip; if (locked(kb)) return out(429, { error: "trop", msg: "Doucement : réessaie dans un instant." }); fail(kb, 1500, 60e3);   // garde-fou contre les robots (une vraie partie reste loin en dessous)
-  const S = bmSyllabes(), op = b.op;
-  if (op === "syl") { const l = S[b.niv] && S[b.niv].length ? S[b.niv] : S.normal, deja = new Set(Array.isArray(b.deja) ? b.deja.slice(0, 40) : []); let s; for (let t = 0; t < 30; t++) { s = l[crypto.randomInt(l.length)]; if (!deja.has(s)) break; } return out(200, { syl: s }); }
+  const op = b.op;
+  if (op === "syl") return out(200, { syl: bmSyl(b.niv, b.deja) });
   const syl = ML.strip(b.syl).slice(0, 3);
-  if (op === "mot") { const m = ML.strip(b.mot); if (m.length < 3 || m.length > 25) return out(200, { ok: false, raison: "3 lettres au moins" }); if (!syl || !m.includes(syl)) return out(200, { ok: false, raison: "Le mot doit contenir « " + syl + " »" });
-    return out(200, ML.valid.has(m) ? { ok: true } : { ok: false, raison: "« " + m + " » n'est pas dans le dictionnaire" }); }
+  if (op === "mot") { const r = bmMot(b.mot, syl); return out(200, r.ok ? { ok: true } : r); }
   if (op === "bot") {   // 05/12 : mot de l'ordinateur (jamais un mot déjà joué) ; sa force dépend du niveau
     const deja = new Set((Array.isArray(b.deja) ? b.deja : []).slice(0, 200).map(x => ML.strip(x))), maxL = b.niv === "difficile" ? 11 : b.niv === "facile" ? 7 : 9, l = [];
-    if (syl) for (const w of ML.valid) { if (w.length >= 4 && w.length <= maxL && w.includes(syl) && !deja.has(w) && !/(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES|ISSIONS|ISSIEZ)$/.test(w)) { l.push(w); if (l.length >= 120) break; } }
+    if (syl) for (const w of ML.valid) { if (w.length >= 4 && w.length <= maxL && w.includes(syl) && !deja.has(w) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 120) break; } }
     return out(200, { mot: l.length ? l[crypto.randomInt(l.length)] : "" });
   }
-  if (op === "ex") { if (!syl) return out(200, { ex: "" }); const l = []; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(syl) && !/(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES)$/.test(w)) { l.push(w); if (l.length >= 60) break; } } return out(200, { ex: l.length ? l[crypto.randomInt(l.length)] : "" }); }
+  if (op === "ex") return out(200, { ex: bmEx(syl) });
   return out(400, { error: "op" });
 }
 const NIV_MULT = { facile: 1, normal: 1.5, difficile: 2 }, MED_NIV = { facile: "bronze", normal: "argent", difficile: "or" }, MED_OBJ = 5;
@@ -2240,7 +2244,7 @@ function handleHttp(req, res) {
 }
 const RT = require("./appli_rt")({ getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY,
   creeCourse: name => { const c = { code: courseCode(), w: mlpNew(), p: { [name]: mlpPlayer(null) }, order: [name], go: null, at: Date.now(), pub: false, win: null, id: crypto.randomBytes(6).toString("hex") }; c.p[name].w = c.w; COURSES.set(c.code, c); return c.code; },
-  creeDuel: (name, niv) => snkNouveau(name, SNK_NIV.includes(niv) ? niv : "facile", true).code, send });
+  creeDuel: (name, niv) => snkNouveau(name, SNK_NIV.includes(niv) ? niv : "facile", true).code, send, bombe: { syl: bmSyl, mot: bmMot, ex: bmEx } });
 const LOBBY = require("./lobby")({ send, getPlayer, tokOk, normPseudo, PSEUDO_RE, accs, getAcc, saveAcc, redis, REDIS, CAT });
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: MAX_DOC + 4096 });
 // garde-fous (test de charge du 2/11/2026) : connexions par adresse, total, et débit de messages par connexion

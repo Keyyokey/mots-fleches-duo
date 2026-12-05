@@ -1,4 +1,4 @@
-/* Bombe à mots (05/12, v2) : toujours à deux — contre l'ordinateur (ici) ou contre un autre joueur (à venir).
+/* Bombe à mots (05/12, v2) : toujours à deux — contre l'ordinateur ou contre un joueur du salon (partie menée par le serveur, appli_rt.js).
    Une syllabe est posée sur la bombe ; à tour de rôle, chacun doit donner un mot qui la contient (dictionnaire de Mot libre,
    jamais un mot déjà joué). Chacun a SON chrono de 30 s, bien visible, remis à neuf à chaque tour : personne n'est avantagé.
    Les mots déjà joués sur la syllabe restent affichés : ils ne peuvent plus servir.
@@ -57,6 +57,7 @@
     else if (k === "Enter") return valide();
     else if (/^[A-Z]$/.test(k) && saisie.length < 20) { saisie += k; if (C.SONS.touche) C.SONS.touche(); }
     peintSaisie();
+    if (P.multi) { clearTimeout(M.tapeT); M.tapeT = setTimeout(() => RT.api("pt", { op: "tape", code: M.code, rep: saisie }).catch(() => {}), 120); }   // l'adversaire voit le mot s'écrire
   }
   // ---------- déroulé ----------
   async function manche(qui) {
@@ -91,6 +92,7 @@
     if (m.length < 3) return refus("3 lettres au moins");
     if (!m.includes(syl)) return refus("Le mot doit contenir « " + syl + " »");
     if (P.utilises.includes(m)) return refus("Déjà joué dans cette partie");
+    if (P.multi) { envoi = true; const r = await PARTIE.joue(0, m); envoi = false; if (C && r.faux) refus(r.raison || "Pas dans le dictionnaire"); return; }
     envoi = true; let r; try { r = await C.api("bombe", { op: "mot", mot: m, syl }); } catch (e) { r = { ok: false, raison: e.message }; } envoi = false;
     if (!C || phase !== "jeu" || P.tour !== 0) return;
     if (!r.ok) return refus(r.raison || "Pas dans le dictionnaire");
@@ -105,10 +107,13 @@
   }
   function refus(t) { $("#bmMsg").textContent = t; const s = $("#bmSaisie"); s.classList.remove("ko"); void s.offsetWidth; s.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); vibre(40); }
   function flotte(t, ou) { if (reduit) return; const e = document.createElement("b"); e.className = "bm-flotte " + ou; e.textContent = t; $("#bmScene").appendChild(e); e.animate([{ transform: "translate(-50%,0) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-30px) scale(1.2)", opacity: 1, offset: 0.3 }, { transform: "translate(-50%,-70px)", opacity: 0 }], { duration: 900 }).onfinish = () => e.remove(); }
-  async function explose() {
-    const qui = P.tour; phase = "boum"; botT++; P.vies[qui]--; peintVies(); vibre(qui === 0 ? [140, 50, 220] : [60]); if (C.SONS.bombe) C.SONS.bombe();
+  function boum(qui) {
+    phase = "boum"; vibre(qui === 0 ? [140, 50, 220] : [60]); if (C.SONS.bombe) C.SONS.bombe();
     const a = $("#bmArene"), b = $("#bmBombe"); b.className = "bm-bombe boum"; a.classList.remove("secoue", "flash"); void a.offsetWidth; a.classList.add("secoue", "flash");
     $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.add("touche"); setTimeout(() => C && $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.remove("touche"), 900);
+  }
+  async function explose() {
+    const qui = P.tour; botT++; P.vies[qui]--; peintVies(); boum(qui);
     let ex = ""; if (qui === 0) { try { ex = (await C.api("bombe", { op: "ex", syl })).ex || ""; } catch (e) {} }
     if (!C) return; $("#bmMsg").innerHTML = (qui === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (ex ? " Il y avait par exemple <b>" + C.esc(ex) + "</b>." : "") : "Boum" + C.N + "! L'ordinateur perd un cœur.");
     if (P.vies[0] <= 0 || P.vies[1] <= 0) return setTimeout(fin, 1800);
@@ -129,11 +134,42 @@
     $("#bmArene").style.setProperty("--k", k.toFixed(3)); $("#bmAnneau").style.strokeDashoffset = (k * 100).toFixed(2);
     $("#bmArene").classList.toggle("urgence", reste <= 3);
     if (now >= ticProchain) { ticProchain = now + (900 - 720 * k); if (C.SONS.tic) C.SONS.tic(k); if (reste <= 3 && P.tour === 0) vibre(15); }
-    if (reste <= 0) explose();
+    if (reste <= 0) { if (P.multi) phase = "attente"; else explose(); }   // à deux joueurs, c'est le serveur qui fait exploser la bombe
+  }
+  // ---------- 05/12 : contre un joueur du salon — le serveur mène la partie (syllabe, tour, chrono, cœurs) ; ici, on l'affiche
+  let M = null;   // { code, adv, nMots, nExplo }
+  function multi(v) {
+    if (!C || !P || !v.vies) return; const me = (C.moi() || {}).name, adv = v.joueurs.find(j => j.name !== me) || {};
+    if (M.adv !== adv.name) { M.adv = adv.name; $("#bmAdv .bm-av").innerHTML = RT.av(adv.name, adv.skin, 64); $("#bmAdv .bm-nom").textContent = adv.name || ""; C.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[v.niv] || "") + " · contre " + adv.name); }
+    P.vies = [v.vies[me] ?? VIES, v.vies[adv.name] ?? VIES]; peintVies();
+    if (v.syl && v.syl !== syl) {   // nouvelle syllabe
+      syl = v.syl; $("#bmSyl").textContent = syl; saisie = ""; $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
+      const b = $("#bmBombe"); b.className = "bm-bombe"; void b.offsetWidth; b.classList.add("arrive");
+    }
+    P.joues = (v.joues || []).map(x => ({ m: x.m, qui: x.q === me ? 0 : 1 }));
+    if (v.nMots > M.nMots) {   // un mot vient d'être joué : bulle, bombe passée à l'autre
+      const d = P.joues[P.joues.length - 1]; M.nMots = v.nMots;
+      if (d) { P.utilises.push(d.m); bulle(d.qui === 0 ? "#bmMoi" : "#bmAdv", d.m); const b = $("#bmBombe"); b.className = "bm-bombe " + (d.qui === 0 ? "vers-adv" : "vers-moi");
+        if (d.qui === 0) { P.mots++; C.score(P.mots); flotte("+1", "moi"); C.SONS.ok(); vibre(20); } else if (C.SONS.pop) C.SONS.pop(2); }
+    }
+    peintJoues();
+    if (v.nExplo > M.nExplo) { M.nExplo = v.nExplo; if (v.explo) { const q = v.explo.qui === me ? 0 : 1; boum(q); $("#bmMsg").innerHTML = q === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (v.explo.ex ? " Il y avait par exemple <b>" + C.esc(v.explo.ex) + "</b>." : "") : "Boum" + C.N + "! " + C.esc(adv.name) + " perd un cœur."; } }
+    if (v.tour) {
+      const qui = v.tour === me ? 0 : 1, neuf = P.tour !== qui || phase !== "jeu"; P.tour = qui; duree = v.duree / 1000; t0 = performance.now() - (v.duree - v.reste);
+      if (neuf) { phase = "jeu"; ticProchain = 0; saisie = ""; peintSaisie(); peintTour(); $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : C.esc(adv.name) + " cherche…"; }
+      if (qui === 1 && v.tape && v.tape.n === adv.name) bulle("#bmAdv", v.tape.t);
+    }
   }
   J.bm = {
     ouvre(ctx, opts) {
       C = ctx; ecran(); addEventListener("keydown", clavierPhysique);
+      if (opts.partie) {
+        P = { multi: true, niv: "normal", vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], tour: -1, echanges: 0, joues: [] }; M = { code: opts.partie, adv: null, nMots: 0, nExplo: 0 };
+        $("#bmAdv .bm-nom").textContent = ""; ctx.sous("contre un joueur du salon"); peintVies(); peintSaisie(); $("#bmClavier").classList.add("off");
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
+        PARTIE.ouvre(opts.partie, { ou: "bm", libre: multi, demarre: multi, fin() { phase = "fini"; if (P) P.fini = true; }, accueil: () => ctx.accueil() });
+        return;
+      }
       const niv = opts.niv || "normal"; P = { niv, vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], gid: null, tour: 0, echanges: 0, joues: [] };
       if (ctx.moi()) ctx.api("act", { op: "start", jeu: "bombe", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
       ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[niv] || "") + " · contre l'ordinateur"); peintVies(); peintSaisie();
@@ -142,7 +178,7 @@
       setTimeout(() => C && manche(qui), 1200);
     },
     enCours: () => !!(P && !P.fini),
-    pause(on) { if (!P) return; if (on && phase === "jeu") { P.pauseA = performance.now(); phase = "pause"; } else if (!on && phase === "pause") { t0 += performance.now() - P.pauseA; ticProchain = 0; phase = "jeu"; } },
-    quitte() { cancelAnimationFrame(raf); botT++; removeEventListener("keydown", clavierPhysique); phase = "fini"; C = null; P = null; },
+    pause(on) { if (!P || P.multi) return; if (on && phase === "jeu") { P.pauseA = performance.now(); phase = "pause"; } else if (!on && phase === "pause") { t0 += performance.now() - P.pauseA; ticProchain = 0; phase = "jeu"; } },
+    quitte() { cancelAnimationFrame(raf); botT++; if (M) clearTimeout(M.tapeT); M = null; removeEventListener("keydown", clavierPhysique); phase = "fini"; C = null; P = null; },
   };
 })();

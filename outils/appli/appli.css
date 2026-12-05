@@ -3249,3 +3249,4 @@ body.plein #v-ml .zone {
 .jeu-bm .bm-joues > span span { min-width: 0; width: auto; height: 20px; padding: 0 3px; font-size: 0.75rem; }
 .jeu-bm .bm-bulle span.dans { background: none; color: #e8590c; }
 .jeu-bm .bm-bulle { gap: 0; }
+.jeu-bm .bm-av .rt-av { width: 100% !important; height: 100% !important; font-size: 1.5rem !important; background: none; }

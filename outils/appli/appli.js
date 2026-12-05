@@ -239,7 +239,7 @@
     ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.", seul: "Jouer seul", multi: "ml", rapide: "Défier un inconnu", regle: 6 },
     mg: { txt: "Lis la définition, puis attrape les syllabes dans l'ordre pour former le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
     fl: { txt: "Remplis la grille à l'aide des définitions.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", save: "mp-fl-partie", regle: 8 },
-    bm: { txt: "Une syllabe sur la bombe : à tour de rôle, chacun donne un mot qui la contient. Celui qui sèche la prend en pleine face.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], seul: "Jouer contre l'ordinateur", regle: 10 },
+    bm: { txt: "Une syllabe sur la bombe : à tour de rôle, chacun donne un mot qui la contient. Celui qui sèche la prend en pleine face.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], seul: "Jouer contre l'ordinateur", multi: "bm", regle: 10 },
     mm: { txt: "Retrouve tous les mots cachés dans la grille, dans tous les sens.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie", regle: 9 },
     // jeux d'action : même fenêtre ; « Jouer seul » ouvre leur écran au niveau choisi et la partie démarre tout de suite
     tm: { txt: "Lis la définition, puis tranche les syllabes dans l'ordre pour écrire le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "tm", cle: "tranche", regle: 2 },
@@ -293,9 +293,9 @@
   }
   let FIN_REJOUER = null;
   // une partie à plusieurs lancée par un défi : #partie/<jeu>/<code>
-  function ouvrePartie(h) { const m = String(h).match(/^(mg|mm|fl)\/([A-Z]{6})$/); if (!m) return; history.replaceState(null, "", "#accueil"); ouvreNatif(m[1], { partie: m[2] }); }
+  function ouvrePartie(h) { const m = String(h).match(/^(mg|mm|fl|bm)\/([A-Z]{6})$/); if (!m) return; history.replaceState(null, "", "#accueil"); ouvreNatif(m[1], { partie: m[2] }); }
   window.RT_ALLER = go => {
-    if (["mg", "mm", "fl"].includes(go.jeu)) { fermeFens(); ouvreNatif(go.jeu, { partie: go.code }); return true; }
+    if (["mg", "mm", "fl", "bm"].includes(go.jeu)) { fermeFens(); ouvreNatif(go.jeu, { partie: go.code }); return true; }
     if (go.jeu === "ml") { fermeFens(); lanceCourse("cjoin", go.code); return true; }
     return false;
   };
