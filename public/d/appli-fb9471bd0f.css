@@ -3020,3 +3020,4 @@ body.plein #v-ml .zone {
 .jc-med { position: absolute; top: 8px; right: 8px; display: inline-flex; gap: 2px; padding: 3px 6px; border-radius: 999px; background: rgba(29, 13, 51, 0.72); }
 .jc-med .mdl .ic { width: 18px; height: 18px; }
 .jc-med .mdl.pas { opacity: 0.45; }
+.jc-med { left: 8px; right: auto; }   /* 05/12 : les médailles prennent la place de l'ancienne étiquette « Solo · Défi » */
