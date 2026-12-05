@@ -3281,3 +3281,6 @@ body.plein #v-ml .zone {
 .jeu-bm .bm-face .goutte.g2 { animation-delay: 0.5s; }
 @keyframes bmGoutte { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .jeu-bm .bm-face .oe, .jeu-bm .bm-face .goutte, .jeu-bm [data-h="panique"] .f-panique .pup { animation: none; } }
+/* 05/12 : la pancarte bat sur place (sans le décalage du chrono), bien centrée */
+.jeu-bm .urgence .bm-pancarte .bm-syl { animation: bmSylBat 0.5s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes bmSylBat { 50% { transform: scale(1.1); } }
