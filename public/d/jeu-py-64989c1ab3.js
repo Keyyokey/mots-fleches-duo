@@ -58,8 +58,9 @@
     $("#pyInfo").innerHTML = !m.length ? "197 pays possibles" : un ? '<span class="un">Un seul pays possible</span>' : c.length + " pays possibles";
     const cag = $("#pyCag"); cag.hidden = !cg; cag.querySelector("b").textContent = cg; cag.setAttribute("aria-label", "Cagnotte : " + cg + " point" + (cg > 1 ? "s" : ""));
     if (monte && cg && !reduit) cag.animate([{ transform: "translateX(-50%) scale(1)" }, { transform: "translateX(-50%) scale(1.3) rotate(-8deg)" }, { transform: "translateX(-50%) scale(1)" }], { duration: 450, easing: "cubic-bezier(.3,1.6,.5,1)" });
+    if (P.neuf && !reduit) vole(P.mot[P.mot.length - 1].qui);
     P.neuf = false;
-    $("#pyMoi .py-pts").textContent = P.pts[0]; $("#pyAdv .py-pts").textContent = P.pts[1];
+    [["#pyMoi", 0], ["#pyAdv", 1]].forEach(([sel, k]) => { const e = $(sel + " .py-pts"); if (e.textContent !== String(P.pts[k])) { e.textContent = P.pts[k]; if (!reduit) e.animate([{ transform: "scale(1)" }, { transform: "scale(1.45)", color: k ? "#ff8a3d" : "#2ec4b6" }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.3,1.6,.5,1)" }); } });
     const a = $("#pyArene"); a.classList.toggle("tour-moi", phase === "jeu" && P.tour === 0); a.classList.toggle("tour-adv", phase === "jeu" && P.tour === 1);
     $("#pyClavier").classList.toggle("off", !(phase === "jeu" && P.tour === 0));
     drapeau(un ? c[0] : null);
@@ -139,22 +140,32 @@
   }
   function tour(qui) {
     P.tour = qui; t0 = performance.now(); ticProchain = 0; phase = "jeu"; peint();
-    msg(qui === 0 ? (P.mot.length ? "À toi : une lettre" : "À toi de commencer : une première lettre") : "L'ordinateur réfléchit…");
+    if (qui === 1) msg("L'ordinateur réfléchit…"); else if (P.mot.length) msg("");
     if (qui === 1) botJoue();
   }
   function passe(qui, t) { phase = "attente"; msg(t); peint(); setTimeout(() => C && P && !P.fini && phase === "attente" && tour(1 - qui), 1300); }
   function lettre(qui, l) {
     const m = mot() + l, c = cands(m);
-    if (!c.length) { if (qui === 0) { refus(); vibre(40); } return passe(qui, (qui === 0 ? "Aucun pays ne s'écrit " : "L'ordinateur s'est trompé : aucun pays ne s'écrit ") + "<b>" + C.esc(m.replace(/ /g, "␣")) + "…</b> La main passe."); }
+    if (!c.length) { if (qui === 0) { refus(); vibre(40); } passe(qui, (qui === 0 ? "Aucun pays ne s'écrit " : "L'ordinateur s'est trompé : aucun pays ne s'écrit ") + "<b>" + C.esc(m.replace(/ /g, "␣")) + "…</b> La main passe."); tombe(l); return; }
     P.mot.push({ l, qui }); P.neuf = true; P.pts[qui]++; if (qui === 0) { C.score(P.pts[0]); C.SONS.ok(); vibre(15); } else if (C.SONS.pop) C.SONS.pop(2);
-    flotte("+1", qui);
     const fini = c.find(p => p.k === m); if (fini) return gagneManche(qui, fini, "a posé la dernière lettre");   // le mot formé est un pays entier
     // 05/12 (Juvenal) : un seul pays possible et 85 % du nom rempli : le mot se complète tout seul, la manche est gagnée
     if (c.length === 1 && m.length / c[0].k.length >= 0.85) { P.auto = c[0].k.slice(m.length); return gagneManche(qui, c[0], "a rempli 85 % du nom"); }
     phase = "attente"; peint(); setTimeout(() => C && P && !P.fini && tour(1 - qui), reduit ? 150 : 600);
   }
   function refus() { const e = $("#pyMot"); e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); }
-  function flotte(t, qui) { if (reduit) return; const e = document.createElement("b"); e.className = "py-flotte " + (qui === 0 ? "moi" : "adv"); e.textContent = t; $(qui === 0 ? "#pyMoi" : "#pyAdv").appendChild(e); e.animate([{ transform: "translate(-50%,0) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-26px) scale(1.2)", opacity: 1, offset: 0.3 }, { transform: "translate(-50%,-52px)", opacity: 0 }], { duration: 900 }).onfinish = () => e.remove(); }
+  // la lettre posée part de l'avatar de son auteur et atterrit dans le mot
+  function vole(qui) {
+    const t = $$("#pyMot .grp > span:not(.vide):not(.auto)").pop(), av = $(qui === 0 ? "#pyMoi .py-tete" : "#pyAdv .py-tete"); if (!t || !av) return;
+    const a = av.getBoundingClientRect(), b = t.getBoundingClientRect(), dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+    t.animate([{ transform: "translate(" + dx + "px," + dy + "px) scale(.5) rotate(" + (qui ? -20 : 20) + "deg)", opacity: 0.6 }, { transform: "translate(" + dx * 0.4 + "px," + (dy * 0.4 - 40) + "px) scale(1.1)", opacity: 1, offset: 0.55 }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.3,.8,.4,1)" });
+  }
+  // une lettre qui ne mène à aucun pays : elle s'affiche en rouge au bout du mot, puis tombe
+  function tombe(l) {
+    if (reduit) return; const m = $("#pyMot"), grp = m.querySelectorAll(".grp"), dernier = grp[grp.length - 1] || m, e = document.createElement("span"); e.className = "faux"; e.textContent = l === " " ? "␣" : l;
+    const v = dernier.querySelector(".vide"); if (v) v.replaceWith(e); else dernier.appendChild(e);
+    e.animate([{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1.1)", opacity: 1, offset: 0.2 }, { transform: "translateX(-6px) rotate(-6deg)", offset: 0.35 }, { transform: "translateX(6px) rotate(6deg)", offset: 0.5 }, { transform: "translate(10px,60px) rotate(40deg)", opacity: 0 }], { duration: 1100, easing: "ease-in" }).onfinish = () => e.remove();
+  }
 
   // ---------- ordinateur
   function botJoue() {
@@ -200,7 +211,8 @@
 
   function manche() {
     P.mot = []; P.unique = -1; P.auto = ""; P.tk = null; P.gratte = 0; $("#pyGratte").hidden = true; pips(); const qui = (P.premier + P.manche - 1) % 2;
-    msg(qui === 0 ? "Nouveau pays : tu commences" : "Nouveau pays : l'ordinateur commence"); phase = "attente"; peint();
+    msg(qui === 0 ? "Nouveau pays : à toi de commencer" : "Nouveau pays : l'ordinateur commence"); phase = "attente"; peint();
+    if (!reduit) $("#pyCadre").animate([{ transform: "perspective(700px) rotateY(90deg)" }, { transform: "perspective(700px) rotateY(-12deg)", offset: 0.7 }, { transform: "none" }], { duration: 650, easing: "ease-out" });
     setTimeout(() => C && P && !P.fini && tour(qui), reduit ? 200 : 1100);
   }
   async function fin() {

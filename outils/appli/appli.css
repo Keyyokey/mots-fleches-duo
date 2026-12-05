@@ -3479,3 +3479,9 @@ body.plein #v-ml .zone {
   .jeu-py .py-j, .jeu-py #pyAdv { gap: 5px; } .jeu-py .py-nom { font-size: 0.76rem; } .jeu-py .py-pts { font-size: 1.6rem; } .jeu-py .py-pips { gap: 4px; } .jeu-py .py-pips i { width: 9px; height: 9px; }
 }
 @media (max-height: 700px) { .jeu-py .py-arene { gap: 4px; padding: 4px 10px; } .jeu-py .py-mot span { height: 38px; } .jeu-py .py-cagnotte { top: -18px; font-size: 1.05rem; } .jeu-py .py-cag-p { width: 24px; height: 24px; } }
+/* lettre posée : l'animation vient du vol depuis l'avatar (jeu_py.js) ; lettre fausse en rouge */
+.jeu-py .py-mot span.neuf { animation: none; }
+.jeu-py .py-mot span.faux { width: var(--w); height: 46px; display: grid; place-items: center; border-radius: 10px; font: 1000 min(1.5rem, calc(var(--w) * 0.7)) Nunito, sans-serif; background: #ff6b6b; color: #fff; box-shadow: 0 4px 0 #c0392b; }
+@media (max-height: 700px) { .jeu-py .py-mot span.faux { height: 38px; } }
+.jeu-py .py-pts { display: inline-block; transform-origin: center; }
+#pyAdv .py-pts { transform-origin: right center; } #pyMoi .py-pts { transform-origin: left center; }
