@@ -1,9 +1,8 @@
 /* Pays mystère (05/12, idée de Juvenal ; remplace Serpent des mots) : jeu de stratégie à deux, contre l'ordinateur.
    À tour de rôle, chacun ajoute UNE lettre au mot commun ; les lettres doivent toujours mener à un nom de pays (197 pays).
-   Chaque bonne lettre = 1 point pour celui qui la pose. À son tour, on peut aussi donner le nom du pays en entier :
-   s'il est juste (et commence par les lettres posées), on gagne la cagnotte = nombre de lettres posées ÷ 2 (arrondi au-dessus),
-   et la manche s'arrête. Écrire la dernière lettre d'un pays qui n'a pas de suite revient à donner son nom.
-   Lettre qui ne mène à aucun pays, mauvais nom ou 20 s écoulées : le tour passe à l'autre, sans point.
+   Chaque bonne lettre = 1 point pour celui qui la pose. Celui qui pose la DERNIÈRE lettre d'un nom de pays (le mot formé
+   est un pays entier) gagne la cagnotte = nombre de lettres posées ÷ 2 (arrondi au-dessus), et la manche s'arrête.
+   Lettre qui ne mène à aucun pays ou 20 s écoulées : le tour passe à l'autre, sans point.
    Au-dessus du mot, un cadre : dès qu'il ne reste qu'un pays possible, son drapeau y apparaît pixelisé et flouté,
    puis de plus en plus net à chaque lettre ; à la fin de la manche, il est révélé avec une petite histoire du pays.
    5 manches ; celui qui a le plus de points gagne (+10). Niveau : ce que l'ordinateur connaît (Facile : 62 pays très
@@ -12,10 +11,10 @@
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"], MANCHES = 5, TOUR = 20;
-  const BOT = { facile: { sait: 1, devine: 0.7, ruse: 0, t: [2, 4.5] }, normal: { sait: 2, devine: 0.9, ruse: 0.5, t: [1.5, 3.5] }, difficile: { sait: 3, devine: 1, ruse: 1, t: [1.2, 2.8] } };
+  const BOT = { facile: { sait: 1, fin: 0.7, ruse: 0, t: [2, 4.5] }, normal: { sait: 2, fin: 0.9, ruse: 0.5, t: [1.5, 3.5] }, difficile: { sait: 3, fin: 1, ruse: 1, t: [1.2, 2.8] } };
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
-  let C = null, P = null, raf = 0, phase = "attente", saisie = "", devine = false, t0 = 0, ticProchain = 0, botT = 0, envoi = false;
+  let C = null, P = null, raf = 0, phase = "attente", t0 = 0, ticProchain = 0, botT = 0, envoi = false;
   const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
   const vibre = m => { try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) {} };
   const hasard = (a, b) => a + Math.random() * (b - a), choix = l => l[Math.floor(Math.random() * l.length)];
@@ -35,25 +34,20 @@
       '<p class="py-info" id="pyInfo"></p>' +
       '</div>' +
       '<p class="py-msg" id="pyMsg" aria-live="polite"></p>' +
-      '<div class="py-actions"><button class="btn jaune py-sais" id="pySais" type="button">Je connais le pays</button><button class="btn py-annule" id="pyAnnule" type="button" hidden>Annuler</button></div>' +
       '<div class="py-clavier" id="pyClavier">' + LIGNES.map(li => "<div>" + [...li].map(k => k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : '<button class="k" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("") + "</div>" + '<div class="py-revele" id="pyRevele" hidden></div>';
     $$(".py-clavier .k").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); touche(b.dataset.k); }));
-    $("#pySais").onclick = () => { if (phase !== "jeu" || P.tour !== 0) return; devine = true; saisie = mot(); peint(); };
-    $("#pyAnnule").onclick = () => { devine = false; saisie = ""; peint(); };
   }
   function clavierPhysique(e) { if (!C || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.length === 1 ? e.key.toUpperCase() : e.key; if (/^[A-Z]$/.test(k) || k === "Backspace" || k === "Enter") { e.preventDefault(); touche(k); } }
 
   // ---------- affichage
   function peint() {
     const m = mot(), c = cands(m), un = c.length === 1;
-    $("#pyMot").style.setProperty("--n", Math.max(8, (devine ? saisie : m).length + (devine ? 0 : 1)));
-    if (devine) $("#pyMot").innerHTML = [...saisie].map((l, i) => '<span class="' + (i < m.length ? "pose" : "tape") + '">' + l + "</span>").join("") + '<span class="curseur"></span>';
-    else $("#pyMot").innerHTML = P.mot.map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + x.l + "</span>").join("") + (phase === "jeu" ? '<span class="vide' + (P.tour === 0 ? " a-toi" : "") + '">?</span>' : "");
+    $("#pyMot").style.setProperty("--n", Math.max(8, m.length + 1));
+    $("#pyMot").innerHTML = P.mot.map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + x.l + "</span>").join("") + (phase === "jeu" ? '<span class="vide' + (P.tour === 0 ? " a-toi" : "") + '">?</span>' : "");
     $("#pyInfo").innerHTML = !m.length ? "Première lettre : n'importe quel pays" : (un ? "<b>Un seul pays possible</b>" : "<b>" + c.length + "</b> pays possibles") + ' · cagnotte <b class="cg">' + cagnotte() + " pt" + (cagnotte() > 1 ? "s" : "") + "</b>";
     $("#pyMoi .py-pts").textContent = P.pts[0]; $("#pyAdv .py-pts").textContent = P.pts[1];
     const a = $("#pyArene"); a.classList.toggle("tour-moi", phase === "jeu" && P.tour === 0); a.classList.toggle("tour-adv", phase === "jeu" && P.tour === 1);
     $("#pyClavier").classList.toggle("off", !(phase === "jeu" && P.tour === 0));
-    $("#pySais").hidden = devine; $("#pyAnnule").hidden = !devine; $("#pySais").disabled = !(phase === "jeu" && P.tour === 0) || !m.length;
     drapeau(un ? c[0] : null);
   }
   // drapeau pixelisé et flouté dès qu'il ne reste qu'un pays : de plus en plus net à chaque lettre posée ensuite
@@ -71,17 +65,11 @@
   // ---------- tours
   function touche(k) {
     if (phase !== "jeu" || P.tour !== 0 || envoi) return;
-    if (devine) {
-      if (k === "Backspace") { if (saisie.length > mot().length) saisie = saisie.slice(0, -1); }
-      else if (k === "Enter") return nomDonne(0, saisie);
-      else if (/^[A-Z]$/.test(k) && saisie.length < 32) { saisie += k; if (C.SONS.touche) C.SONS.touche(); }
-      return peint();
-    }
     if (/^[A-Z]$/.test(k)) lettre(0, k);
   }
   function tour(qui) {
-    P.tour = qui; devine = false; saisie = ""; t0 = performance.now(); ticProchain = 0; phase = "jeu"; peint();
-    msg(qui === 0 ? (P.mot.length ? "À toi : une lettre, ou donne le nom du pays" : "À toi de commencer : une première lettre") : "L'ordinateur réfléchit…");
+    P.tour = qui; t0 = performance.now(); ticProchain = 0; phase = "jeu"; peint();
+    msg(qui === 0 ? (P.mot.length ? "À toi : une lettre" : "À toi de commencer : une première lettre") : "L'ordinateur réfléchit…");
     if (qui === 1) botJoue();
   }
   function passe(qui, t) { phase = "attente"; msg(t); peint(); setTimeout(() => C && P && !P.fini && phase === "attente" && tour(1 - qui), 1300); }
@@ -90,46 +78,32 @@
     if (!c.length) { if (qui === 0) { refus(); vibre(40); } return passe(qui, (qui === 0 ? "Aucun pays ne commence par " : "L'ordinateur s'est trompé : aucun pays en ") + "<b>" + m + "</b>. La main passe."); }
     P.mot.push({ l, qui }); P.pts[qui]++; if (qui === 0) { C.score(P.pts[0]); C.SONS.ok(); vibre(15); } else if (C.SONS.pop) C.SONS.pop(2);
     flotte("+1", qui);
-    if (c.length === 1 && c[0].k === m) return gagneManche(qui, c[0], "a écrit le nom en entier");   // dernière lettre d'un pays sans suite
+    const fini = c.find(p => p.k === m); if (fini) return gagneManche(qui, fini, "a posé la dernière lettre");   // le mot formé est un pays entier
     phase = "attente"; peint(); setTimeout(() => C && P && !P.fini && tour(1 - qui), reduit ? 150 : 600);
-  }
-  function nomDonne(qui, s) {
-    const n = norm(s), m = mot(), p = PAYS().find(x => x.k === n);
-    if (p && n.startsWith(m) && n.length >= m.length) return gagneManche(qui, p, "a trouvé le pays");
-    if (qui === 0) refus();
-    passe(qui, (qui === 0 ? "Ce n'est pas un pays qui commence par <b>" + m + "</b>" : "L'ordinateur s'est trompé") + ". La main passe.");
   }
   function refus() { const e = $("#pyMot"); e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); }
   function flotte(t, qui) { if (reduit) return; const e = document.createElement("b"); e.className = "py-flotte " + (qui === 0 ? "moi" : "adv"); e.textContent = t; $(qui === 0 ? "#pyMoi" : "#pyAdv").appendChild(e); e.animate([{ transform: "translate(-50%,0) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-26px) scale(1.2)", opacity: 1, offset: 0.3 }, { transform: "translate(-50%,-52px)", opacity: 0 }], { duration: 900 }).onfinish = () => e.remove(); }
 
   // ---------- ordinateur
   function botJoue() {
-    const cfg = BOT[P.niv] || BOT.normal, id = ++botT, m = mot(), connus = cands(m, cfg.sait), tout = cands(m);
-    const delai = hasard(cfg.t[0], cfg.t[1]) * 1000;
-    setTimeout(async () => {
+    const cfg = BOT[P.niv] || BOT.normal, id = ++botT, m = mot(), connus = cands(m, cfg.sait);
+    setTimeout(() => {
       if (!C || !P || id !== botT || phase !== "jeu" || P.tour !== 1) return;
-      if (!connus.length) return passe(1, "L'ordinateur ne connaît pas de pays en <b>" + m + "</b>. La main passe.");
-      const fini = connus.find(p => p.k === m);
-      let veut = connus.length === 1 && m.length > 0 && Math.random() < cfg.devine;
-      if (!veut && m.length >= 2 && cfg.ruse && connus.length <= 3 && cagnotte() >= 3 && Math.random() < cfg.ruse) veut = true;   // ruse : il encaisse la cagnotte avant toi
-      if (fini && m.length) veut = true;
-      if (veut) { const p = fini || connus.slice().sort((a, b) => a.k.length - b.k.length)[0]; await tapeNom(p.k, id); if (!C || id !== botT) return; return nomDonne(1, p.k); }
-      // une lettre : au hasard (Facile), ou en gardant le plus de pays possibles pour ne pas te donner la main (Difficile)
-      const suites = {}; for (const p of connus) if (p.k.length > m.length) { const l = p.k[m.length]; suites[l] = (suites[l] || 0) + 1; }
-      const ls = Object.keys(suites); if (!ls.length) return passe(1, "L'ordinateur sèche. La main passe.");
-      const l = Math.random() < cfg.ruse ? ls.sort((a, b) => cands(m + b).length - cands(m + a).length)[0] : choix(ls);
-      lettre(1, l); void tout;
-    }, delai);
+      const suites = {}; for (const p of connus) if (p.k.length > m.length) { const l = p.k[m.length]; (suites[l] = suites[l] || []).push(p); }
+      const ls = Object.keys(suites); if (!ls.length) return passe(1, "L'ordinateur ne connaît pas de pays en <b>" + m + "</b>. La main passe.");
+      // il pose la dernière lettre d'un pays quand il la voit (plus souvent au niveau Difficile)
+      const finit = ls.filter(l => suites[l].some(p => p.k === m + l));
+      if (finit.length && Math.random() < cfg.fin) return lettre(1, choix(finit));
+      // ruse : éviter une lettre qui te laisserait finir un pays au coup suivant
+      const sur = ls.filter(l => !cands(m + l).some(p => p.k.length === m.length + 2));
+      lettre(1, choix(Math.random() < cfg.ruse && sur.length ? sur : ls));
+    }, hasard(cfg.t[0], cfg.t[1]) * 1000);
   }
-  async function tapeNom(k, id) {   // il « écrit » le nom lettre par lettre dans la ligne du mot
-    devine = true; saisie = mot(); peint(); $("#pyMot").classList.add("adv-tape");
-    for (let i = saisie.length; i < k.length; i++) { if (!C || id !== botT) return; saisie = k.slice(0, i + 1); peint(); if (C.SONS.touche) C.SONS.touche(); await new Promise(r => setTimeout(r, reduit ? 0 : 110)); }
-    $("#pyMot").classList.remove("adv-tape");
-  }
+
 
   // ---------- fin de manche : le drapeau révélé et la petite histoire
   function gagneManche(qui, p, comment) {
-    phase = "revele"; botT++; devine = false; const g = cagnotte(); P.pts[qui] += g; P.bilan.push({ p: p.i, n: p.n, qui });
+    phase = "revele"; botT++; const g = cagnotte(); P.pts[qui] += g; P.bilan.push({ p: p.i, n: p.n, qui });
     if (qui === 0) { C.score(P.pts[0]); C.SONS.ok(); vibre([30, 40, 30]); if (C.confettis && !reduit) C.confettis(40); } else if (C.SONS.faux) C.SONS.faux();
     peint(); const cadre = $("#pyCadre"); cadre.classList.remove("indice");
     const r = $("#pyRevele"); r.hidden = false;

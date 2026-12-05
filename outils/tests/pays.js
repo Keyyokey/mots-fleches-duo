@@ -1,5 +1,5 @@
 // 05/12 : Pays mystère contre l'ordinateur — lettre refusée, lettre juste (+1), drapeau flouté quand un seul pays reste,
-// « Je connais le pays » (nom en entier → cagnotte), carte de fin de manche avec l'histoire, 5 pays puis écran de fin.
+// celui qui pose la dernière lettre d'un pays gagne la cagnotte, carte de fin de manche avec l'histoire, 5 pays puis écran de fin.
 const { chromium } = require(process.env.PW || "playwright");
 const U = process.env.U || "http://localhost:3999";
 let n = 0, ko = 0; const ok = (c, m) => { n++; if (!c) ko++; console.log((c ? "✅ " : "❌ ") + m); };
@@ -17,19 +17,19 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   const etat = () => p.evaluate(() => ({ moi: !document.getElementById("pyClavier").classList.contains("off"), mot: [...document.querySelectorAll("#pyMot span.moi,#pyMot span.adv")].map(s => s.textContent).join(""), rev: !document.getElementById("pyRevele").hidden, ind: document.getElementById("pyCadre").classList.contains("indice"), pts: +document.querySelector("#pyMoi .py-pts").textContent, fin: !document.getElementById("fin").hidden, info: document.getElementById("pyInfo").textContent }));
   const suite = m => p.evaluate(m => { const n = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, ""); const L = PAYS.map(x => n(x.n)).filter(k => k.startsWith(m) && k.length > m.length); return L.length ? L[0][m.length] : null; }, m);
   const touche = k => p.dispatchEvent('.py-clavier [data-k="' + k + '"]', "pointerdown");
-  let refuse = false, lettreOk = false, indice = false, devine = false, revele = false, manches = 0;
+  let refuse = false, lettreOk = false, indice = false, revele = false, manches = 0;
   for (let i = 0; i < 400 && manches < 5; i++) {
     const e = await etat(); if (e.fin) break;
-    if (e.rev) { if (!revele) { revele = true; ok(/\S/.test(await p.textContent(".py-histoire")) && await p.isVisible(".py-drap img"), "fin de manche : drapeau révélé, nom et petite histoire"); }
+    if (e.rev) { if (!revele) { revele = true; ok(/\S/.test(await p.textContent(".py-histoire")) && await p.isVisible(".py-drap img") && /dernière lettre/.test(await p.textContent(".py-qui")), "dernière lettre d'un pays : cagnotte gagnée, drapeau révélé, nom et petite histoire"); }
       manches++; await p.click("#pySuite"); await sleep(1400); continue; }
     if (!e.moi) { await sleep(300); continue; }
     if (!refuse && e.mot.length >= 1) { refuse = true; const av = e.pts; await touche("W"); await sleep(400); const e2 = await etat(); if (/^(KOW|.*W)$/.test(e.mot + "W") && e2.mot === e.mot) { ok(e2.pts === av && /aucun pays/i.test(await p.textContent("#pyMsg")), "lettre qui ne mène à aucun pays : refusée, pas de point, la main passe"); } continue; }
-    if (e.ind && !devine) { indice = true; const cible = await p.evaluate(() => { const n = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, ""); const m = [...document.querySelectorAll("#pyMot span.moi,#pyMot span.adv")].map(s => s.textContent).join(""); return PAYS.map(x => n(x.n)).find(k => k.startsWith(m)); });
-      await p.click("#pySais"); await sleep(150); for (const l of cible.slice(e.mot.length)) await touche(l); await touche("Enter"); await sleep(600); devine = (await etat()).rev; ok(devine, "« Je connais le pays » + nom en entier : manche gagnée (" + cible + ")"); continue; }
+    if (e.ind) indice = true;
     const l = await suite(e.mot); if (!l) { await sleep(300); continue; }
     const av = e.pts; await touche(l); await sleep(250); if (!lettreOk) { lettreOk = (await etat()).pts === av + 1; ok(lettreOk, "lettre juste : +1 point"); }
     await sleep(500);
   }
+  ok(!(await p.$("#pySais")), "pas de bouton « Je connais le pays » : on ne joue que des lettres");
   ok(indice, "un seul pays possible : le drapeau apparaît flouté au-dessus du mot");
   await sleep(2500); ok(await p.isVisible("#fin"), "après 5 pays : écran de fin avec les drapeaux joués (" + manches + " manches)");
   ok(!errs.length, "aucune erreur JS " + errs.join(" | "));
