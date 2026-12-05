@@ -328,19 +328,21 @@
       if (m && m.rank === 1) obj.push("Tu es en tête" + N + "! Garde ta place.");
       else if (m && r.devant) obj.push("Encore " + pts(r.ecart) + " pour " + (m.rank === 2 ? "prendre la 1re place" : "dépasser " + esc(r.devant.name)));
       else obj.push(per === "g" ? "Joue une partie pour entrer au classement." : "Joue une partie pour entrer dans ce classement.");
-      const pal = prochainePalier(serie); if (serie > 0) obj.push("Encore " + (pal - serie) + " jour" + (pal - serie > 1 ? "s" : "") + " pour une série de " + pal);
+      const pal = prochainePalier(serie); if (serie > 0 && per !== "w") obj.push("Encore " + (pal - serie) + " jour" + (pal - serie > 1 ? "s" : "") + " pour une série de " + pal);
       const best = m && m.meilleurSem && J[m.meilleurSem] ? JEU_IC[m.meilleurSem] + N + J[m.meilleurSem] : "—";
       c.hidden = false;
       c.innerHTML = '<div class="mc-h">' + vignette(moiSkin, ME.name, false, 52) + '<div class="mc-l"><b>' + esc(ME.name) + '</b><span>' + (m ? m.rank + (m.rank === 1 ? "re" : "e") + " place" : "Pas encore classé") + "</span></div>" + (m ? '<span class="mc-p">' + pts(m.pts) + "</span>" : "") + "</div>" +
-        '<div class="mc-s"><div><b>' + RT.icone("flamme", "or") + N + serie + "</b><span>jour" + (serie > 1 ? "s" : "") + " d'affilée</span></div><div><b>" + pts(m ? m.sem || 0 : 0) + "</b><span>cette semaine</span></div><div><b>" + best + "</b><span>ton meilleur jeu</span></div></div>" +
+        // 05/12 : chaque onglet ne parle que de sa période (général : série et meilleur jeu ; semaine : points et place de la semaine ; aujourd'hui : points du jour)
+        '<div class="mc-s">' + (per === "g" ? '<div><b>' + RT.icone("flamme", "or") + N + serie + "</b><span>jour" + (serie > 1 ? "s" : "") + " d'affilée</span></div><div><b>" + best + "</b><span>ton meilleur jeu</span></div>"
+          : '<div><b>' + pts(m ? m.pts : 0) + "</b><span>" + (per === "w" ? "cette semaine" : "aujourd'hui") + "</span></div><div><b>" + (m ? m.rank + (m.rank === 1 ? "re" : "e") : "—") + "</b><span>" + (per === "w" ? "place de la semaine" : "place du jour") + "</span></div>") + "</div>" +
         '<ul class="mc-o">' + obj.map(o => "<li>" + RT.icone("cible", "or") + N + o + "</li>").join("") + "</ul>";
     }
     // champion de la semaine
     const cs = $("#champSem");
-    if (r.champSemaine) { cs.hidden = false; cs.innerHTML = vignette(r.champSemaine.skin, r.champSemaine.name, false, 46) + '<div class="t"><small>' + RT.icone("trophee") + ' Champion de la semaine</small><b>' + esc(r.champSemaine.name) + '</b><span>' + pts(r.champSemaine.pts) + " depuis lundi · " + finSemaine().toLowerCase() + "</span></div>"; }
+    if (r.champSemaine && per === "w") { cs.hidden = false; cs.innerHTML = vignette(r.champSemaine.skin, r.champSemaine.name, false, 46) + '<div class="t"><small>' + RT.icone("trophee") + ' Champion de la semaine</small><b>' + esc(r.champSemaine.name) + '</b><span>' + pts(r.champSemaine.pts) + " depuis lundi · " + finSemaine().toLowerCase() + "</span></div>"; }
     else cs.hidden = true;
     // rois de chaque jeu
-    $("#roisT").hidden = !r.rois.length;
+    $("#roisT").hidden = !r.rois.length || per !== "w"; $("#rois").hidden = per !== "w";
     $("#rois").innerHTML = r.rois.map(x => '<div class="roi">' + vignette(x.skin, x.name, false, 42) + '<small>' + (JEU_IC[x.jeu] || "") + N + esc(TITRE_ROI[x.jeu] || "Roi : " + x.nom) + '</small><b>' + esc(x.name) + (ME && x.name === ME.name ? " (toi)" : "") + "</b><span>" + esc(x.nom) + " · " + pts(x.pts) + "</span></div>").join("");
   }
 
