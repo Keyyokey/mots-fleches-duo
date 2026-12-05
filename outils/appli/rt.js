@@ -60,6 +60,7 @@
     md: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   };
   ICP.bm = ICP.bombe;   // 05/12 : Bombe à mots
+  ICP.py = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18M5 7.5h14M5 16.5h14"/>';   // 06/12 : Pays mystère (même globe que sur l'écran du jeu)
   const icone = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICP[n] || ICP.etoile) + "</svg>";
   const peintIcones = () => document.querySelectorAll("[data-ic]:not([data-ic-ok])").forEach(e => { e.setAttribute("data-ic-ok", ""); e.insertAdjacentHTML("afterbegin", icone(e.dataset.ic)); });
   // 29/11 : nombres à la française (virgule, arrondi au dixième) pour les points gagnés : « +4 pts », « +31,3 pts »

@@ -64,5 +64,14 @@ const nom = p => "T" + Math.floor(Math.random() * 90000 + 10000) + p;
   const c1 = await api("mlp", { ...J.A, op: "cjoin", code: g4.code }), c2 = await api("mlp", { ...J.B, op: "cjoin", code: g4.code }); ok(c2.joueurs && c2.joueurs.length === 2 && !c1.error, "les deux joueurs sont dans la course");
   const d5 = await api("sal", { ...J.A, op: "defie", salon: S.code, a: [J.B.name, J.C.name], jeu: "sp" }); ok(d5._s === 400, "Serpent : 2 joueurs au plus (" + d5.msg + ")");
   const d6 = await api("sal", { ...J.A, op: "defie", salon: S.code, a: ["PERSONNE"], jeu: "vf" }); ok(d6._s === 400, "on ne peut défier qu'un membre du salon");
+  // 06/12 : route /api/p/bombe — niveau inconnu (« constructor ») → syllabe normale ; garde-fou à 300 requêtes par minute et par adresse
+  // (adresse de test à part, pour ne pas bloquer 127.0.0.1 pour les autres tests)
+  async function bm(body, ipx) { const r = await fetch(U + "/api/p/bombe", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": ipx }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); j._s = r.status; return j; }
+  const ipB = "test-bombe-" + Math.random().toString(36).slice(2, 8);
+  for (const nv of ["constructor", "__proto__", "toString"]) { const y = await bm({ op: "syl", niv: nv }, ipB); ok(y._s === 200 && typeof y.syl === "string" && y.syl.length >= 2, "bombe : niv « " + nv + " » → syllabe non vide (" + y.syl + ")"); }
+  const b1 = await bm({ op: "bot", syl: "TIO", niv: "normal" }, ipB), b2 = await bm({ op: "ex", syl: "TIO" }, ipB); ok(b1.mot && b1.mot.includes("TIO") && b2.ex && b2.ex.includes("TIO"), "bombe : mot de l'ordinateur et exemple (" + b1.mot + ", " + b2.ex + ")");
+  let st = []; for (let i = 0; i < 295; i++) st.push((await bm({ op: "syl", niv: "facile" }, ipB))._s);
+  ok(st.every(x => x === 200), "bombe : 300 requêtes en une minute acceptées");
+  const t301 = await bm({ op: "syl", niv: "facile" }, ipB); ok(t301._s === 429, "bombe : la 301e requête de la minute est refusée (" + t301._s + ")");
   console.log("----\n" + (n - ko) + "/" + n + " contrôles réussis"); process.exit(ko ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

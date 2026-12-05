@@ -6,6 +6,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const br = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' }); const errs = [];
   const c = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const p = await c.newPage();
+  await c.addInitScript(() => localStorage.setItem('mp-tuto', '1'));   // pas de tutoriel d'accueil qui couvrirait les cartes (il s'ouvre au bout de 1,5 s)
   p.on('pageerror', e => errs.push(e.message)); await p.route(/fonts\./, r => r.abort());
   await p.goto(U + '/appli'); await sleep(1200);
   ok(await p.locator('#jeux [data-j=tm]').count() === 1 && await p.locator('#jeux [data-j=vf]').count() === 1, 'cartes Tranche-mots et Vrai ou faux dans l\'appli');

@@ -51,7 +51,7 @@
     bulle: j => joue("pop", () => ton(380 + j * 70, .09, "sine", .08), 1.1, 0.8 + (j || 0) * 0.1),   // 05/12 : Magnético, une bulle sort (une note par bulle)
     choc: f => joue("pop", () => ton(240, .05, "triangle", .05 * f), 0.25 + 0.6 * f, 1.5 + Math.random() * 0.3),   // 05/12 : deux bulles s'entrechoquent (plus fort si le choc est fort)
     bombe: () => boum(),
-    tic: k => joue(Math.random() < 0.5 ? "tic" : "tac", () => ton(900 + 500 * (k || 0), .04, "square", .04), .5 + .6 * (k || 0), 1 + .35 * (k || 0)),   // 05/12 : Bombe à mots, tic-tac qui accélère et monte   // 05/12 : bulle bombe   // 05/12 : les sons de Magnético étaient 7 dB plus faibles que les autres                                                        // 30/11 : Magnético, les bulles arrivent
+    ticBombe: k => joue(Math.random() < 0.5 ? "tic" : "tac", () => ton(900 + 500 * (k || 0), .04, "square", .04), .5 + .6 * (k || 0), 1 + .35 * (k || 0)),   // 05/12 : Bombe à mots, tic-tac qui accélère et monte   // 05/12 : bulle bombe   // 05/12 : les sons de Magnético étaient 7 dB plus faibles que les autres                                                        // 30/11 : Magnético, les bulles arrivent
     pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
     place: () => joue(VUE === "ml" ? "tuileL" : "tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
     retour: () => joue(VUE === "ml" ? "tuileL" : "efface", () => ton(420, .08, "triangle", .06), VUE === "ml" ? .5 : undefined, VUE === "ml" ? .85 : undefined),                                     // effacer

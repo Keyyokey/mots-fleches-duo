@@ -1186,7 +1186,7 @@ function bmSyllabes() {
 }
 const BM_FIN = /(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES|ISSIONS|ISSIEZ)$/;
 // 05/12 : outils de Bombe à mots, partagés entre le duel contre l'ordinateur (route bombe) et le duel entre joueurs (appli_rt.js)
-function bmSyl(niv, deja) { const S = bmSyllabes(), l = S[niv] && S[niv].length ? S[niv] : S.normal, d = new Set(Array.isArray(deja) ? deja.slice(-40) : []); let s; for (let t = 0; t < 30; t++) { s = l[crypto.randomInt(l.length)]; if (!d.has(s)) break; } return s; }
+function bmSyl(niv, deja) { const S = bmSyllabes(), l = ["facile", "normal", "difficile"].includes(niv) && S[niv].length ? S[niv] : S.normal, d = new Set(Array.isArray(deja) ? deja.slice(-40) : []); let s; for (let t = 0; t < 30; t++) { s = l[crypto.randomInt(l.length)]; if (!d.has(s)) break; } return s; }
 // 05/12 : pas de verbe conjugué (seul l'infinitif compte) et un seul mot par famille (pluriel, féminin) — table tirée de Lexique 383
 // (www.lexique.org, CC BY-SA 4.0) par outils/bombe/lemmes.py : c = forme conjuguée → « INFINITIF|genre », f = forme → mot de base
 let BM_LEM = null;
@@ -1200,18 +1200,23 @@ function bmMot(mot, syl, deja) {
   return { ok: true, m };
 }
 function bmEx(syl, deja) { const y = ML.strip(syl).slice(0, 3), d = new Set((deja || []).map(bmFam)), l = []; if (!y) return ""; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(y) && !bmConj(w) && !d.has(bmFam(w)) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 60) break; } } return l.length ? l[crypto.randomInt(l.length)] : ""; }
+// 06/12 : candidats déjà calculés par syllabe (« mot de l'ordinateur », « exemple ») — Map bornée, la plus ancienne entrée sort en premier
+const BM_CACHE = new Map();
+function bmCache(k, calc) { if (BM_CACHE.has(k)) return BM_CACHE.get(k); const v = calc(); if (BM_CACHE.size >= 500) BM_CACHE.delete(BM_CACHE.keys().next().value); BM_CACHE.set(k, v); return v; }
 function bombeApi(b, out, ip) {
-  const kb = "bombe:" + ip; if (locked(kb)) return out(429, { error: "trop", msg: "Doucement : réessaie dans un instant." }); fail(kb, 1500, 60e3);   // garde-fou contre les robots (une vraie partie reste loin en dessous)
+  const kb = "bombe:" + ip; if (locked(kb)) return out(429, { error: "trop", msg: "Doucement : réessaie dans un instant." }); fail(kb, 300, 60e3);   // garde-fou contre les robots (06/12 : 300/min ; une vraie partie en fait moins de 60)
   const op = b.op;
   if (op === "syl") return out(200, { syl: bmSyl(b.niv, b.deja) });
   const syl = ML.strip(b.syl).slice(0, 3);
   if (op === "mot") { const r = bmMot(b.mot, syl, Array.isArray(b.deja) ? b.deja.slice(0, 300) : null); return out(200, r.ok ? { ok: true } : r); }
   if (op === "bot") {   // 05/12 : mot de l'ordinateur (jamais un mot déjà joué) ; sa force dépend du niveau
     const deja = new Set((Array.isArray(b.deja) ? b.deja : []).slice(0, 300).map(x => bmFam(ML.strip(x)))), maxL = b.niv === "difficile" ? 11 : b.niv === "facile" ? 7 : 9, l = [];
-    if (syl) for (const w of ML.valid) { if (w.length >= 4 && w.length <= maxL && w.includes(syl) && !bmConj(w) && !deja.has(bmFam(w)) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 120) break; } }
+    // candidats de la syllabe (2 000 au plus, dans l'ordre du dictionnaire) gardés en cache ; puis on retire les familles déjà jouées, comme avant
+    const cand = syl ? bmCache("bot:" + syl + ":" + maxL, () => { const c = []; for (const w of ML.valid) { if (w.length >= 4 && w.length <= maxL && w.includes(syl) && !bmConj(w) && !BM_FIN.test(w)) { c.push(w); if (c.length >= 2000) break; } } return c; }) : [];
+    for (const w of cand) { if (!deja.has(bmFam(w))) { l.push(w); if (l.length >= 120) break; } }
     return out(200, { mot: l.length ? l[crypto.randomInt(l.length)] : "" });
   }
-  if (op === "ex") return out(200, { ex: bmEx(syl) });
+  if (op === "ex") { const l = syl ? bmCache("ex:" + syl, () => { const c = []; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(syl) && !bmConj(w) && !BM_FIN.test(w)) { c.push(w); if (c.length >= 60) break; } } return c; }) : []; return out(200, { ex: l.length ? l[crypto.randomInt(l.length)] : "" }); }   // 06/12 : même tirage que bmEx(syl), en cache
   return out(400, { error: "op" });
 }
 const NIV_MULT = { facile: 1, normal: 1.5, difficile: 2 }, MED_NIV = { facile: "bronze", normal: "argent", difficile: "or" }, MED_OBJ = 5;

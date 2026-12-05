@@ -216,7 +216,7 @@
     const ch = $("#bmChrono"), txt = reste < 10 ? reste.toFixed(1).replace(".", ",") : String(Math.ceil(reste)); if (ch.textContent !== txt) ch.textContent = txt;
     $("#bmArene").style.setProperty("--k", k.toFixed(3)); $("#bmAnneau").style.strokeDashoffset = (k * 100).toFixed(2);
     $("#bmArene").classList.toggle("urgence", reste <= 3); crepite(k); humeur(reste <= 3 ? "panique" : reste <= 10 ? "inquiet" : "calme");
-    if (now >= ticProchain) { ticProchain = now + (900 - 720 * k); if (C.SONS.tic) C.SONS.tic(k); if (reste <= 3 && P.tour === 0) vibre(15); }
+    if (now >= ticProchain) { ticProchain = now + (900 - 720 * k); if (C.SONS.ticBombe) C.SONS.ticBombe(k); if (reste <= 3 && P.tour === 0) vibre(15); }
     if (reste <= 0) { if (P.multi) phase = "attente"; else explose(); }   // à deux joueurs, c'est le serveur qui fait exploser la bombe
   }
   // ---------- 05/12 : contre un joueur du salon — le serveur mène la partie (syllabe, tour, chrono, cœurs) ; ici, on l'affiche
