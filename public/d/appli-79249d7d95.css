@@ -3298,11 +3298,6 @@ body.plein #v-ml .zone {
 .jeu-py .py-cadre { position: relative; width: min(64vw, 260px, calc((var(--hv, 100dvh) - 470px) * 4 / 3)); min-width: 150px; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden;
   background: repeating-linear-gradient(45deg, #2e1a4f 0 12px, #35205a 12px 24px); border: 4px solid #fff3df; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.25), 0 14px 30px rgba(10, 2, 20, 0.45); display: grid; place-items: center; }
 .jeu-py .py-q { font: 1000 clamp(3rem, 18vw, 5rem) Nunito, sans-serif; color: rgba(255, 243, 223, 0.35); transition: opacity 0.4s; }
-.jeu-py .py-cadre canvas { position: absolute; inset: -12px; width: calc(100% + 24px); height: calc(100% + 24px); image-rendering: pixelated; filter: blur(var(--flou, 6px)); opacity: 0; transition: opacity 0.6s, filter 0.6s; }
-.jeu-py .py-cadre.indice canvas { opacity: 1; }
-.jeu-py .py-cadre.indice .py-q { opacity: 0; }
-.jeu-py .py-cadre.indice { animation: pyIndice 0.6s ease-out; }
-@keyframes pyIndice { 40% { transform: scale(1.06); } }
 /* le mot qui se forme : tuiles couleur du joueur qui a posé la lettre, toujours sur une ligne */
 .jeu-py .py-mot { display: flex; justify-content: center; flex-wrap: nowrap; gap: 4px; min-height: 48px; width: 100%; --w: min(40px, calc((100vw - 40px - (var(--n, 8) - 1) * 4px) / var(--n, 8))); }
 .jeu-py .py-mot span { width: var(--w); height: 46px; display: grid; place-items: center; border-radius: 10px; font: 1000 min(1.5rem, calc(var(--w) * 0.7)) Nunito, sans-serif; background: var(--bois); color: var(--boisL); box-shadow: 0 4px 0 var(--boisB); }
@@ -3379,7 +3374,6 @@ body.plein #v-ml .zone {
 @keyframes pyGlobe { 50% { transform: rotate(8deg) scale(1.04); } }
 .jeu-py .py-net { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .jeu-py .py-cadre.ticket .py-net { opacity: 1; }
-.jeu-py .py-cadre.ticket .py-q, .jeu-py .py-cadre.ticket canvas#pyFlou { opacity: 0; }
 .jeu-py .py-gratte { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; touch-action: none; cursor: grab; transition: opacity 0.5s; }
 .jeu-py .py-gratte[hidden] { display: none; }
 .jeu-py .py-doigt { position: absolute; left: 50%; top: 58%; z-index: 4; width: 44px; height: 44px; margin-left: -22px; color: #3b1d5c; pointer-events: none; animation: pyDoigt 1.6s ease-in-out infinite; }
@@ -3431,3 +3425,5 @@ body.plein #v-ml .zone {
 .jeu-py .py-piece svg { width: 100%; height: 100%; fill: #ffd23f; stroke: #b8860b; stroke-width: 1.6; }
 .jeu-py .py-piece.part { opacity: 0; }
 .jeu-py .py-revele { display: flex; flex-direction: column; justify-content: center; align-items: center; box-sizing: border-box; }
+.jeu-py .py-copeau { background: linear-gradient(135deg, #fff0a6, #c9971d); width: 8px; height: 5px; }
+.jeu-py .py-cadre.ticket .py-q { opacity: 0; }

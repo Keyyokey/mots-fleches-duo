@@ -72,14 +72,36 @@
     net.src = "/d/flag-" + p.i.toLowerCase() + ".svg"; net.alt = "Drapeau : " + p.n; cadre.classList.add("ticket");
     const r = cadre.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(10, Math.round(r.width * d)); cv.height = Math.max(10, Math.round(r.height * d));
     const g = cv.getContext("2d"), W = cv.width, H = cv.height;
-    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#e9e4f5"); gr.addColorStop(0.45, "#b8b0cc"); gr.addColorStop(0.55, "#d6d0e6"); gr.addColorStop(1, "#9d94b5");
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.globalAlpha = 0.18; g.strokeStyle = "#fff"; g.lineWidth = 3 * d; for (let x = -H; x < W; x += 14 * d) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + H, 0); g.stroke(); }
-    g.globalAlpha = 0.5; g.fillStyle = "#5b4a7a"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "900 " + Math.round(H * 0.17) + "px Nunito, sans-serif"; g.fillText("?", W / 2, H / 2);
+    dorure(g, W, H, d);
     g.globalAlpha = 1; g.globalCompositeOperation = "destination-out"; g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = Math.max(22 * d, W * 0.15);
     cv.hidden = false; cv.style.opacity = 1;
     if (!reduit) cadre.animate([{ transform: "scale(.92) rotate(-2deg)" }, { transform: "scale(1.04) rotate(1deg)", offset: 0.6 }, { transform: "none" }], { duration: 500, easing: "ease-out" });
     return { g, W, H, cv, file: [] };
+  }
+  // 05/12 (Juvenal : « imite une vraie carte à gratter, son côté doré ») : feuille d'or métallisée, grain, motif
+  // de losanges en relief, reflet en biais, bande centrale « GRATTEZ ICI » gravée et liseré pointillé
+  function dorure(g, W, H, d) {
+    const fond = g.createLinearGradient(0, 0, W, H);
+    [[0, "#8a6410"], [0.18, "#e9b93a"], [0.32, "#fff0a6"], [0.45, "#d9a326"], [0.6, "#f7d35c"], [0.75, "#b8860b"], [0.9, "#f3cf63"], [1, "#7a5608"]].forEach(([o, c]) => fond.addColorStop(o, c));
+    g.fillStyle = fond; g.fillRect(0, 0, W, H);
+    // grain métallique
+    const im = g.getImageData(0, 0, W, H), px = im.data; for (let i = 0; i < px.length; i += 4) { const v = (Math.random() - 0.5) * 34; px[i] += v; px[i + 1] += v; px[i + 2] += v * 0.6; } g.putImageData(im, 0, 0);
+    // losanges en relief (ombre puis lumière décalées)
+    const pas = 26 * d;
+    for (const [dx, coul] of [[1.2 * d, "rgba(90,60,0,.28)"], [-1.2 * d, "rgba(255,250,210,.32)"]]) {
+      g.strokeStyle = coul; g.lineWidth = 1.4 * d;
+      for (let y = 0; y < H + pas; y += pas) for (let x = (y / pas) % 2 ? pas / 2 : 0; x < W + pas; x += pas) { g.beginPath(); g.moveTo(x + dx, y - pas * 0.32 + dx); g.lineTo(x + pas * 0.32 + dx, y + dx); g.lineTo(x + dx, y + pas * 0.32 + dx); g.lineTo(x - pas * 0.32 + dx, y + dx); g.closePath(); g.stroke(); }
+    }
+    // reflet en biais
+    const ref = g.createLinearGradient(0, 0, W, H * 0.6); ref.addColorStop(0.3, "rgba(255,255,255,0)"); ref.addColorStop(0.42, "rgba(255,255,240,.45)"); ref.addColorStop(0.5, "rgba(255,255,255,0)"); g.fillStyle = ref; g.fillRect(0, 0, W, H);
+    // liseré pointillé
+    g.setLineDash([7 * d, 5 * d]); g.strokeStyle = "rgba(110,75,0,.55)"; g.lineWidth = 2 * d; g.strokeRect(8 * d, 8 * d, W - 16 * d, H - 16 * d); g.setLineDash([]);
+    // bande centrale « GRATTEZ ICI », lettres gravées
+    const bh = H * 0.26, by = H / 2 - bh / 2; g.fillStyle = "rgba(120,80,0,.22)"; g.fillRect(0, by, W, bh);
+    g.strokeStyle = "rgba(255,245,200,.5)"; g.lineWidth = 1.5 * d; g.beginPath(); g.moveTo(0, by); g.lineTo(W, by); g.moveTo(0, by + bh); g.lineTo(W, by + bh); g.stroke();
+    g.textAlign = "center"; g.textBaseline = "middle"; g.font = "1000 " + Math.round(bh * 0.52) + "px Nunito, sans-serif";
+    g.fillStyle = "rgba(255,246,200,.75)"; g.fillText("GRATTEZ ICI", W / 2 + 1.5 * d, H / 2 + 1.5 * d);
+    g.fillStyle = "#6b4a00"; g.fillText("GRATTEZ ICI", W / 2, H / 2);
   }
   // un trait de grattage animé (une pièce qui passe sur le ticket), avec des copeaux qui tombent
   function trait(n, vite) {
