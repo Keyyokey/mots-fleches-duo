@@ -2960,3 +2960,13 @@ body.plein #v-ml .zone {
 .jeu-mg .mg-b.clign { animation: mgClign 0.32s steps(2) infinite; }
 @keyframes mgClign { 50% { opacity: 0.25; } }
 .jeu-mg .mg-res .lignes .serie b { color: #ff8a3d; } .jeu-mg .mg-res .lignes .or b { color: var(--act); }
+
+/* 05/12 : Magnético pétillant — étincelles à chaque prise, points qui s'envolent, reflet qui passe sur les bulles, éclair à ×3 */
+.mg-etin { position: fixed; left: 0; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; z-index: 61; pointer-events: none; box-shadow: 0 0 8px currentColor; }
+.mg-flotte { position: fixed; left: 0; top: 0; z-index: 62; pointer-events: none; font: 1000 1.6rem Nunito, sans-serif; text-shadow: 0 3px 0 #2b1442, 0 0 14px rgba(255, 210, 63, 0.5); white-space: nowrap; }
+.jeu-mg .mg-b { overflow: hidden; }
+.jeu-mg .mg-b::after { animation: mgReflet 3.2s ease-in-out infinite; }
+@keyframes mgReflet { 0%, 70% { transform: translate(0, 0); opacity: 1; } 85% { transform: translate(28px, 30px) scale(0.6); opacity: 0; } 86% { transform: translate(-10px, -8px); opacity: 0; } 100% { transform: translate(0, 0); opacity: 1; } }
+.jeu-mg .mg-boite.flash { animation: mgFlash 0.6s ease; }
+@keyframes mgFlash { 30% { box-shadow: 0 0 0 4px #ff8a3d, 0 0 40px rgba(255, 138, 61, 0.7); transform: scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { .jeu-mg .mg-b::after { animation: none; } }

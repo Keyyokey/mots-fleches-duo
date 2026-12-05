@@ -8,7 +8,7 @@
   const FICHIER = "/d/sons-c8aee4470f.js";
   let AC = null, VOL = null, BUF = {}, charge = false, derTuile = 0, alt = 0;
   function ctx() {
-    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); VOL = AC.createGain(); VOL.gain.value = 0.42;   /* 30/11 : tous les sons baissés de 30 % (0,6 → 0,42) */ VOL.connect(AC.destination); } catch (e) { AC = null; return null; } }
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = window.__MP_AC || new C(); window.__MP_AC = AC; VOL = AC.createGain(); VOL.gain.value = 0.42;   /* 30/11 : tous les sons baissés de 30 % (0,6 → 0,42) */ VOL.connect(AC.destination); } catch (e) { AC = null; return null; } }
     if (AC.state === "suspended") AC.resume(); return AC;
   }
   function charger() {
@@ -20,9 +20,12 @@
     const s = document.createElement("script"); s.src = FICHIER; s.onload = decode; s.onerror = () => { charge = false; }; document.head.appendChild(s);
   }
   function un(k, t, vitesse, v) {
-    const b = BUF[k]; if (!b) return false; const a = ctx(); if (!a || a.state !== "running") return false;   /* 30/11 : son pas encore débloqué par le téléphone → on laisse jouer le petit son de secours plutôt que le silence */
-    const src = a.createBufferSource(); src.buffer = b; if (vitesse) src.playbackRate.value = vitesse;
-    const g = a.createGain(); g.gain.value = v == null ? 1 : v; src.connect(g); g.connect(VOL); src.start(a.currentTime + (t || 0)); return true;
+    const b = BUF[k]; if (!b) return false; const a = ctx(); if (!a) return false;
+    const go = () => { const src = a.createBufferSource(); src.buffer = b; if (vitesse) src.playbackRate.value = vitesse;
+      const g = a.createGain(); g.gain.value = v == null ? 1 : v; src.connect(g); g.connect(VOL); src.start(a.currentTime + (t || 0)); };
+    if (a.state === "running") { go(); return true; }
+    // 05/12 : contexte encore en veille (premier toucher sur Android) → on le réveille et on joue dès qu'il répond, au lieu de se taire
+    const t0 = performance.now(); try { a.resume().then(() => { if (performance.now() - t0 < 700) go(); }).catch(() => {}); } catch (e) {} return true;
   }
   function play(k, v, vitesse) {
     if (!AC || !Object.keys(BUF).length) { ctx(); charger(); return false; }
@@ -32,6 +35,10 @@
     return un(k, 0, vitesse || 1, v);
   }
   // les navigateurs n'ouvrent le son qu'après un geste : on prépare tout au premier toucher
-  ["pointerdown", "pointerup", "touchend", "click", "keydown", "touchstart"].forEach(ev => addEventListener(ev, () => { ctx(); charger(); }, { passive: true }));
+  // 05/12 : au relâché du doigt (seul geste qui débloque le son sur Android), on joue aussi un son muet d'une fraction de seconde : le contexte passe vraiment en marche
+  let reveille = false;
+  const debloque = () => { const a = ctx(); charger(); if (!a || reveille) return; try { const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); if (a.state === "running") reveille = true; else a.resume().then(() => { reveille = a.state === "running"; }).catch(() => {}); } catch (e) {} };
+  ["pointerdown", "touchstart"].forEach(ev => addEventListener(ev, () => { ctx(); charger(); }, { passive: true, capture: true }));
+  ["pointerup", "touchend", "click", "keydown"].forEach(ev => addEventListener(ev, debloque, { passive: true, capture: true }));
   window.BRUIT = { play, pret: () => Object.keys(BUF).length > 0 };
 })();

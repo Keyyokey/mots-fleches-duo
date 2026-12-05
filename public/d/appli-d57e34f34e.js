@@ -27,22 +27,22 @@
   // ---------- sons (comme l'appli Reddit) ----------
   let AC = null; const coupe = () => LS.get("fl-sound") === "off";
   // 30/11 : sur Android, le son ne se débloque qu'au relâché du doigt (Magnético se joue à l'appui : sans ça, aucun son)
-  ["touchend", "click", "keydown"].forEach(ev => addEventListener(ev, () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {} }, { passive: true }));
-  function ton(f, d, type, vol, apres) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime + (apres || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime((vol || .12) * .7, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .15)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (d || .15) + .03); } catch (e) {} }
+  ["touchend", "click", "keydown"].forEach(ev => addEventListener(ev, () => { try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume(); } catch (e) {} }, { passive: true }));
+  function ton(f, d, type, vol, apres) { if (coupe()) return; try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime + (apres || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime((vol || .12) * .7, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .15)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (d || .15) + .03); } catch (e) {} }
   // vrais bruitages (banque de Juvenal, sons_appli.js) choisis pour chaque jeu ; le petit son fabriqué reste en secours
   const jeuSon = () => VUE === "jeu" && JEU_ACTIF ? JEU_ACTIF.id : mode === "md" ? "md" : "ml";
   const joue = (nom, secours, v, vit) => { if (coupe()) return; if (VUE === "ml") v = (v == null ? 1 : v) * 0.8;   // 30/11 : sons adoucis dans Mot du jour et Mot libre
     if (!(window.BRUIT && BRUIT.play(nom, v, vit))) secours(); };
   // 30/11 : son propre à Magnético : la syllabe « se colle » comme un aimant (petit glissé vers l'aigu + tintement doux), plus aigu à chaque syllabe
-  function aimantSynth(k) { if (coupe()) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
+  function aimantSynth(k) { if (coupe()) return; try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume();
     const t = AC.currentTime, base = 392 * Math.pow(1.122, k || 0), g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.063, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .42); g.connect(AC.destination);
     const o = AC.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(base * .75, t); o.frequency.exponentialRampToValueAtTime(base, t + .07); o.connect(g); o.start(t); o.stop(t + .45);
     const g2 = AC.createGain(); g2.gain.setValueAtTime(.0001, t + .05); g2.gain.exponentialRampToValueAtTime(.025, t + .07); g2.gain.exponentialRampToValueAtTime(.0001, t + .5); g2.connect(AC.destination);
     const o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(base * 2, t + .05); o2.connect(g2); o2.start(t + .05); o2.stop(t + .52); } catch (e) {} }
   const SONS = {
-    aimant: k => joue("mgPrise", () => aimantSynth(k), .8, Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, k || 0)] / 12)),   // 05/12 : notes de la gamme, une marche plus haut à chaque syllabe
-    accord: () => [1, 1.26, 1.5].forEach((r, i) => setTimeout(() => joue("mgPrise", () => {}, .45, r), i * 70)),   // 05/12 : petit accord quand le mot est trouvé                           // 30/11 : Magnético, syllabe attrapée (son de Juvenal)
-    apparition: () => joue("mgApp", () => {}, .55),                                                        // 30/11 : Magnético, les bulles arrivent
+    aimant: k => joue("mgPrise", () => aimantSynth(k), 2.2, Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, k || 0)] / 12)),   // 05/12 : notes de la gamme, une marche plus haut à chaque syllabe
+    accord: () => [1, 1.26, 1.5, 2].forEach((r, i) => setTimeout(() => joue("mgPrise", () => aimantSynth(i * 2), 1.5, r), i * 80)),   // 05/12 : petit accord quand le mot est trouvé                           // 30/11 : Magnético, syllabe attrapée (son de Juvenal)
+    apparition: () => joue("mgApp", () => {}, 1.3),   // 05/12 : les sons de Magnético étaient 7 dB plus faibles que les autres                                                        // 30/11 : Magnético, les bulles arrivent
     pop: k => joue("pop", () => ton(520 + k * 90, .12, "triangle", .1), .7, 1 + (k || 0) * .07),          // lettre bien placée (Mot libre), syllabe attrapée
     place: () => joue(VUE === "ml" ? "tuileL" : "tuile", () => ton(420, .08, "triangle", .06), .55, .9),                            // lettre mal placée
     retour: () => joue(VUE === "ml" ? "tuileL" : "efface", () => ton(420, .08, "triangle", .06), VUE === "ml" ? .5 : undefined, VUE === "ml" ? .85 : undefined),                                     // effacer

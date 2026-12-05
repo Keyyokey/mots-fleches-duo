@@ -16,6 +16,18 @@
   // un peu en rebondissant et penchent selon leur élan ; bonne réponse = vague sur les cases + confettis ; mauvaise = cases rouges qui secouent.
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let fauxK = [], aim = null, gele = 0, errMot = false, glace = null;
+  // 05/12 : vibrations (Android) et étincelles
+  const vibre = m => { try { if (navigator.vibrate && C && !C0v()) navigator.vibrate(m); } catch (e) {} };
+  const C0v = () => { try { return localStorage.getItem("fl-sound") === "off"; } catch (e) { return false; } };
+  function etincelles(x, y, coul, n) {
+    if (reduit) return; for (let i = 0; i < (n || 10); i++) { const c = document.createElement("i"); c.className = "mg-etin"; c.style.background = coul; document.body.appendChild(c);
+      const a = Math.random() * 6.283, d = 26 + Math.random() * 46;
+      c.animate([{ transform: "translate(" + x + "px," + y + "px) scale(1)", opacity: 1 }, { transform: "translate(" + (x + Math.cos(a) * d) + "px," + (y + Math.sin(a) * d) + "px) scale(.2)", opacity: 0 }], { duration: 420 + Math.random() * 250, easing: "cubic-bezier(.2,.8,.4,1)" }).onfinish = () => c.remove(); }
+  }
+  function flotte(x, y, txt, coul) {
+    if (reduit) return; const e = document.createElement("b"); e.className = "mg-flotte"; e.textContent = txt; e.style.color = coul; document.body.appendChild(e);
+    e.animate([{ transform: "translate(" + x + "px," + y + "px) translate(-50%,-50%) scale(.6)", opacity: 0 }, { transform: "translate(" + x + "px," + (y - 30) + "px) translate(-50%,-50%) scale(1.15)", opacity: 1, offset: 0.3 }, { transform: "translate(" + x + "px," + (y - 70) + "px) translate(-50%,-50%) scale(1)", opacity: 0 }], { duration: 1000, easing: "ease-out" }).onfinish = () => e.remove();
+  }
   const mult = () => (P && P.serie >= 5 ? 3 : P && P.serie >= 3 ? 2 : 1);
   const vitesse = () => (P && !P.multi ? 1 + Math.min(0.55, (P.i || 0) * 0.06) : 1);
   function vole(b, de, vers, fini) {
@@ -101,10 +113,11 @@
   }
   function prend(b) {
     if (phase !== "jeu" || !b.on || performance.now() < gel) return;
-    if (b.glace) { b.on = false; b.el.hidden = true; gele = performance.now() + 3000; t0 += 3000; $("#mgChamp").classList.add("gel"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("gel"); }, 3000); if (C.SONS.ok) C.SONS.ok(); C.bulle("❄ Temps arrêté 3 s", 1500); return; }
+    if (b.glace) { const gr = b.el.getBoundingClientRect(); etincelles(gr.left + 36, gr.top + 36, "#bfeaff", 18); vibre([30, 50, 30]); b.on = false; b.el.hidden = true; gele = performance.now() + 3000; t0 += 3000; $("#mgChamp").classList.add("gel"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("gel"); }, 3000); if (C.SONS.ok) C.SONS.ok(); C.bulle("❄ Temps arrêté 3 s", 1500); return; }
     const k = places.indexOf(null);
     if (k < 0) { C.bulle("Toutes les cases sont pleines : valide ou retire une syllabe."); return; }
     places[k] = b; b.on = false; const de = b.el.getBoundingClientRect(); b.el.hidden = true;
+    vibre(b.or ? [18, 40, 18] : 14); etincelles(de.left + de.width / 2, de.top + de.height / 2, getComputedStyle(b.el).getPropertyValue("--g") || "#ffd23f", b.or ? 16 : 9);
     const a = document.createElement("span"); a.className = "mg-anneau"; $("#mgChamp").appendChild(a);
     a.animate([{ transform: "translate(" + (b.x - R) + "px," + (b.y - R) + "px) scale(.8)", opacity: 1 }, { transform: "translate(" + (b.x - R) + "px," + (b.y - R) + "px) scale(1.9)", opacity: 0 }], { duration: 380, easing: "ease-out" }).onfinish = () => a.remove();
     (C.SONS.aimant || C.SONS.pop)(k); $("#mgMsg").textContent = ""; cases();
@@ -131,7 +144,7 @@
       P.score += gain; P.trouves++; return resultat(true, gain, { base, bonus: reste, mu, or });
     }
     P.score = Math.max(0, P.score - 5); errMot = true; P.serie = 0; bien.forEach((ok, k) => { if (ok) bloques[k] = true; });
-    fauxK = bien.map((ok, k) => ok ? -1 : k).filter(k => k >= 0); const bons = bien.filter(Boolean).length; secoue((bons ? bons + " bien placée" + (bons > 1 ? "s" : "") + " · " : "") + "−5"); majHaut(); cases(); garde();
+    vibre([60, 70, 60]); fauxK = bien.map((ok, k) => ok ? -1 : k).filter(k => k >= 0); const bons = bien.filter(Boolean).length; secoue((bons ? bons + " bien placée" + (bons > 1 ? "s" : "") + " · " : "") + "−5"); majHaut(); cases(); garde();
     const fk = fauxK; gel = performance.now() + 450;
     setTimeout(() => { if (phase !== "jeu") return; const rs = fk.map(k => { const c = $("#mgCases").children[k]; return c && c.getBoundingClientRect(); });
       fk.forEach((k, i) => { const p = places[k]; if (p && p.el) { places[k] = null; lance(p, true, rs[i]); } }); fauxK = []; cases(); }, reduit ? 0 : 450);
@@ -144,7 +157,8 @@
   function resultat(ok, gain, info) {
     phase = "res"; P.bilan.push({ mot: mot.s.join(""), ok, pts: gain }); P.i++; garde();
     bulles.forEach(b => { b.on = false; b.el.hidden = true; }); $("#mgBoutons").classList.add("off");
-    if (ok) { $("#mgBoite").className = "mg-boite ok"; places = mot.s.map(t => ({ t })); cases(); C.SONS.ok(); if (C.SONS.accord) C.SONS.accord(); confettis($("#mgCases")); } else C.SONS.perdu();
+    if (ok) { $("#mgBoite").className = "mg-boite ok"; places = mot.s.map(t => ({ t })); cases(); C.SONS.ok(); if (C.SONS.accord) C.SONS.accord(); confettis($("#mgCases")); vibre([25, 40, 25, 40, 90]);
+      { const r = $("#mgCases").getBoundingClientRect(); if (info.or) flotte(r.left + r.width / 2, r.top, "+" + info.or + " ✦", "#ffd23f"); if (info.mu > 1) setTimeout(() => flotte(r.left + r.width / 2, r.top + 20, "🔥 ×" + info.mu, "#ff8a3d"), 250); if (info.mu >= 3) { const bo = $("#mgBoite"); bo.classList.add("flash"); setTimeout(() => bo.classList.remove("flash"), 600); } } } else C.SONS.perdu();
     const m = mot.s.join(""), r = $("#mgRes"); r.className = "mg-res" + (ok ? " ok" : "");
     r.innerHTML = '<div class="ttl" style="color:' + (ok ? "var(--ok)" : "var(--act)") + '">' + (ok ? "Bien joué" + C.N + "!" : C.esc(info.pourquoi || "Raté")) + '</div><div class="mot" style="--n:' + m.length + '">' + [...m].map((l, i) => '<span style="animation-delay:' + i * 0.05 + 's">' + C.esc(l) + "</span>").join("") + '</div><div class="dfn">' + C.esc(mot.def) + "</div>" +
       (ok ? '<div class="lignes"><div><span>Syllabes × 10' + (mot.rar !== 1 ? " × rareté" : "") + "</span><b>" + info.base + '</b></div><div><span>Bonus vitesse</span><b>+' + info.bonus + '</b></div>' + (info.mu > 1 ? '<div class="serie"><span>🔥 Série</span><b>×' + info.mu + '</b></div>' : "") + (info.or ? '<div class="or"><span>Bulle dorée</span><b>+' + info.or + "</b></div>" : "") + '<div class="tot"><span>Ce mot</span><b>+' + gain + "</b></div></div>" : "") +
