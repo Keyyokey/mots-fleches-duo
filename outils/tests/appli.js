@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const mk = async () => { const c = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await c.addInitScript(() => { try { localStorage.setItem('mp-tuto', '1') } catch (e) {} }); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.route(/fonts\./, r => r.abort()); return p };
   const a = await mk();
   await a.goto(U + '/appli'); await sleep(1500);
-  ok(await a.locator('#jeux .jeu').count() === 8, '8 jeux sur l\'accueil');
+  ok(await a.locator('#jeux .jeu').count() === 9, '9 jeux sur l\'accueil (avec la Bombe à mots)');
   ok(/./.test(await a.textContent('#champNom')), 'champion du moment affiché (' + await a.textContent('#champNom') + ')');
   await a.click('#moi'); await sleep(400); await a.fill('#pNom', 'AQ' + sfx); await a.fill('#pPin', '1357'); await a.click('#pGo'); await sleep(1200);
   ok((await a.textContent('#moiNom')) === 'AQ' + sfx, 'pseudo créé depuis l\'appli');
