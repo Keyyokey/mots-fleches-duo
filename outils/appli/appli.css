@@ -3604,3 +3604,26 @@ body.plein #v-ml .zone {
 .jeu .tx { padding: 12px 12px 14px; }
 .jeu .tx b { font-size: 1.15rem; }
 .jeu .tx span { font-size: 0.88rem; line-height: 1.3; }
+/* ===== 06/12 : corrections du contrôle de disposition (outils/tests/disposition.js) ===== */
+/* Mot du jour : « Classement du jour » touchable sur 44 px de haut ; la pastille garde son dessin (bordure intérieure tracée au milieu) */
+#v-ml .md-top { min-height: 44px; padding: 0 12px; margin: -6px auto -4px; box-shadow: none; background: transparent; position: relative; }
+#v-ml .md-top::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; bottom: 8px; border-radius: 999px; box-shadow: inset 0 0 0 2px rgba(255, 210, 63, 0.55); pointer-events: none; }
+/* claviers : « Valider » jamais sous 12 px */
+#v-ml .k.ok-k, .jeu-fl .k.ok-k { font-size: clamp(.75rem, 3.3vw, .95rem); }
+@media (max-width: 380px) { .jeu-bm .k.ok-k, .jeu-py .k.ok-k { font-size: 0.82rem; } }
+/* Mots fléchés : lettres de la grille d'au moins 18 px ; touches de 44 px de haut même sur écran court */
+.jeu-fl .fl-c .L { font-size: max(18px, calc(var(--s) * 0.46)); }
+@media (max-height: 700px) { .jeu-fl .k { height: 44px; } }
+/* Mots mêlés : lettres de la grille et mots à trouver d'au moins 18 px */
+.jeu-mm .mm-c { font-size: max(18px, calc(var(--s) * 0.54)); }
+.jeu-mm .mm-mots span { font-size: 1.125rem; }
+@media (max-height: 700px) { .jeu-mm .mm-mots span { font-size: 1.125rem; } }
+/* Pays mystère : touches de 44 px de haut sur écran court (barre d'espace comprise) */
+@media (max-height: 700px) { .jeu-py .py-clavier .k, .jeu-py .py-clavier .k.espace { height: 44px; } }
+/* Bombe à mots : noms sous les avatars d'au moins 12 px */
+.jeu-bm .bm-nom { font-size: clamp(0.75rem, 15cqw, 0.9rem); }
+/* Pays mystère : sur les écrans de 700 à 800 px de haut, le ticket laisse la place à « N pays possibles » (il était coupé sous le mot) */
+@media (min-height: 701px) { .jeu-py .py-cadre { width: min(80vw, 320px, calc((var(--hv, 100dvh) - 530px) * 4 / 3)); } }
+/* Bombe à mots : lettres des bulles d'au moins 12 px ; un mot long passe sur deux lignes au lieu de rapetisser */
+.jeu-bm .bm-bulle { flex-wrap: wrap; }
+.jeu-bm .bm-bulle span { font-size: max(12px, min(1rem, calc(100cqw / var(--n, 6) * 1.25))); }
