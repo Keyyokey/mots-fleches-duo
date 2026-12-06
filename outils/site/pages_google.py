@@ -80,6 +80,7 @@ PAGES = [
         "blocs": [("Le même mot pour tous", "Tout le monde cherche le même mot le même jour. De quoi en parler à table, ou comparer son résultat avec ses amis en le partageant."),
                   ("Un rendez-vous de quelques minutes", "Une partie dure le temps d'un café. C'est la petite gymnastique de l'esprit à glisser dans sa journée."),
                   ("Des points pour le classement", "Moins tu utilises d'essais, plus tu marques de points. Et chaque jour, le meilleur joueur de Motipop, tous jeux confondus, est couronné Roi ou Reine du jour.")],
+        "lien_sol": True,
         "faq": [("Le Mot du jour est-il gratuit ?", "Oui, entièrement gratuit et sans inscription."),
                 ("À quelle heure change le mot ?", "À minuit, heure de Paris."),
                 ("En quoi est-ce différent d'autres jeux du même genre ?", "Le mot fait 6 ou 7 lettres, la première lettre est donnée, et tes points entrent dans le classement de Motipop avec ceux de tous les autres jeux.")],

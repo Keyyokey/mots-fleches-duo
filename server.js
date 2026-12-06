@@ -1801,7 +1801,8 @@ function versAppli(url, enAppli) {
   if (!salon && !url.search && reste === "/fleches") return "/mots-fleches-gratuits";   // 06/12 : l'ancienne page Google mène à la nouvelle page d'arrivée
   if (!salon && !url.search && reste === "/meles") return "/mots-meles-gratuits";
   if (/^\/(?:magnetico|fleches|meles)$/.test(reste)) return "/appli" + q;
-  if (/^\/(?:culture|poker|wordflush|sudoku|rond|mot|maquette|direct|direct\/serie|solution(?:\/[\d-]+)?|duel\/[a-z2-9]{7})$/.test(reste)) return "/appli" + q;
+  if (/^\/solution(?:\/[\d-]+)?$/.test(reste)) return salon ? "/appli" + q : null;   // 06/12 : pages « Solution du mot du jour » rouvertes pour Google
+  if (/^\/(?:culture|poker|wordflush|sudoku|rond|mot|maquette|direct|direct\/serie|duel\/[a-z2-9]{7})$/.test(reste)) return "/appli" + q;
   return null;
 }
 
@@ -1827,7 +1828,7 @@ async function solHtml(d) {
     '<a class="cta" href="/motdujour">Jouer au mot du jour d\'aujourd\'hui</a><p class="note">Un nouveau mot chaque jour à minuit, le même pour tout le monde : 6 essais, la première lettre est donnée.</p></section>' +
     (en ? '<section class="card"><h2>L\'énigme du jour n° ' + en.n + "</h2><p>" + solEsc(en.q) + "</p><p><b>Réponse :</b> " + solEsc(en.s) + '</p><p class="note">Une nouvelle énigme chaque matin sur <a href="/">l\'accueil de Motipop</a>.</p></section>' : "") +
     (others.length ? '<section class="card"><h2>Les solutions précédentes</h2><div class="arch">' + others.map(x => '<a href="/solution/' + x + '">' + solEsc(solDate(x).replace(/ \d{4}$/, "")) + "</a>").join("") + "</div></section>" : "") +
-    '<section class="card"><h2>Comment jouer au mot du jour ?</h2><p>Tape un mot de la bonne longueur et valide. Une case verte : la lettre est à la bonne place. Une case cerclée de jaune : la lettre est dans le mot, mais ailleurs. Une case grise : elle n\'y est pas. Tu as 6 essais. Le jeu est gratuit, sans téléchargement, et tu peux comparer ton résultat avec tes amis.</p><p><a href="/regles#motdujour">Toutes les règles</a> · <a href="/">Les 7 jeux de Motipop</a></p></section>';
+    '<section class="card"><h2>Comment jouer au mot du jour ?</h2><p>Tape un mot de la bonne longueur et valide. Une case verte : la lettre est à la bonne place. Une case cerclée de jaune : la lettre est dans le mot, mais ailleurs. Une case grise : elle n\'y est pas. Tu as 6 essais. Le jeu est gratuit, sans téléchargement, et tu peux comparer ton résultat avec tes amis.</p><p><a href="/regles#motdujour">Toutes les règles</a> · <a href="/jeux-de-mots-gratuits">Les 9 jeux de Motipop</a></p></section>';
   const a = t.indexOf('<div class="wrap">') + '<div class="wrap">'.length, b = t.indexOf("<footer>");
   t = t.slice(0, a) + body + t.slice(b);
   t = t.replace(/<script>\(function\(\)\{var m=\{"\/mentions-legales"[\s\S]*?<\/script>/, "");
@@ -2231,7 +2232,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/sitemap.xml") {
     const day = new Date().toISOString().slice(0, 10);
     res.writeHead(200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=86400" });
-    return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + SITEMAP_PATHS.map(p => "  <url><loc>" + SITE + p + "</loc><lastmod>" + day + "</lastmod><changefreq>" + "weekly" + "</changefreq><priority>" + (p === "/" ? "1.0" : "0.8") + "</priority></url>").join("\n") + "\n</urlset>\n");
+    return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + SITEMAP_PATHS.concat(solDays().slice(0, 60).map(d => "/solution/" + d)).map(p => "  <url><loc>" + SITE + p + "</loc><lastmod>" + day + "</lastmod><changefreq>" + "weekly" + "</changefreq><priority>" + (p === "/" ? "1.0" : "0.8") + "</priority></url>").join("\n") + "\n</urlset>\n");
   }
   if (url.pathname === "/maquette" || url.pathname === "/maquette/") return sendPage(req, res, path.join(__dirname, "public", "maquette.html"));
   // Wordflush = le nom du poker (8/11/2026) : /wordflush et /CODE/wordflush mènent à la table
