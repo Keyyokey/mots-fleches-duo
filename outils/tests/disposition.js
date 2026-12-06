@@ -28,7 +28,7 @@ const JEUX = {
         petits: { ".h": [5.5, "définitions dans les cases de la grille (à décider par Juvenal : 12 px demanderaient des cases plus grandes, donc moins de colonnes)"],
                   ".n": [6.5, "numéros du mot mystère dans le coin des cases (à décider par Juvenal : 12 px cacheraient la lettre)"] } },
   mm: { nom: "Mots mêlés", zone: "#v-jeu", lettres: ".mm-c, .mm-mots span", importants: ".mm-c, .mm-mots span, .ico, .score" },
-  py: { nom: "Pays mystère", zone: "#v-jeu", lettres: "#pyMot span", importants: ".k, .ico, .score, .py-av, #pyCadre, #pyMot span" },
+  py: { nom: "Pays mystère", zone: "#v-jeu", lettres: "#pyMot span", importants: ".k, .ico, .score, .py-av, #pyCadre, #pyMot span:not(.neuf)" },   // .neuf : lettre qui vole depuis l'avatar de son auteur (animation),
   bm: { nom: "Bombe à mots", zone: "#v-jeu", lettres: "#bmSyl, .bm-saisie span:not(.vide)", importants: ".k, .ico, .score, .bm-av, .bm-nom, .bm-chrono, .bm-pancarte, .bm-bulle, .bm-vies" },
 };
 

@@ -3624,6 +3624,11 @@ body.plein #v-ml .zone {
 .jeu-bm .bm-nom { font-size: clamp(0.75rem, 15cqw, 0.9rem); }
 /* Pays mystère : sur les écrans de 700 à 800 px de haut, le ticket laisse la place à « N pays possibles » (il était coupé sous le mot) */
 @media (min-height: 701px) { .jeu-py .py-cadre { width: min(80vw, 320px, calc((var(--hv, 100dvh) - 530px) * 4 / 3)); } }
+/* Bombe à mots : après une explosion, la bombe reste cachée (même si le chrono était dans le rouge) et la pancarte attend la nouvelle syllabe */
+.jeu-bm .bm-arene .bm-bombe.boum { animation: bmBoum 0.5s ease-out forwards; }
+.jeu-bm .bm-pancarte.cache { visibility: hidden; }
+/* Bombe à mots : la bombe suit le chrono de l'arène (--k) — la mèche brûle, l'étincelle descend, la bombe rougit (elle restait figée à 0) */
+.jeu-bm .bm-arene .bm-bombe { --k: inherit; }
 /* Bombe à mots : lettres des bulles d'au moins 12 px ; un mot long passe sur deux lignes au lieu de rapetisser */
 .jeu-bm .bm-bulle { flex-wrap: wrap; }
 .jeu-bm .bm-bulle span { font-size: max(12px, min(1rem, calc(100cqw / var(--n, 6) * 1.25))); }

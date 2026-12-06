@@ -73,12 +73,11 @@
   async function manche(qui) {
     phase = "attente"; P.tour = qui; P.echanges = 0; saisie = ""; P.joues = []; peintJoues(); $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
     let r; try { r = await C.api("bombe", { op: "syl", niv: P.niv, deja: P.syls.slice(-30) }); } catch (e) { $("#bmMsg").textContent = e.message; return; }
-    if (!C) return; syl = r.syl; P.syls.push(syl); $("#bmSyl").textContent = syl; pancarte(); humeur("calme", 1);
-    const b = $("#bmBombe"); b.className = "bm-bombe"; void b.offsetWidth; b.classList.add("arrive");
+    if (!C) return; syl = r.syl; P.syls.push(syl); $("#bmSyl").textContent = syl; montre(); pancarte(); humeur("calme", 1);
     $("#bmMsg").innerHTML = "Nouvelle syllabe : <b>" + syl + "</b>"; setTimeout(() => C && tour(qui), reduit ? 100 : 900);
   }
   function tour(qui) {
-    P.tour = qui; saisie = ""; peintSaisie(); peintTour();
+    P.tour = qui; saisie = ""; peintSaisie(); peintTour(); bombeVisible();
     duree = BASE[P.niv] || 30;   // 05/12 : 30 s pour chacun, à chaque tour
     t0 = performance.now(); ticProchain = 0; phase = "jeu";
     $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : "L'ordinateur cherche…";
@@ -188,10 +187,14 @@
   // 05/12 (v7) : la bombe a un visage — tranquille, inquiète (10 s), panique (3 s), soulagée juste après une passe
   let humeurJusqua = 0;
   function humeur(h, ms) { const b = $("#bmBombe"); if (!b) return; const now = performance.now(); if (ms) humeurJusqua = now + ms; else if (now < humeurJusqua) return; if (b.dataset.h !== h) b.dataset.h = h; }
+  // 06/12 : la bombe et la pancarte ne se montrent qu'avec la nouvelle syllabe (plus d'ancienne syllabe entrevue après une explosion)
+  function montre() { const b = $("#bmBombe"), p = $("#bmPancarte"); if (!b) return; b.getAnimations().forEach(x => x.cancel()); b.className = "bm-bombe"; void b.offsetWidth; b.classList.add("arrive"); if (p) p.classList.remove("cache"); }
+  // au début d'un tour, la bombe doit être visible : filet de sécurité si elle est restée « explosée »
+  function bombeVisible() { const b = $("#bmBombe"); if (b && b.classList.contains("boum")) montre(); else { const p = $("#bmPancarte"); if (p) p.classList.remove("cache"); } }
   function pancarte() { const e = $("#bmPancarte"); if (!e || !e.animate || reduit) return; e.animate([{ transform: "scale(.6) rotate(-6deg)", opacity: 0 }, { transform: "scale(1.15) rotate(2deg)", opacity: 1, offset: 0.6 }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.3,1.5,.5,1)" }); }
   function boum(qui) {
     phase = "boum"; humeur("panique", 1); vibre(qui === 0 ? [140, 50, 220] : [60]); if (C.SONS.bombe) C.SONS.bombe();
-    const a = $("#bmArene"), b = $("#bmBombe"); b.getAnimations().forEach(x => x.cancel()); b.className = "bm-bombe boum"; a.classList.remove("secoue", "flash"); void a.offsetWidth; a.classList.add("secoue", "flash");
+    const a = $("#bmArene"), b = $("#bmBombe"); b.getAnimations().forEach(x => x.cancel()); b.className = "bm-bombe boum"; a.classList.remove("secoue", "flash", "urgence"); $("#bmPancarte").classList.add("cache"); void a.offsetWidth; a.classList.add("secoue", "flash");
     $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.add("touche"); setTimeout(() => C && $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.remove("touche"), 900);
     eclate(qui);
   }
@@ -226,8 +229,7 @@
     if (M.adv !== adv.name) { M.adv = adv.name; $("#bmAdv .bm-av").innerHTML = RT.av(adv.name, adv.skin, 64); $("#bmAdv .bm-nom").textContent = adv.name || ""; C.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[v.niv] || "") + " · contre " + adv.name); }
     P.vies = [v.vies[me] ?? VIES, v.vies[adv.name] ?? VIES]; peintVies();
     if (v.syl && v.syl !== syl) {   // nouvelle syllabe
-      syl = v.syl; $("#bmSyl").textContent = syl; pancarte(); humeur("calme", 1); saisie = ""; $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
-      const b = $("#bmBombe"); b.className = "bm-bombe"; void b.offsetWidth; b.classList.add("arrive");
+      syl = v.syl; $("#bmSyl").textContent = syl; montre(); pancarte(); humeur("calme", 1); saisie = ""; $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
     }
     P.joues = (v.joues || []).map(x => ({ m: x.m, qui: x.q === me ? 0 : 1 }));
     if (v.nMots > M.nMots) {   // un mot vient d'être joué : bulle, bombe passée à l'autre
@@ -239,7 +241,7 @@
     if (v.nExplo > M.nExplo) { M.nExplo = v.nExplo; if (v.explo) { const q = v.explo.qui === me ? 0 : 1; boum(q); $("#bmMsg").innerHTML = q === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (v.explo.ex ? " Il y avait par exemple <b>" + C.esc(v.explo.ex) + "</b>." : "") : "Boum" + C.N + "! " + C.esc(adv.name) + " perd un cœur."; } }
     if (v.tour) {
       const qui = v.tour === me ? 0 : 1, neuf = P.tour !== qui || phase !== "jeu"; P.tour = qui; duree = v.duree / 1000; t0 = performance.now() - (v.duree - v.reste);
-      if (neuf) { phase = "jeu"; ticProchain = 0; saisie = ""; peintSaisie(); peintTour(); $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : C.esc(adv.name) + " cherche…"; }
+      if (neuf) { phase = "jeu"; ticProchain = 0; saisie = ""; peintSaisie(); peintTour(); bombeVisible(); $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : C.esc(adv.name) + " cherche…"; }
       if (qui === 1 && v.tape && v.tape.n === adv.name) bulle("#bmAdv", v.tape.t);
     }
   }
