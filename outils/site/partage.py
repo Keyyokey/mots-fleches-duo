@@ -147,3 +147,7 @@ for _cle, (_nom, _data, _corps) in _CORPS.items():
     _h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", " \\1", _h)
     open(os.path.join(PUB, _cle + ".html"), "w", encoding="utf8").write(_h)
 print("jeux d'action :", u_actcss, u_actjs, u_vfmots, u_mgmots)
+# 06/12 : pages d'arrivée pour Google (public/l/)
+import importlib.util as _ilu
+_sp = _ilu.spec_from_file_location("pages_google", os.path.join(D, "pages_google.py")); _pg = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_pg)
+print("pages Google :", ", ".join(_pg.genere()))

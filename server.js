@@ -1787,7 +1787,8 @@ const CONTACT_HTML = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(CEMAIL) ? '<a hr
 const EDITEUR_HTML = envClean(process.env.EDITEUR_NOM)
   ? "<b>" + escH(envClean(process.env.EDITEUR_NOM)) + "</b>" + (envClean(process.env.EDITEUR_ADRESSE) ? " — " + escH(envClean(process.env.EDITEUR_ADRESSE)) : "")
   : "Motipop est édité à titre non professionnel par un particulier. Conformément à l'article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, ses coordonnées ont été communiquées à l'hébergeur.";
-const SITEMAP_PATHS = ["/appli", "/mentions-legales"];
+const LANDING = ["mots-fleches-gratuits", "mots-fleches-faciles", "mots-meles-gratuits", "jeu-mot-du-jour", "jeux-pour-seniors", "jeux-de-mots-gratuits"];   // 06/12 : pages d'arrivée Google (public/l/, faites par outils/site/pages_google.py)
+const SITEMAP_PATHS = ["/appli"].concat(LANDING.map(x => "/" + x), ["/mentions-legales"]);
 // pages de l'ancien site → appli. Renvoie l'adresse où aller, ou null si la page reste servie. (enAppli ne sert plus : gardé pour l'appel)
 function versAppli(url, enAppli) {
   const p = url.pathname.replace(/\/+$/, "") || "/", m = p.match(/^\/([A-Za-z0-9]{5})(\/.*)?$/), salon = m && !/^(appli|poker|meles|legal|admin|serie)$/i.test(m[1]) ? m[1] : "";
@@ -1796,6 +1797,8 @@ function versAppli(url, enAppli) {
   if (/^\/(?:motlibre|mot-libre)$/.test(reste)) return "/appli" + q + "#motlibre";
   if (/^\/(?:regles)$/.test(reste)) return "/appli#regles";
   if (/^\/(?:motdujour|mot-du-jour|defi)$/.test(reste)) return "/appli" + q + "#motdujour";   // 29/11 : tous les jeux sont recréés dans l'appli
+  if (!salon && !url.search && reste === "/fleches") return "/mots-fleches-gratuits";   // 06/12 : l'ancienne page Google mène à la nouvelle page d'arrivée
+  if (!salon && !url.search && reste === "/meles") return "/mots-meles-gratuits";
   if (/^\/(?:magnetico|fleches|meles)$/.test(reste)) return "/appli" + q;
   if (/^\/(?:culture|poker|wordflush|sudoku|rond|mot|maquette|direct|direct\/serie|solution(?:\/[\d-]+)?|duel\/[a-z2-9]{7})$/.test(reste)) return "/appli" + q;
   return null;
@@ -1930,6 +1933,7 @@ function sendPage(req, res, file) {
 const STATIC = { js: "text/javascript; charset=utf-8", json: "application/json", svg: "image/svg+xml", css: "text/css; charset=utf-8", woff2: "font/woff2", webp: "image/webp", png: "image/png" };
 const skinCache = new Map();
 let cgIdx = null;
+const VU_IP = new Map();   // limite : 6 vrais visiteurs par adresse et par jour (mémoire seulement)
 const SUIVI_VUS = new Map();   // visiteur déjà compté pour cette étape aujourd'hui (mémoire seulement, vidée chaque jour)
 function suivi(r, e, v) {
   if (!/^[a-z0-9-]{2,20}$/.test(r) || !/^(arrive|joue|fini|revient|pop|popjoue|sans|sansjoue)$/.test(e) || !/^[a-z0-9]{8,24}$/.test(v)) return;
@@ -1939,6 +1943,7 @@ function suivi(r, e, v) {
 }
 // le visiteur garde 14 jours le lien par lequel il est arrivé ; on note s'il joue, finit une partie, revient un autre jour
 const SUIVI_JS = '<script>(function(){try{if(/(?:^|; )mp_moi=1/.test(document.cookie))return;var K="fl-src",q=location.search.match(/[?&]ref=([a-z0-9-]{2,20})/),now=new Date(),day=now.getFullYear()*1e4+(now.getMonth()+1)*100+now.getDate(),o=null;try{o=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}'+
+ 'try{var lv=localStorage.getItem("fl-vu"),vs=(document.cookie.match(/(?:^|; )mp_src=([a-z]+)/)||[])[1]||"direct";if(lv!==String(day)&&!/bot|spider|crawl|headless/i.test(navigator.userAgent)){localStorage.setItem("fl-vu",String(day));navigator.sendBeacon("/api/vu",JSON.stringify({s:vs==="interne"?"direct":vs,n:lv?0:1}))}}catch(e){}'+
  'var send=function(e){if(!o)return;o.s=o.s||{};var k=e+day;if(o.s[k])return;o.s[k]=1;try{localStorage.setItem(K,JSON.stringify(o))}catch(x){}try{navigator.sendBeacon("/api/suivi",JSON.stringify({r:o.r,e:e,v:o.v}))}catch(x){}};'+
  'if(q&&!/bot|spider|crawl/i.test(navigator.userAgent)){if(!o||o.r!==q[1]){o={r:q[1],d:day,v:Math.random().toString(36).slice(2,12)+Date.now().toString(36).slice(-4)}}send("arrive")}'+
  'else if(!o){var sm=document.cookie.match(/(?:^|; )mp_src=([a-z]+)/);if(sm&&sm[1]!=="interne"&&!/bot|spider|crawl/i.test(navigator.userAgent)){o={r:"x-"+sm[1],d:day,v:Math.random().toString(36).slice(2,12)+Date.now().toString(36).slice(-4)};send("arrive")}}document.cookie="mp_src=; Max-Age=0; Path=/";'+
@@ -2004,7 +2009,7 @@ const GAME_NAMES = { fleches: "Mots fléchés", rond: "Tourniquet", meles: "Mots
 function adminStatsHtml(days, key, moi) {
   const sum = (c, re) => Object.keys(c || {}).filter(k => re.test(k)).reduce((a, k) => a + (+c[k] || 0), 0);
   const fmtDay = d => { const m = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]; return Number(d.slice(6, 8)) + " " + m[Number(d.slice(4, 6)) - 1]; };
-  const rows = days.map(d => { const c = d.compteurs || {}; return { jour: d.jour, visites: +c["u:tous"] || +c.accueil || 0, lancees: sum(c, /:ouverte/), finies: sum(c, /:finie$/), mjOk: +c["motdujour:trouve"] || 0, mjKo: +c["motdujour:rate"] || 0, erreurs: Array.isArray(d.erreurs) ? d.erreurs.length : (+d.erreurs || 0), c }; });
+  const rows = days.map(d => { const c = d.compteurs || {}; return { jour: d.jour, humains: +c["h:tous"] || 0, visites: +c["u:tous"] || +c.accueil || 0, lancees: sum(c, /:ouverte/), finies: sum(c, /:finie$/), mjOk: +c["motdujour:trouve"] || 0, mjKo: +c["motdujour:rate"] || 0, erreurs: Array.isArray(d.erreurs) ? d.erreurs.length : (+d.erreurs || 0), c }; });
   const t = rows[0] || { visites: 0, lancees: 0, finies: 0, mjOk: 0, mjKo: 0, erreurs: 0, c: {}, jour: parisDay() };
   const card = (n, l, col) => `<div class="card"><b style="color:${col}">${n}</b><span>${l}</span></div>`;
   const byDay = Object.fromEntries(rows.map(r => [r.jour, r])), chrono = Array.from({ length: 14 }, (_, i) => { const d = parisDay(new Date(Date.now() - (13 - i) * 86400e3)); return byDay[d] || { jour: d, visites: 0, lancees: 0 }; }), max = Math.max(1, ...chrono.map(r => Math.max(r.visites, r.lancees)));
@@ -2013,7 +2018,7 @@ function adminStatsHtml(days, key, moi) {
     return `<rect x="${x + bw * .14}" y="${H - 24 - hv}" width="${bw * .34}" height="${hv}" rx="3" fill="#7b9bff"><title>${fmtDay(r.jour)} : ${r.visites} visiteurs</title></rect><rect x="${x + bw * .52}" y="${H - 24 - hl}" width="${bw * .34}" height="${hl}" rx="3" fill="#ff8a6b"><title>${fmtDay(r.jour)} : ${r.lancees} parties</title></rect><text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${escH(fmtDay(r.jour).split(" ")[0])}</text>`; }).join("");
   const games = Object.keys(GAME_NAMES).map(g => { const c = t.c; const op = +c[g + ":ouverte"] || 0, so = +c[g + ":ouverte-solo"] || 0, mu = +c[g + ":ouverte-multi"] || 0, fi = +c[g + ":finie"] || 0; return op + so + mu + fi ? `<tr><td>${GAME_NAMES[g]}</td><td>${op}</td><td>${so}</td><td>${mu}</td><td>${fi}</td></tr>` : ""; }).join("") || `<tr><td colspan="5" class="mut">Aucune partie aujourd'hui</td></tr>`;
   const errs = (rows.length && Array.isArray(days[0].erreurs) ? days[0].erreurs : []).slice(-30).reverse().map(e => `<li><b>${escH(e.t || "")}</b> · ${escH(e.p || "")} · ${escH(e.ua || "")}<br><span>${escH(e.m || "")}</span></li>`).join("") || `<li class="mut">Aucune erreur aujourd'hui</li>`;
-  const hist = rows.map(r => `<tr><td>${fmtDay(r.jour)}</td><td>${r.visites}</td><td>${r.lancees}</td><td>${r.finies}</td><td>${r.mjOk}</td><td>${r.erreurs}</td></tr>`).join("");
+  const hist = rows.map(r => `<tr><td>${fmtDay(r.jour)}</td><td>${r.humains || "—"}</td><td>${r.visites}</td><td>${r.lancees}</td><td>${r.finies}</td><td>${r.mjOk}</td><td>${r.erreurs}</td></tr>`).join("");
   const RN = { tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", youtube: "YouTube", whatsapp: "WhatsApp", affiche: "Affiche / QR code" }, rt = {}, rs = {};
   rows.forEach((r, i) => Object.keys(r.c || {}).forEach(x => { if (!x.startsWith("ref:")) return; const n = x.slice(4); rs[n] = (rs[n] || 0) + (+r.c[x] || 0); if (i === 0) rt[n] = +r.c[x] || 0; }));
   const refs = Object.keys(rs).sort((a, b) => rs[b] - rs[a]).map(n => `<tr><td>${escH(RN[n] || n)}</td><td>${rt[n] || 0}</td><td>${rs[n]}</td></tr>`).join("") || `<tr><td colspan="3" class="mut">Pas encore de visite par un lien court (motipop.fr/tt, /fb…)</td></tr>`;
@@ -2033,9 +2038,9 @@ function adminStatsHtml(days, key, moi) {
   const tot = (rs, kk) => rs.reduce((a, r) => a + (+r.c[kk] || 0), 0);
   const joueDe = (rs, src) => rs.reduce((a, r) => a + Object.keys(r.c || {}).filter(x => { const m = x.match(/^suivi:([a-z0-9-]+):joue$/); if (!m) return false; const id = m[1]; return id === "x-" + src || (CANAL[id[0]] === src && /^[tfiwyq]-/.test(id)) || id === src; }).reduce((b, x) => b + (+r.c[x] || 0), 0), 0);
   const r1 = per(1), r7 = per(7), r14 = rows;
-  const srcRows = SRC.map(([id, nom]) => { const u1 = tot(r1, "u:" + id), u7 = tot(r7, "u:" + id), u14 = tot(r14, "u:" + id), n14 = tot(r14, "n:" + id), j14 = joueDe(r14, id); if (!u14 && !j14) return "";
-    return `<tr><td>${nom}</td><td>${u1}</td><td>${u7}</td><td>${u14}</td><td>${n14}</td><td>${j14}${pc(j14, u14)}</td></tr>`; }).join("") || `<tr><td colspan="6" class="mut">Les vrais visiteurs sont comptés depuis le 25 novembre : les chiffres arrivent avec les prochaines visites.</td></tr>`;
-  const vU = +t.c["u:tous"] || 0, vN = +t.c["n:tous"] || 0, vTel = +t.c["ud:tel"] || 0, vBot = sum(t.c, /^v:robot/), vBotFb = +t.c["v:robot:facebook"] || 0, vMoi = +t.c["v:moi"] || 0, mPar = sum(t.c, /^moi:.*:(ouverte|finie)/);
+  const srcRows = SRC.map(([id, nom]) => { const u1 = tot(r1, "u:" + id), u7 = tot(r7, "u:" + id), u14 = tot(r14, "u:" + id), n14 = tot(r14, "n:" + id), h14 = tot(r14, "h:" + id), j14 = joueDe(r14, id); if (!u14 && !j14 && !h14) return "";
+    return `<tr><td>${nom}</td><td>${u1}</td><td>${u7}</td><td>${u14}</td><td>${h14 || "—"}</td><td>${n14}</td><td>${j14}${pc(j14, u14)}</td></tr>`; }).join("") || `<tr><td colspan="7" class="mut">Les vrais visiteurs sont comptés depuis le 25 novembre : les chiffres arrivent avec les prochaines visites.</td></tr>`;
+  const vH = +t.c["h:tous"] || 0, vHn = +t.c["hn:tous"] || 0, vU = +t.c["u:tous"] || 0, vN = +t.c["n:tous"] || 0, vTel = +t.c["ud:tel"] || 0, vBot = sum(t.c, /^v:robot/), vBotFb = +t.c["v:robot:facebook"] || 0, vMoi = +t.c["v:moi"] || 0, mPar = sum(t.c, /^moi:.*:(ouverte|finie)/);
   const k = encodeURIComponent(key || "");
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Statistiques — Motipop</title><style>
 body{margin:0;background:#12152e;color:#fff;font:17px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}main{max-width:760px;margin:0 auto;padding:18px 16px 40px}
@@ -2047,16 +2052,16 @@ table{width:100%;border-collapse:collapse;font-size:.98rem}th,td{text-align:left
 table.tc{font-size:.9rem}table.tc th,table.tc td{padding:7px 4px}table.tc td:first-child{max-width:9em}ul{list-style:none;margin:0;padding:0}li{padding:9px 4px;border-bottom:1px solid rgba(255,255,255,.1)}li span{color:#ffc2b5;font-size:.95rem;word-break:break-word}a{color:#9fb5ff}</style></head><body><main>
 <h1>Statistiques Motipop</h1><div class="mut">Aujourd'hui, ${fmtDay(t.jour)} · <a href="?key=${k}">actualiser</a> · <a href="/admin/champion?key=${k}">champion d'hier</a> · <a href="/admin/sauvegardes?key=${k}">sauvegardes</a></div>
 <p class="mut" style="margin:8px 0 0">${moi ? "Cet appareil est reconnu comme <b>le tien</b> : tes visites et tes parties ne comptent pas dans les chiffres. <a href=\"?key=" + k + "&amp;moi=0\">Ce n'est pas mon appareil</a>" : "Cet appareil compte comme un visiteur. <a href=\"?key=" + k + "\">C'est mon appareil</a>"}</p>
-<div class="cards">${card(vU, "vrais visiteurs aujourd'hui", "#7be0c8")}${card(vN, "dont nouveaux", "#9fe6ff")}${card(vU ? Math.round(100 * vTel / vU) + " %" : "—", "sur téléphone", "#c7a2ff")}${card(vBot, "robots écartés" + (vBotFb ? " (dont " + vBotFb + " aperçu" + (vBotFb > 1 ? "s" : "") + " de lien Facebook)" : ""), "#c9d1e6")}${card(vMoi, "tes pages vues (écartées)" + (mPar ? " · " + mPar + " partie" + (mPar > 1 ? "s" : "") : ""), "#c9d1e6")}</div>
-<h2>D'où viennent les vrais visiteurs</h2><p class="mut" style="margin:-4px 0 10px">Une personne compte une fois par jour, quel que soit le nombre de pages vues. Robots, aperçus de lien (Facebook, WhatsApp…) et tes propres visites sont exclus. « A joué » : a touché un jeu (sur 14 jours). Facebook, Instagram et TikTok sont reconnus même quand le lien s'ouvre dans leur appli.</p>
-<div class="box"><table class="tc"><tr><th>Provenance</th><th>Auj.</th><th>7 j</th><th>14 j</th><th>Nouv.</th><th>A joué</th></tr>${srcRows}</table></div>
+<div class="cards">${card(vH, "vrais visiteurs aujourd'hui (navigateur qui affiche la page)", "#7be0c8")}${card(vHn, "dont nouveaux", "#9fe6ff")}${card(vU, "visites brutes (robots discrets compris)", "#c9d1e6")}${card(vU ? Math.round(100 * vTel / vU) + " %" : "—", "sur téléphone", "#c7a2ff")}${card(vBot, "robots écartés" + (vBotFb ? " (dont " + vBotFb + " aperçu" + (vBotFb > 1 ? "s" : "") + " de lien Facebook)" : ""), "#c9d1e6")}${card(vMoi, "tes pages vues (écartées)" + (mPar ? " · " + mPar + " partie" + (mPar > 1 ? "s" : "") : ""), "#c9d1e6")}</div>
+<h2>D'où viennent les vrais visiteurs</h2><p class="mut" style="margin:-4px 0 10px">Une personne compte une fois par jour, quel que soit le nombre de pages vues. Robots, aperçus de lien (Facebook, WhatsApp…) et tes propres visites sont exclus. « Vrais 14 j » : navigateurs qui affichent vraiment la page (compté depuis le 6/12) ; les colonnes Auj., 7 j, 14 j et Nouv. comptent aussi des robots qui se font passer pour des navigateurs. « A joué » : a touché un jeu (sur 14 jours). Facebook, Instagram et TikTok sont reconnus même quand le lien s'ouvre dans leur appli.</p>
+<div class="box"><table class="tc"><tr><th>Provenance</th><th>Auj.</th><th>7 j</th><th>14 j</th><th>Vrais 14 j</th><th>Nouv.</th><th>A joué</th></tr>${srcRows}</table></div>
 <div class="cards">${card(t.visites, "visites de l'accueil", "#9fb5ff")}${card(t.lancees, "parties lancées", "#ffa58a")}${card(t.finies, "parties finies", "#7be0c8")}${card(+t.c["motdujour:partage"] || 0, "résultats partagés", "#c7a2ff")}${card(+t.c["enigme:reponse"] || 0, "réponses à l'énigme", "#f2deb0")}${card(t.mjOk, "Mot du jour trouvé" + (t.mjKo ? " · " + t.mjKo + " raté" + (t.mjKo > 1 ? "s" : "") : ""), "#ffd27a")}${card(t.erreurs, "erreurs chez les joueurs", t.erreurs ? "#ff8a8a" : "#c9d1e6")}</div>
 <h2>Les 14 derniers jours</h2><div class="box"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visites et parties lancées par jour">${bars}</svg><div class="leg"><span><i style="background:#7b9bff"></i>vrais visiteurs (avant le 25/11 : visites de l'accueil)</span><span><i style="background:#ff8a6b"></i>parties lancées</span></div></div>
 <h2>Ce que font les visiteurs, lien par lien (14 jours)</h2><p class="mut" style="margin:-4px 0 10px">Chaque personne est comptée une fois par jour et par étape. « A joué » : a touché le jeu. « A fini » : Mot du jour terminé, énigme répondue ou partie enregistrée. « Revenu » : est revenu un autre jour (14 jours au plus).</p><div class="box"><table><tr><th>Lien</th><th>Arrivés</th><th>A joué</th><th>A fini</th><th>Revenu</th></tr>${suiviRows}</table></div><h2>Pop qui guide · Mot du jour (14 jours)</h2><p class="mut" style="margin:-4px 0 10px">Visiteurs arrivés par un lien, au premier passage : la moitié voit Pop (« touche ici… »), l'autre non. On garde Pop s'il fait jouer plus de monde.</p><div class="box"><table><tr><th>Groupe</th><th>Visiteurs</th><th>Ont écrit un mot</th></tr>${pgRows}</table></div>
 <h2>Liens courts utilisés (14 jours)</h2><div class="box"><table><tr><th>Lien</th><th>Aujourd'hui</th><th>14 jours</th></tr>${refs}</table></div>
 <h2>Parties par jeu aujourd'hui</h2><p class="mut" style="margin:-4px 0 10px">« Page ouverte » : la page du jeu affichée par un lien direct (ex. Mot du jour depuis Facebook). Pour le Mot du jour, « Solo » = joueurs qui ont tapé au moins une lettre (avec ou sans pseudo). Le total « parties lancées » additionne les 3 colonnes.</p><div class="box"><table><tr><th>Jeu</th><th>Page ouverte</th><th>Solo</th><th>À plusieurs</th><th>Finies</th></tr>${games}</table></div>
 <h2>Erreurs du jour</h2><div class="box"><ul>${errs}</ul></div>
-<h2>Jour par jour</h2><div class="box"><table><tr><th>Jour</th><th>Visiteurs</th><th>Lancées</th><th>Finies</th><th>Mot trouvé</th><th>Erreurs</th></tr>${hist}</table></div>
+<h2>Jour par jour</h2><div class="box"><table><tr><th>Jour</th><th>Vrais visiteurs</th><th>Visites brutes</th><th>Lancées</th><th>Finies</th><th>Mot trouvé</th><th>Erreurs</th></tr>${hist}</table></div>
 <p class="mut">Chiffres anonymes. Données brutes : <a href="?key=${k}&amp;format=json">format JSON</a>.</p></main></body></html>`;
 }
 function championHtml(day, top, played, w, key, back) {
@@ -2180,6 +2185,14 @@ function handleHttp(req, res) {
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
   if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }
+  // 06/12 : vrai visiteur = un navigateur qui exécute la page (les robots sans JavaScript ne passent pas ici), une fois par jour
+  if (url.pathname === "/api/vu" && req.method === "POST") {
+    let body = ""; req.on("data", d => { body += d; if (body.length > 200) req.destroy(); });
+    req.on("end", () => { try { const o = JSON.parse(body || "{}"), s = String(o.s || ""), ip = clientIp(req), d = parisDay();
+      if (VU_IP.day !== d) { VU_IP.clear(); VU_IP.day = d; } const n = (VU_IP.get(ip) || 0) + 1; VU_IP.set(ip, n);
+      if (n <= 6 && VU_IP.size < 50000 && /^[a-z]{3,12}$/.test(s) && cookieOf(req, "mp_moi") !== "1") { statAdd("h:tous"); statAdd("h:" + s); if (o.n) statAdd("hn:tous"); } } catch {} res.writeHead(204); res.end(); });
+    return;
+  }
   if (url.pathname === "/api/suivi" && req.method === "POST") {   // parcours des visiteurs venus d'un lien : arrive, joue, fini, revient
     let body = ""; req.on("data", d => { body += d; if (body.length > 400) req.destroy(); });
     req.on("end", () => { try { const o = JSON.parse(body || "{}"); suivi(String(o.r || ""), String(o.e || ""), String(o.v || "")); } catch {} res.writeHead(204); res.end(); });
@@ -2217,7 +2230,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/sitemap.xml") {
     const day = new Date().toISOString().slice(0, 10);
     res.writeHead(200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=86400" });
-    return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + SITEMAP_PATHS.concat(solDays().map(d => "/solution/" + d)).map(p => "  <url><loc>" + SITE + p + "</loc><lastmod>" + day + "</lastmod><changefreq>" + "weekly" + "</changefreq><priority>" + (p === "/" ? "1.0" : "0.8") + "</priority></url>").join("\n") + "\n</urlset>\n");
+    return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + SITEMAP_PATHS.map(p => "  <url><loc>" + SITE + p + "</loc><lastmod>" + day + "</lastmod><changefreq>" + "weekly" + "</changefreq><priority>" + (p === "/" ? "1.0" : "0.8") + "</priority></url>").join("\n") + "\n</urlset>\n");
   }
   if (url.pathname === "/maquette" || url.pathname === "/maquette/") return sendPage(req, res, path.join(__dirname, "public", "maquette.html"));
   // Wordflush = le nom du poker (8/11/2026) : /wordflush et /CODE/wordflush mènent à la table
@@ -2225,6 +2238,7 @@ function handleHttp(req, res) {
   // le mot du jour a été retiré le 8/11/2026 : les anciens liens ramènent à l'accueil
   if (url.pathname === "/mot" || url.pathname === "/mot/") { res.writeHead(301, { location: "/" }); return res.end(); }
   // pages d'information : règles et jetons, informations légales (3 adresses vers la même page, ouverte à la bonne section)
+  { const lp = url.pathname.replace(/^\/|\/$/g, ""); if (LANDING.includes(lp)) return sendPage(req, res, path.join(__dirname, "public", "l", lp + ".html")); }
   if (url.pathname === "/regles" || url.pathname === "/regles/") return sendPage(req, res, path.join(__dirname, "public", "regles.html"));
   if (/^\/(?:mentions-legales|confidentialite|conditions|legal|supprimer-compte)\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "legal.html"));
   if (/^\/(?:[A-Za-z0-9]{5}\/)?rond\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "rd.html"));

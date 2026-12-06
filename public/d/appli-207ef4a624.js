@@ -826,6 +826,7 @@
     else if (h === "motlibre") { montre("accueil", false); ouvreJeu(JEUX.find(x => x.id === "ml")); }
     else if (h === "regles") { montre("regles", false); }
     else if (h === "motdujour") { montre("accueil", false); jouerMd(); }
+    else if (h.startsWith("jeu/")) { const j = JEUX.find(x => x.id === h.slice(4)); montre("accueil", false); if (j) { if (j.id === "md") jouerMd(); else ouvreJeu(j); } }   // 06/12 : lien « Jouer » des pages Google
     else if (h.startsWith("rejoindre/")) { montre("salon", false); salonRejoindreLien(h.slice(10)); }
     else { montre(VUES.includes(h) && !PLEIN.includes(h) ? h : "accueil", false); repriseApresActualisation(); }
   });
