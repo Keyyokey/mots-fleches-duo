@@ -3563,3 +3563,18 @@ body.plein #v-ml .zone {
 .jeu-fl .fl-myst .cs span { flex: 1 1 0; min-width: 0; max-width: 36px; width: auto; height: 36px; font-size: 1.15rem; }
 .jeu-fl .fl-myst span::before { top: -8px; right: auto; left: 50%; transform: translateX(-50%); }
 @media (max-height: 700px) { .jeu-fl .fl-myst .cs span { height: 30px; max-width: 32px; font-size: 1rem; } }
+
+/* ===== 06/12 : Mots mêlés — barre de progression sous l'en-tête, liste de mots plus compacte (plus de place pour la grille),
+   mots trouvés avec une coche ===== */
+.jeu-mm .mm-haut { position: relative; padding-bottom: 12px; font-size: 1.05rem; }
+.jeu-mm .mm-haut::before, .jeu-mm .mm-haut::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 2px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); }
+.jeu-mm .mm-haut::after { right: auto; width: calc((100% - 32px) * var(--p, 0)); background: linear-gradient(90deg, #2ec4b6, #ffd23f); transition: width 0.4s ease; }
+.jeu-mm .mm-mots { gap: 6px; }
+.jeu-mm .mm-mots span { padding: 5px 11px; font-size: 0.98rem; border: 1.5px solid rgba(255, 255, 255, 0.08); }
+.jeu-mm .mm-mots span.ok { border-color: transparent; text-decoration-thickness: 2px; opacity: 0.92; }
+.jeu-mm .mm-mots span.ok::before { content: "✓ "; text-decoration: none; display: inline-block; margin-right: 2px; }
+@media (max-height: 700px) {
+  .jeu-mm .mm-bas { padding: 15px 8px 8px; }
+  .jeu-mm .mm-mots { gap: 5px; }
+  .jeu-mm .mm-mots span { padding: 4px 9px; font-size: 0.9rem; }
+}

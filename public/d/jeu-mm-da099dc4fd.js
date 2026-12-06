@@ -75,7 +75,7 @@
   function dessineSel() { effaceSel(); cases(sel.a, sel.b).forEach(([r, c]) => { const t = tuile(r, c); if (t) t.classList.add("sel"); }); }
   function mots() {
     const tot = G.words.length, n = P.trouves.length;
-    $("#mmInfo").innerHTML = "<b>" + n + "/" + tot + "</b> mots · " + C.esc(G.theme);
+    $("#mmInfo").innerHTML = "<b>" + n + "/" + tot + "</b> mots · " + C.esc(G.theme); { const h = $(".mm-haut"); if (h) h.style.setProperty("--p", tot ? n / tot : 0); }
     $("#mmMots").innerHTML = G.words.map((w, k) => { const x = P.trouves.find(y => y.i === k); return '<span class="' + (x ? "ok" : "") + '"' + (x ? ' style="--k:' + couleur(x.g) + '"' : "") + ">" + C.esc(w.w) + "</span>"; }).join("");
   }
   function chrono() {
