@@ -68,7 +68,7 @@
   // 05/12 (Juvenal) : dès qu'il ne reste qu'un pays, son drapeau est caché sous un ticket argenté au-dessus du mot ;
   // chaque lettre posée ensuite le gratte un peu, tout seul ; à la fin de la manche, le ticket se gratte entièrement.
   function drapeau(p) {
-    if (!p) return;
+    if (!p || phase === "revele") return;
     if (!P.tk) {   // chaque bonne lettre découvre une part égale du ticket, jusqu'à la dernière lettre
       P.tk = prepare(p); P.tk.N = Math.max(1, p.k.length - P.mot.length + 1); P.tk.fait = 0; P.gratte = P.mot.length - 1;
     }
@@ -205,9 +205,19 @@
     const hc = $("#pyClavier").offsetHeight; peint(); $("#pyClavier").hidden = true;
     const r = $("#pyRevele"); r.hidden = false; r.style.minHeight = hc + "px";   // même hauteur que le clavier : rien ne saute
     r.innerHTML = '<p class="py-qui ' + (qui === 0 ? "moi" : "adv") + '">' + (qui === 0 ? "Tu " + comment.replace("a ", "as ") : "L'ordinateur " + comment) + " : +" + g + " pt" + (g > 1 ? "s" : "") + "</p>";
-    msg(""); if (!P.tk) { P.tk = prepare(p); P.tk.N = 1; P.tk.fait = 0; await new Promise(ok => setTimeout(ok, 300)); }
-    const T = P.tk; T.fait = T.N - 1; bande(true); await T.file; if (!C || P.tk !== T) return;
-    T.cv.style.opacity = 0; setTimeout(() => { if (T.cv) T.cv.hidden = true; }, 500); revele(p);
+    msg(""); let T = P.tk; if (!T) { T = prepare(p); await new Promise(ok => setTimeout(ok, 350)); }
+    P.tk = null;   // arrête net tout grattage en cours
+    await tourne(T); if (!C || !P || P.fini) return; revele(p);
+  }
+  // 06/12 (Juvenal : « le grattage final est trop long ») : le ticket tourne sur lui-même (un tour et demi, ~1,2 s)
+  // et, quand il est de profil, la couche dorée disparaît : il finit de tourner en montrant le vrai drapeau
+  async function tourne(T) {
+    const cadre = $("#pyCadre"), enleve = () => { T.cv.hidden = true; T.cv.style.opacity = 0; };
+    if (reduit) return enleve();
+    if (C.SONS.pop) C.SONS.pop(3);
+    await cadre.animate([{ transform: "perspective(800px) rotateY(0) scale(1)" }, { transform: "perspective(800px) rotateY(200deg) scale(1.06)", offset: 0.55 }, { transform: "perspective(800px) rotateY(450deg) scale(1.1)" }], { duration: 650, easing: "cubic-bezier(.45,0,.75,.6)" }).finished.catch(() => {});
+    enleve(); if (!C) return;
+    await cadre.animate([{ transform: "perspective(800px) rotateY(-90deg) scale(1.1)" }, { transform: "perspective(800px) rotateY(14deg) scale(1.05)", offset: 0.65 }, { transform: "perspective(800px) rotateY(0) scale(1)" }], { duration: 560, easing: "cubic-bezier(.2,.8,.3,1)" }).finished.catch(() => {});
   }
   function copeau(x, y) {
     const c = document.createElement("i"); c.className = "py-copeau"; c.style.left = x + "px"; c.style.top = y + "px"; $("#pyCadre").appendChild(c);
