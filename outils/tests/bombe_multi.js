@@ -1,4 +1,4 @@
-// 05/12 : Bombe à mots contre un joueur du salon — défi, tour par tour, mot vu par l'autre, chrono de 30 s, explosion et cœur perdu.
+// 05/12 : Bombe à mots contre un joueur du salon — défi, tour par tour, mot vu par l'autre, chrono de 20 s, explosion et cœur perdu.
 // et dans les jeux d'action (Vrai ou faux, Tranche-mots), Mot du jour dans l'appli.
 const { chromium } = require(process.env.PW || "playwright");
 const U = process.env.U || "http://localhost:3999";
@@ -44,8 +44,8 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   ok(/Déjà joué/.test(await autre.textContent("#bmMsg")), "un mot déjà joué est refusé");
   { const L = require(require("path").join(__dirname, "..", "..", "bombe_lemmes.json")), syl2 = (await a.evaluate(() => PARTIE.etat())).syl, conj = Object.keys(L.c).find(w => w.includes(syl2) && w.length <= 9);
     const r = await autre.evaluate(m => PARTIE.joue(0, m), conj); ok(r.faux && /infinitif/.test(r.raison || ""), "verbe conjugué refusé avec l'explication : « " + (r.raison || "") + " »"); }
-  // personne ne joue : explosion au bout de 30 s, un cœur en moins
-  await sleep(31500); const v3 = await a.evaluate(() => PARTIE.etat());
+  // personne ne joue : explosion au bout de 20 s, un cœur en moins
+  await sleep(21500); const v3 = await a.evaluate(() => PARTIE.etat());
   ok(Object.values(v3.vies).sort().join() === "2,3", "chrono à zéro : la bombe explose, un cœur perdu (" + JSON.stringify(v3.vies) + ")");
   ok((await autre.$$eval("#bmMoi .bm-vies i.perdu", x => x.length)) === 1, "le cœur perdu se voit chez le perdant");
   await shot(autre, "bm3_boum"); await sleep(4000); const v4 = await a.evaluate(() => PARTIE.etat());

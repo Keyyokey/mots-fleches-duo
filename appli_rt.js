@@ -170,7 +170,7 @@ module.exports = function (D) {
     } else if (jeu === "fl") {
       const lvl = niv === "normal" ? "moyen" : niv, L = grilles(lvl), def = L[Math.floor(R() * L.length)], F = FLECHES.lit(def);
       x.mode = "libre"; x.pub = { id: def.id, lvl }; x.F = F; x.rempli = {}; x.gagnes = {};
-    } else if (jeu === "bm") {   // 05/12 : Bombe à mots à deux, au tour par tour (30 s chacun, 3 cœurs)
+    } else if (jeu === "bm") {   // 05/12 : Bombe à mots à deux, au tour par tour (20 s chacun depuis le 06/12, 3 cœurs)
       x.mode = "bombe"; x.vies = Object.fromEntries(noms.map(n => [n, BM_VIES])); x.tour = Math.floor(R() * noms.length); x.syl = ""; x.syls = []; x.utilises = []; x.joues = []; x.nExplo = 0; x.gagnes = {};
     } else if (jeu === "py") {   // 06/12 : Pays mystère à deux, au tour par tour (20 s par lettre, 5 pays)
       x.mode = "pays"; x.premier = Math.floor(R() * noms.length); x.manche = 0; x.mot = []; x.bilan = []; x.nFaux = 0; x.faux = null; x.rev = null; x.gagnes = {};
@@ -208,7 +208,7 @@ module.exports = function (D) {
   function pyManche(x) { x.manche++; x.finie = false; x.mot = []; x.faux = null; x.tour = (x.premier + x.manche - 1) % x.joueurs.length; if (x.joueurs[x.tour].parti) x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = Date.now() + 1100; }
   function pyPasse(x, pourquoi, l) { x.nFaux++; x.faux = { n: x.nFaux, q: x.joueurs[x.tour].name, pourquoi, l: l || "", m: pyMot(x) + (l || "") }; x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = Date.now() + 1300; }
   // ---------- Bombe à mots : manche (nouvelle syllabe), tour suivant, explosion
-  const BM_TOUR = 30e3, BM_VIES = 3, BM_BOUM = 3200;
+  const BM_TOUR = 20e3, BM_VIES = 3, BM_BOUM = 3200;
   const bmVivant = (x, j) => !j.parti && x.vies[j.name] > 0;
   function bmSuivant(x) { for (let k = 1; k <= x.joueurs.length; k++) { const t = (x.tour + k) % x.joueurs.length; if (bmVivant(x, x.joueurs[t])) return t; } return x.tour; }
   function bmManche(x, qui) {

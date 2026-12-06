@@ -1,13 +1,13 @@
 /* Bombe à mots (05/12, v2) : toujours à deux — contre l'ordinateur ou contre un joueur du salon (partie menée par le serveur, appli_rt.js).
    Une syllabe est posée sur la bombe ; à tour de rôle, chacun doit donner un mot qui la contient (dictionnaire de Mot libre,
-   jamais un mot déjà joué). Chacun a SON chrono de 30 s, bien visible, remis à neuf à chaque tour : personne n'est avantagé.
+   jamais un mot déjà joué). Chacun a SON chrono de 20 s, bien visible, remis à neuf à chaque tour : personne n'est avantagé.
    Les mots déjà joués sur la syllabe restent affichés : ils ne peuvent plus servir.
    Chrono à zéro ou mot raté : la bombe explose sur celui qui la tient, il perd un cœur ; nouvelle syllabe, il commence.
    3 cœurs chacun ; le dernier debout gagne. Facile : syllabes de 2 lettres ; Normal : 3 lettres ; Difficile : 3 lettres rares (l'ordinateur est aussi plus fort). */
 (function () {
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
-  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"], BASE = { facile: 30, normal: 30, difficile: 30 }, VIES = 3;
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"], BASE = { facile: 20, normal: 20, difficile: 20 }, VIES = 3;
   const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.12, t: [2, 5] }, difficile: { rate: 0.06, t: [1.2, 3.5] } };
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let chute = null, C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
@@ -78,7 +78,7 @@
   }
   function tour(qui) {
     P.tour = qui; saisie = ""; peintSaisie(); peintTour(); bombeVisible();
-    chute = null; duree = BASE[P.niv] || 30;   // 05/12 : 30 s pour chacun, à chaque tour
+    chute = null; duree = BASE[P.niv] || 20;   // 06/12 (Juvenal) : 20 s pour chacun, à chaque tour
     t0 = performance.now(); ticProchain = 0; phase = "jeu";
     $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : "L'ordinateur cherche…";
     if (qui === 1) botJoue();
