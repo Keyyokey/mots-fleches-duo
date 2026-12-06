@@ -25,9 +25,10 @@ for t in outils/tests/*.js; do
   if [ "$n" = "sauvegardes.js" ]; then echo "⏭  $n (demande le faux Upstash : node outils/tests/faux_upstash.js)"; continue; fi
   # 06/12 : serveur 3999 neuf pour chaque test — tous les navigateurs partagent l'adresse 127.0.0.1, et les limites par adresse
   # (créations de comptes, connexions…) usées par les tests précédents faisaient échouer les suivants (supprimer_compte, jeux_action)
-  kill -9 $S1 2>/dev/null; wait $S1 2>/dev/null; sleep 1
+  # 07/12 : on attend que /healthz réponde (au plus 5 s) au lieu de 4 s fixes, pour finir en moins de 10 minutes
+  kill -9 $S1 2>/dev/null; wait $S1 2>/dev/null
   ADMIN_KEY=test1234567890abcdef PORT=3999 SOLO_MIN_MS=2000 node server.js >> /tmp/motipop-3999.log 2>&1 & S1=$!
-  sleep 3
+  for _ in $(seq 1 20); do sleep 0.25; curl -s --noproxy '*' -o /dev/null -m 1 http://localhost:3999/healthz && break; done
   ARG=""; [ "$n" = "meles_repartition.js" ] && ARG="meles_data.js"   # ce test lit le fichier des grilles
   if [ "$n" = "multi_hors_salon.js" ]; then   # multijoueur hors salon : une fois par jeu équipé du bouton « À plusieurs »
     out=""; code=0; for j in $MJ_JEUX; do o=$(timeout 300 node "$t" "$j" 2>&1) || code=1; out="$out$(echo "$o" | sed "s/$/ [$j]/")"$'\n'; done

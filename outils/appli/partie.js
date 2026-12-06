@@ -61,6 +61,8 @@
   }
   function fin(v) {
     clearTimeout(P.poll); const m = moi(); P.fini = true; compte(0);
+    // 07/12 : partie finie → plus de fenêtre « Partie en cours » si l'on actualise la page sur l'écran de fin
+    try { const o = JSON.parse(sessionStorage.getItem("mp-jeu-encours") || "null"); if (o && o.partie && String(o.partie).toUpperCase() === String(P.code).toUpperCase()) sessionStorage.setItem("mp-jeu-encours", ""); } catch (e) {}
     if (P.cb.fin) P.cb.fin(v);
     const tri = v.joueurs.slice().sort((a, b) => (b.name === v.gagnant) - (a.name === v.gagnant) || b.pts - a.pts), gagne = v.gagnant === m; bruit(gagne ? "victoire" : "perdu");
     let v2 = $("#paFin"); if (!v2) { v2 = document.createElement("div"); v2.id = "paFin"; v2.className = "rt-voile"; document.body.appendChild(v2); }

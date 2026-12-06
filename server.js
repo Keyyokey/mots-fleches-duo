@@ -2160,11 +2160,12 @@ function handleHttp(req, res) {
   if (url.pathname.startsWith("/admin/")) return void adminRoute(req, res, url);
   // liens courts à donner dans les vidéos et les bios (22/11) : motipop.fr/tt → accueil, provenance comptée dans /admin/stats
   // 24/11 : liens de suivi /<canal><jeu><n> — ex. /tmd1 = TikTok, Mot du jour, vidéo 1 → /motdujour?ref=t-md-1
-  { const m = req.method === "GET" && url.pathname.toLowerCase().match(/^\/([tfiwyq])(md|fl|mm|rd|cg|mg|wf|ac)([1-9])?\/?$/);
+  // 07/12 : aussi en HEAD (vérificateurs de liens, aperçus) — avant : 404
+  { const m = (req.method === "GET" || req.method === "HEAD") && url.pathname.toLowerCase().match(/^\/([tfiwyq])(md|fl|mm|rd|cg|mg|wf|ac)([1-9])?\/?$/);
     if (m) { const dest = { md: "/motdujour", fl: "/fleches", mm: "/meles", rd: "/rond", cg: "/culture", mg: "/magnetico", wf: "/poker", ac: "/" }[m[2]];
       res.writeHead(302, { location: dest + "?ref=" + m[1] + "-" + m[2] + (m[3] ? "-" + m[3] : ""), "cache-control": "no-store" }); return res.end(); } }
   const SHORT = { "/tt": "tiktok", "/fb": "facebook", "/ig": "instagram", "/yt": "youtube", "/wa": "whatsapp", "/qr": "affiche" };
-  if (req.method === "GET" && SHORT[url.pathname]) { const src = SHORT[url.pathname]; res.writeHead(302, { location: (["tiktok", "facebook", "instagram", "youtube"].includes(src) ? "/motdujour?ref=" : "/?ref=") + src, "cache-control": "no-store" }); return res.end(); }   // 23/11 : les pubs promettent le Mot du jour → on y arrive directement
+  if ((req.method === "GET" || req.method === "HEAD") && SHORT[url.pathname]) { const src = SHORT[url.pathname]; res.writeHead(302, { location: (["tiktok", "facebook", "instagram", "youtube"].includes(src) ? "/motdujour?ref=" : "/?ref=") + src, "cache-control": "no-store" }); return res.end(); }   // 23/11 : les pubs promettent le Mot du jour → on y arrive directement
   if (url.pathname === "/healthz" && url.searchParams.get("redis") === "1") {
     const t0 = Date.now();
     return void (REDIS ? redis(["PING"]).then(v => ({ ping: v }), e => ({ ping: "échec", err: e.message })) : Promise.resolve({ ping: "pas de Redis" }))

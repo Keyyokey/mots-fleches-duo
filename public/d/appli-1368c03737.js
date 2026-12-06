@@ -127,6 +127,11 @@
   function repriseApresActualisation() {
     let o = null; try { o = JSON.parse(SS.get("mp-jeu-encours") || "null"); } catch (e) {} if (!o || !o.id) return false;
     if (CONF[o.id] && CONF[o.id].save && !o.partie && !partieGardee(CONF[o.id].save)) return false;
+    // 07/12 : partie à plusieurs → on demande d'abord au serveur ; finie (« fin ») ou effacée (404) = pas de fenêtre « Partie en cours »
+    if (o.partie) { RT.api("pt", { code: o.partie }).then(v => { if (v && v.etat === "fin") SS.set("mp-jeu-encours", ""); else proposeReprise(o); }, e => { if (e && e.status === 404) SS.set("mp-jeu-encours", ""); else proposeReprise(o); }); return true; }
+    return proposeReprise(o);
+  }
+  function proposeReprise(o) {
     REPRISE = o; const nom = (JEUX.find(x => x.id === o.id) || {}).nom || "ta partie";
     $("#fqT").textContent = (o.partie || o.course ? "Ta partie à plusieurs de " : "Ta partie de ") + nom + " est encore en cours." + (o.id === "ml" && !o.course && !o.tok ? " (Mot libre recommence une nouvelle partie.)" : "");
     $("#fqPause").hidden = true; $("#fqAnnuler").hidden = o.id === "md"; libelle($("#fqAnnuler"), o.partie || o.course ? "Abandonner la partie" : "Annuler la partie"); libelle($("#fqAccueil"), "Accueil");

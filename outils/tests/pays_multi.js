@@ -56,8 +56,18 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   // personne ne joue : au bout de 20 s, la main passe
   const t1 = v.tour; await sleep(21500); v = await a.evaluate(() => PARTIE.etat());
   ok(v.tour && v.tour !== t1 && v.faux && v.faux.pourquoi === "temps", "20 s sans lettre : la main passe");
+  // 07/12 : actualisation PENDANT la partie → la fenêtre « Partie en cours » s'ouvre toujours (après la question au serveur)
+  await b.reload(); await sleep(2500); ok(await b.isVisible("#fenQuit"), "actualisation pendant la partie : fenêtre « Partie en cours »");
+  await b.click("#fqReprendre"); await sleep(2500); ok(await b.isVisible(".jeu-py"), "« Reprendre le jeu » : retour dans la partie");
   await a.click("#jeuRetour"); await sleep(300); await a.click("#fqAccueil"); await sleep(2500);
   ok(await b.isVisible("#paFin"), "A part : B gagne, écran de fin");
+  // 07/12 : partie finie → actualiser sur l'écran de fin n'ouvre plus « Partie en cours »
+  ok(await b.evaluate(() => sessionStorage.getItem("mp-jeu-encours")) === "", "partie finie : plus retenue comme « en cours »");
+  await b.reload(); await sleep(2500);
+  ok(!(await b.isVisible("#fenQuit")), "actualisation après la fin : pas de fenêtre « Partie en cours »");
+  // partie retenue mais effacée du serveur (404) : pas de fenêtre non plus
+  await b.evaluate(() => sessionStorage.setItem("mp-jeu-encours", JSON.stringify({ id: "py", partie: "ZZZZZ" }))); await b.reload(); await sleep(2500);
+  ok(!(await b.isVisible("#fenQuit")) && await b.evaluate(() => sessionStorage.getItem("mp-jeu-encours")) === "", "partie disparue du serveur : pas de fenêtre « Partie en cours »");
   ok(!errs.length, "aucune erreur JS " + errs.join(" | "));
   console.log(n - ko + "/" + n); await br.close(); process.exit(ko ? 1 : 0);
 })();

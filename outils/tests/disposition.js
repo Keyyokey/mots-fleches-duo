@@ -117,7 +117,10 @@ function mesure(cfg) {
       await sleep(2200);
       // trois relevés espacés : les jeux bougent (bulles, tours de jeu)
       const vus = new Map();
-      for (let k = 0; k < 3; k++) { for (const d of await p.evaluate(mesure, cfg)) { const cle = d.type + "|" + d.el; if (!vus.has(cle)) vus.set(cle, d); } if (k < 2) await sleep(900); }
+      // 07/12 : une bulle hors du plateau n'est comptée que si elle l'est encore 250 ms plus tard (pas un rebond contre la barrière)
+      for (let k = 0; k < 3; k++) { let D = await p.evaluate(mesure, cfg);
+        if (D.some(d => d.type === "objet hors de son plateau")) { await sleep(250); const D2 = new Set((await p.evaluate(mesure, cfg)).map(d => d.type + "|" + d.el)); D = D.filter(d => d.type !== "objet hors de son plateau" || D2.has(d.type + "|" + d.el)); }
+        for (const d of D) { const cle = d.type + "|" + d.el; if (!vus.has(cle)) vus.set(cle, d); } if (k < 2) await sleep(900); }
       await p.screenshot({ path: SHOT + "/" + j + "_" + w + "x" + h + ".png" });
       const L = [...vus.values()]; bilan[j][w + "×" + h] = L.length; total++;
       if (L.length) { ko++; console.log("❌ " + cfg.nom + " " + w + "×" + h + " : " + L.length + " défaut" + (L.length > 1 ? "s" : "")); for (const d of L) console.log("     - " + d.type + " : " + d.el + " (" + d.v + ")"); }

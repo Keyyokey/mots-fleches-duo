@@ -3563,7 +3563,7 @@ body.plein #v-ml .zone {
 .jeu-fl .fl-myst .cs.l { gap: 4px; }
 .jeu-fl .fl-myst .cs span { flex: 1 1 0; min-width: 0; max-width: 36px; width: auto; height: 36px; font-size: 1.15rem; }
 .jeu-fl .fl-myst span::before { top: -8px; right: auto; left: 50%; transform: translateX(-50%); }
-@media (max-height: 700px) { .jeu-fl .fl-myst .cs span { height: 30px; max-width: 32px; font-size: 1rem; } }
+@media (max-height: 700px) { .jeu-fl .fl-myst .cs span { height: 30px; max-width: 32px; font-size: 18px; } }
 
 /* ===== 06/12 : Mots mêlés — barre de progression sous l'en-tête, liste de mots plus compacte (plus de place pour la grille),
    mots trouvés avec une coche ===== */

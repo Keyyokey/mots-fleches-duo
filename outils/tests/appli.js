@@ -17,7 +17,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await a.click('#skinsBox summary'); await sleep(300); const nsk = await a.locator('#skins button').count(); await a.click('#skins button:nth-child(' + nsk + ')'); await sleep(800);
   ok(!(await a.evaluate(() => document.querySelector('#skinsBox').open)) && (await a.textContent('#skinNom')).length > 2, 'skins dans un menu déroulant, qui se referme sur le skin choisi');
   ok(await a.locator('#skins button.on').count() === 1 && await a.locator('#moiAv img').count() === 1, 'skin rare choisi sans condition (' + nsk + ' skins offerts)');
-  await a.click('#nav [data-v=classement]'); await sleep(900); ok(await a.locator('#clt li').count() >= 1 || /classement est vide/i.test(await a.textContent('#v-classement')), 'classement général affiché (ou « vide » sur une base neuve)');
+  await a.click('#nav [data-v=classement]'); await a.waitForFunction(() => document.querySelector('#clt li') || /classement est vide/i.test(document.querySelector('#v-classement').textContent), null, { timeout: 5000 }).catch(() => {}); ok(await a.locator('#clt li').count() >= 1 || /classement est vide/i.test(await a.textContent('#v-classement')), 'classement général affiché (ou « vide » sur une base neuve)');
   ok(!(await a.locator('#maCarte').isHidden()) && /place|classé|pseudo/.test(await a.locator('#maCarte').innerText()), 'ta carte au-dessus du classement');
   await a.click('#cOng [data-p=w]'); await sleep(900); ok(/lundi/.test(await a.locator('#cAide').innerText()), 'onglet semaine');
   await a.click('#cOng [data-p=d]'); await sleep(900); ok(/minuit/.test(await a.locator('#cAide').innerText()), 'onglet aujourd\'hui');

@@ -73,5 +73,7 @@ const nom = p => "T" + Math.floor(Math.random() * 90000 + 10000) + p;
   let st = []; for (let i = 0; i < 295; i++) st.push((await bm({ op: "syl", niv: "facile" }, ipB))._s);
   ok(st.every(x => x === 200), "bombe : 300 requêtes en une minute acceptées");
   const t301 = await bm({ op: "syl", niv: "facile" }, ipB); ok(t301._s === 429, "bombe : la 301e requête de la minute est refusée (" + t301._s + ")");
+  // 07/12 : liens courts et liens de suivi aussi en HEAD (vérificateurs de liens) : 302, plus de 404
+  for (const l of ["/tt", "/qr", "/tmd1"]) { const r = await fetch(U + l, { method: "HEAD", redirect: "manual" }); ok(r.status === 302 && !!r.headers.get("location"), "HEAD " + l + " → 302 (" + r.status + ")"); }
   console.log("----\n" + (n - ko) + "/" + n + " contrôles réussis"); process.exit(ko ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
