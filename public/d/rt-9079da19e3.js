@@ -9,8 +9,8 @@
   const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
   const moi = () => { try { const m = JSON.parse(LS.get("fl-me") || "null"); return m && m.name && m.token ? m : null; } catch (e) { return null; } };
-  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", bm: "Bombe à mots" };
-  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, bm: 2 };
+  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", bm: "Bombe à mots", py: "Pays mystère" };
+  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, bm: 2, py: 2 };
   const NIVN = { facile: "Facile", normal: "Normal", difficile: "Difficile" };
   const OU = { accueil: "sur l'accueil", salon: "dans le salon", classement: "au classement", profil: "dans son profil", regles: "dans les règles" };
   const skinImg = id => { const S = window.SKINS, o = S && S.BY && S.BY[id]; return o ? "/d/skins/" + o.file : ""; };

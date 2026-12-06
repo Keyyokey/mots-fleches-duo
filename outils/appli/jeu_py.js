@@ -151,7 +151,11 @@
   // ---------- tours
   function touche(k) {
     if (phase !== "jeu" || P.tour !== 0 || envoi) return;
-    if (/^[A-Z '-]$/.test(k)) lettre(0, k);
+    if (!/^[A-Z '-]$/.test(k)) return;
+    if (!P.multi) return lettre(0, k);
+    // 06/12 : à deux, le serveur vérifie la lettre ; la réponse arrive par multi()
+    const c = cands(mot() + k); envoi = true; phase = "attente"; if (!c.length) { refus(); vibre(40); } else { C.SONS.ok(); vibre(15); }
+    PARTIE.joue(0, k).then(() => { envoi = false; });
   }
   function tour(qui) {
     P.tour = qui; t0 = performance.now(); ticProchain = 0; phase = "jeu"; peint();
@@ -200,11 +204,11 @@
   // ---------- fin de manche : le drapeau révélé et la petite histoire
   // fin de manche : le ticket se gratte entièrement tout seul, puis le nom, la cagnotte et la petite histoire apparaissent
   async function gagneManche(qui, p, comment) {
-    phase = "revele"; botT++; P.neuf = false; const g = cagnotte(); P.pts[qui] += g; P.bilan.push({ p: p.i, n: p.n, qui }); P.gagnant = qui; pips();
+    phase = "revele"; botT++; P.neuf = false; const g = cagnotte(); if (!P.multi) P.pts[qui] += g; P.bilan.push({ p: p.i, n: p.n, qui }); P.gagnant = qui; pips();
     if (qui === 0) { C.score(P.pts[0]); C.SONS.ok(); vibre([30, 40, 30]); } else if (C.SONS.pop) C.SONS.pop(1);
     const hc = $("#pyClavier").offsetHeight; peint(); $("#pyClavier").hidden = true;
     const r = $("#pyRevele"); r.hidden = false; r.style.minHeight = hc + "px";   // même hauteur que le clavier : rien ne saute
-    r.innerHTML = '<p class="py-qui ' + (qui === 0 ? "moi" : "adv") + '">' + (qui === 0 ? "Tu " + comment.replace("a ", "as ") : "L'ordinateur " + comment) + " : +" + g + " pt" + (g > 1 ? "s" : "") + "</p>";
+    r.innerHTML = '<p class="py-qui ' + (qui === 0 ? "moi" : "adv") + '">' + (qui === 0 ? "Tu " + comment.replace("a ", "as ") : (P.multi ? C.esc(M.adv || "Ton adversaire") : "L'ordinateur") + " " + comment) + " : +" + g + " pt" + (g > 1 ? "s" : "") + "</p>";
     msg(""); let T = P.tk; if (!T) { T = prepare(p); await new Promise(ok => setTimeout(ok, 350)); }
     P.tk = null;   // arrête net tout grattage en cours
     await tourne(T); if (!C || !P || P.fini) return; revele(p);
@@ -229,6 +233,7 @@
     r.innerHTML = '<h3>' + C.esc(p.n) + "</h3>" + qui + '<p class="py-histoire">' + C.esc(p.h || "") + "</p>" +
       '<button class="btn jaune" id="pySuite" type="button">' + (P.manche >= MANCHES ? "Voir le résultat" : "Pays suivant") + "</button>";
     r.classList.remove("entre"); void r.offsetWidth; r.classList.add("entre");
+    if (P.multi) { const b = r.querySelector("#pySuite"); b.onclick = () => { b.disabled = true; b.textContent = "En attente de " + (M.adv || "ton adversaire") + "…"; RT.api("pt", { op: "suite", code: M.code }).then(v => v && v.code && multi(v)).catch(() => {}); }; return; }
     r.querySelector("#pySuite").onclick = () => { r.hidden = true; $("#pyClavier").hidden = false; cadre.classList.remove("ticket", "brille"); $("#pyNet").removeAttribute("src"); P.tk = null; if (P.manche >= MANCHES) return fin(); P.manche++; manche(); };
   }
 
@@ -253,19 +258,61 @@
     anneaux[P.tour].style.strokeDashoffset = (k * 100).toFixed(2); anneaux[1 - P.tour].style.strokeDashoffset = 0;
     $("#pyArene").classList.toggle("urgence", reste <= 5);
     if (reste <= 5 && now >= ticProchain) { ticProchain = now + 1000; if (C.SONS.tic) C.SONS.tic(k); if (P.tour === 0) vibre(10); }
+    if (reste <= 0 && P.multi) { phase = "attente"; return; }   // à deux, c'est le serveur qui fait passer la main
     if (reste <= 0) { botT++; passe(P.tour, (P.tour === 0 ? "Temps écoulé" : "L'ordinateur a dépassé le temps") + ". La main passe."); }
+  }
+
+  // ---------- 06/12 (Juvenal) : contre un joueur du salon — le serveur mène la partie (lettres, tours, chrono, points) ; ici, on l'affiche
+  let M = null;   // { code, adv, manche, n, nFaux, rev }
+  function nettoieCadre() { const r = $("#pyRevele"), cadre = $("#pyCadre"); r.hidden = true; $("#pyClavier").hidden = false; cadre.classList.remove("ticket", "brille"); $("#pyNet").removeAttribute("src"); $("#pyGratte").hidden = true; P.tk = null; P.gratte = 0; }
+  function multi(v) {
+    if (!C || !P || !M || v.mode !== "pays") return; const me = (C.moi() || {}).name, adv = v.joueurs.find(j => j.name !== me) || {};
+    if (M.adv !== adv.name) { M.adv = adv.name; $("#pyAdv .py-tete").innerHTML = RT.av(adv.name, adv.skin, 42); $("#pyAdv .py-nom").textContent = adv.name || ""; C.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[v.niv] || "") + " · contre " + adv.name); }
+    const pt = n => (v.joueurs.find(j => j.name === n) || {}).pts || 0; P.pts = [pt(me), pt(adv.name)]; C.score(P.pts[0]);
+    P.bilan = (v.bilan || []).map(b => ({ p: b.i, n: b.n, qui: b.q === me ? 0 : 1 }));
+    if (!v.manche) return;
+    if (v.manche !== M.manche) {   // nouveau pays
+      const premiere = !M.manche; M.manche = v.manche; P.manche = v.manche; M.n = 0; M.rev = false; nettoieCadre(); P.mot = []; P.auto = ""; P.cgVu = 0; pips();
+      if (!reduit && !premiere) $("#pyCadre").animate([{ transform: "perspective(700px) rotateY(90deg)" }, { transform: "perspective(700px) rotateY(-12deg)", offset: 0.7 }, { transform: "none" }], { duration: 650, easing: "ease-out" });
+      msg(v.tour === me ? "Nouveau pays : à toi de commencer" : "Nouveau pays : " + C.esc(adv.name) + " commence");
+    }
+    const n = (v.mot || []).length; P.mot = (v.mot || []).map(x => ({ l: x.l, qui: x.q === me ? 0 : 1 }));
+    if (n > M.n) { P.neuf = true; if (P.mot[n - 1].qui === 1 && C.SONS.pop) C.SONS.pop(2); }
+    M.n = n;
+    let dit = false;
+    if (v.faux && v.faux.n > M.nFaux) {
+      M.nFaux = v.faux.n; dit = true; const moi = v.faux.q === me, m = C.esc((v.faux.m || "").replace(/ /g, "␣"));
+      if (v.faux.pourquoi === "temps") msg((moi ? "Temps écoulé" : C.esc(v.faux.q) + " a dépassé le temps") + ". La main passe.");
+      else { msg((moi ? "Aucun pays ne s'écrit " : C.esc(v.faux.q) + " s'est trompé : aucun pays ne s'écrit ") + "<b>" + m + "…</b> La main passe."); phase = "attente"; peint(); tombe(v.faux.l); }
+    }
+    if (v.rev) {
+      if (!M.rev) { M.rev = true; const p = PAYS().find(x => x.i === v.rev.p.i) || { i: v.rev.p.i, n: v.rev.p.n, h: v.rev.p.h, k: norm(v.rev.p.n) }; P.cgVu = cagnotte(); gagneManche(v.rev.q === me ? 0 : 1, p, "a posé la dernière lettre"); }
+      return;
+    }
+    if (v.tour) {
+      const qui = v.tour === me ? 0 : 1, neuf = P.tour !== qui || phase !== "jeu" || M.nTour !== n + ":" + M.nFaux; M.nTour = n + ":" + M.nFaux;
+      t0 = performance.now() - (TOUR * 1000 - v.reste);
+      if (neuf) { P.tour = qui; phase = "jeu"; ticProchain = 0; peint(); if (!dit && n) msg(qui === 1 ? C.esc(adv.name) + " cherche une lettre…" : "À toi" + C.N + "!"); }
+    } else peint();
   }
 
   J.py = {
     ouvre(ctx, opts) {
       C = ctx; ecran(); addEventListener("keydown", clavierPhysique);
+      if (opts.partie) {
+        P = { multi: true, niv: "normal", manche: 1, mot: [], pts: [0, 0], unique: -1, bilan: [], tour: -1 }; M = { code: opts.partie, adv: null, manche: 0, n: 0, nFaux: 0, rev: false };
+        $("#pyAdv .py-nom").textContent = ""; ctx.sous("contre un joueur du salon"); pips(); phase = "attente"; peint(); msg("La partie va commencer…");
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
+        PARTIE.ouvre(opts.partie, { ou: "py", libre: multi, demarre: multi, fin() { phase = "fini"; if (P) P.fini = true; }, accueil: () => ctx.accueil() });
+        return;
+      }
       const niv = opts.niv || "normal"; P = { niv, manche: 1, mot: [], pts: [0, 0], unique: -1, bilan: [], premier: Math.random() < 0.5 ? 0 : 1, gid: null, tour: -1 };
       if (ctx.moi()) ctx.api("act", { op: "start", jeu: "pays", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
       ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[niv] || "") + " · contre l'ordinateur");
       cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle); manche();
     },
     enCours: () => !!(P && !P.fini),
-    pause(on) { if (!P) return; if (on && phase === "jeu") { P.pauseA = performance.now(); phase = "pause"; } else if (!on && phase === "pause") { t0 += performance.now() - P.pauseA; phase = "jeu"; } },
-    quitte() { cancelAnimationFrame(raf); botT++; removeEventListener("keydown", clavierPhysique); phase = "fini"; C = null; P = null; },
+    pause(on) { if (!P || P.multi) return; if (on && phase === "jeu") { P.pauseA = performance.now(); phase = "pause"; } else if (!on && phase === "pause") { t0 += performance.now() - P.pauseA; phase = "jeu"; } },
+    quitte() { cancelAnimationFrame(raf); botT++; M = null; removeEventListener("keydown", clavierPhysique); phase = "fini"; C = null; P = null; },
   };
 })();
