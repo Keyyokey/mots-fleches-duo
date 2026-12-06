@@ -307,7 +307,10 @@
   const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés", tranche: "Roi du Tranche-mots", serpent: "Roi du Serpent", vraifaux: "Roi de l'orthographe" };
   const JEU_ID = { pays: "py", bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
   const JEU_IC = new Proxy({}, { get: (_, k) => RT.icone(JEU_ID[k] || "etoile") });   // icônes au trait (plus d'émojis)
-  const AIDE = { g: "Tous les points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points gagnés depuis lundi. Tout repart à zéro chaque lundi matin.", d: "Les points gagnés aujourd'hui. Tout repart à zéro à minuit." };
+  const AIDE = { g: "Tous tes points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points de tes parties depuis lundi, comptés tels quels. Tout repart à zéro lundi matin.", d: "Les points de tes parties aujourd'hui, comptés tels quels. Tout repart à zéro à minuit." };
+  // 06/12 : compte à rebours des classements qui se terminent
+  const finJour = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const h = Math.floor((m - n) / 36e5), mn = Math.floor((m - n) % 36e5 / 6e4); return h ? "Fin dans " + h + " h " + String(mn).padStart(2, "0") : "Fin dans " + mn + " min"; };
+  const PODIUM_T = { g: "Champion du moment", w: "Champion de la semaine", d: "En tête aujourd'hui" };
   const finSemaine = () => { const j = (8 - new Date().getDay()) % 7 || 7; return j === 1 ? "Fin de la semaine ce soir à minuit" : "Fin de la semaine dans " + j + " jours"; };
   const vignette = (skin, nom, actif, taille) => '<span class="av" style="width:' + taille + "px;height:" + taille + "px;font-size:" + Math.round(taille * 0.46) + 'px">' + (skinImg(skin) ? '<img src="' + skinImg(skin) + '" alt="">' : esc((nom || "?").slice(0, 1))) + (actif ? '<i class="enligne" title="A joué il y a moins d\'une heure"></i>' : "") + "</span>";
   const tendance = t => !t ? "" : t > 0 ? '<span class="tend up" title="Places gagnées depuis ce matin">▲' + t + "</span>" : '<span class="tend down" title="Places perdues depuis ce matin">▼' + -t + "</span>";
@@ -327,12 +330,22 @@
         '<span class="nm"><span class="n1">' + esc(l.name) + (rang === 1 ? " " + RT.icone("couronne", "or") : "") + (moi ? " (toi)" : "") + (per === "g" ? tendance(l.tend) : "") + '</span><span class="n2">' + sous.join(" · ") + "</span></span>" +
         '<span class="pt"><b>' + pts(l.pts) + "</b>" + (per === "g" && l.sem > 0 ? '<span class="sem">+' + Math.round(l.sem).toLocaleString("fr-FR") + N + "cette sem.</span>" : "") + "</span></li>";
     };
-    let h = r.lignes.map((l, i) => ligne(l, i + 1, ME && l.name === ME.name)).join("");
+    // 06/12 : les 3 premiers sur un podium, la liste commence à la 4e place
+    const pod = $("#podium"), top3 = r.lignes.slice(0, 3);
+    if (top3.length) { pod.hidden = false; pod.dataset.p = per;
+      const marche = (l, rang) => !l ? '<div class="pd-place vide"></div>' : '<button type="button" class="pd-place r' + rang + (ME && l.name === ME.name ? " moi" : "") + '" data-n="' + esc(l.name) + '">' + (rang === 1 ? '<span class="pd-cour" aria-hidden="true">' + RT.icone("couronne", "or") + "</span>" : "") + vignette(l.skin, l.name, l.actif, rang === 1 ? 66 : 54) +
+        '<b class="pd-n">' + esc(l.name) + (ME && l.name === ME.name ? " (toi)" : "") + '</b><span class="pd-p">' + pts(l.pts) + '</span><span class="pd-socle"><i>' + rang + "</i></span></button>";
+      pod.innerHTML = '<div class="pd-h"><b>' + PODIUM_T[per] + "</b>" + (per !== "g" ? '<span class="pd-fin">' + RT.icone("flamme") + (per === "d" ? finJour() : finSemaine()) + "</span>" : "") + '</div><p class="pd-aide">' + AIDE[per] + "</p>" +
+        '<div class="pd-marches">' + marche(top3[1], 2) + marche(top3[0], 1) + marche(top3[2], 3) + "</div>";
+      $$("#podium [data-n]").forEach(b => b.onclick = () => ouvreFiche(b.dataset.n)); }
+    else pod.hidden = true;
+    $("#cAide").hidden = true;
+    let h = r.lignes.slice(3).map((l, i) => ligne(l, i + 4, ME && l.name === ME.name)).join("");
     if (r.me && r.me.rank > r.lignes.length) h += '<li class="sep" aria-hidden="true">…</li>' + (r.devant ? ligne(r.devant, r.me.rank - 1, false) : "") + ligne(r.me, r.me.rank, true);
     const vide = per === "d" ? "Personne n'a encore joué aujourd'hui : prends la tête" + N + "!" : per === "w" ? "Personne n'a encore joué cette semaine : prends la tête" + N + "!" : "Le classement est vide : sois le premier" + N + "!";
     // toucher un joueur : sa fiche (statistiques, adversaires, dernières parties)
     setTimeout(() => $$("#clt li[data-n]").forEach(li => { li.style.cursor = "pointer"; li.onclick = () => ouvreFiche(li.dataset.n); }), 0);
-    box.innerHTML = r.lignes.length ? '<ol class="clt">' + h + '</ol><p class="nb">' + r.joueurs + " joueur" + (r.joueurs > 1 ? "s" : "") + (per === "g" ? " au classement" : per === "w" ? " cette semaine" : " aujourd'hui") + ' · <i class="enligne"></i> a joué dans l\'heure</p>' : '<p class="vide">' + vide + "</p>";
+    box.innerHTML = r.lignes.length ? (h ? '<ol class="clt">' + h + "</ol>" : "") + '<p class="nb">' + r.joueurs + " joueur" + (r.joueurs > 1 ? "s" : "") + (per === "g" ? " au classement" : per === "w" ? " cette semaine" : " aujourd'hui") + ' · <i class="enligne"></i> a joué dans l\'heure</p>' : '<p class="vide">' + vide + "</p>";
     // ta carte
     const c = $("#maCarte");
     if (!ME) { c.hidden = false; c.innerHTML = '<div class="mc-l"><b>Et toi, quelle place ?</b><span>Crée ton pseudo pour entrer au classement.</span></div><button class="btn jaune" type="button" id="mcGo">Créer mon pseudo</button>'; $("#mcGo").onclick = () => montre("profil"); }
@@ -352,7 +365,7 @@
     }
     // champion de la semaine
     const cs = $("#champSem");
-    if (r.champSemaine && per === "w") { cs.hidden = false; cs.innerHTML = vignette(r.champSemaine.skin, r.champSemaine.name, false, 46) + '<div class="t"><small>' + RT.icone("trophee") + ' Champion de la semaine</small><b>' + esc(r.champSemaine.name) + '</b><span>' + pts(r.champSemaine.pts) + " depuis lundi · " + finSemaine().toLowerCase() + "</span></div>"; }
+    if (false && r.champSemaine && per === "w") { cs.hidden = false; cs.innerHTML = vignette(r.champSemaine.skin, r.champSemaine.name, false, 46) + '<div class="t"><small>' + RT.icone("trophee") + ' Champion de la semaine</small><b>' + esc(r.champSemaine.name) + '</b><span>' + pts(r.champSemaine.pts) + " depuis lundi · " + finSemaine().toLowerCase() + "</span></div>"; }
     else cs.hidden = true;
     // rois de chaque jeu
     $("#roisT").hidden = !r.rois.length || per !== "w"; $("#rois").hidden = per !== "w";
