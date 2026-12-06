@@ -12,7 +12,7 @@
   const fin2 = w => [w.r + w.dr * (w.w.length - 1), w.c + w.dc * (w.w.length - 1)];
 
   function ecran() {
-    C.corps.innerHTML = '<div class="mm-haut"><span id="mmInfo"></span><span id="mmTemps"></span></div><div class="mm-zone" id="mmZone"><div class="mm-grille" id="mmGrille"></div></div><div class="mm-bas"><p class="mm-titre">Trouve les mots</p><div class="mm-mots" id="mmMots" aria-live="polite"></div></div>';
+    C.corps.innerHTML = '<div class="mm-haut"><span id="mmInfo"></span><span id="mmTemps"></span></div><div class="mm-bas"><p class="mm-titre">Trouve les mots</p><div class="mm-mots" id="mmMots" aria-live="polite"></div></div><div class="mm-zone" id="mmZone"><div class="mm-grille" id="mmGrille"></div></div>';
     const g = $("#mmGrille"), N = G.size;
     g.style.setProperty("--n", N);
     g.innerHTML = G.grid.map((ligne, r) => [...ligne].map((l, c) => '<span class="mm-c" data-r="' + r + '" data-c="' + c + '">' + l + "</span>").join("")).join("");
@@ -24,7 +24,7 @@
   let GAP = 4;
   function taille() {
     const z = $("#mmZone"); if (!z) return; const n = G.size, h = $(".mm-haut"), b = $(".mm-bas");
-    const libre = C.corps.clientHeight - (h ? h.offsetHeight : 0) - (b ? b.offsetHeight + 22 : 0) - 16;   // hauteur restante, sans compter la grille elle-même
+    const libre = C.corps.clientHeight - (h ? h.offsetHeight : 0) - (b ? b.offsetHeight + 22 : 0) - 30;   // hauteur restante, sans compter la grille elle-même
     const cote = Math.min(z.clientWidth - 20, Math.max(libre, 200));
     const s = Math.max(18, Math.min(54, Math.floor(cote / (n + 0.14 * (n - 1))))); GAP = Math.max(3, Math.round(s * 0.14));
     const g = $("#mmGrille"); g.style.setProperty("--s", s + "px"); g.style.setProperty("--g", GAP + "px"); caps();

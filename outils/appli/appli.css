@@ -3632,3 +3632,6 @@ body.plein #v-ml .zone {
 /* Bombe à mots : lettres des bulles d'au moins 12 px ; un mot long passe sur deux lignes au lieu de rapetisser */
 .jeu-bm .bm-bulle { flex-wrap: wrap; }
 .jeu-bm .bm-bulle span { font-size: max(12px, min(1rem, calc(100cqw / var(--n, 6) * 1.25))); }
+/* ===== 06/12 (4h) : Mots mêlés — la liste des mots passe au-dessus de la grille ===== */
+.jeu-mm .mm-bas { margin: 16px 12px 4px; }
+.jeu-mm .mm-zone { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
