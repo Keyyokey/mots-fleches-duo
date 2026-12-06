@@ -786,6 +786,10 @@ async function horsClassement() {
   }
 }
 setTimeout(() => { horsClassement(); }, 8000);
+const PER_MAX = 1e6;
+// points bruts d'un joueur sur des jours donnés (classements du jour et de la semaine) ; avant le 06/12, seuls les points du général existaient
+const perBrut = (p, days) => { let t = 0; const R = (p && p.pts && p.pts.r) || {}; for (const k of days) for (const g in R[k] || {}) t += Number(R[k][g]) || 0; return t; };
+const jourPts = (p, day) => { const q = (p && p.pts) || {}; return (q.r && q.r[day]) || (q.d && q.d[day]) || null; };
 async function addPoints(name, p, game, raw, jx) {
   if (HORS_CLASSEMENT.has(name)) { if (jx !== false) journal(p, { ...(jx || {}), g: game }); return 0; }
   p.pts = p.pts || { tot: 0, g: {}, d: {}, v: 2 };
@@ -798,8 +802,17 @@ async function addPoints(name, p, game, raw, jx) {
   balSnap(p);
   if (jx && typeof jx === "object") journal(p, { ...jx, g: game, pts: (jx.pts || 0) + pts }); else if (jx !== false && pts > 0 && game !== "poker") journalSolo(p, game, pts);
   const days = Object.keys(p.pts.d).sort(); if (days.length > 60) days.slice(0, days.length - 60).forEach(k => delete p.pts.d[k]);
+  // 06/12 (Juvenal) : les classements du jour et de la semaine comptent les points du jeu tels quels (points bruts),
+  // sans la courbe du classement général : ces classements repartent de zéro chaque jour / chaque lundi, donc pas besoin
+  // de freiner le total. Seule limite : 1 000 000 de points au plus par joueur et par période. Le général garde sa courbe (2 500 au plus).
+  const brut = Math.max(0, Number(raw) || 0), wk = weekOf(day); let addD = 0, addW = 0;
+  if (brut > 0) { p.pts.r = p.pts.r || {}; const rd = p.pts.r[day] = p.pts.r[day] || {};
+    const totJ = perBrut(p, [day]), totS = perBrut(p, weekDays(wk));
+    addD = r2(Math.min(brut, Math.max(0, PER_MAX - totJ))); addW = r2(Math.min(brut, Math.max(0, PER_MAX - totS)));
+    rd[game] = r2((rd[game] || 0) + brut);
+    const rk = Object.keys(p.pts.r).sort(); if (rk.length > 60) rk.slice(0, rk.length - 60).forEach(k => delete p.pts.r[k]); }
   if (!isGuest(name)) {                             // un invité n'entre pas au classement (ses points le suivront dans son compte)
-    p.seen = Date.now(); if (pts) { const wk = weekOf(day); perInc("w:" + wk, name, pts); perInc("d:" + day, name, pts); perInc("w:" + wk + ":g:" + game, name, pts); }
+    p.seen = Date.now(); if (addD > 0) perInc("d:" + day, name, addD); if (addW > 0) { perInc("w:" + wk, name, addW); perInc("w:" + wk + ":g:" + game, name, addW); }
     rankMem.set(name, p.pts.tot);
     if (REDIS) redis(["ZADD", "rank", String(p.pts.tot), name]).catch(e => console.error("Classement Redis :", e.message));
   }
@@ -832,8 +845,8 @@ async function perEnsure(key) {
   } catch { return; } }
   const days = key.startsWith("w:") ? weekDays(key.slice(2)) : [key.slice(2)], tot = new Map(), byG = {};
   for (const name of await rankNames(500)) {
-    const p = await getPlayer(name); if (!p || !p.pts || !p.pts.d) continue;
-    for (const day of days) { const d = p.pts.d[day]; if (!d) continue; for (const g in d) { const v = Number(d[g]) || 0; if (!v) continue; tot.set(name, r2((tot.get(name) || 0) + v)); if (key.startsWith("w:")) { (byG[g] = byG[g] || new Map()).set(name, r2((byG[g].get(name) || 0) + v)); } } }
+    const p = await getPlayer(name); if (!p || !p.pts || !(p.pts.d || p.pts.r)) continue;
+    for (const day of days) { const d = jourPts(p, day); if (!d) continue; for (const g in d) { const v = Number(d[g]) || 0; if (!v) continue; tot.set(name, r2((tot.get(name) || 0) + v)); if (key.startsWith("w:")) { (byG[g] = byG[g] || new Map()).set(name, r2((byG[g].get(name) || 0) + v)); } } }
   }
   const put = async (k, m) => { PER.set(k, m); if (REDIS && m.size) { const args = ["ZADD", "rank:" + k]; for (const [n, v] of m) args.push(String(v), n); await redis(args); await redis(["EXPIRE", "rank:" + k, String(22 * 86400)]); } };
   try { await put(key, tot); for (const g in byG) await put(key + ":g:" + g, byG[g]); if (REDIS) await redis(["SET", "rank:" + key + ":ok", "1", "EX", String(22 * 86400)]); } catch (e) { console.error("Classement de période :", e.message); }
@@ -854,7 +867,7 @@ async function rankSnap(day) {
   snapMem.set(day, m); if (snapMem.size > 4) snapMem.delete(snapMem.keys().next().value); return m;
 }
 function serieOf(p) {   // jours joués d'affilée (aujourd'hui compris, ou jusqu'à hier si pas encore joué aujourd'hui)
-  const d = (p && p.pts && p.pts.d) || {}, played = k => d[k] && Object.values(d[k]).some(v => Number(v) > 0);
+  const played = k => { const x = jourPts(p, k); return x && Object.values(x).some(v => Number(v) > 0); };
   let t = new Date(DAYKEY() + "T12:00:00Z"); if (!played(t.toISOString().slice(0, 10))) t.setUTCDate(t.getUTCDate() - 1);
   let n = 0; while (played(t.toISOString().slice(0, 10)) && n < 365) { n++; t.setUTCDate(t.getUTCDate() - 1); } return n;
 }
@@ -877,9 +890,9 @@ async function statsInfo(me, periode) {
   const sk = await skinsOf(noms);
   const L = await Promise.all(lignes.map((l, i) => enrich(l, i + 1))); L.forEach(x => { if (sk[x.name]) x.skin = sk[x.name]; });
   if (moi) { moi = await enrich(moi, moi.rank); if (sk[moi.name]) moi.skin = sk[moi.name]; const p = await getPlayer(moi.name); moi.meilleur = favOf(p);
-    const dd = (p && p.pts && p.pts.d) || {}, bs = {}; for (const k of weekDays(wk)) for (const g in dd[k] || {}) bs[g] = (bs[g] || 0) + (Number(dd[k][g]) || 0);
+    const bs = {}; for (const k of weekDays(wk)) { const x = jourPts(p, k) || {}; for (const g in x) bs[g] = (bs[g] || 0) + (Number(x[g]) || 0); }
     let bm = null; for (const g in bs) if (JEUX_NOM[g] && bs[g] > 0 && (!bm || bs[g] > bs[bm])) bm = g; if (bm) { moi.meilleurSem = bm; moi.meilleurSemPts = Math.round(bs[bm]); }
-    moi.jour = Math.round(Object.values(dd[day] || {}).reduce((a, v) => a + (Number(v) || 0), 0)); moi.tot = Math.round((p && p.pts && p.pts.tot) || 0); }
+    moi.jour = Math.round(Object.values(jourPts(p, day) || {}).reduce((a, v) => a + (Number(v) || 0), 0)); moi.tot = Math.round((p && p.pts && p.pts.tot) || 0); }
   if (devant && sk[devant.name]) devant.skin = sk[devant.name];
   const rois = [];
   for (const g of ROIS) { const t = await perTop(keyW + ":g:" + g, 1, null); if (t.top[0]) rois.push({ jeu: g, nom: JEUX_NOM[g], name: t.top[0].name, pts: t.top[0].pts }); }
@@ -1438,6 +1451,7 @@ async function mergeGuest(name, p, gName, gTok, fresh) {
       p.pts.tot = scoreAdd(before, g.pts.brut || rawOf(g.pts.tot)); p.pts.brut = Math.round((p.pts.brut || 0) + (g.pts.brut || 0)); p.pts.ever = 1;
       for (const [k, v] of Object.entries(g.pts.g || {})) p.pts.g[k] = r2((p.pts.g[k] || 0) + v);
       for (const [d, o] of Object.entries(g.pts.d || {})) { const t = p.pts.d[d] = p.pts.d[d] || {}; for (const [k, v] of Object.entries(o)) t[k] = r2((t[k] || 0) + v); }
+      if (g.pts.r) { p.pts.r = p.pts.r || {}; for (const [d, o] of Object.entries(g.pts.r)) { const t = p.pts.r[d] = p.pts.r[d] || {}; for (const [k, v] of Object.entries(o)) t[k] = r2((t[k] || 0) + v); } }
       balSnap(p); }
     for (const [game, h] of Object.entries(g.hist || {})) { p.hist = p.hist || {}; const t = p.hist[game] = p.hist[game] || {};
       for (const [c, e] of Object.entries(h)) { const x = t[c] = t[c] || {}; if (e.s && (!x.s || e.s < x.s)) x.s = e.s; if (e.d && (!x.d || e.d < x.d)) x.d = e.d; } }
@@ -1445,8 +1459,8 @@ async function mergeGuest(name, p, gName, gTok, fresh) {
     if (typeof g.coins === "number" && g.coins > 70) { ensureWallet(p); p.coins += g.coins - 70; }   // seulement ce que l'invité a gagné en plus des 70 de départ
   }
   // 03/12 : les points de l'invité comptent aussi dans les classements du jour, de la semaine et par jeu (avant : seulement le général)
-  if (g.pts && g.pts.d && !HORS_CLASSEMENT.has(name)) { const lim = new Date(Date.now() + 3600e3 - 21 * 864e5).toISOString().slice(0, 10);
-    for (const [day, o] of Object.entries(g.pts.d)) { if (day < lim) continue; const wk = weekOf(day);
+  if (g.pts && (g.pts.d || g.pts.r) && !HORS_CLASSEMENT.has(name)) { const lim = new Date(Date.now() + 3600e3 - 21 * 864e5).toISOString().slice(0, 10);
+    for (const day of Object.keys({ ...(g.pts.d || {}), ...(g.pts.r || {}) })) { if (day < lim) continue; const wk = weekOf(day), o = jourPts(g, day);
       for (const [game, v] of Object.entries(o || {})) if (v > 0) { perInc("w:" + wk, name, v); perInc("d:" + day, name, v); perInc("w:" + wk + ":g:" + game, name, v); } } }
   // salons et tables : la place de l'invité passe au compte
   for (const id of Object.keys(g.acc || {})) { try { const a = await getAcc(id); if (!a || !a.members[gName]) continue;
