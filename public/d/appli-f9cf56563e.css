@@ -3760,3 +3760,17 @@ body.plein #v-ml .zone {
 .sl-pile .av:nth-child(3n) { background: #8b5cf6; color: #fff; }
 #salonCorps .sl-dem .membres li { opacity: 1; }
 .sl-illu b { right: -34px; top: -18px; }
+/* 06/12 (4h30) : « Mes salons » passe en haut de l'onglet, bien mis en avant ; le salon choisi est relié à l'en-tête turquoise dessous */
+.sl-mes { display: flex; flex-direction: column; gap: 10px; }
+.sl-mes > .titre-s.sl-titre { margin: 2px 4px 0; font-size: 1.35rem; }
+.sl-aide { margin: -6px 4px 2px; color: var(--doux); font-weight: 800; font-size: 0.95rem; }
+#salonCorps .sl-mes .salons { margin: 0; }
+#salonCorps .sl-mes .salons button { min-height: 64px; padding: 10px 14px; border-radius: 20px; background: linear-gradient(180deg, #4a2a6e, #3d2160); box-shadow: 0 4px 0 #1f0d36, inset 0 0 0 1.5px rgba(255, 255, 255, 0.08); }
+#salonCorps .sl-mes .salons button.on { background: linear-gradient(160deg, #36d6c7, #2ec4b6 60%, #1e9c91); box-shadow: 0 4px 0 #157a72, inset 0 0 0 2px rgba(255, 255, 255, 0.35); color: #fff; }
+#salonCorps .sl-mes .salons button.on small { color: rgba(255, 255, 255, 0.9); }
+#salonCorps .sl-mes .salons button.on .sl-ini { background: #fff3df; color: #1e9c91; box-shadow: 0 3px 0 #157a72; }
+#salonCorps .sl-mes .salons button.on .sl-ok { background: #fff3df; }
+#salonCorps .sl-mes .salons button.on .sl-ok svg { stroke: #1e9c91; }
+.sl-st b { font-size: 1.15rem; }
+.sl-mes .ligne-btn.sl-2 .btn { min-height: 48px; }
+.sl-mes + .sl-hero { margin-top: 6px; }

@@ -394,7 +394,7 @@
       const mem = info ? info.membres : [], co = mem.filter(m => m.enLigne).length;
       const tri = [...mem].sort((a, b) => (b.name === ME.name) - (a.name === ME.name) || (b.enLigne ? 1 : 0) - (a.enLigne ? 1 : 0));
       const pile = tri.filter(m => m.enLigne).concat(tri.filter(m => !m.enLigne)).slice(0, 5);
-      h += '<section class="sl-hero"><div class="sl-h-txt"><small>Ton salon</small><b>' + esc(cur.name) + "</b>" +
+      h += '<section class="sl-hero"><div class="sl-h-txt"><small>Salon choisi</small><b>' + esc(cur.name) + "</b>" +
         '<span class="sl-co">' + (info ? '<i class="sl-pt' + (co > 1 ? " on" : "") + '"></i>' + co + " connecté" + (co > 1 ? "s" : "") + " · " + mem.length + " membre" + (mem.length > 1 ? "s" : "") : "…") + "</span></div>" +
         (pile.length ? '<div class="sl-pile" aria-hidden="true">' + pile.map(m => vignette(m.skin, m.name, m.enLigne, 46)).join("") + (mem.length > 5 ? '<span class="av sl-plus">+' + (mem.length - 5) + "</span>" : "") + "</div>" : "") +
         '<button class="btn jaune sl-defi" id="sDefi" type="button">' + RT.icone("defi") + "Lancer un défi</button></section>";
@@ -406,8 +406,8 @@
       }).join("") + "</ul>";
       if (cur.role === "owner") h += '<section class="carte sl-inv"><h3 class="sous">Inviter des proches</h3><p class="muet">Envoie l\'invitation : la personne demande à entrer et tu l\'acceptes ici.</p><p class="code-acces"><small>Code d\'accès</small>' + tuiles(cur.acode) + '</p><button class="btn jaune" id="sInvite" type="button">' + RT.icone("envoi") + "Envoyer l\'invitation</button></section>";
     }
-    if (MES_SALONS.length) h += '<section class="carte sl-mes"><h3 class="sous">Mes salons ' + nb(MES_SALONS.length) + '</h3><div class="salons">' + MES_SALONS.map(x => '<button type="button" class="' + (x.code === RT.salon() ? "on" : "") + '" data-s="' + esc(x.code) + '"><span class="sl-ini" aria-hidden="true">' + esc((x.name || "?").replace(/^(salon|famille)\s+(de\s+)?/i, "").slice(0, 1).toUpperCase()) + "</span><span class=\"sl-st\"><b>" + esc(x.name) + "</b><small>" + (x.role === "owner" ? "ton salon" : "membre") + (x.live ? " · " + x.live + " en ligne" : "") + "</small></span>" + (x.code === RT.salon() ? '<span class="sl-ok" aria-label="salon choisi">' + RT.icone("juste") + "</span>" : "") + "</button>").join("") + "</div>" +
-      '<div class="ligne-btn sl-2"><button class="btn" id="sCree" type="button">' + RT.icone("plus") + 'Créer</button><button class="btn" id="sRejoint" type="button">' + RT.icone("cle") + "Rejoindre</button></div></section>";
+    if (MES_SALONS.length) h = '<section class="sl-mes"><h2 class="titre-s sl-titre">Mes salons ' + nb(MES_SALONS.length) + '</h2><p class="sl-aide">Touche un salon pour voir ses joueurs.</p><div class="salons">' + MES_SALONS.map(x => '<button type="button" class="' + (x.code === RT.salon() ? "on" : "") + '" data-s="' + esc(x.code) + '"><span class="sl-ini" aria-hidden="true">' + esc((x.name || "?").replace(/^(salon|famille)\s+(de\s+)?/i, "").slice(0, 1).toUpperCase()) + "</span><span class=\"sl-st\"><b>" + esc(x.name) + "</b><small>" + (x.role === "owner" ? "ton salon" : "membre") + (x.live ? " · " + x.live + " en ligne" : "") + "</small></span>" + (x.code === RT.salon() ? '<span class="sl-ok" aria-label="salon choisi">' + RT.icone("juste") + "</span>" : "") + "</button>").join("") + "</div>" +
+      '<div class="ligne-btn sl-2"><button class="btn" id="sCree" type="button">' + RT.icone("plus") + 'Créer</button><button class="btn" id="sRejoint" type="button">' + RT.icone("cle") + "Rejoindre</button></div></section>" + h;
     if (cur && cur.role !== "owner") h += '<button class="sl-quitte" id="sQuitte" type="button">Quitter le salon « ' + esc(cur.name) + " »</button>";
     box.innerHTML = h;
     const sd = $("#sDefi"); if (sd) sd.onclick = () => choixJeu();
