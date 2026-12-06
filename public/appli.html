@@ -37,11 +37,11 @@
   <!-- ===== Classement ===== -->
   <main class="vue" id="v-classement" hidden>
     <h2 class="titre-s">Classement</h2>
-    <div class="onglets" id="cOng" role="tablist"><button type="button" role="tab" class="on" data-p="g">Général</button><button type="button" role="tab" data-p="w">Semaine</button><button type="button" role="tab" data-p="d">Aujourd'hui</button></div>
+    <div class="onglets" id="cOng" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-p="d">Aujourd'hui</button><button type="button" role="tab" data-p="w">Semaine</button><button type="button" role="tab" data-p="g">Général</button></div>
     <section class="podium" id="podium" hidden></section>
+    <section class="carte"><p class="muet" id="cAide"></p><div id="clt"></div></section>
     <section class="carte macarte" id="maCarte" hidden></section>
     <section class="carte champsem" id="champSem" hidden></section>
-    <section class="carte"><p class="muet" id="cAide"></p><div id="clt"></div></section>
     <h2 class="titre-s" id="roisT" hidden>Les rois de la semaine</h2>
     <div class="rois" id="rois"></div>
   </main>
@@ -262,7 +262,7 @@
 <script src="/d/sons-appli-26a05f0bbd.js"></script>
 <script src="/d/rt-d189b736ce.js"></script>
 <script src="/d/partie-52273c07d8.js"></script>
-<script src="/d/appli-5096736d27.js"></script>
+<script src="/d/appli-78340984f3.js"></script>
 <script src="/d/pays-donnees-e6bab84cba.js"></script>
 <script src="/d/meles-gen-1fb7a5895d.js"></script>
 <script src="/d/fleches-mots-1b3eb60da3.js"></script>
