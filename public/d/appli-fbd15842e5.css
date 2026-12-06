@@ -3883,3 +3883,16 @@ body.plein #v-ml .zone {
 .ca-h svg { width: 20px; height: 20px; stroke: #8a5a00; fill: none; stroke-width: 2; }
 .ca-l { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 14px; background: rgba(255, 255, 255, 0.35); }
 .ca-t b { font-size: 1.12rem; } .ca-t > span { font-size: 0.9rem; }
+/* 06/12 : annonce des couronnés en mode déroulant (fermée par défaut) */
+.cour-annonce { display: block; padding: 0; }
+.cour-annonce > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 10px 14px; }
+.cour-annonce > summary::-webkit-details-marker { display: none; }
+.cour-annonce > summary .cmed.mini { width: 40px; margin-right: -8px; } .cour-annonce > summary .cmed.mini:last-of-type { margin-right: 4px; }
+.cour-annonce > summary .cmed.mini .cm-piece { width: 36px; height: 36px; } .cour-annonce > summary .cmed.mini .cm-in { width: 27px; height: 27px; }
+.ca-s { flex: 1; min-width: 0; display: flex; flex-direction: column; margin-left: 6px; }
+.ca-s small { font: 900 0.82rem Nunito, sans-serif; color: #6b4a00; } .ca-s b { font: 1000 1.05rem Nunito, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cour-annonce .dr-ch { width: 26px; height: 26px; flex: none; fill: none; stroke: #6b4a00; stroke-width: 3; transition: transform 0.2s; }
+.cour-annonce[open] .dr-ch { transform: rotate(180deg); }
+.ca-corps { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
+.ca-corps .btn.petit { align-self: center; gap: 6px; background: #2a1145; color: #ffd23f; }
+.ca-corps .btn.petit svg { width: 18px; height: 18px; }

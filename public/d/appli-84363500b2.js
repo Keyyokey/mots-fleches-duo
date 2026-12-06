@@ -202,9 +202,12 @@
     api("mj", { op: "etat", guest: ENG }).then(m => { const b = m.board || {}, f = b.found || 0, el = $("#jeux [data-j=md] .tx span"); if (!el) return;
       el.innerHTML = m.done && m.ok ? "<b class=\"md-proof\">Trouvé" + N + "! Reviens demain pour le prochain</b>" : f >= 3 ? '<b class="md-proof">' + f + " joueurs ont déjà trouvé le mot</b>" : "Sois parmi les premiers à le trouver aujourd'hui" + N + "!"; }).catch(() => {});
     { const a = $("#courAnn"), o = r.couronnes || {}, rec = ["m", "w", "d"].map(k => o[k] ? { k, ...o[k] } : null).filter(x => x && Date.now() - x.t < 36 * 3600e3);
-      if (rec.length) { a.hidden = false; a.innerHTML = '<small class="ca-h">' + RT.icone("couronne") + (rec.length > 1 ? "Les nouveaux couronnés" : "Nouveau couronné") + "</small>" +
-        rec.map(x => '<span class="ca-l">' + medCour(x.k, 1, "mini") + '<span class="ca-t"><b>' + esc(x.name) + (ME && x.name === ME.name ? " (toi" + N + "!)" : "") + "</b><span>" + esc(x.titre) + " · " + esc(perTxt(x.k, x.per)) + "</span></span></span>").join("");
-        a.onclick = () => montre("classement"); } else a.hidden = true; }
+      // 06/12 (Juvenal) : en mode déroulant, fermé par défaut, pour laisser voir les jeux
+      if (rec.length) { const ouvert = a.open; a.hidden = false;
+        a.innerHTML = '<summary>' + rec.map(x => medCour(x.k, 1, "mini")).join("") + '<span class="ca-s"><small>' + (rec.length > 1 ? "Les nouveaux couronnés" : "Nouveau couronné") + "</small><b>" + rec.map(x => esc(x.name) + (ME && x.name === ME.name ? " (toi)" : "")).join(", ") + '</b></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>' +
+          '<div class="ca-corps">' + rec.map(x => '<span class="ca-l">' + medCour(x.k, 1, "mini") + '<span class="ca-t"><b>' + esc(x.name) + (ME && x.name === ME.name ? " (toi" + N + "!)" : "") + "</b><span>" + esc(x.titre) + " · " + esc(perTxt(x.k, x.per)) + "</span></span></span>").join("") +
+          '<button class="btn petit" type="button" id="caClt">' + RT.icone("trophee") + "Voir le classement</button></div>";
+        a.open = ouvert; $("#caClt").onclick = () => montre("classement"); } else a.hidden = true; }
     if (c) { avatar($("#champAv"), c.name, c.skin); $("#champNom").textContent = c.name + (ME && c.name === ME.name ? " (toi" + N + "!)" : ""); $("#champPts").textContent = pts(c.pts) + " · " + r.joueurs + " joueurs au classement"; }
     else { $("#champNom").textContent = "Personne encore"; $("#champPts").textContent = "Joue une partie et prends la place" + N + "!"; }
     const m = r.me;
