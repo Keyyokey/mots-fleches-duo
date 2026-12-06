@@ -191,7 +191,7 @@
     { id: "py", nom: "Pays mystère", c: "#2ec4b6", txt: "Lettre après lettre, devine le pays avant l'autre", badge: "", scene: SC.py },
     { id: "bm", nom: "Bombe à mots", c: "#ff8a3d", txt: "À tour de rôle, un mot avant que ça saute" + N + "!", badge: "", scene: SC.bm },
   ];
-  $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + (j.id === "md" ? '<span class="badge">' + esc(j.badge) + "</span>" : "") + j.scene() + '</div><div class="tx"><b>'  + esc(j.nom) + "</b><span>" + esc(j.txt) + "</span></div></button>").join("");
+  $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + (j.id === "md" ? '<span class="badge">' + esc(j.badge) + "</span>" : "") + j.scene() + '</div><div class="tx"><b>'  + esc(j.nom) + "</b><span>" + esc(j.txt) + '</span><span class="cta" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>Jouer</span></div></button>').join("");
   $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.id === "md") return jouerMd(); ouvreJeu(j); });
   setTimeout(() => peintMedJeux(), 0);
 

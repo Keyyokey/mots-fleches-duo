@@ -3635,3 +3635,38 @@ body.plein #v-ml .zone {
 /* ===== 06/12 (4h) : Mots mêlés — la liste des mots passe au-dessus de la grille ===== */
 .jeu-mm .mm-bas { margin: 16px 12px 4px; }
 .jeu-mm .mm-zone { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+
+/* ===== 06/12 (4h) : cartes des jeux, façon boîte de jeu =====
+   chaque carte prend la couleur de son jeu (corps teinté, relief épais en bas, halo), illustration plus haute,
+   un vrai bouton « Jouer » en bas de chaque carte, et une seule entrée en cascade au chargement */
+.jeux { gap: 14px 12px; }
+.jeu {
+  border-radius: 26px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jc) 26%, var(--carte)) 0%, color-mix(in srgb, var(--jc) 12%, var(--carte)) 100%);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--jc) 40%, #12061f), 0 14px 26px -8px color-mix(in srgb, var(--jc) 45%, transparent), inset 0 0 0 1.5px rgba(255, 255, 255, 0.08);
+  margin-bottom: 6px;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.jeu:active { transform: translateY(5px); box-shadow: 0 1px 0 color-mix(in srgb, var(--jc) 40%, #12061f), 0 6px 14px -8px color-mix(in srgb, var(--jc) 45%, transparent), inset 0 0 0 1.5px rgba(255, 255, 255, 0.08); }
+.jeu .sc { height: 112px; border-radius: 22px 22px 18px 18px; margin: 5px 5px 0; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.16), inset 0 2px 0 rgba(255, 255, 255, 0.25); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--jc) 70%, #fff) 0%, var(--jc) 60%, color-mix(in srgb, var(--jc) 80%, #000) 100%); }
+.jeu.large .sc { height: 132px; }
+.jeu .tx { flex: 1; padding: 11px 12px 12px; gap: 4px; }
+.jeu .tx b { font-size: 1.2rem; letter-spacing: -0.01em; color: #fff; }
+.jeu .tx span:not(.cta) { flex: 1; color: rgba(255, 243, 223, 0.78); }
+.jeu .cta { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; height: 44px; border-radius: 14px; background: #fff3df; color: #2a1145; font: 1000 1.05rem Nunito, sans-serif; box-shadow: 0 4px 0 color-mix(in srgb, var(--jc) 55%, #3a1d5c); }
+.jeu .cta i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--jc); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18); }
+.jeu .cta svg { width: 13px; height: 13px; fill: #fff; margin-left: 2px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25)); }
+.jeu.large .tx { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; }
+.jeu.large .tx b, .jeu.large .tx span:not(.cta) { grid-column: 1; }
+.jeu.large .cta { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0 18px; height: 50px; background: #ffd23f; }
+.jeu.large { box-shadow: 0 6px 0 color-mix(in srgb, var(--jc) 40%, #12061f), 0 16px 30px -8px color-mix(in srgb, var(--jc) 55%, transparent), inset 0 0 0 2px #ffd23f; }
+@media (prefers-reduced-motion: no-preference) {
+  .jeux .jeu { animation: jeuEntre 0.5s cubic-bezier(.2, .9, .3, 1.2) both; }
+  .jeux .jeu:nth-child(2) { animation-delay: 0.05s; } .jeux .jeu:nth-child(3) { animation-delay: 0.1s; } .jeux .jeu:nth-child(4) { animation-delay: 0.15s; }
+  .jeux .jeu:nth-child(5) { animation-delay: 0.2s; } .jeux .jeu:nth-child(6) { animation-delay: 0.25s; } .jeux .jeu:nth-child(7) { animation-delay: 0.3s; }
+  .jeux .jeu:nth-child(8) { animation-delay: 0.35s; } .jeux .jeu:nth-child(9) { animation-delay: 0.4s; }
+}
+@keyframes jeuEntre { from { opacity: 0; transform: translateY(18px) scale(0.96); } }
+@media (max-width: 370px) { .jeu .tx b { font-size: 1.1rem; } .jeu .cta { font-size: 1rem; } }
+.jeu .tx .cta { color: #2a1145; font-size: 1.08rem; line-height: 1; letter-spacing: 0.01em; }
+.jeu.large .tx .cta { font-size: 1.12rem; }
