@@ -10,7 +10,7 @@
   const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"], BASE = { facile: 30, normal: 30, difficile: 30 }, VIES = 3;
   const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.12, t: [2, 5] }, difficile: { rate: 0.06, t: [1.2, 3.5] } };
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
+  let chute = null, C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
   const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
   const vibre = m => { try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) {} };
   const hasard = (a, b) => a + Math.random() * (b - a);
@@ -78,7 +78,7 @@
   }
   function tour(qui) {
     P.tour = qui; saisie = ""; peintSaisie(); peintTour(); bombeVisible();
-    duree = BASE[P.niv] || 30;   // 05/12 : 30 s pour chacun, à chaque tour
+    chute = null; duree = BASE[P.niv] || 30;   // 05/12 : 30 s pour chacun, à chaque tour
     t0 = performance.now(); ticProchain = 0; phase = "jeu";
     $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : "L'ordinateur cherche…";
     if (qui === 1) botJoue();
@@ -87,7 +87,7 @@
     const cfg = BOT[P.niv] || BOT.normal, rate = cfg.rate + Math.floor(P.echanges / 2) * 0.07, delai = hasard(cfg.t[0], cfg.t[1]) * 1000, id = ++botT;
     let mot = ""; try { mot = (await C.api("bombe", { op: "bot", syl, niv: P.niv, deja: P.utilises })).mot || ""; } catch (e) {}
     if (Math.random() < rate) mot = "";
-    if (!mot) { setTimeout(() => { if (C && id === botT && phase === "jeu" && P.tour === 1) { $("#bmMsg").textContent = "L'ordinateur sèche…"; setTimeout(() => { if (C && id === botT && phase === "jeu" && P.tour === 1) explose(); }, 1500); } }, hasard(8, 16) * 1000); return; }   // il abandonne avant la fin du chrono : pas d'attente interminable
+    if (!mot) { setTimeout(() => { if (C && id === botT && phase === "jeu" && P.tour === 1) { $("#bmMsg").textContent = "L'ordinateur sèche…"; chute = { t: performance.now(), e: (performance.now() - t0) / 1000 }; } }, hasard(8, 16) * 1000); return; }   // 06/12 : il abandonne avant la fin, mais le chrono file jusqu'à zéro avant l'explosion (plus de « boum » avec du temps affiché)
     setTimeout(async () => {
       if (!C || id !== botT || phase !== "jeu" || P.tour !== 1) return;
       if (!mot || (performance.now() - t0) / 1000 >= duree) return;
@@ -215,12 +215,13 @@
   function boucle(now) {
     raf = requestAnimationFrame(boucle); if (!C || !$("#bmBombe")) return cancelAnimationFrame(raf);
     if (phase !== "jeu") return;
-    const e = (now - t0) / 1000, reste = Math.max(0, duree - e), k = Math.min(1, e / duree);
+    let e = (now - t0) / 1000; if (chute) e = chute.e + (duree - chute.e) * Math.min(1, (now - chute.t) / 1500);
+    const reste = Math.max(0, duree - e), k = Math.min(1, e / duree);
     const ch = $("#bmChrono"), txt = reste < 10 ? reste.toFixed(1).replace(".", ",") : String(Math.ceil(reste)); if (ch.textContent !== txt) ch.textContent = txt;
     $("#bmArene").style.setProperty("--k", k.toFixed(3)); $("#bmAnneau").style.strokeDashoffset = (k * 100).toFixed(2);
     $("#bmArene").classList.toggle("urgence", reste <= 3); crepite(k); humeur(reste <= 3 ? "panique" : reste <= 10 ? "inquiet" : "calme");
     if (now >= ticProchain) { ticProchain = now + (900 - 720 * k); if (C.SONS.ticBombe) C.SONS.ticBombe(k); if (reste <= 3 && P.tour === 0) vibre(15); }
-    if (reste <= 0) { if (P.multi) phase = "attente"; else explose(); }   // à deux joueurs, c'est le serveur qui fait exploser la bombe
+    if (reste <= 0) { chute = null; if (P.multi) phase = "attente"; else explose(); }   // à deux joueurs, c'est le serveur qui fait exploser la bombe
   }
   // ---------- 05/12 : contre un joueur du salon — le serveur mène la partie (syllabe, tour, chrono, cœurs) ; ici, on l'affiche
   let M = null;   // { code, adv, nMots, nExplo }
