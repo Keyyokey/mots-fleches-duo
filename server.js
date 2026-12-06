@@ -766,7 +766,7 @@ async function ficheJoueur(qui) {
   const sk = await skinsOf([qui].concat(advs.map(a => a.name))); advs.forEach(a => { if (sk[a.name]) a.skin = sk[a.name]; });
   const jx = (p.jx || []).map(e => ({ ...e, nom: JEUX_NOM[e.g] || e.g }));
   const tot = jeux.reduce((s, j) => ({ n: s.n + j.n, v: s.v + j.v, d: s.d + j.d }), { n: 0, v: 0, d: 0 });
-  return [200, { name: qui, skin: sk[qui] || "", rang: r.me ? r.me.rank : null, niveau: rangJoueur((p.pts && p.pts.tot) || 0), med: medailles(p), pts: Math.round((p.pts && p.pts.tot) || 0), serie: serieOf(p), fav: favOf(p), favNom: JEUX_NOM[favOf(p)] || "", jeux, adv: advs, jx, parties: tot.n, victoires: tot.v, defaites: tot.d, actif: !!(p.seen && Date.now() - p.seen < 3600e3) }];
+  return [200, { name: qui, skin: sk[qui] || "", rang: r.me ? r.me.rank : null, niveau: rangJoueur((p.pts && p.pts.tot) || 0), med: medailles(p), pts: Math.round((p.pts && p.pts.tot) || 0), serie: serieOf(p), fav: favOf(p), favNom: JEUX_NOM[favOf(p)] || "", jeux, adv: advs, jx, parties: tot.n, victoires: tot.v, defaites: tot.d, actif: !!(p.seen && Date.now() - p.seen < 3600e3), cour: courOut(p, false) }];
 }
 function journalSolo(p, game, pts) {
   p.jx = Array.isArray(p.jx) ? p.jx : []; const d = p.jx[0];
@@ -776,7 +776,7 @@ function journalSolo(p, game, pts) {
 // 30/11 : comptes de test, jamais au classement (Juvenal : « TESTTEL ne doit pas être dans le classement »)
 const HORS_CLASSEMENT = new Set(["TESTTEL"]);
 async function horsClassement() {
-  const day = DAYKEY(), wk = weekOf(day), cles = ["d:" + day, "w:" + wk, ...ROIS.map(g => "w:" + wk + ":g:" + g)];
+  const day = DAYKEY(), wk = weekOf(day), cles = ["d:" + day, "w:" + wk, "m:" + day.slice(0, 7), ...ROIS.map(g => "w:" + wk + ":g:" + g)];
   for (const name of HORS_CLASSEMENT) {
     try {
       const p = await getPlayer(name); if (p) { p.pts = { tot: 0, g: {}, d: {}, v: 2 }; if (p.mj) p.mj.pts = 0; savePlayer(name); }
@@ -805,19 +805,56 @@ async function addPoints(name, p, game, raw, jx) {
   // 06/12 (Juvenal) : les classements du jour et de la semaine comptent les points du jeu tels quels (points bruts),
   // sans la courbe du classement général : ces classements repartent de zéro chaque jour / chaque lundi, donc pas besoin
   // de freiner le total. Seule limite : 1 000 000 de points au plus par joueur et par période. Le général garde sa courbe (2 500 au plus).
-  const brut = Math.max(0, Number(raw) || 0), wk = weekOf(day); let addD = 0, addW = 0;
+  const brut = Math.max(0, Number(raw) || 0), wk = weekOf(day); let addD = 0, addW = 0, addM = 0;
   if (brut > 0) { p.pts.r = p.pts.r || {}; const rd = p.pts.r[day] = p.pts.r[day] || {};
-    const totJ = perBrut(p, [day]), totS = perBrut(p, weekDays(wk));
-    addD = r2(Math.min(brut, Math.max(0, PER_MAX - totJ))); addW = r2(Math.min(brut, Math.max(0, PER_MAX - totS)));
+    const totJ = perBrut(p, [day]), totS = perBrut(p, weekDays(wk)), totM = perBrut(p, monthDays(day.slice(0, 7)));
+    addD = r2(Math.min(brut, Math.max(0, PER_MAX - totJ))); addW = r2(Math.min(brut, Math.max(0, PER_MAX - totS))); addM = r2(Math.min(brut, Math.max(0, PER_MAX - totM)));
     rd[game] = r2((rd[game] || 0) + brut);
     const rk = Object.keys(p.pts.r).sort(); if (rk.length > 60) rk.slice(0, rk.length - 60).forEach(k => delete p.pts.r[k]); }
   if (!isGuest(name)) {                             // un invité n'entre pas au classement (ses points le suivront dans son compte)
-    p.seen = Date.now(); if (addD > 0) perInc("d:" + day, name, addD); if (addW > 0) { perInc("w:" + wk, name, addW); perInc("w:" + wk + ":g:" + game, name, addW); }
+    p.seen = Date.now(); if (addD > 0) perInc("d:" + day, name, addD); if (addW > 0) { perInc("w:" + wk, name, addW); perInc("w:" + wk + ":g:" + game, name, addW); } if (addM > 0) perInc("m:" + day.slice(0, 7), name, addM);
     rankMem.set(name, p.pts.tot);
     if (REDIS) redis(["ZADD", "rank", String(p.pts.tot), name]).catch(e => console.error("Classement Redis :", e.message));
   }
   return pts;
 }
+// ===== 06/12 : COURONNES (Juvenal) — Roi ou Reine du jour, de la semaine et du mois =====
+// À la fin de chaque jour (minuit, heure de Paris), de chaque semaine (dimanche soir) et de chaque mois, le 1er du classement
+// de la période reçoit une couronne sur son profil (pastille rouge jusqu'à ce qu'il l'ouvre). Les derniers couronnés sont
+// affichés à tous (classement, accueil, fiche du joueur). Une période n'est couronnée qu'une seule fois (même si le serveur redémarre).
+const COUR_MEM = new Set(); let courLast = {};
+const courTitre = (p, k) => (p && p.titre === "reine" ? "Reine" : "Roi") + (k === "d" ? " du jour" : k === "w" ? " de la semaine" : " du mois");
+function courOut(p, moi) { const c = (p && p.cour) || {}; const o = { d: c.d || 0, w: c.w || 0, m: c.m || 0, h: (c.h || []).slice(0, 20), titre: (p && p.titre) || "roi" }; if (moi) o.neuf = c.neuf || 0; return o; }
+async function courDerniers() {
+  if (REDIS) { try { const v = await redis(["HGETALL", "cour:last"]); if (Array.isArray(v)) { const o = {}; for (let i = 0; i < v.length; i += 2) { try { o[v[i]] = JSON.parse(v[i + 1]); } catch {} } courLast = o; } } catch {} }
+  const sk = await skinsOf(Object.values(courLast).map(x => x.name)); const o = {};
+  for (const k of ["d", "w", "m"]) if (courLast[k]) { const p = await getPlayer(courLast[k].name); o[k] = { ...courLast[k], titre: courTitre(p, k), skin: sk[courLast[k].name] || "" }; }
+  return o;
+}
+async function couronner() {
+  const today = DAYKEY(), hier = new Date(new Date(today + "T12:00:00Z").getTime() - 864e5).toISOString().slice(0, 10);
+  const semPassee = new Date(new Date(weekOf(today) + "T12:00:00Z").getTime() - 7 * 864e5).toISOString().slice(0, 10);
+  const moisPasse = new Date(new Date(today.slice(0, 7) + "-01T12:00:00Z").getTime() - 864e5).toISOString().slice(0, 7);
+  for (const [k, key, per] of [["d", "d:" + hier, hier], ["w", "w:" + semPassee, semPassee], ["m", "m:" + moisPasse, moisPasse]]) {
+    try {
+      if (COUR_MEM.has(key)) continue;
+      if (REDIS) { const ok = await redis(["SET", "cour:fait:" + key, "1", "NX", "EX", String(120 * 86400)]); if (ok !== "OK") { COUR_MEM.add(key); continue; } }
+      COUR_MEM.add(key);
+      await perEnsure(key); const t = await perTop(key, 1, null), top = t.top[0];
+      if (!top || HORS_CLASSEMENT.has(top.name)) continue;
+      const p = await getPlayer(top.name); if (!p) continue;
+      const c = p.cour = p.cour || { d: 0, w: 0, m: 0, h: [], neuf: 0 };
+      if ((c.h || []).some(e => e.k === k && e.per === per)) continue;   // déjà couronné pour cette période
+      c[k] = (c[k] || 0) + 1; c.neuf = (c.neuf || 0) + 1; c.h = Array.isArray(c.h) ? c.h : [];
+      c.h.unshift({ k, per, pts: top.pts, t: Date.now(), n: t.total }); if (c.h.length > 60) c.h.length = 60;
+      savePlayer(top.name);
+      const rec = { name: top.name, per, pts: top.pts, t: Date.now(), n: t.total }; courLast[k] = rec;
+      if (REDIS) await redis(["HSET", "cour:last", k, JSON.stringify(rec)]);
+      console.log("Couronne " + key + " : " + top.name + " (" + top.pts + " pts)");
+    } catch (e) { console.error("Couronnes :", e.message); }
+  }
+}
+setTimeout(() => { couronner(); setInterval(couronner, 5 * 60e3); }, 20e3);
 // ===== 29/11 : statistiques du classement (Juvenal : « le classement général doit avoir un gros impact ») =====
 // classements de la semaine (lundi → dimanche, heure de Paris), du jour et de chaque jeu dans la semaine ; tendance depuis le matin ;
 // série de jours joués ; jeu préféré ; joueur actif dans l'heure. Les points jour par jour (p.pts.d, 60 jours) restent la référence :
@@ -825,12 +862,14 @@ async function addPoints(name, p, game, raw, jx) {
 const JEUX_NOM = { pays: "Pays mystère", bombe: "Bombe à mots", serpent: "Serpent des mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
 const ROIS = ["motdujour", "motlibre", "magnetico", "fleches", "meles", "tranche", "vraifaux"];
 const weekOf = day => { const d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+// 06/12 : jours d'un mois « AAAA-MM » (classement du mois)
+const monthDays = mo => { const out = [], d = new Date(mo + "-01T12:00:00Z"); while (d.toISOString().slice(0, 7) === mo) { out.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); } return out; };
 const weekDays = wk => Array.from({ length: 7 }, (_, i) => { const d = new Date(wk + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); });
 const PER = new Map();   // sans Redis (et copie locale) : "w:2026-11-23" → Map(nom → points)
 function perInc(key, name, pts) {
   const m = PER.get(key) || new Map(); m.set(name, r2((m.get(name) || 0) + pts)); PER.set(key, m);
   if (PER.size > 120) PER.delete(PER.keys().next().value);
-  if (REDIS) redis(["ZINCRBY", "rank:" + key, String(pts), name]).then(() => redis(["EXPIRE", "rank:" + key, String(22 * 86400)])).catch(() => {});
+  if (REDIS) redis(["ZINCRBY", "rank:" + key, String(pts), name]).then(() => redis(["EXPIRE", "rank:" + key, String((key.startsWith("m:") ? 70 : 22) * 86400)])).catch(() => {});
 }
 async function rankNames(n) { if (REDIS) { try { const v = await redis(["ZREVRANGE", "rank", "0", String(n - 1)]); if (Array.isArray(v)) return v; } catch {} } return [...rankMem].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]); }
 const perOk = new Set(); let perDebut = "";
@@ -841,14 +880,14 @@ async function perEnsure(key) {
     if (await redis(["EXISTS", "rank:" + key + ":ok"])) return;
     // ces classements sont tenus à jour partie par partie depuis leur mise en service : seule une période déjà commencée à ce moment-là est à reconstruire
     if (!perDebut) { await redis(["SET", "rank:per:debut", DAYKEY(), "NX"]); perDebut = String(await redis(["GET", "rank:per:debut"]) || DAYKEY()); }
-    if (key.slice(2, 12) > perDebut) { await redis(["SET", "rank:" + key + ":ok", "1", "EX", String(22 * 86400)]); return; }
+    if (!key.startsWith("m:") && key.slice(2, 12) > perDebut) { await redis(["SET", "rank:" + key + ":ok", "1", "EX", String(22 * 86400)]); return; }
   } catch { return; } }
-  const days = key.startsWith("w:") ? weekDays(key.slice(2)) : [key.slice(2)], tot = new Map(), byG = {};
+  const days = key.startsWith("w:") ? weekDays(key.slice(2)) : key.startsWith("m:") ? monthDays(key.slice(2)) : [key.slice(2)], tot = new Map(), byG = {};
   for (const name of await rankNames(500)) {
     const p = await getPlayer(name); if (!p || !p.pts || !(p.pts.d || p.pts.r)) continue;
     for (const day of days) { const d = jourPts(p, day); if (!d) continue; for (const g in d) { const v = Number(d[g]) || 0; if (!v) continue; tot.set(name, r2((tot.get(name) || 0) + v)); if (key.startsWith("w:")) { (byG[g] = byG[g] || new Map()).set(name, r2((byG[g].get(name) || 0) + v)); } } }
   }
-  const put = async (k, m) => { PER.set(k, m); if (REDIS && m.size) { const args = ["ZADD", "rank:" + k]; for (const [n, v] of m) args.push(String(v), n); await redis(args); await redis(["EXPIRE", "rank:" + k, String(22 * 86400)]); } };
+  const put = async (k, m) => { PER.set(k, m); if (REDIS && m.size) { const args = ["ZADD", "rank:" + k]; for (const [n, v] of m) args.push(String(v), n); await redis(args); await redis(["EXPIRE", "rank:" + k, String((k.startsWith("m:") ? 70 : 22) * 86400)]); } };
   try { await put(key, tot); for (const g in byG) await put(key + ":g:" + g, byG[g]); if (REDIS) await redis(["SET", "rank:" + key + ":ok", "1", "EX", String(22 * 86400)]); } catch (e) { console.error("Classement de période :", e.message); }
 }
 async function perTop(key, n, me) {
@@ -873,12 +912,12 @@ function serieOf(p) {   // jours joués d'affilée (aujourd'hui compris, ou jusq
 }
 const favOf = p => { const g = (p && p.pts && p.pts.g) || {}; let b = null; for (const k in g) if (JEUX_NOM[k] && (!b || g[k] > g[b])) b = k; return b; };
 async function statsInfo(me, periode) {
-  const day = DAYKEY(), wk = weekOf(day), keyW = "w:" + wk, keyD = "d:" + day;
-  await perEnsure(keyW); await perEnsure(keyD);
+  const day = DAYKEY(), wk = weekOf(day), keyW = "w:" + wk, keyD = "d:" + day, keyM = "m:" + day.slice(0, 7);
+  await perEnsure(keyW); await perEnsure(keyD); if (periode === "m") await perEnsure(keyM);
   const [snap, gen] = await Promise.all([rankSnap(day), topRank(me)]);
-  let liste; if (periode === "w") liste = await perTop(keyW, 10, me); else if (periode === "d") liste = await perTop(keyD, 10, me); else liste = { top: gen.top, me: gen.me, total: 0 };
+  let liste; if (periode === "w") liste = await perTop(keyW, 10, me); else if (periode === "d") liste = await perTop(keyD, 10, me); else if (periode === "m") liste = await perTop(keyM, 10, me); else liste = { top: gen.top, me: gen.me, total: 0 };
   const lignes = liste.top.slice(); let moi = liste.me, devant = null;
-  if (moi && moi.rank > lignes.length) { const all = periode === "g" ? null : await perTop(periode === "w" ? keyW : keyD, moi.rank - 1, null); if (all && all.top[moi.rank - 2]) devant = all.top[moi.rank - 2]; }
+  if (moi && moi.rank > lignes.length) { const all = periode === "g" ? null : await perTop(periode === "w" ? keyW : periode === "m" ? keyM : keyD, moi.rank - 1, null); if (all && all.top[moi.rank - 2]) devant = all.top[moi.rank - 2]; }
   else if (moi && moi.rank > 1) devant = lignes[moi.rank - 2] || null;
   if (periode === "g") { const c = await champInfo(me); devant = c.devant; liste.total = c.joueurs; }
   const noms = [...new Set(lignes.map(l => l.name).concat(moi ? [moi.name] : []).concat(devant ? [devant.name] : []))];
@@ -898,7 +937,8 @@ async function statsInfo(me, periode) {
   for (const g of ROIS) { const t = await perTop(keyW + ":g:" + g, 1, null); if (t.top[0]) rois.push({ jeu: g, nom: JEUX_NOM[g], name: t.top[0].name, pts: t.top[0].pts }); }
   const sr = await skinsOf(rois.map(r => r.name).concat(semaine.top[0] ? [semaine.top[0].name] : [])); rois.forEach(r => { if (sr[r.name]) r.skin = sr[r.name]; });
   const cs = semaine.top[0] ? { ...semaine.top[0], skin: sr[semaine.top[0].name] || "" } : null;
-  return { periode, semaine: wk, lignes: L, me: moi, devant, ecart: devant && moi ? Math.max(1, devant.pts - moi.pts + 1) : null, joueurs: liste.total, rois, champSemaine: cs, jeux: JEUX_NOM };
+  const couronnes = await courDerniers();
+  return { periode, semaine: wk, couronnes, lignes: L, me: moi, devant, ecart: devant && moi ? Math.max(1, devant.pts - moi.pts + 1) : null, joueurs: liste.total, rois, champSemaine: cs, jeux: JEUX_NOM };
 }
 async function topRank(me) {
   let top = [], mine = null;
@@ -1514,7 +1554,7 @@ async function suitPseudo(old, nv, np) {
   const zmove = async k => { const sc = await R("ZSCORE", k, old); if (sc !== null && sc !== undefined) { await R("ZADD", k, String(sc), nv); await R("ZREM", k, old); } };
   const hmove = async k => { const v = await R("HGET", k, old); if (v !== null && v !== undefined) { await R("HSET", k, nv, v); await R("HDEL", k, old); } };
   await zmove("rank"); await zmove("mj:pts"); await hmove("skins"); await R("RENAME", "bx:" + old, "bx:" + nv);
-  const per = new Set(); for (let i = 0; i < 22; i++) { const day = new Date(Date.now() + 3600e3 - i * 864e5).toISOString().slice(0, 10); per.add("d:" + day); const wk = weekOf(day); per.add("w:" + wk); ROIS.forEach(g => per.add("w:" + wk + ":g:" + g)); }
+  const per = new Set(); for (let i = 0; i < 22; i++) { const day = new Date(Date.now() + 3600e3 - i * 864e5).toISOString().slice(0, 10); per.add("d:" + day); per.add("m:" + day.slice(0, 7)); const wk = weekOf(day); per.add("w:" + wk); ROIS.forEach(g => per.add("w:" + wk + ":g:" + g)); }
   await Promise.all([...per].map(k => zmove("rank:" + k)));
   await Promise.all(days.flatMap(d => [hmove("mj:" + d), hmove("en:" + d)]));
 }
@@ -1531,13 +1571,13 @@ async function api(req, res, route) {
   if (route === "mj") return mjApi(b, out, clientIp(req));
   if (route === "ml") return mlApi(b, out, clientIp(req));
   if (route === "mlp") return mlpApi(b, out, clientIp(req));
-  if (route === "champ") return out(200, await champInfo(PSEUDO_RE.test(name) ? name : null));
+  if (route === "champ") return out(200, { ...(await champInfo(PSEUDO_RE.test(name) ? name : null)), couronnes: await courDerniers() });
   if (route === "act") return actApi(b, out);
   if (route === "bombe") return bombeApi(b, out, ip);
   if (route === "sal") return RT.salApi(b, out);
   if (route === "pt") return RT.partieApi(b, out);
   if (route === "fiche") return out(...(await ficheJoueur(normPseudo(b.qui || b.name))));
-  if (route === "stats") return out(200, await statsInfo(PSEUDO_RE.test(name) ? name : null, ["g", "w", "d"].includes(b.periode) ? b.periode : "g"));
+  if (route === "stats") return out(200, await statsInfo(PSEUDO_RE.test(name) ? name : null, ["g", "w", "d", "m"].includes(b.periode) ? b.periode : "g"));
   if (route === "en") return enApi(b, out, clientIp(req));
   const bad = (field, detail) => out(400, { error: "saisie", field, msg: "Vérifie les informations saisies.", detail });
   if (route === "guest") return guestApi(ip, out);
@@ -1599,7 +1639,13 @@ async function api(req, res, route) {
   if (!authed()) return out(401, { error: "jeton", msg: "Reconnecte-toi avec ton code secret." });
   if (["salons", "sjoin", "screate", "skick", "scode", "sleave", "sdelete", "sdecide"].includes(route)) return void await salonApi(route, name, p, b, ip, out, bad);
   if (route === "rename") return renomme(name, p, b, out, bad);
-  if (route === "me") { let list = null; try { list = await salonList(name, p); } catch {} return out(200, { name, salons: list, renom: renomDispo(p), med: medailles(p).jeux, pts: ptsOut(p), solo: Object.keys(p.solo || {}), coins: ensureWallet(p).coins, skin: p.skin || "" }); }
+  if (route === "me") { let list = null; try { list = await salonList(name, p); } catch {} return out(200, { name, salons: list, renom: renomDispo(p), med: medailles(p).jeux, pts: ptsOut(p), solo: Object.keys(p.solo || {}), coins: ensureWallet(p).coins, skin: p.skin || "", cour: courOut(p, true) }); }
+  // 06/12 : couronnes — « vu » efface la pastille rouge du profil ; « titre » : se faire appeler Roi ou Reine
+  if (route === "cour") {
+    const c = p.cour = p.cour || { d: 0, w: 0, m: 0, h: [], neuf: 0 };
+    if (b.op === "titre") { p.titre = b.titre === "reine" ? "reine" : "roi"; savePlayer(name); return out(200, { cour: courOut(p, true) }); }
+    if (c.neuf) { c.neuf = 0; savePlayer(name); } return out(200, { cour: courOut(p, true) });
+  }
   // skin du profil : le serveur vérifie que l'habillage existe et qu'il est débloqué (points au total, ou mois de décembre pour l'Hiver)
   if (route === "skin") {
     const id = String(b.skin || "");
@@ -2104,7 +2150,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
   if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }

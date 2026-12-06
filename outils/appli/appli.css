@@ -3823,3 +3823,63 @@ body.plein #v-ml .zone {
 /* rois de la semaine : liseré dans la couleur du jeu */
 #v-classement .roi { border-radius: 22px; background: linear-gradient(180deg, #4a2a6e, #3d2160); box-shadow: 0 4px 0 #1f0d36, inset 0 3px 0 #2ec4b6; }
 .pd-marches { margin-top: 26px; }
+
+/* ===== 06/12 : COURONNES — médailles-pièces (or crénelé, couronne, ruban de la couleur de la période) ===== */
+.cmed { --rc: #ff8a3d; --rf: #d9601a; position: relative; display: inline-flex; flex-direction: column; align-items: center; width: 84px; padding-top: 2px; }
+.cmed.k-w { --rc: #2ec4b6; --rf: #178a80; } .cmed.k-m { --rc: #ff5d8f; --rf: #c9305f; }
+.cm-ruban { position: absolute; top: 44px; left: 50%; width: 46px; height: 34px; transform: translateX(-50%); }
+.cm-ruban::before, .cm-ruban::after { content: ""; position: absolute; top: 0; width: 20px; height: 34px; background: var(--rc); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); box-shadow: inset 0 -4px 0 var(--rf); }
+.cm-ruban::before { left: 1px; transform: rotate(14deg); } .cm-ruban::after { right: 1px; transform: rotate(-14deg); }
+.cm-piece { position: relative; z-index: 1; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: repeating-conic-gradient(from 0deg, #f7c843 0 6deg, #e2a91f 6deg 12deg); box-shadow: 0 4px 0 #a8770c, 0 6px 14px rgba(0, 0, 0, 0.3); }
+.cm-in { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #fff1b0, #ffd23f 45%, #e8a915 100%); box-shadow: inset 0 0 0 2px rgba(168, 119, 12, 0.55), inset 0 -3px 0 rgba(168, 119, 12, 0.35); }
+.cm-in svg { width: 28px; height: 28px; stroke: #8a5a00; fill: rgba(255, 255, 255, 0.35); stroke-width: 2; }
+.cm-l { position: relative; z-index: 2; margin-top: 18px; padding: 2px 10px; border-radius: 99px; background: var(--rc); color: #fff; font: 1000 0.8rem Nunito, sans-serif; box-shadow: 0 2px 0 var(--rf); }
+.cm-n { position: absolute; z-index: 3; top: -4px; right: 2px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 99px; display: grid; place-items: center; background: #2a1145; color: #ffd23f; font: 1000 0.85rem Nunito, sans-serif; box-shadow: 0 0 0 2px #ffd23f; }
+.cmed.zero .cm-piece { filter: grayscale(1) brightness(0.55); box-shadow: 0 4px 0 #1f0d36; } .cmed.zero .cm-ruban, .cmed.zero .cm-l { filter: grayscale(1); opacity: 0.45; }
+.cmed.neuf .cm-piece { animation: cmBrille 1.6s ease-in-out infinite; }
+@keyframes cmBrille { 50% { box-shadow: 0 4px 0 #a8770c, 0 0 0 8px rgba(255, 210, 63, 0.3), 0 0 24px rgba(255, 210, 63, 0.7); transform: rotate(-6deg) scale(1.05); } }
+.cmed.neuf::after { content: "Nouveau"; position: absolute; z-index: 3; top: -8px; left: -2px; padding: 2px 7px; border-radius: 99px; background: #ff4d4d; color: #fff; font: 1000 0.68rem Nunito, sans-serif; transform: rotate(-10deg); }
+.cmed.mini { width: 46px; flex: none; } .cmed.mini .cm-piece { width: 40px; height: 40px; } .cmed.mini .cm-in { width: 30px; height: 30px; } .cmed.mini .cm-in svg { width: 18px; height: 18px; }
+.cmed.mini .cm-ruban { top: 26px; width: 30px; height: 22px; } .cmed.mini .cm-ruban::before, .cmed.mini .cm-ruban::after { width: 13px; height: 22px; } .cmed.mini .cm-l { display: none; }
+.cmed.grand { width: 130px; } .cmed.grand .cm-piece { width: 104px; height: 104px; } .cmed.grand .cm-in { width: 80px; height: 80px; } .cmed.grand .cm-in svg { width: 46px; height: 46px; }
+.cmed.grand .cm-ruban { top: 70px; width: 70px; height: 52px; } .cmed.grand .cm-ruban::before, .cmed.grand .cm-ruban::after { width: 31px; height: 52px; } .cmed.grand .cm-l { margin-top: 28px; font-size: 1rem; padding: 3px 14px; }
+@media (prefers-reduced-motion: no-preference) { .cmed.grand .cm-piece { animation: cmTourne 1.4s cubic-bezier(.2, .8, .3, 1) both; } }
+@keyframes cmTourne { from { transform: perspective(400px) rotateY(540deg) scale(0.4); } }
+@media (prefers-reduced-motion: reduce) { .cmed.neuf .cm-piece { animation: none; } }
+/* carte « Mes couronnes » (profil) et « Ses couronnes » (fiche) */
+.cour-moi { display: flex; flex-direction: column; gap: 12px; box-shadow: 0 5px 0 #1f0d36, inset 0 0 0 2px rgba(255, 210, 63, 0.55) !important; background: radial-gradient(100% 60% at 50% 0%, rgba(255, 210, 63, 0.16), transparent 70%), linear-gradient(180deg, #4a2a6e, #3d2160) !important; }
+.cr-h { display: flex; align-items: center; gap: 8px; } .cr-h b { font: 1000 1.2rem Nunito, sans-serif; }
+.cr-meds { display: flex; justify-content: space-around; padding: 6px 0 2px; }
+.cr-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cr-hist li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.cr-hist li.neuf { background: rgba(255, 210, 63, 0.18); box-shadow: inset 0 0 0 2px #ffd23f; }
+.cr-hist li > i { width: 12px; height: 12px; border-radius: 50%; flex: none; background: #ff8a3d; } .cr-hist li > i.k-w { background: #2ec4b6; } .cr-hist li > i.k-m { background: #ff5d8f; }
+.cr-hist span { display: flex; flex-direction: column; } .cr-hist b { font-size: 1rem; } .cr-hist small { color: var(--doux); font-weight: 700; }
+.cr-vide { margin: 0; text-align: center; }
+.cr-titre { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .cr-titre > span { font-weight: 900; color: var(--doux); }
+.cr-titre .onglets { flex: 0 0 auto; width: auto; } .cr-titre .onglets button { min-height: 40px; padding: 0 18px; }
+/* les derniers couronnés (classement) */
+.cour-der { margin-top: 18px; }
+.cd-l { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cd-l li { cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 20px; background: linear-gradient(180deg, #4a2a6e, #3d2160); box-shadow: 0 4px 0 #1f0d36, inset 0 0 0 1.5px rgba(255, 210, 63, 0.35); }
+.cd-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .cd-t b { font-size: 1.08rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cd-t small { color: var(--doux); font-weight: 800; }
+.cd-p { font: 1000 1rem Nunito, sans-serif; color: #ffd23f; white-space: nowrap; }
+/* annonce sur l'accueil */
+.cour-annonce { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 12px 14px; border-radius: 22px; color: #2a1145;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.45), transparent 55%), linear-gradient(160deg, #ffe27a, #ffd23f 55%, #f0b819); box-shadow: 0 5px 0 #c99a12, 0 12px 24px -10px rgba(255, 210, 63, 0.6); }
+.cour-annonce .cmed.mini .cm-piece { box-shadow: 0 3px 0 #a8770c; }
+.ca-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .ca-t small { font: 900 0.85rem Nunito, sans-serif; opacity: 0.8; } .ca-t b { font: 1000 1.2rem Nunito, sans-serif; } .ca-t > span { font-weight: 800; font-size: 0.92rem; line-height: 1.3; }
+/* fenêtre « Bravo » */
+.fen-cour { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fen-cour #fcTxt { font-weight: 800; line-height: 1.45; } .fen-cour #fcTxt b { color: #ffd23f; font-size: 1.2rem; }
+.fen-cour .actions { width: 100%; }
+/* onglet Mois du classement */
+.podium[data-p="m"] { --pc1: #ff86ab; --pc2: #ff5d8f; --pc3: #c9305f; }
+#v-classement .onglets button { font-size: 0.95rem; padding: 0 4px; }
+@media (max-width: 370px) { #v-classement .onglets button { font-size: 0.86rem; } }
+.cour-annonce { flex-direction: column; align-items: stretch; gap: 8px; }
+.ca-h { display: flex; align-items: center; gap: 6px; font: 1000 0.95rem Nunito, sans-serif; color: #6b4a00; }
+.ca-h svg { width: 20px; height: 20px; stroke: #8a5a00; fill: none; stroke-width: 2; }
+.ca-l { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 14px; background: rgba(255, 255, 255, 0.35); }
+.ca-t b { font-size: 1.12rem; } .ca-t > span { font-size: 0.9rem; }

@@ -159,7 +159,7 @@
       const h = [["facile", "bronze", "Facile"], ["normal", "argent", "Normal"], ["difficile", "or", "Difficile"]].map(([n, t, nom]) => { const c = x[n] || 0; return '<span class="mdl ' + t + (c >= 5 ? "" : " pas") + '" title="' + nom + " : " + (c >= 5 ? "médaille gagnée" : c + "/5 parties réussies") + '">' + RT.icone("medaille") + "</span>"; }).join("");
       b.querySelector(".sc").insertAdjacentHTML("beforeend", '<span class="jc-med" aria-label="Tes médailles">' + h + "</span>"); });
   }   // 03/12 : date à partir de laquelle le pseudo peut de nouveau changer (0 = tout de suite)
-  async function chargeMoi() { if (!ME) { peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; RENOM = r.renom || 0; MED = r.med || {}; peintMedJeux(); } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
+  async function chargeMoi() { if (!ME) { COUR = null; peintPtProfil(); peintMoi(); return; } try { const r = await api("me"); moiSkin = r.skin || ""; RENOM = r.renom || 0; MED = r.med || {}; peintMedJeux(); COUR = r.cour || null; peintPtProfil(); fete(); } catch (e) { if (e.status === 401 || e.status === 403) { ME = null; LS.del("fl-me"); } } peintMoi(); }
 
   // ---------- accueil ----------
   // 29/11 (dernier acte de la soirée) : illustrations animées de l'accueil, une petite scène qui montre comment on joue (CSS seul, voir « an- » dans appli.css)
@@ -201,6 +201,10 @@
     // 30/11 : preuve sociale sur la carte du Mot du jour
     api("mj", { op: "etat", guest: ENG }).then(m => { const b = m.board || {}, f = b.found || 0, el = $("#jeux [data-j=md] .tx span"); if (!el) return;
       el.innerHTML = m.done && m.ok ? "<b class=\"md-proof\">Trouvé" + N + "! Reviens demain pour le prochain</b>" : f >= 3 ? '<b class="md-proof">' + f + " joueurs ont déjà trouvé le mot</b>" : "Sois parmi les premiers à le trouver aujourd'hui" + N + "!"; }).catch(() => {});
+    { const a = $("#courAnn"), o = r.couronnes || {}, rec = ["m", "w", "d"].map(k => o[k] ? { k, ...o[k] } : null).filter(x => x && Date.now() - x.t < 36 * 3600e3);
+      if (rec.length) { a.hidden = false; a.innerHTML = '<small class="ca-h">' + RT.icone("couronne") + (rec.length > 1 ? "Les nouveaux couronnés" : "Nouveau couronné") + "</small>" +
+        rec.map(x => '<span class="ca-l">' + medCour(x.k, 1, "mini") + '<span class="ca-t"><b>' + esc(x.name) + (ME && x.name === ME.name ? " (toi" + N + "!)" : "") + "</b><span>" + esc(x.titre) + " · " + esc(perTxt(x.k, x.per)) + "</span></span></span>").join("");
+        a.onclick = () => montre("classement"); } else a.hidden = true; }
     if (c) { avatar($("#champAv"), c.name, c.skin); $("#champNom").textContent = c.name + (ME && c.name === ME.name ? " (toi" + N + "!)" : ""); $("#champPts").textContent = pts(c.pts) + " · " + r.joueurs + " joueurs au classement"; }
     else { $("#champNom").textContent = "Personne encore"; $("#champPts").textContent = "Joue une partie et prends la place" + N + "!"; }
     const m = r.me;
@@ -302,15 +306,56 @@
   window.RT_SALON = () => montre("salon"); window.RT_PROFIL = () => montre("profil");
   $("#fenJeuX").onclick = () => fermeFens();
 
+  // ---------- 06/12 : COURONNES — Roi ou Reine du jour, de la semaine, du mois ----------
+  let COUR = null;
+  const COUR_K = { d: "du jour", w: "de la semaine", m: "du mois" }, COUR_L = { d: "Jour", w: "Semaine", m: "Mois" };
+  const titreDe = (k, t) => (t === "reine" ? "Reine " : "Roi ") + COUR_K[k];
+  const perTxt = (k, per) => { try { if (k === "d") return new Date(per + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    if (k === "w") return "semaine du " + new Date(per + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+    return new Date(per + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); } catch (e) { return per; } };
+  // une médaille-pièce : pièce d'or crénelée, couronne au centre, ruban dans la couleur de la période
+  const medCour = (k, n, cls) => '<span class="cmed k-' + k + (n ? "" : " zero") + (cls ? " " + cls : "") + '"><span class="cm-ruban" aria-hidden="true"></span><span class="cm-piece"><span class="cm-in">' + RT.icone("couronne") + '</span></span><span class="cm-l">' + COUR_L[k] + "</span>" + (n > 1 ? '<span class="cm-n">×' + n + "</span>" : "") + "</span>";
+  function peintPtProfil() { const e = $("#ptProfil"); if (e) e.hidden = !(COUR && COUR.neuf > 0); }
+  function courHTML(c, moi, neufs) {
+    const tot = (c.d || 0) + (c.w || 0) + (c.m || 0), t = c.titre;
+    let h = '<div class="cr-h"><b>' + (moi ? "Mes couronnes" : "Ses couronnes") + '</b>' + (tot ? '<span class="sl-n">' + tot + "</span>" : "") + "</div>" +
+      '<div class="cr-meds">' + ["d", "w", "m"].map(k => medCour(k, c[k] || 0, neufs && neufs.has(k) ? "neuf" : "")).join("") + "</div>";
+    if (c.h && c.h.length) h += '<ul class="cr-hist">' + c.h.slice(0, moi ? 5 : 3).map((e, i) => '<li class="' + (moi && i < (neufs ? neufs.n : 0) ? "neuf" : "") + '"><i class="k-' + e.k + '"></i><span><b>' + titreDe(e.k, t) + "</b><small>" + esc(perTxt(e.k, e.per)) + " · " + pts(e.pts) + "</small></span></li>").join("") + "</ul>";
+    else h += '<p class="muet cr-vide">' + (moi ? "Finis 1er du classement du jour, de la semaine ou du mois : tu gagnes une couronne et tout le monde le voit" + N + "!" : "Pas encore de couronne.") + "</p>";
+    if (moi) h += '<div class="cr-titre"><span>On t\'appelle</span><div class="onglets"><button type="button" data-t="roi" class="' + (t !== "reine" ? "on" : "") + '">Roi</button><button type="button" data-t="reine" class="' + (t === "reine" ? "on" : "") + '">Reine</button></div></div>';
+    return h;
+  }
+  function peintMesCour() {
+    const box = $("#mesCour"); if (!box) return; if (!ME || !COUR) { box.hidden = true; return; }
+    const n = COUR.neuf || 0, neufs = new Set((COUR.h || []).slice(0, n).map(e => e.k)); neufs.n = n;
+    box.hidden = false; box.innerHTML = courHTML(COUR, true, neufs);
+    $$("#mesCour [data-t]").forEach(b => b.onclick = async () => { try { const r = await api("cour", { op: "titre", titre: b.dataset.t }); COUR = { ...r.cour, neuf: 0 }; peintMesCour(); } catch (e) { bulle(e.message); } });
+    if (n) api("cour", { op: "vu" }).then(() => { COUR.neuf = 0; peintPtProfil(); }).catch(() => {});
+  }
+  // à l'ouverture de l'appli : une nouvelle couronne se fête (une seule fois)
+  function fete() {
+    if (!COUR || !COUR.neuf || !COUR.h || !COUR.h[0]) return; const e = COUR.h[0]; if (LS.get("mp-cour-fete") === String(e.t)) return; LS.set("mp-cour-fete", String(e.t));
+    $("#fcMed").innerHTML = medCour(e.k, 1, "grand"); $("#fcT").textContent = "Bravo" + N + "!";
+    $("#fcTxt").innerHTML = "Tu es <b>" + titreDe(e.k, COUR.titre) + "</b><br>" + esc(perTxt(e.k, e.per)) + " · " + pts(e.pts) + (e.n > 1 ? "<br>1er sur " + e.n + " joueurs" : "") + "<br>Ta couronne est sur ton profil, visible par tous.";
+    $("#fcGo").onclick = () => { fermeFens(); montre("profil"); };
+    setTimeout(() => { ouvreFen("#fenCour"); confettis(90); if (SONS.victoire) SONS.victoire(); }, 600);
+  }
+  // les derniers couronnés, vus par tous (classement et accueil)
+  function courDer(o) {
+    return ["d", "w", "m"].filter(k => o && o[k]).map(k => { const x = o[k]; return '<li data-n="' + esc(x.name) + '">' + medCour(k, 1, "mini") + vignette(x.skin, x.name, false, 42) + '<span class="cd-t"><b>' + esc(x.name) + (ME && x.name === ME.name ? " (toi)" : "") + "</b><small>" + esc(x.titre) + " · " + esc(perTxt(k, x.per)) + '</small></span><span class="cd-p">' + pts(x.pts) + "</span></li>"; }).join("");
+  }
+
   // ---------- classement : général / semaine / aujourd'hui, ta carte, rois de la semaine ----------
   let PERIODE = "d";   // 06/12 (Juvenal) : Aujourd'hui d'abord, puis Semaine, puis Général
   const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés", tranche: "Roi du Tranche-mots", serpent: "Roi du Serpent", vraifaux: "Roi de l'orthographe" };
   const JEU_ID = { pays: "py", bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
   const JEU_IC = new Proxy({}, { get: (_, k) => RT.icone(JEU_ID[k] || "etoile") });   // icônes au trait (plus d'émojis)
-  const AIDE = { g: "Tous tes points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points de tes parties depuis lundi, comptés tels quels. Tout repart à zéro lundi matin.", d: "Les points de tes parties aujourd'hui, comptés tels quels. Tout repart à zéro à minuit." };
+  const AIDE = { m: "Les points de tes parties depuis le 1er du mois, comptés tels quels. Tout repart à zéro le 1er.", g: "Tous tes points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points de tes parties depuis lundi, comptés tels quels. Tout repart à zéro lundi matin.", d: "Les points de tes parties aujourd'hui, comptés tels quels. Tout repart à zéro à minuit." };
   // 06/12 : compte à rebours des classements qui se terminent
   const finJour = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const h = Math.floor((m - n) / 36e5), mn = Math.floor((m - n) % 36e5 / 6e4); return h ? "Fin dans " + h + " h " + String(mn).padStart(2, "0") : "Fin dans " + mn + " min"; };
-  const PODIUM_T = { g: "Champion du moment", w: "Champion de la semaine", d: "En tête aujourd'hui" };
+  const PODIUM_T = { g: "Champion du moment", w: "En tête de la semaine", d: "En tête aujourd'hui", m: "En tête du mois" };
+  const finMois = () => { const n = new Date(), f = new Date(n.getFullYear(), n.getMonth() + 1, 1), j = Math.ceil((f - n) / 864e5); return j <= 1 ? "Fin du mois ce soir à minuit" : "Fin du mois dans " + j + " jours"; };
+  const SACRE = { d: "À minuit, le 1er devient Roi ou Reine du jour.", w: "Dimanche à minuit, le 1er devient Roi ou Reine de la semaine.", m: "À la fin du mois, le 1er devient Roi ou Reine du mois." };
   const finSemaine = () => { const j = (8 - new Date().getDay()) % 7 || 7; return j === 1 ? "Fin de la semaine ce soir à minuit" : "Fin de la semaine dans " + j + " jours"; };
   const vignette = (skin, nom, actif, taille) => '<span class="av" style="width:' + taille + "px;height:" + taille + "px;font-size:" + Math.round(taille * 0.46) + 'px">' + (skinImg(skin) ? '<img src="' + skinImg(skin) + '" alt="">' : esc((nom || "?").slice(0, 1))) + (actif ? '<i class="enligne" title="A joué il y a moins d\'une heure"></i>' : "") + "</span>";
   const tendance = t => !t ? "" : t > 0 ? '<span class="tend up" title="Places gagnées depuis ce matin">▲' + t + "</span>" : '<span class="tend down" title="Places perdues depuis ce matin">▼' + -t + "</span>";
@@ -335,17 +380,17 @@
     if (top3.length) { pod.hidden = false; pod.dataset.p = per;
       const marche = (l, rang) => !l ? '<div class="pd-place vide"></div>' : '<button type="button" class="pd-place r' + rang + (ME && l.name === ME.name ? " moi" : "") + '" data-n="' + esc(l.name) + '">' + (rang === 1 ? '<span class="pd-cour" aria-hidden="true">' + RT.icone("couronne", "or") + "</span>" : "") + vignette(l.skin, l.name, l.actif, rang === 1 ? 66 : 54) +
         '<b class="pd-n">' + esc(l.name) + (ME && l.name === ME.name ? " (toi)" : "") + '</b><span class="pd-p">' + pts(l.pts) + '</span><span class="pd-socle"><i>' + rang + "</i></span></button>";
-      pod.innerHTML = '<div class="pd-h"><b>' + PODIUM_T[per] + "</b>" + (per !== "g" ? '<span class="pd-fin">' + RT.icone("flamme") + (per === "d" ? finJour() : finSemaine()) + "</span>" : "") + '</div><p class="pd-aide">' + AIDE[per] + "</p>" +
+      pod.innerHTML = '<div class="pd-h"><b>' + PODIUM_T[per] + "</b>" + (per !== "g" ? '<span class="pd-fin">' + RT.icone("flamme") + (per === "d" ? finJour() : per === "m" ? finMois() : finSemaine()) + "</span>" : "") + '</div><p class="pd-aide">' + AIDE[per] + (SACRE[per] ? " <b>" + SACRE[per] + "</b>" : "") + "</p>" +
         '<div class="pd-marches">' + marche(top3[1], 2) + marche(top3[0], 1) + marche(top3[2], 3) + "</div>";
       $$("#podium [data-n]").forEach(b => b.onclick = () => ouvreFiche(b.dataset.n)); }
     else pod.hidden = true;
     $("#cAide").hidden = true;
     let h = r.lignes.slice(3).map((l, i) => ligne(l, i + 4, ME && l.name === ME.name)).join("");
     if (r.me && r.me.rank > r.lignes.length) h += '<li class="sep" aria-hidden="true">…</li>' + (r.devant ? ligne(r.devant, r.me.rank - 1, false) : "") + ligne(r.me, r.me.rank, true);
-    const vide = per === "d" ? "Personne n'a encore joué aujourd'hui : prends la tête" + N + "!" : per === "w" ? "Personne n'a encore joué cette semaine : prends la tête" + N + "!" : "Le classement est vide : sois le premier" + N + "!";
+    const vide = per === "d" ? "Personne n'a encore joué aujourd'hui : prends la tête" + N + "!" : per === "m" ? "Personne n'a encore joué ce mois-ci : prends la tête" + N + "!" : per === "w" ? "Personne n'a encore joué cette semaine : prends la tête" + N + "!" : "Le classement est vide : sois le premier" + N + "!";
     // toucher un joueur : sa fiche (statistiques, adversaires, dernières parties)
     setTimeout(() => $$("#clt li[data-n]").forEach(li => { li.style.cursor = "pointer"; li.onclick = () => ouvreFiche(li.dataset.n); }), 0);
-    box.innerHTML = r.lignes.length ? (h ? '<ol class="clt">' + h + "</ol>" : "") + '<p class="nb">' + r.joueurs + " joueur" + (r.joueurs > 1 ? "s" : "") + (per === "g" ? " au classement" : per === "w" ? " cette semaine" : " aujourd'hui") + ' · <i class="enligne"></i> a joué dans l\'heure</p>' : '<p class="vide">' + vide + "</p>";
+    box.innerHTML = r.lignes.length ? (h ? '<ol class="clt">' + h + "</ol>" : "") + '<p class="nb">' + r.joueurs + " joueur" + (r.joueurs > 1 ? "s" : "") + (per === "g" ? " au classement" : per === "w" ? " cette semaine" : per === "m" ? " ce mois-ci" : " aujourd'hui") + ' · <i class="enligne"></i> a joué dans l\'heure</p>' : '<p class="vide">' + vide + "</p>";
     // ta carte
     const c = $("#maCarte");
     if (!ME) { c.hidden = false; c.innerHTML = '<div class="mc-l"><b>Et toi, quelle place ?</b><span>Crée ton pseudo pour entrer au classement.</span></div><button class="btn jaune" type="button" id="mcGo">Créer mon pseudo</button>'; $("#mcGo").onclick = () => montre("profil"); }
@@ -360,13 +405,16 @@
       c.innerHTML = '<div class="mc-h">' + vignette(moiSkin, ME.name, false, 52) + '<div class="mc-l"><b>' + esc(ME.name) + '</b><span>' + (m ? m.rank + (m.rank === 1 ? "re" : "e") + " place" : "Pas encore classé") + "</span></div>" + (m ? '<span class="mc-p">' + pts(m.pts) + "</span>" : "") + "</div>" +
         // 05/12 : chaque onglet ne parle que de sa période (général : série et meilleur jeu ; semaine : points et place de la semaine ; aujourd'hui : points du jour)
         '<div class="mc-s">' + (per === "g" ? '<div><b>' + RT.icone("flamme", "or") + N + serie + "</b><span>jour" + (serie > 1 ? "s" : "") + " d'affilée</span></div><div><b>" + best + "</b><span>ton meilleur jeu</span></div>"
-          : '<div><b>' + pts(m ? m.pts : 0) + "</b><span>" + (per === "w" ? "cette semaine" : "aujourd'hui") + "</span></div><div><b>" + (m ? m.rank + (m.rank === 1 ? "re" : "e") : "—") + "</b><span>" + (per === "w" ? "place de la semaine" : "place du jour") + "</span></div>") + "</div>" +
+          : '<div><b>' + pts(m ? m.pts : 0) + "</b><span>" + (per === "w" ? "cette semaine" : per === "m" ? "ce mois-ci" : "aujourd'hui") + "</span></div><div><b>" + (m ? m.rank + (m.rank === 1 ? "re" : "e") : "—") + "</b><span>" + (per === "w" ? "place de la semaine" : per === "m" ? "place du mois" : "place du jour") + "</span></div>") + "</div>" +
         '<ul class="mc-o">' + obj.map(o => "<li>" + RT.icone("cible", "or") + N + o + "</li>").join("") + "</ul>";
     }
     // champion de la semaine
     const cs = $("#champSem");
     if (false && r.champSemaine && per === "w") { cs.hidden = false; cs.innerHTML = vignette(r.champSemaine.skin, r.champSemaine.name, false, 46) + '<div class="t"><small>' + RT.icone("trophee") + ' Champion de la semaine</small><b>' + esc(r.champSemaine.name) + '</b><span>' + pts(r.champSemaine.pts) + " depuis lundi · " + finSemaine().toLowerCase() + "</span></div>"; }
     else cs.hidden = true;
+    // 06/12 : les derniers couronnés (visibles par tous)
+    const cd = $("#courDer"), cdh = courDer(r.couronnes);
+    cd.hidden = !cdh; if (cdh) { cd.innerHTML = '<h2 class="titre-s sl-titre">Les derniers couronnés</h2><ul class="cd-l">' + cdh + "</ul>"; $$("#courDer [data-n]").forEach(li => li.onclick = () => ouvreFiche(li.dataset.n)); }
     // rois de chaque jeu
     $("#roisT").hidden = !r.rois.length || per !== "w"; $("#rois").hidden = per !== "w";
     $("#rois").innerHTML = r.rois.map(x => '<div class="roi">' + vignette(x.skin, x.name, false, 42) + '<small>' + (JEU_IC[x.jeu] || "") + N + esc(TITRE_ROI[x.jeu] || "Roi : " + x.nom) + '</small><b>' + esc(x.name) + (ME && x.name === ME.name ? " (toi)" : "") + "</b><span>" + esc(x.nom) + " · " + pts(x.pts) + "</span></div>").join("");
@@ -499,7 +547,7 @@
     if (ME && nom === ME.name) { montre("profil"); return; }
     $("#ffCorps").innerHTML = '<p class="vide">Chargement…</p>'; ouvreFen("#fenFiche");
     try { const f = await api("fiche", { qui: nom });
-      $("#ffCorps").innerHTML = '<div class="mc-h fi-h">' + vignette(f.skin, f.name, f.actif, 64) + '<div class="mc-l"><b>' + esc(f.name) + "</b><span>" + (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place" : "Pas encore classé") + (f.favNom ? " · " + esc(f.favNom) : "") + '</span></div><span class="mc-p">' + pts(f.pts) + "</span></div>" + ficheHTML(f, false);
+      $("#ffCorps").innerHTML = '<div class="mc-h fi-h">' + vignette(f.skin, f.name, f.actif, 64) + '<div class="mc-l"><b>' + esc(f.name) + "</b><span>" + (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place" : "Pas encore classé") + (f.favNom ? " · " + esc(f.favNom) : "") + '</span></div><span class="mc-p">' + pts(f.pts) + "</span></div>" + (f.cour && (f.cour.d + f.cour.w + f.cour.m) ? '<section class="carte cour-moi">' + courHTML(f.cour, false) + "</section>" : "") + ficheHTML(f, false);
       branche($("#ffCorps")); }
     catch (e) { $("#ffCorps").innerHTML = '<p class="vide">' + esc(e.message || "Fiche indisponible.") + "</p>"; }
   }
@@ -551,11 +599,11 @@
     if (ME) {
       c.classList.add("macarte");
       c.innerHTML = '<div class="mc-h"><span class="av gros" id="pAv"></span><div class="mc-l"><b>' + esc(ME.name) + '</b><span id="pPlace">Ton pseudo est enregistré sur cet appareil.</span></div></div><div class="ligne-btn"><button class="btn petit" id="pRenom" type="button">Changer de pseudo</button></div><button class="lien" id="pSortir" type="button">Se déconnecter</button>';
-      avatar($("#pAv"), ME.name, moiSkin); chargeFiche();
+      avatar($("#pAv"), ME.name, moiSkin); chargeFiche(); peintMesCour();
       $("#pRenom").onclick = ouvreRenom;
       $("#pSortir").onclick = () => { ME = null; LS.del("fl-me"); moiSkin = ""; MES_SALONS = null; peintMoi(); chargeProfil(); bulle("Déconnecté."); };
     } else {
-      c.classList.remove("macarte"); $("#maFiche").innerHTML = "";
+      c.classList.remove("macarte"); $("#maFiche").innerHTML = ""; $("#mesCour").hidden = true;
       c.innerHTML = '<div class="onglets" id="pOng"><button type="button" class="on" data-m="create">Nouveau pseudo</button><button type="button" data-m="login">J\'ai déjà un pseudo</button></div>' +
         '<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><label class="champt">Pseudo (2 à 7 lettres ou chiffres)<input id="pNom" maxlength="7" autocomplete="username" autocapitalize="characters"></label>' +
         '<label class="champt">Code secret (4 chiffres)<input id="pPin" maxlength="4" inputmode="numeric" autocomplete="current-password" type="password"></label>' +

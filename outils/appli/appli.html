@@ -29,6 +29,7 @@
       <span class="rgb" id="placeRg">—</span>
       <div class="t"><b id="placeT">Ta place au classement</b><span id="placeS">Choisis un pseudo pour entrer au classement.</span><div class="jauge" id="placeJ" hidden><i id="placeJi"></i></div></div>
     </section>
+    <button class="cour-annonce" id="courAnn" type="button" hidden></button>
     <button class="carte salon-mini" id="salonMini" type="button" hidden></button>
     <h2 class="titre-s">Nos jeux</h2>
     <div class="jeux" id="jeux"></div>
@@ -37,11 +38,12 @@
   <!-- ===== Classement ===== -->
   <main class="vue" id="v-classement" hidden>
     <h2 class="titre-s">Classement</h2>
-    <div class="onglets" id="cOng" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-p="d">Aujourd'hui</button><button type="button" role="tab" data-p="w">Semaine</button><button type="button" role="tab" data-p="g">Général</button></div>
+    <div class="onglets" id="cOng" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-p="d">Aujourd'hui</button><button type="button" role="tab" data-p="w">Semaine</button><button type="button" role="tab" data-p="m">Mois</button><button type="button" role="tab" data-p="g">Général</button></div>
     <section class="podium" id="podium" hidden></section>
     <section class="carte"><p class="muet" id="cAide"></p><div id="clt"></div></section>
     <section class="carte macarte" id="maCarte" hidden></section>
     <section class="carte champsem" id="champSem" hidden></section>
+    <section class="cour-der" id="courDer" hidden></section>
     <h2 class="titre-s" id="roisT" hidden>Les rois de la semaine</h2>
     <div class="rois" id="rois"></div>
   </main>
@@ -49,6 +51,7 @@
   <!-- ===== Profil ===== -->
   <main class="vue" id="v-profil" hidden>
     <section class="carte" id="compte"></section>
+    <section class="carte cour-moi" id="mesCour" hidden></section>
     <details class="carte deroule" id="skinsBox">
       <summary><span class="dr-ap" id="skinAp"></span><span class="dr-t"><b>Mon skin</b><span id="skinNom">Choisis ton personnage</span></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <p class="muet">Tous les skins sont offerts : choisis celui qui te représente au classement.</p>
@@ -65,6 +68,8 @@
     <h2 class="titre-s">Règles</h2>
     <section class="carte regle" style="--jc:#ffd23f"><h3><i></i>Le classement général</h3>
       <ul><li>Chaque partie te rapporte des points, en solo comme à plusieurs.</li><li>Le joueur qui a le plus de points est le champion du moment, affiché en haut de l'accueil.</li><li>Sur l'accueil, tu vois ta place et ce qu'il te manque pour dépasser le joueur juste devant toi.</li></ul></section>
+    <section class="carte regle" style="--jc:#ff5d8f"><h3><i></i>Les classements du jour, de la semaine et du mois</h3>
+      <ul><li>Les points de tes parties y comptent tels quels, jusqu'à 1 000 000 de points par période.</li><li>Ils repartent de zéro à minuit, le lundi et le 1er du mois.</li><li>À la fin de chaque période, le 1er devient Roi ou Reine du jour, de la semaine ou du mois : il reçoit une couronne sur son profil (une pastille rouge le prévient), et tout le monde le voit sur l'accueil et dans le classement.</li><li>Dans ton profil, choisis si l'on t'appelle Roi ou Reine.</li></ul></section>
     <section class="carte regle" style="--jc:#e2b97a"><h3><i></i>Énigme du jour</h3>
       <ul><li>Une devinette par jour, la même pour tous : touche le bouton rond « ? » en haut de l'écran. Un point rouge annonce la nouvelle énigme.</li><li>Une seule réponse par jour : la solution est dévoilée le lendemain.</li><li>Réponse juste : +5 points au classement, ajoutés le lendemain.</li></ul></section>
     <section class="carte regle" style="--jc:#ffa94d"><h3><i></i>Tranche-mots</h3>
@@ -129,7 +134,7 @@
   <button type="button" data-v="accueil" class="on"><svg viewBox="0 0 24 24"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 10v9.2h4.8v-5.6h3.4v5.6h4.8V10"/></svg>Jeux</button>
   <button type="button" data-v="salon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>Salon<i class="pt-rouge nav-pt" id="ptSalon" hidden></i></button>
   <button type="button" data-v="classement"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Classement</button>
-  <button type="button" data-v="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
+  <button type="button" data-v="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil<i class="pt-rouge nav-pt" id="ptProfil" hidden></i></button>
 </div></nav>
 
 <!-- fenêtres -->
@@ -220,6 +225,12 @@
     <button class="btn jaune" id="frGo" type="button">Changer mon pseudo</button>
     <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Annuler</button>
   </div>
+</div></div>
+<div class="voile" id="fenCour" hidden><div class="fen fen-cour" role="dialog" aria-labelledby="fcT">
+  <div class="fc-med" id="fcMed"></div>
+  <h2 id="fcT">Bravo !</h2>
+  <p id="fcTxt"></p>
+  <div class="actions"><button class="btn jaune" id="fcGo" type="button">Voir mes couronnes</button><button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Fermer</button></div>
 </div></div>
 <div class="voile" id="fenQuitSalon" hidden><div class="fen" role="alertdialog" aria-labelledby="fqsT">
   <h2 id="fqsT">Quitter le salon</h2>
