@@ -1800,7 +1800,7 @@ function versAppli(url, enAppli) {
   if (/^\/(?:motdujour|mot-du-jour|defi)$/.test(reste)) return "/appli" + q + "#motdujour";   // 29/11 : tous les jeux sont recréés dans l'appli
   if (!salon && !url.search && reste === "/fleches") return "/mots-fleches-gratuits";   // 06/12 : l'ancienne page Google mène à la nouvelle page d'arrivée
   if (!salon && !url.search && reste === "/meles") return "/mots-meles-gratuits";
-  if (/^\/(?:magnetico|fleches|meles)$/.test(reste)) return "/appli" + q;
+  if (/^\/(?:magnetico|fleches|meles)$/.test(reste)) return "/appli" + q + (salon ? "" : "#jeu/" + { "/magnetico": "mg", "/fleches": "fl", "/meles": "mm" }[reste]);
   if (/^\/solution(?:\/[\d-]+)?$/.test(reste)) return salon ? "/appli" + q : null;   // 06/12 : pages « Solution du mot du jour » rouvertes pour Google
   if (/^\/(?:culture|poker|wordflush|sudoku|rond|mot|maquette|direct|direct\/serie|duel\/[a-z2-9]{7})$/.test(reste)) return "/appli" + q;
   return null;
@@ -2224,7 +2224,8 @@ function handleHttp(req, res) {
   // 29/11 (Juvenal) : le site motipop.fr est fermé, tout le monde va dans l'appli (/appli). Restent ouverts : l'appli, ses jeux
   // d'action, les informations légales (exigées par le Play Store), les fichiers et l'API. Les anciennes pages de jeu ne s'ouvrent
   // plus que depuis l'appli (cookie mp_appli posé à l'ouverture de /appli), le temps qu'elles soient recréées dans l'appli.
-  if (req.method === "GET" || req.method === "HEAD") { const vers = /Google-Site-Verification/i.test(req.headers["user-agent"] || "") && url.pathname === "/" ? null : versAppli(url, cookieOf(req, "mp_appli") === "1"); if (vers) { res.writeHead(302, { location: vers, "cache-control": "no-store" }); return res.end(); } }
+  if (req.method === "GET" || req.method === "HEAD") { let vers = /Google-Site-Verification/i.test(req.headers["user-agent"] || "") && url.pathname === "/" ? null : versAppli(url, cookieOf(req, "mp_appli") === "1"); if (vers) { const rf = url.searchParams.get("ref"); if (rf && /^[a-z0-9-]{2,20}$/.test(rf) && !/[?&]ref=/.test(vers)) { const i = vers.indexOf("#"), a = i < 0 ? vers : vers.slice(0, i), h = i < 0 ? "" : vers.slice(i); vers = a + (a.includes("?") ? "&" : "?") + "ref=" + rf + h; }   // 06/12 : le lien de suivi survit à la redirection vers l'appli
+ res.writeHead(302, { location: vers, "cache-control": "no-store" }); return res.end(); } }
   if (url.pathname === "/solution" || url.pathname === "/solution/") { const d = solDays()[0]; res.writeHead(302, { location: "/solution/" + d, "cache-control": "no-store" }); return res.end(); }
   { const sm = url.pathname.match(/^\/solution\/(\d{4}-\d{2}-\d{2})\/?$/); if (sm) { if (!solDays().includes(sm[1])) { res.writeHead(302, { location: "/solution", "cache-control": "no-store" }); return res.end(); }
     solHtml(sm[1]).then(html => sendBody(req, res, pack(Buffer.from(html)), "text/html; charset=utf-8", "no-cache")).catch(e => { console.error("solution :", e.message); res.writeHead(500); res.end("Erreur"); }); return; } }
