@@ -1788,6 +1788,7 @@ const EDITEUR_HTML = envClean(process.env.EDITEUR_NOM)
   ? "<b>" + escH(envClean(process.env.EDITEUR_NOM)) + "</b>" + (envClean(process.env.EDITEUR_ADRESSE) ? " — " + escH(envClean(process.env.EDITEUR_ADRESSE)) : "")
   : "Motipop est édité à titre non professionnel par un particulier. Conformément à l'article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, ses coordonnées ont été communiquées à l'hébergeur.";
 const LANDING = ["mots-fleches-gratuits", "mots-fleches-faciles", "mots-meles-gratuits", "jeu-mot-du-jour", "jeux-pour-seniors", "jeux-de-mots-gratuits"];   // 06/12 : pages d'arrivée Google (public/l/, faites par outils/site/pages_google.py)
+const GSC_META = '<meta name="google-site-verification" content="smwbjv3HUQ2589GDbAMchJd5eITDRQtdXE458f5e4PU">';   // 06/12 : Search Console (préfixe https://motipop.fr/) — à garder
 const SITEMAP_PATHS = ["/appli"].concat(LANDING.map(x => "/" + x), ["/mentions-legales"]);
 // pages de l'ancien site → appli. Renvoie l'adresse où aller, ou null si la page reste servie. (enAppli ne sert plus : gardé pour l'appel)
 function versAppli(url, enAppli) {
@@ -1840,7 +1841,7 @@ function page(file, inject) {
   let txt = fs.readFileSync(file, "utf8");
   if (inject) { txt = SEOP.apply(path.basename(file), txt, SITE); if (path.basename(file) === "accueil.html" && !/<h1/.test(txt)) txt = txt.replace(/<body([^>]*)>/, '<body$1><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Motipop, jeux de mots gratuits en ligne : mot du jour, mots fléchés, mots mêlés</h1>'); }
   if (txt.includes("{{CONTACT}}") || txt.includes("{{EDITEUR}}")) txt = txt.split("{{CONTACT}}").join(CONTACT_HTML).split("{{EDITEUR}}").join(EDITEUR_HTML);
-  if (inject) txt = txt.replace("<head>", "<head>\n<script>window.SUPPORT=" + SUPPORT + ";</script>" + (txt.includes('rel="manifest"') ? "" : '<link rel="manifest" href="/manifest.webmanifest">') + TRANSFER_JS + SW_REG + SUIVI_JS + (txt.includes('rel="canonical"') ? "" : seoTags(file, txt)));
+  if (inject) txt = txt.replace("<head>", "<head>\n" + GSC_META + "<script>window.SUPPORT=" + SUPPORT + ";</script>" + (txt.includes('rel="manifest"') ? "" : '<link rel="manifest" href="/manifest.webmanifest">') + TRANSFER_JS + SW_REG + SUIVI_JS + (txt.includes('rel="canonical"') ? "" : seoTags(file, txt)));
   return (pages[file] = { ...pack(Buffer.from(txt)), mtime: st.mtimeMs });
 }
 function sendBody(req, res, p, type, cache) {
@@ -2222,7 +2223,7 @@ function handleHttp(req, res) {
   // 29/11 (Juvenal) : le site motipop.fr est fermé, tout le monde va dans l'appli (/appli). Restent ouverts : l'appli, ses jeux
   // d'action, les informations légales (exigées par le Play Store), les fichiers et l'API. Les anciennes pages de jeu ne s'ouvrent
   // plus que depuis l'appli (cookie mp_appli posé à l'ouverture de /appli), le temps qu'elles soient recréées dans l'appli.
-  if (req.method === "GET" || req.method === "HEAD") { const vers = versAppli(url, cookieOf(req, "mp_appli") === "1"); if (vers) { res.writeHead(302, { location: vers, "cache-control": "no-store" }); return res.end(); } }
+  if (req.method === "GET" || req.method === "HEAD") { const vers = /Google-Site-Verification/i.test(req.headers["user-agent"] || "") && url.pathname === "/" ? null : versAppli(url, cookieOf(req, "mp_appli") === "1"); if (vers) { res.writeHead(302, { location: vers, "cache-control": "no-store" }); return res.end(); } }
   if (url.pathname === "/solution" || url.pathname === "/solution/") { const d = solDays()[0]; res.writeHead(302, { location: "/solution/" + d, "cache-control": "no-store" }); return res.end(); }
   { const sm = url.pathname.match(/^\/solution\/(\d{4}-\d{2}-\d{2})\/?$/); if (sm) { if (!solDays().includes(sm[1])) { res.writeHead(302, { location: "/solution", "cache-control": "no-store" }); return res.end(); }
     solHtml(sm[1]).then(html => sendBody(req, res, pack(Buffer.from(html)), "text/html; charset=utf-8", "no-cache")).catch(e => { console.error("solution :", e.message); res.writeHead(500); res.end("Erreur"); }); return; } }
