@@ -120,7 +120,7 @@ u_vfmots = emit("vf-mots", "js", "window.VF_MOTS=" + _json.dumps(_vf, ensure_asc
 _mgm = _re.search(r'/d/magnetico-[0-9a-f]{10}\.js', open(os.path.join(PUB, "mg.html"), encoding="utf8").read())   # mêmes mots que la page de Magnético
 u_mgmots = _mgm.group(0) if _mgm else ""
 _CORPS = {
- "vraifaux": ("Vrai ou faux express", u_vfmots, """  <main class="vf">
+ "vraifaux": ("Vrai ou faux", u_vfmots, """  <main class="vf">
     <div class="vf-barre"><i id="barre"></i></div>
     <div class="vf-combo" id="combo" aria-live="polite"></div>
     <div class="vf-carte" id="carte" aria-live="polite"><span class="vf-verdict" id="verdict" aria-hidden="true"></span><span class="vf-q">Bien écrit ?</span><b id="mot">…</b><span class="vf-dessin" id="dessin" aria-hidden="true"></span><span class="vf-cor" id="cor"></span></div>

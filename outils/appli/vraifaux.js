@@ -25,7 +25,7 @@
     G.cur = { bon, faux, juste, montre: juste ? bon : faux, t0: performance.now() }; G.der = 0; G.attente = false; G.total++;
     const carte = $("#carte"); carte.className = "vf-carte entre"; $("#verdict").className = "vf-verdict"; $("#mot").textContent = G.cur.montre; $("#cor").textContent = "";
     $("#dessin").innerHTML = (window.VF_IMG || {})[bon] || "";   // dessin de l'objet (toujours celui du bon mot : il oriente sans trahir l'orthographe)
-    $("#mot").style.fontSize = G.cur.montre.length > 13 ? "clamp(1.6rem, 8vw, 2.6rem)" : "";
+    $("#mot").style.fontSize = G.cur.montre.length > 13 ? "clamp(1.6rem, 8vw, 2.6rem)" : G.cur.montre.length > 10 ? "clamp(1.9rem, 9.6vw, 2.9rem)" : "";
     cancelAnimationFrame(raf); const tick = () => {
       if (!G || G.attente || !A.en()) return;
       const n = performance.now(); if (A.fige()) G.cur.t0 += n - (G.der || n); G.der = n;   // pause « Quitter la partie ? » : la barre s'arrête
@@ -63,7 +63,7 @@
       manche(item, i, v) {
         G.i = i; G.attente = false; G.rate = false; G.cur = { t0: performance.now() - (v.depuis || 0), duree: v.duree || 7000 };
         const carte = $("#carte"); carte.className = "vf-carte entre"; $("#verdict").className = "vf-verdict"; $("#mot").textContent = item.montre; $("#cor").textContent = "";
-        $("#dessin").innerHTML = item.svg || ""; $("#mot").style.fontSize = item.montre.length > 13 ? "clamp(1.6rem, 8vw, 2.6rem)" : "";
+        $("#dessin").innerHTML = item.svg || ""; $("#mot").style.fontSize = item.montre.length > 13 ? "clamp(1.6rem, 8vw, 2.6rem)" : item.montre.length > 10 ? "clamp(1.9rem, 9.6vw, 2.9rem)" : "";
         $("#combo").textContent = "Mot " + (i + 1) + "/" + v.n; cancelAnimationFrame(raf);
         const tick = () => { if (!G || G.attente || G.i !== i) return; const r = 1 - (performance.now() - G.cur.t0) / G.cur.duree, b = $("#barre"); b.style.transform = "scaleX(" + Math.max(0, r) + ")"; b.classList.toggle("urge", r < 0.3); if (r > 0) raf = requestAnimationFrame(tick); };
         raf = requestAnimationFrame(tick);
@@ -87,7 +87,7 @@
   addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "j" || e.key === "J") repond(true); if (e.key === "ArrowLeft" || e.key === "f" || e.key === "F") repond(false); });
   window.__vf = { etat: () => G };   // pour les tests automatiques
   A.init({
-    cle: "vraifaux", txt: "Un mot s'affiche : est-il bien écrit ? Réponds avant la fin de la barre.", nom: "Vrai ou faux express",
+    cle: "vraifaux", txt: "Un mot s'affiche : est-il bien écrit ? Réponds avant la fin de la barre.", nom: "Vrai ou faux",
     regles: ["Un mot s'affiche : est-il <b>bien écrit</b>" + A.N + "?", "Touche <b>Juste</b> ou <b>Faux</b> avant la fin de la barre.", "3 vies. 5 bonnes réponses d'affilée : tes points comptent double, jusqu'à ×4."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
     demarre, multi: "vf", joueMulti,
