@@ -3578,3 +3578,21 @@ body.plein #v-ml .zone {
   .jeu-mm .mm-mots { gap: 5px; }
   .jeu-mm .mm-mots span { padding: 4px 9px; font-size: 0.9rem; }
 }
+/* ===== 06/12 : Bombe à mots — tout tient dans l'arène sur petit écran, noms et cœurs plus lisibles, zone de saisie visible ===== */
+.jeu-bm .bm-nom { font-size: min(0.9rem, 13cqw); padding: 2px 8px; }
+.jeu-bm .bm-vies i .ic { width: min(20px, 22cqw); height: min(20px, 22cqw); }
+.jeu-bm .bm-saisie span.vide { min-width: 62%; height: 44px; border: 2px dashed rgba(255, 255, 255, 0.22); border-radius: 14px; font: 900 1.05rem Nunito, sans-serif; color: var(--doux); }
+.jeu-bm .bm-msg { font-size: 1.05rem; }
+@media (max-height: 700px) {
+  .jeu-bm .bm-arene { justify-content: space-evenly; padding-top: 6px; }
+  .jeu-bm .bm-table { width: min(56vw, 300px, calc(var(--hv, 100dvh) - 470px)); min-width: 140px; }
+  .jeu-bm .bm-pancarte small { font-size: 0.85rem; }
+  .jeu-bm .bm-pancarte .bm-syl { font-size: 2.4rem; padding: 0 18px 4px; }
+  .jeu-bm #bmJoues { margin-top: 8px; }
+  .jeu-bm .bm-saisie span.vide { height: 38px; }
+}
+.jeu-bm .bm-table { width: min(54vw, 300px, calc(var(--hv, 100dvh) - 430px)); }
+.jeu-bm .bm-nom { font-size: clamp(0.72rem, 15cqw, 0.9rem); }
+@media (max-height: 700px) { .jeu-bm .bm-table { width: min(54vw, 300px, calc(var(--hv, 100dvh) - 470px)); } }
+@media (max-width: 380px) { .jeu-bm .k.ok-k, .jeu-py .k.ok-k { font-size: 0.82rem; padding: 0 2px; } }
+.jeu-bm .bm-nom { font-size: clamp(0.7rem, 14cqw, 0.9rem); padding: 1px 4px; letter-spacing: -0.01em; }
