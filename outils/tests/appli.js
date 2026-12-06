@@ -11,7 +11,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const a = await mk();
   await a.goto(U + '/appli'); await sleep(1500);
   ok(await a.locator('#jeux .jeu').count() === 9, '9 jeux sur l\'accueil (avec la Bombe à mots)');
-  ok(/./.test(await a.textContent('#champNom')), 'champion du moment affiché (' + await a.textContent('#champNom') + ')');
+  ok(/./.test(await a.textContent('#placeT')), 'accueil : la carte « ta place » est affichée');
   await a.click('#moi'); await sleep(400); await a.fill('#pNom', 'AQ' + sfx); await a.fill('#pPin', '1357'); await a.click('#pGo'); await sleep(1200);
   ok((await a.textContent('#moiNom')) === 'AQ' + sfx, 'pseudo créé depuis l\'appli');
   await a.click('#skinsBox summary'); await sleep(300); const nsk = await a.locator('#skins button').count(); await a.click('#skins button:nth-child(' + nsk + ')'); await sleep(800);

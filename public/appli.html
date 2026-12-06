@@ -9,7 +9,7 @@
 <title>Motipop — jeux de mots en solo ou entre amis</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-fbd15842e5.css">
+<link rel="stylesheet" href="/d/appli-e27493b056.css">
 </head>
 <body>
 <div id="app">
@@ -21,15 +21,15 @@
 
   <!-- ===== Accueil ===== -->
   <main class="vue" id="v-accueil">
-    <section class="carte champ" id="champ" aria-live="polite">
+    <section class="carte champ" id="champ" aria-live="polite" hidden>
       <span class="av gros" id="champAv">?</span>
       <div class="t"><small>Champion du moment</small><b id="champNom">…</b><span class="p" id="champPts"></span></div>
     </section>
+    <details class="cour-annonce" id="courAnn" hidden></details>
     <section class="carte place" id="place">
       <span class="rgb" id="placeRg">—</span>
       <div class="t"><b id="placeT">Ta place au classement</b><span id="placeS">Choisis un pseudo pour entrer au classement.</span><div class="jauge" id="placeJ" hidden><i id="placeJi"></i></div></div>
     </section>
-    <details class="cour-annonce" id="courAnn" hidden></details>
     <button class="carte salon-mini" id="salonMini" type="button" hidden></button>
     <h2 class="titre-s">Nos jeux</h2>
     <div class="jeux" id="jeux"></div>
@@ -273,7 +273,7 @@
 <script src="/d/sons-appli-26a05f0bbd.js"></script>
 <script src="/d/rt-d189b736ce.js"></script>
 <script src="/d/partie-52273c07d8.js"></script>
-<script src="/d/appli-84363500b2.js"></script>
+<script src="/d/appli-b0d4beeed7.js"></script>
 <script src="/d/pays-donnees-e6bab84cba.js"></script>
 <script src="/d/meles-gen-1fb7a5895d.js"></script>
 <script src="/d/fleches-mots-1b3eb60da3.js"></script>

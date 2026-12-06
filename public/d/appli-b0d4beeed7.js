@@ -201,13 +201,18 @@
     // 30/11 : preuve sociale sur la carte du Mot du jour
     api("mj", { op: "etat", guest: ENG }).then(m => { const b = m.board || {}, f = b.found || 0, el = $("#jeux [data-j=md] .tx span"); if (!el) return;
       el.innerHTML = m.done && m.ok ? "<b class=\"md-proof\">Trouvé" + N + "! Reviens demain pour le prochain</b>" : f >= 3 ? '<b class="md-proof">' + f + " joueurs ont déjà trouvé le mot</b>" : "Sois parmi les premiers à le trouver aujourd'hui" + N + "!"; }).catch(() => {});
-    { const a = $("#courAnn"), o = r.couronnes || {}, rec = ["m", "w", "d"].map(k => o[k] ? { k, ...o[k] } : null).filter(x => x && Date.now() - x.t < 36 * 3600e3);
-      // 06/12 (Juvenal) : en mode déroulant, fermé par défaut, pour laisser voir les jeux
-      if (rec.length) { const ouvert = a.open; a.hidden = false;
-        a.innerHTML = '<summary>' + rec.map(x => medCour(x.k, 1, "mini")).join("") + '<span class="ca-s"><small>' + (rec.length > 1 ? "Les nouveaux couronnés" : "Nouveau couronné") + "</small><b>" + rec.map(x => esc(x.name) + (ME && x.name === ME.name ? " (toi)" : "")).join(", ") + '</b></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>' +
-          '<div class="ca-corps">' + rec.map(x => '<span class="ca-l">' + medCour(x.k, 1, "mini") + '<span class="ca-t"><b>' + esc(x.name) + (ME && x.name === ME.name ? " (toi" + N + "!)" : "") + "</b><span>" + esc(x.titre) + " · " + esc(perTxt(x.k, x.per)) + "</span></span></span>").join("") +
+    // 06/12 (Juvenal) : « Champion du moment » retiré de l'accueil ; à sa place, les couronnés (déroulant, fermé par défaut),
+    // avec une pastille rouge quand il y a du nouveau (sacre de moins de 36 h pas encore vu) ou quand c'est toi qui es couronné
+    { const a = $("#courAnn"), o = r.couronnes || {}, rec = ["d", "w", "m"].map(k => o[k] ? { k, ...o[k] } : null).filter(Boolean).sort((x, y) => y.t - x.t);
+      if (rec.length) { const ouvert = a.open, der = String(rec[0].t), moi = ME && rec.some(x => x.name === ME.name && Date.now() - x.t < 36 * 3600e3);
+        const neuf = (Date.now() - rec[0].t < 36 * 3600e3 && LS.get("mp-cour-ann") !== der) || (COUR && COUR.neuf > 0) || (moi && LS.get("mp-cour-ann-moi") !== der);
+        a.hidden = false;
+        a.innerHTML = "<summary>" + rec.map(x => medCour(x.k, 1, "mini")).join("") + '<span class="ca-s"><b>Les couronnés</b><small>' + rec.map(x => esc(ME && x.name === ME.name ? "toi" : x.name)).join(", ") + "</small></span>" + (neuf ? '<i class="pt-rouge ca-pt" aria-label="Nouveau"></i>' : "") + '<svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>' +
+          '<div class="ca-corps">' + rec.map(x => '<span class="ca-l">' + medCour(x.k, 1, "mini") + '<span class="ca-t"><b>' + esc(x.name) + (ME && x.name === ME.name ? " (toi" + N + "!)" : "") + "</b><span>" + esc(x.titre) + "</span></span></span>").join("") +
           '<button class="btn petit" type="button" id="caClt">' + RT.icone("trophee") + "Voir le classement</button></div>";
-        a.open = ouvert; $("#caClt").onclick = () => montre("classement"); } else a.hidden = true; }
+        a.open = ouvert; $("#caClt").onclick = () => montre("classement");
+        a.ontoggle = () => { if (a.open) { LS.set("mp-cour-ann", der); if (moi) LS.set("mp-cour-ann-moi", der); const pt = a.querySelector(".ca-pt"); if (pt && !(COUR && COUR.neuf > 0)) pt.remove(); } };
+      } else a.hidden = true; }
     if (c) { avatar($("#champAv"), c.name, c.skin); $("#champNom").textContent = c.name + (ME && c.name === ME.name ? " (toi" + N + "!)" : ""); $("#champPts").textContent = pts(c.pts) + " · " + r.joueurs + " joueurs au classement"; }
     else { $("#champNom").textContent = "Personne encore"; $("#champPts").textContent = "Joue une partie et prends la place" + N + "!"; }
     const m = r.me;

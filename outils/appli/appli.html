@@ -21,15 +21,15 @@
 
   <!-- ===== Accueil ===== -->
   <main class="vue" id="v-accueil">
-    <section class="carte champ" id="champ" aria-live="polite">
+    <section class="carte champ" id="champ" aria-live="polite" hidden>
       <span class="av gros" id="champAv">?</span>
       <div class="t"><small>Champion du moment</small><b id="champNom">…</b><span class="p" id="champPts"></span></div>
     </section>
+    <details class="cour-annonce" id="courAnn" hidden></details>
     <section class="carte place" id="place">
       <span class="rgb" id="placeRg">—</span>
       <div class="t"><b id="placeT">Ta place au classement</b><span id="placeS">Choisis un pseudo pour entrer au classement.</span><div class="jauge" id="placeJ" hidden><i id="placeJi"></i></div></div>
     </section>
-    <details class="cour-annonce" id="courAnn" hidden></details>
     <button class="carte salon-mini" id="salonMini" type="button" hidden></button>
     <h2 class="titre-s">Nos jeux</h2>
     <div class="jeux" id="jeux"></div>

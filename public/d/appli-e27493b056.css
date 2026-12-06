@@ -3896,3 +3896,8 @@ body.plein #v-ml .zone {
 .ca-corps { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
 .ca-corps .btn.petit { align-self: center; gap: 6px; background: #2a1145; color: #ffd23f; }
 .ca-corps .btn.petit svg { width: 18px; height: 18px; }
+/* 06/12 : « Les couronnés » remplace « Champion du moment » en haut de l'accueil */
+.cour-annonce { margin: 0 0 12px; }
+.ca-s b { font: 1000 1.15rem Nunito, sans-serif; } .ca-s small { font: 800 0.92rem Nunito, sans-serif; color: #5c3d00; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-pt { position: static; flex: none; width: 14px; height: 14px; margin-right: 4px; box-shadow: 0 0 0 3px #fff3df; }
+.ca-l .ca-t > span { font-weight: 900; }
