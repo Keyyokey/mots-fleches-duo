@@ -16,7 +16,14 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const SAVE_FILE = path.join(DATA_DIR, "salons.json");
 const HOME = path.join(__dirname, "public", "accueil.html");
 // adresse du joueur : en ligne, l'en-tête posé par le relais de Render (Cloudflare) fait foi ; X-Forwarded-For seulement à défaut (le navigateur peut l'inventer)
-function clientIp(req) { const h = req.headers, cf = h["cf-connecting-ip"] || h["true-client-ip"]; if (cf) return String(cf).trim().slice(0, 64); return String(h["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim().slice(0, 64); }
+// 06/12 (contrôle de solidité) : chez Render, chaque requête passe par Cloudflare, qui écrit lui-même cf-connecting-ip (la valeur
+// envoyée par un visiteur est remplacée) : c'est la seule adresse crue en ligne. true-client-ip et la 1re entrée de x-forwarded-for
+// peuvent être inventées par n'importe qui : elles ne servent plus en ligne (sinon on contournait toutes les limites par adresse).
+// En local (tests), les en-têtes restent acceptés pour simuler plusieurs joueurs.
+const EN_LIGNE = !!process.env.RENDER;
+function clientIp(req) { const h = req.headers;
+  if (EN_LIGNE) { const cf = h["cf-connecting-ip"]; if (cf) return String(cf).trim().slice(0, 64); const x = String(h["x-forwarded-for"] || "").split(",").map(t => t.trim()).filter(Boolean); return (x[x.length - 1] || req.socket.remoteAddress || "").slice(0, 64); }
+  const cf = h["cf-connecting-ip"] || h["true-client-ip"]; if (cf) return String(cf).trim().slice(0, 64); return String(h["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim().slice(0, 64); }
 function ipSource(req) { const h = req.headers; return { cf: !!h["cf-connecting-ip"], tci: !!h["true-client-ip"], xri: !!h["x-real-ip"], xff: String(h["x-forwarded-for"] || "").split(",").filter(Boolean).length }; }
 const MAX_DOC = 300 * 1024;          // taille max d'une partie
 const MAX_DOCS = 40;                 // parties max par salon
@@ -792,7 +799,7 @@ const perBrut = (p, days) => { let t = 0; const R = (p && p.pts && p.pts.r) || {
 const jourPts = (p, day) => { const q = (p && p.pts) || {}; return (q.r && q.r[day]) || (q.d && q.d[day]) || null; };
 async function addPoints(name, p, game, raw, jx) {
   if (HORS_CLASSEMENT.has(name)) { if (jx !== false) journal(p, { ...(jx || {}), g: game }); return 0; }
-  p.pts = p.pts || { tot: 0, g: {}, d: {}, v: 2 };
+  p.pts = p.pts || { tot: 0, g: {}, d: {}, v: 2 }; LEC.clear();   // les classements gardés 15 s sont recalculés après une partie
   if (migratePts(p)) rankMem.set(name, p.pts.tot);
   const before = p.pts.tot, pts = r2(scoreAdd(before, raw) - before);   // ce que la partie ajoute vraiment au total
   p.pts.brut = Math.round((p.pts.brut || 0) + raw);
@@ -849,7 +856,7 @@ async function couronner() {
       c.h.unshift({ k, per, pts: top.pts, t: Date.now(), n: t.total }); if (c.h.length > 60) c.h.length = 60;
       savePlayer(top.name);
       const rec = { name: top.name, per, pts: top.pts, t: Date.now(), n: t.total }; courLast[k] = rec;
-      if (REDIS) await redis(["HSET", "cour:last", k, JSON.stringify(rec)]);
+      if (REDIS) await redis(["HSET", "cour:last", k, JSON.stringify(rec)]); LEC.clear();
       console.log("Couronne " + key + " : " + top.name + " (" + top.pts + " pts)");
     } catch (e) { console.error("Couronnes :", e.message); }
   }
@@ -1256,10 +1263,13 @@ function bmEx(syl, deja) { const y = ML.strip(syl).slice(0, 3), d = new Set((dej
 // 06/12 : candidats déjà calculés par syllabe (« mot de l'ordinateur », « exemple ») — Map bornée, la plus ancienne entrée sort en premier
 const BM_CACHE = new Map();
 function bmCache(k, calc) { if (BM_CACHE.has(k)) return BM_CACHE.get(k); const v = calc(); if (BM_CACHE.size >= 500) BM_CACHE.delete(BM_CACHE.keys().next().value); BM_CACHE.set(k, v); return v; }
+const BM_GL = { s: 0, n: 0 };
 function bombeApi(b, out, ip) {
   const kb = "bombe:" + ip; if (locked(kb)) return out(429, { error: "trop", msg: "Doucement : réessaie dans un instant." }); fail(kb, 300, 60e3);   // garde-fou contre les robots (06/12 : 300/min ; une vraie partie en fait moins de 60)
   const op = b.op;
   if (op === "syl") return out(200, { syl: bmSyl(b.niv, b.deja) });
+  // 06/12 (contrôle de solidité) : 40 calculs « mot de l'ordinateur » / « exemple » par seconde au plus pour tout le site
+  if (op === "bot" || op === "ex") { const s = Math.floor(Date.now() / 1000); if (BM_GL.s !== s) { BM_GL.s = s; BM_GL.n = 0; } if (++BM_GL.n > 40) return out(429, { error: "trop", msg: "Doucement : réessaie dans un instant." }); }
   const syl = ML.strip(b.syl).slice(0, 3);
   if (op === "mot") { const r = bmMot(b.mot, syl, Array.isArray(b.deja) ? b.deja.slice(0, 300) : null); return out(200, r.ok ? { ok: true } : r); }
   if (op === "bot") {   // 05/12 : mot de l'ordinateur (jamais un mot déjà joué) ; sa force dépend du niveau
@@ -1558,6 +1568,7 @@ async function suitPseudo(old, nv, np) {
   await Promise.all([...per].map(k => zmove("rank:" + k)));
   await Promise.all(days.flatMap(d => [hmove("mj:" + d), hmove("en:" + d)]));
 }
+const LEC = new Map(), LEC_MS = 15e3, LEC_S = { s: 0, n: 0 };
 async function api(req, res, route) {
   const out = (code, o) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(o)); };
   if (req.method !== "POST") return out(405, { error: "méthode" });
@@ -1567,17 +1578,31 @@ async function api(req, res, route) {
   if (!b || typeof b !== "object" || Array.isArray(b)) return out(400, { error: "json" });   // 05/12 : null, nombre, texte → 400
   const ip = clientIp(req);
   const name = normPseudo(b.name);
-  if (route === "rank") return out(200, await topRank(PSEUDO_RE.test(name) ? name : null));
+  // 06/12 (contrôle de solidité) : les lectures de classement coûtent des commandes Redis (quota gratuit Upstash : 500 000 / mois).
+  // Frein par adresse (150 lectures / min) et réponses gardées 15 s ; au-delà de 25 calculs / s pour tout le site, on sert la
+  // version commune (sans la carte du joueur) plutôt que de recalculer.
+  if (["rank", "stats", "champ", "fiche"].includes(route)) {
+    const kl = "lec:" + ip; if (locked(kl)) return out(429, { error: "trop", msg: "Trop de demandes : réessaie dans un instant." }); fail(kl, 90, 60e3);
+    // la carte du joueur (sa place, son écart) n'est calculée que pour un joueur connecté (jeton valide) ; sinon, version commune
+    let moi = null; if (route !== "fiche" && PSEUDO_RE.test(name) && b.token) { try { if (tokOk(await getPlayer(name), b.token)) moi = name; } catch {} }
+    const qui = route === "fiche" ? normPseudo(b.qui || b.name) : moi, per = ["g", "w", "d", "m"].includes(b.periode) ? b.periode : "g";
+    const cle = route + ":" + (route === "stats" ? per : "") + ":" + (qui || ""), c = LEC.get(cle);
+    if (c && Date.now() - c.t < LEC_MS) return out(c.code, c.o);
+    const s = Math.floor(Date.now() / 1000); if (LEC_S.s !== s) { LEC_S.s = s; LEC_S.n = 0; }
+    if (++LEC_S.n > 25 && route !== "fiche") { const g = LEC.get(route + ":" + (route === "stats" ? per : "") + ":"); if (g) return out(g.code, g.o); }
+    let code = 200, o;
+    if (route === "rank") o = await topRank(qui); else if (route === "stats") o = await statsInfo(qui, per);
+    else if (route === "champ") o = { ...(await champInfo(qui)), couronnes: await courDerniers() }; else [code, o] = await ficheJoueur(qui);
+    LEC.set(cle, { t: Date.now(), code, o }); if (LEC.size > 3000) for (const [k, v] of LEC) { if (Date.now() - v.t > LEC_MS) LEC.delete(k); if (LEC.size < 2000) break; }
+    return out(code, o);
+  }
   if (route === "mj") return mjApi(b, out, clientIp(req));
   if (route === "ml") return mlApi(b, out, clientIp(req));
   if (route === "mlp") return mlpApi(b, out, clientIp(req));
-  if (route === "champ") return out(200, { ...(await champInfo(PSEUDO_RE.test(name) ? name : null)), couronnes: await courDerniers() });
   if (route === "act") return actApi(b, out);
   if (route === "bombe") return bombeApi(b, out, ip);
   if (route === "sal") return RT.salApi(b, out);
   if (route === "pt") return RT.partieApi(b, out);
-  if (route === "fiche") return out(...(await ficheJoueur(normPseudo(b.qui || b.name))));
-  if (route === "stats") return out(200, await statsInfo(PSEUDO_RE.test(name) ? name : null, ["g", "w", "d", "m"].includes(b.periode) ? b.periode : "g"));
   if (route === "en") return enApi(b, out, clientIp(req));
   const bad = (field, detail) => out(400, { error: "saisie", field, msg: "Vérifie les informations saisies.", detail });
   if (route === "guest") return guestApi(ip, out);
@@ -1643,7 +1668,7 @@ async function api(req, res, route) {
   // 06/12 : couronnes — « vu » efface la pastille rouge du profil ; « titre » : se faire appeler Roi ou Reine
   if (route === "cour") {
     const c = p.cour = p.cour || { d: 0, w: 0, m: 0, h: [], neuf: 0 };
-    if (b.op === "titre") { p.titre = b.titre === "reine" ? "reine" : "roi"; savePlayer(name); return out(200, { cour: courOut(p, true) }); }
+    if (b.op === "titre") { p.titre = b.titre === "reine" ? "reine" : "roi"; savePlayer(name); LEC.clear(); return out(200, { cour: courOut(p, true) }); }
     if (c.neuf) { c.neuf = 0; savePlayer(name); } return out(200, { cour: courOut(p, true) });
   }
   // skin du profil : le serveur vérifie que l'habillage existe et qu'il est débloqué (points au total, ou mois de décembre pour l'Hiver)
@@ -2145,8 +2170,9 @@ function handleHttp(req, res) {
       + 'L("connexion à "+location.host+"/ws");var w=new WebSocket("wss://"+location.host+"/ws");var m={};try{m=JSON.parse(localStorage.getItem("fl-me")||"{}")}catch(e){}'
       + 'w.onopen=function(){L("ouverte");w.send(JSON.stringify({t:"lob",game:"fleches",name:m.name||"",token:m.token||""}));L("envoyé : lob");setTimeout(function(){w.send(JSON.stringify({t:"loblink"}));L("envoyé : loblink")},1500)};'
       + 'w.onmessage=function(e){var d={};try{d=JSON.parse(e.data)}catch(x){}L("reçu : "+(d.t||"?")+(d.t==="loblink"?" (table "+d.id+")":"")+(d.msg?" — "+d.msg:""))};w.onerror=function(){L("erreur")};w.onclose=function(e){L("fermée, code "+e.code+" "+e.reason)};'
-      + 'setTimeout(function(){fetch("/healthz?ws=1").then(function(r){return r.json()}).then(function(j){L("serveur : instance "+j.instance+", connexions "+j.connexions+", sockets "+JSON.stringify(j.sockets))})},4000)</script>');
+      + 'setTimeout(function(){fetch("/healthz?ws=1&key="+encodeURIComponent(new URLSearchParams(location.search).get("key")||"")).then(function(r){return r.json()}).then(function(j){L("serveur : instance "+j.instance+", connexions "+j.connexions+", sockets "+JSON.stringify(j.sockets))})},4000)</script>');
   }
+  if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1" && !adminOk(url.searchParams.get("key"))) { res.writeHead(403, { "content-type": "text/plain; charset=utf-8" }); return res.end("Réservé à l'administrateur."); }
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
