@@ -3670,3 +3670,8 @@ body.plein #v-ml .zone {
 @media (max-width: 370px) { .jeu .tx b { font-size: 1.1rem; } .jeu .cta { font-size: 1rem; } }
 .jeu .tx .cta { color: #2a1145; font-size: 1.08rem; line-height: 1; letter-spacing: 0.01em; }
 .jeu.large .tx .cta { font-size: 1.12rem; }
+/* 06/12 (4h15) : textes des cartes de jeux centrés */
+.jeu .tx { align-items: center; text-align: center; }
+.jeu .tx .cta { align-self: stretch; }
+.jeu.large .tx { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.jeu.large .tx .cta { align-self: center; min-width: 60%; margin-top: 8px; }
