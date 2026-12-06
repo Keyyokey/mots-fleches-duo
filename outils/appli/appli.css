@@ -2398,6 +2398,7 @@ body.plein #app {
   justify-content: center;
   text-align: center;
 }
+.jeu-fl .fl-def.msg.ordi { background: #ff8a3d; }   /* 06/12 : coup de l'ordinateur, en orange (le rouge reste pour les erreurs) */
 
 /* ----- Profil (29/11) : skins dans un menu déroulant, fiche du joueur (statistiques, jeux, adversaires, dernières parties) ----- */
 .deroule {

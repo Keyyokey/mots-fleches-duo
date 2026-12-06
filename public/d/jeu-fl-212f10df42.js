@@ -3,7 +3,9 @@
    Grilles 8 × 8 (Juvenal : « réduis le nombre de définitions, plus accessible à tous ») : une vingtaine de mots au lieu de 42,
    des cases plus grandes et des définitions plus lisibles.
    Seul : grilles du niveau choisi (Facile : quelques lettres offertes). Points : 1 par lettre, 3 par mot complet.
-   À plusieurs (défi) : la même grille pour tous ; le premier qui valide un mot juste le prend (ses lettres apparaissent chez tout le monde). */
+   À plusieurs (défi) : la même grille pour tous ; le premier qui valide un mot juste le prend (ses lettres apparaissent chez tout le monde).
+   06/12 (Juvenal) : contre l'ordinateur, la même course sur une grille : tu valides des mots entiers, l'ordinateur en prend un de temps
+   en temps (plus vite au niveau Difficile) ; ses mots s'affichent en orange. Celui qui a pris le plus de mots gagne (+10). */
 (function () {
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
@@ -75,6 +77,7 @@
   const jouable = () => P && !P.fini && (!P.multi || P.lance);
   async function valide() {
     const w = motCourant(); if (!w) return;
+    if (P.bot) return valideBot(w);
     if (P.multi) {
       const rep = w.cases.map(k => P.rempli[k] || pend[k] || "").join(""); if (rep.length < w.cases.length) { annonce("Complète le mot avant de valider."); return; }
       const r = await PARTIE.joue(w.id, rep);
@@ -95,13 +98,13 @@
   }
   // case fausse : rouge un court instant (avec une secousse), puis elle redevient vide, prête à être corrigée
   // message court dans la barre de définition (et non par-dessus la grille)
-  let msgT = 0; function annonce(t) { const d = $("#flDef"); if (!d) return; clearTimeout(msgT); d.classList.add("msg"); d.innerHTML = "<b>" + C.esc(t) + "</b>"; msgT = setTimeout(() => { if (C) { d.classList.remove("msg"); peint(); } }, 1800); }
+  let msgT = 0; function annonce(t, ordi) { const d = $("#flDef"); if (!d) return; clearTimeout(msgT); d.classList.add("msg"); d.classList.toggle("ordi", !!ordi); d.innerHTML = "<b>" + C.esc(t) + "</b>"; msgT = setTimeout(() => { if (C) { d.classList.remove("msg"); peint(); } }, 1800); }
   function secoue(w, ks) { (ks || w.cases).forEach(k => { const e = C.corps.querySelector('.fl-c[data-k="' + k + '"]'); if (e) { e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); clearTimeout(e._ko); e._ko = setTimeout(() => e.classList.remove("ko"), 900); } }); }
   // lettres justes : surlignées de la couleur du joueur qui les a trouvées (vert quand on joue seul), lettres en blanc
-  const couleur = qui => P.multi && qui ? PARTIE.couleur(qui) : "#2ec4b6";
+  const couleur = qui => P.bot ? (qui === "bot" ? "#ff8a3d" : "#2ec4b6") : P.multi && qui ? PARTIE.couleur(qui) : "#2ec4b6";
   function peint() {
     const w = motCourant(), dans = new Set(w ? w.cases : []), proprio = {};
-    if (P.multi && P.trouves) for (const t of P.trouves) { const m = F.mots[t.i]; if (m && t.g) m.cases.forEach(k => { if (!proprio[k]) proprio[k] = couleur(t.g); }); }
+    if ((P.multi || P.bot) && P.trouves) for (const t of P.trouves) { const m = F.mots[t.i]; if (m && t.g) m.cases.forEach(k => { if (!proprio[k]) proprio[k] = couleur(t.g); }); }
     $$(".fl-c").forEach(e => { const k = e.dataset.k, l = P.rempli[k] || pend[k] || ""; e.querySelector(".L").textContent = l;
       e.classList.toggle("ok", !!P.rempli[k]); e.classList.toggle("dans", dans.has(k)); e.classList.toggle("sel", k === sel); e.style.setProperty("--k", P.rempli[k] ? proprio[k] || couleur(null) : ""); });
     $$(".fl-q").forEach(e => { const on = !!(w && w.q === e.dataset.k); e.classList.toggle("dans", on); e.querySelectorAll(".h").forEach(h => h.classList.toggle("on", on && (+h.dataset.i === (w.qi || 0) || e.querySelectorAll(".h").length === 1))); });
@@ -113,6 +116,38 @@
     let txt = "Grille complète" + C.N + "! " + nm + " mots";
     try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "fleches", gid: P.gid, score: Math.min(40, Math.round(P.score / 6)) }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
     C.confettis(80); setTimeout(() => C.fin({ titre: "Bravo" + C.N + "!", score: P.score, texte: txt, bon: true, niv: P.niv }), 700);
+  }
+  // ---------- 06/12 : contre l'ordinateur
+  const BOT = { facile: [38, 58], normal: [24, 40], difficile: [14, 26] };
+  const complet = m => m.cases.every(k => P.rempli[k]);
+  function bandeBot() {
+    const b = C.bande; if (!b) return; b.hidden = false; const moi = C.moi(), nom = (moi && moi.name) || "Toi";
+    b.innerHTML = '<span class="pa-j moi" style="--pc:#2ec4b6">' + RT.av(nom, "", 26) + "Toi<b>" + P.mes + '</b></span><span class="pa-j" style="--pc:#ff8a3d">' + RT.av("O", "", 26) + "Ordinateur<b>" + P.adv + "</b></span>";
+  }
+  function prends(w, qui) {   // le mot est à qui l'a validé ; un mot complété par les croisements n'est à personne
+    w.cases.forEach(k => { if (!P.rempli[k]) { P.rempli[k] = F.sol[k]; if (qui === "moi") P.score += 1 + (D.nums && D.nums[k] ? 2 : 0); } delete pend[k]; });
+    P.trouves.push({ i: F.mots.indexOf(w), g: qui }); if (qui === "moi") { P.mes++; P.score += 3; } else P.adv++;
+    for (const m of F.mots) if (m !== w && complet(m) && !P.trouves.some(t => t.i === F.mots.indexOf(m))) P.trouves.push({ i: F.mots.indexOf(m), g: null });
+    C.score(P.score); bandeBot(); peint(); garde();
+    if (F.toutes.every(k => P.rempli[k])) finBot();
+  }
+  function valideBot(w) {
+    if (complet(w)) return;
+    const rep = w.cases.map(k => P.rempli[k] || pend[k] || ""); if (rep.join("").length < w.cases.length) { annonce("Complète le mot avant de valider."); return; }
+    if (!w.cases.every((k, i) => P.rempli[k] || F.juste(k, rep[i]))) { const faux = w.cases.filter((k, i) => !P.rempli[k] && !F.juste(k, rep[i])); faux.forEach(k => delete pend[k]); gel = performance.now() + 1500; secoue(w, faux); C.SONS.faux(); annonce("Raté : 1,5 s de pause"); peint(); return; }
+    C.SONS.ok(); prends(w, "moi");
+  }
+  function botPlus(ms) { clearTimeout(P.botT); if (P.fini) return; const [a, b] = BOT[P.niv] || BOT.normal; P.botDans = ms != null ? ms : (a + Math.random() * (b - a)) * 1000; P.botA = performance.now(); P.botT = setTimeout(botJoue, P.botDans); }
+  function botJoue() {
+    if (!C || !P || P.fini) return; const libres = F.mots.filter(m => !complet(m)); if (!libres.length) return;
+    const w = libres[Math.floor(Math.random() * libres.length)]; if (C.SONS.pop) C.SONS.pop(2);
+    prends(w, "bot"); if (P.fini) return; annonce("L'ordinateur a trouvé : " + w.cases.map(k => F.sol[k]).join(""), true); botPlus();
+  }
+  async function finBot() {
+    P.fini = true; clearTimeout(P.botT); C.LS.set("mp-fl-partie", ""); const gagne = P.mes > P.adv, egal = P.mes === P.adv; if (gagne) P.score += 10; C.score(P.score);
+    let txt = (gagne ? "Tu as battu l'ordinateur" + C.N + "!" : egal ? "Égalité" + C.N + "!" : "L'ordinateur gagne cette fois.") + "<br>Toi " + P.mes + " mot" + (P.mes > 1 ? "s" : "") + " · Ordinateur " + P.adv + (gagne ? "<br>+10 de victoire" : "");
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "fleches", gid: P.gid, score: Math.min(40, Math.round(P.score / 6)) }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
+    if (gagne) C.confettis(80); setTimeout(() => C && C.fin({ titre: gagne ? "Victoire" + C.N + "!" : egal ? "Égalité" : "Perdu", score: P.score, texte: txt, bon: gagne, niv: P.niv, bot: true }), 700);
   }
   function offre(niv) {   // Facile : quelques lettres offertes au départ
     const part = niv === "facile" ? 0.25 : niv === "normal" ? 0.08 : 0; F.toutes.forEach(k => { if (Math.random() < part) P.rempli[k] = F.sol[k]; });
@@ -137,6 +172,16 @@
           fin() { P.fini = true; }, accueil: () => ctx.accueil() });
         return;
       }
+      if (opts.bot) {
+        const niv = opts.niv || "normal", lvl = NIVL[niv], L = grillesDe(lvl); let deja = {}; try { deja = JSON.parse(ctx.LS.get("mp-fl-joues") || "{}"); } catch (e) {}
+        let d = L[0]; for (let t = 0; t < 60; t++) { d = L[Math.floor(Math.random() * L.length)]; if (!deja[d.id]) break; } deja[d.id] = 1; ctx.LS.set("mp-fl-joues", JSON.stringify(deja));
+        P = { bot: true, niv, lvl, id: d.id, rempli: {}, trouves: [], mes: 0, adv: 0, score: 0, gid: null };
+        if (ctx.moi()) ctx.api("act", { op: "start", jeu: "fleches", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
+        D = d; F = window.FLECHES.lit(D); if (niv === "facile") offre(niv);
+        ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[niv] || "") + " · contre l'ordinateur"); ctx.score(0); ecran(); bandeBot();
+        const k0 = F.mots[0] && F.mots[0].cases.find(k => !P.rempli[k]); if (k0) { sens = F.mots[0].sens; sel = k0; peint(); }
+        garde(); botPlus(); return;
+      }
       let g = null; if (opts.reprendre) { try { g = JSON.parse(ctx.LS.get("mp-fl-partie") || "null"); } catch (e) {} }
       if (g && !g.fini && grillesDe(g.lvl).some(x => x.id === g.id)) P = g;   // (une partie sur une ancienne grande grille n'est pas reprise)
       else {
@@ -147,11 +192,13 @@
       }
       D = grillesDe(P.lvl).find(x => x.id === P.id); F = window.FLECHES.lit(D);
       if (!g) offre(P.niv);
+      if (P.bot) { ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || "") + " · contre l'ordinateur"); ctx.score(P.score); ecran(); bandeBot(); garde(); botPlus(); return; }   // partie contre l'ordinateur reprise
       ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || "") + " · " + (D.name || "")); ctx.score(P.score); ecran(); garde();
       const k0 = F.mots[0] && F.mots[0].cases.find(k => !P.rempli[k]); if (k0) { sens = F.mots[0].sens; sel = k0; peint(); }
     },
     enCours: () => !!(P && !P.fini),
-    quitte() { removeEventListener("resize", taille); if (RO) { RO.disconnect(); RO = null; } if (P && !P.multi && !P.fini) garde(); C = null; P = null; D = null; F = null; },
+    pause(on) { if (!P || !P.bot || P.fini) return; if (on) { clearTimeout(P.botT); P.botReste = Math.max(1000, P.botDans - (performance.now() - P.botA)); } else if (P.botReste) { botPlus(P.botReste); P.botReste = 0; } },
+    quitte() { if (P && P.bot) clearTimeout(P.botT); removeEventListener("resize", taille); if (RO) { RO.disconnect(); RO = null; } if (P && !P.multi && !P.fini) garde(); C = null; P = null; D = null; F = null; },
   };
   addEventListener("keydown", ev => { if (!C || !P || ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target && ev.target.tagName === "INPUT")) return; if (ev.key === "Enter" || ev.key === "Backspace") { ev.preventDefault(); return touche(ev.key); } const k = ev.key.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase(); if (/^[A-Z]$/.test(k)) touche(k); });
 })();

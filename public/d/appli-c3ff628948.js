@@ -250,7 +250,7 @@
     md: { txt: "Un mot par jour (6 ou 7 lettres), le même pour tous. La première lettre est donnée, 6 essais.", seul: "Jouer au Mot du jour", regle: 5 },
     ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.", seul: "Jouer seul", multi: "ml", rapide: "Défier un inconnu", regle: 6 },
     mg: { txt: "Lis la définition, puis attrape les syllabes dans l'ordre pour former le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
-    fl: { txt: "Remplis la grille à l'aide des définitions.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", save: "mp-fl-partie", regle: 8 },
+    fl: { txt: "Remplis la grille à l'aide des définitions.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", bot: true, save: "mp-fl-partie", regle: 8 },
     py: { txt: "À tour de rôle, chacun ajoute une lettre pour former un nom de pays. Celui qui pose la dernière lettre rafle la cagnotte.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], seul: "Jouer contre l'ordinateur", multi: "py", regle: 3 },
     bm: { txt: "Une syllabe sur la bombe : à tour de rôle, chacun donne un mot qui la contient. Celui qui sèche la prend en pleine face.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], seul: "Jouer contre l'ordinateur", multi: "bm", regle: 10 },
     mm: { txt: "Retrouve tous les mots cachés dans la grille, dans tous les sens.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie", regle: 9 },
@@ -272,6 +272,7 @@
     $("#fjSeul").onclick = () => { fermeFens();
       if (j.act) { location.href = j.url + "#niv/" + niv; return; }
       if (j.id === "ml") return jouerSolo(); ouvreNatif(j.id, { niv }); };
+    $("#fjBot").hidden = !c.bot; $("#fjBot").onclick = () => { fermeFens(); ouvreNatif(j.id, { niv, bot: true }); };   // 06/12 : Mots fléchés contre l'ordinateur
     $("#fjMulti").hidden = !c.multi; $("#fjMulti").onclick = () => { fermeFens(); RT.choisir(c.multi, niv || "normal"); };
     $("#fjRapide").hidden = !c.rapide; $("#fjRapideT").textContent = c.rapide || "";
     $("#fjRapide").onclick = () => { fermeFens(); if (j.act) location.href = j.url + "#rapide/" + (niv || "normal"); else lanceCourse("cquick"); };
@@ -300,7 +301,7 @@
     SS.set("mp-jeu-encours", "");
     $("#finPop").src = o.bon ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp";
     $("#finT").textContent = o.titre; $("#finS").textContent = o.score != null ? pts(o.score) : ""; $("#finN").innerHTML = o.texte || ""; $("#finM").innerHTML = o.detail || "";
-    $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv }); if (o.bon) { confettis(80); SONS.victoire(); } else SONS.perdu();
+    $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv, bot: !!o.bot }); if (o.bon) { confettis(80); SONS.victoire(); } else SONS.perdu();
     ouvreFen("#fin");
   }
   let FIN_REJOUER = null;
