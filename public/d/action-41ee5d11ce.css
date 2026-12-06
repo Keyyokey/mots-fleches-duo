@@ -632,3 +632,20 @@ body {
 
 /* 05/12 : disposition équilibrée — l'espace libre se répartit entre la carte du mot, le plateau et les commandes ; commandes centrées ensemble */
 
+
+/* ===== 06/12 : Tranche-mots — cases de syllabes plus grandes, case attendue qui palpite, zone de jeu avec un sol lumineux ===== */
+.tm-slots { gap: 8px; }
+.tm-slots span { min-width: 64px; height: 54px; padding: 0 10px; border-radius: 15px; font-size: 1.5rem; background: rgba(0, 0, 0, 0.2); border: 2px solid rgba(255, 255, 255, 0.16); }
+.tm-slots span.suiv { border: 3px dashed var(--act); color: var(--act); animation: tmsuiv 1.4s ease-in-out infinite; }
+@keyframes tmsuiv { 50% { box-shadow: 0 0 0 5px rgba(255, 210, 63, 0.18); transform: translateY(-2px); } }
+.tm-slots span.ok { box-shadow: inset 0 -5px 0 #1a8f84; }
+.tm-zone { border: 2px solid rgba(255, 255, 255, 0.07); background: radial-gradient(70% 45% at 50% 108%, rgba(255, 210, 63, 0.2), transparent 70%), radial-gradient(90% 70% at 50% 100%, #4a2a6e 0%, #2b1546 72%); }
+.tm-zone::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1.5px, transparent 1.6px); background-size: 26px 26px; -webkit-mask-image: linear-gradient(#000, transparent 75%); mask-image: linear-gradient(#000, transparent 75%); pointer-events: none; }
+.tm-zone::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: 0; height: 4px; border-radius: 4px 4px 0 0; background: linear-gradient(90deg, transparent, #ffd23f, transparent); opacity: 0.55; pointer-events: none; }
+.tm-zone canvas { z-index: 1; }
+.tm-msg { z-index: 2; white-space: normal; width: max-content; max-width: 88%; text-align: center; line-height: 1.15; }
+@media (max-height: 680px) {
+  .tm-def span { font-size: 1.3rem; }
+  .tm-slots span { min-width: 58px; height: 46px; font-size: 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) { .tm-slots span.suiv { animation: none; } }

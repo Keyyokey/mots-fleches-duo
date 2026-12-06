@@ -6,9 +6,9 @@
   "use strict";
   const $ = s => document.querySelector(s), A = window.ACT, M = window.MG_MOTS || {};
   const NIV = {
-    facile: { src: ["facile"], min: 2, max: 3, piege: 0.3, r: 46, nb: 4, tous: 0.95, vit: 0.78 },
-    normal: { src: ["normal"], min: 2, max: 4, piege: 0.45, r: 42, nb: 5, tous: 0.7, vit: 0.95 },
-    difficile: { src: ["difficile", "normal"], min: 3, max: 5, piege: 0.55, r: 38, nb: 6, tous: 0.55, vit: 1.1 },
+    facile: { src: ["facile"], min: 2, max: 3, piege: 0.3, r: 50, nb: 4, tous: 0.95, vit: 0.78 },
+    normal: { src: ["normal"], min: 2, max: 4, piege: 0.45, r: 46, nb: 5, tous: 0.7, vit: 0.95 },
+    difficile: { src: ["difficile", "normal"], min: 3, max: 5, piege: 0.55, r: 42, nb: 6, tous: 0.55, vit: 1.1 },
   };
   const DUREE = 90, COUL = [["#2ec4b6", "#1a8f84", "#fff"], ["#ff6b6b", "#c94a4a", "#fff"], ["#8b5cf6", "#6236c9", "#fff"], ["#ffa94d", "#d07a22", "#3d1f00"], ["#ffd23f", "#c79a00", "#3b1d5c"]];
   const cv = $("#cv"), ctx = cv.getContext("2d"), zone = $("#zone");
@@ -39,7 +39,7 @@
   function peintSlots() { [...$("#slots").children].forEach((e, j) => { e.className = j < G.k ? "ok" : j === G.k ? "suiv" : ""; e.textContent = j < G.k ? G.mot.s[j] : j === G.k ? "?" : ""; }); }
 
   function lance(txt) { if (A.SON.app && Math.random() < .5) A.SON.app();
-    const r = G.c.r, x = hasard(r + 10, W - r - 10), cible = hasard(0.5, 0.82) * H, g = H * 1.05 * G.vit * G.vit;
+    const r = Math.round(G.c.r * Math.max(0.92, Math.min(1.15, W / 370))), x = hasard(r + 10, W - r - 10), cible = hasard(0.5, 0.82) * H, g = H * 1.05 * G.vit * G.vit;
     const vy = -Math.sqrt(2 * g * cible), tVol = -2 * vy / g, vx = (hasard(W * 0.25, W * 0.75) - x) / tVol;
     const co = COUL[Math.floor(Math.random() * COUL.length)];
     G.bulles.push({ x, y: H + r, vx, vy, g, r, txt, co, rot: hasard(-0.4, 0.4), vr: hasard(-0.6, 0.6), mort: false });
@@ -129,7 +129,8 @@
     ctx.fillStyle = co[1]; ctx.beginPath(); ctx.arc(0, 4, r, 0, 6.283); ctx.fill();
     ctx.fillStyle = co[0]; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.ellipse(-r * 0.35, -r * 0.42, r * 0.32, r * 0.18, -0.6, 0, 6.283); ctx.fill();
-    if (txt) { ctx.fillStyle = co[2]; ctx.font = "1000 " + Math.round(r * (txt.length > 3 ? 0.62 : 0.74)) + "px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(255,255,255,.38)"; ctx.beginPath(); ctx.arc(0, 0, r - 1.5, 0, 6.283); ctx.stroke();
+    if (txt) { ctx.fillStyle = co[2]; let fs = Math.round(r * 0.78); ctx.font = "1000 " + fs + "px Nunito, system-ui, sans-serif"; const lw = ctx.measureText(txt).width; if (lw > r * 1.55) { fs = Math.floor(fs * r * 1.55 / lw); ctx.font = "1000 " + fs + "px Nunito, system-ui, sans-serif"; } ctx.textAlign = "center"; ctx.textBaseline = "middle";
       if (co[2] === "#fff") { ctx.shadowColor = "rgba(20,8,40,.45)"; ctx.shadowOffsetY = 2; ctx.shadowBlur = 2; } ctx.fillText(txt, 0, 1); }
     ctx.restore();
   }
@@ -147,7 +148,7 @@
       for (let i = 1; i < n; i++) { const p = G.trace[i - 1], q = G.trace[i], k = i / n; ctx.strokeStyle = "rgba(255,243,223," + (0.25 + 0.75 * k) + ")"; ctx.lineWidth = 2 + 9 * k; ctx.shadowColor = "#ffd23f"; ctx.shadowBlur = 12; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
       ctx.restore();
     }
-    for (const t of G.textes) { ctx.save(); ctx.globalAlpha = Math.max(0, t.v); ctx.fillStyle = t.coul; ctx.font = "1000 22px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.shadowColor = "rgba(20,8,40,.6)"; ctx.shadowBlur = 4; ctx.fillText(t.t, t.x, t.y); ctx.restore(); }
+    for (const t of G.textes) { ctx.save(); ctx.globalAlpha = Math.max(0, t.v); ctx.fillStyle = t.coul; ctx.font = "1000 24px Nunito, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.shadowColor = "rgba(20,8,40,.7)"; ctx.shadowBlur = 5; const dm = ctx.measureText(t.t).width / 2 + 8, tx = Math.max(dm, Math.min(W - dm, t.x)), ty = Math.max(28, t.y); ctx.fillText(t.t, tx, ty); ctx.restore(); }
   }
   // ---------- 29/11 : à plusieurs — même définition pour tous ; le premier qui écrit le mot gagne le point, puis tout le monde passe au suivant
   function joueMulti(code, bande, fini) {

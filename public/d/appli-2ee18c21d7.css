@@ -3544,3 +3544,8 @@ body.plein #v-ml .zone {
 .jeu-mg .mg-rail.g, .jeu-mg .mg-rail.d { background: radial-gradient(ellipse 8px 80px at 50% var(--p), #fff, #ffd23f 35%, transparent 70%); }
 .jeu-mg .mg-onde { width: 76px; height: 76px; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.85), 0 0 18px rgba(255, 210, 63, 0.7), inset 0 0 14px rgba(255, 210, 63, 0.6); }
 .jeu-mg .mg-etin { width: 10px; height: 10px; }
+/* ===== 06/12 : Mots fléchés — le mot mystère tient sur une ligne : l'intitulé à gauche, les cases à droite ===== */
+.jeu-fl .fl-myst { flex-wrap: nowrap; gap: 3px; margin: 0 10px 6px; }
+.jeu-fl .fl-myst small { width: auto; flex: 0 1 auto; min-width: 0; max-width: 40%; margin-right: 6px; text-align: left; font-size: 0.82rem; line-height: 1.15; }
+.jeu-fl .fl-myst span { flex: none; width: clamp(20px, 7vw, 28px); height: clamp(24px, 8.4vw, 32px); font-size: clamp(0.9rem, 4vw, 1.1rem); }
+@media (max-height: 700px) { .jeu-fl .fl-myst small { font-size: 0.76rem; } .jeu-fl .fl-myst span { width: clamp(20px, 6.6vw, 26px); height: 26px; } }
