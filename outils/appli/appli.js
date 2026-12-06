@@ -409,6 +409,7 @@
     if (MES_SALONS.length) h = '<section class="sl-mes"><h2 class="titre-s sl-titre">Mes salons ' + nb(MES_SALONS.length) + '</h2><p class="sl-aide">Touche un salon pour voir ses joueurs.</p><div class="salons">' + MES_SALONS.map(x => '<button type="button" class="' + (x.code === RT.salon() ? "on" : "") + '" data-s="' + esc(x.code) + '"><span class="sl-ini" aria-hidden="true">' + esc((x.name || "?").replace(/^(salon|famille)\s+(de\s+)?/i, "").slice(0, 1).toUpperCase()) + "</span><span class=\"sl-st\"><b>" + esc(x.name) + "</b><small>" + (x.role === "owner" ? "ton salon" : "membre") + (x.live ? " · " + x.live + " en ligne" : "") + "</small></span>" + (x.code === RT.salon() ? '<span class="sl-ok" aria-label="salon choisi">' + RT.icone("juste") + "</span>" : "") + "</button>").join("") + "</div>" +
       '<div class="ligne-btn sl-2"><button class="btn" id="sCree" type="button">' + RT.icone("plus") + 'Créer</button><button class="btn" id="sRejoint" type="button">' + RT.icone("cle") + "Rejoindre</button></div></section>" + h;
     if (cur && cur.role !== "owner") h += '<button class="sl-quitte" id="sQuitte" type="button">Quitter le salon « ' + esc(cur.name) + " »</button>";
+    if (cur && cur.role === "owner") h += '<button class="sl-quitte" id="sSuppr" type="button">Supprimer le salon « ' + esc(cur.name) + " »</button>";
     box.innerHTML = h;
     const sd = $("#sDefi"); if (sd) sd.onclick = () => choixJeu();
     $$("#salonCorps [data-d]").forEach(b => b.onclick = () => choixJeu([b.dataset.d]));
@@ -419,10 +420,20 @@
     $("#sRejoint").onclick = () => formRejoindre("", "");
     // 03/12 : quitter le salon avec une fenêtre de confirmation (plus de confirm() du navigateur)
     const sq = $("#sQuitte"); if (sq) sq.onclick = () => {
+      $("#fqsT").textContent = "Quitter le salon"; $("#fqsGo").textContent = "Confirmer, quitter";
       $("#fqsTxt").textContent = "Voulez-vous vraiment quitter ce salon ? (« " + cur.name + " »)"; $("#fqsErr").textContent = ""; ouvreFen("#fenQuitSalon");
       $("#fqsGo").onclick = async () => { const b = $("#fqsGo"); b.disabled = true;
         try { const r = await api("sleave", { salon: cur.code }); fermeFens(); bulle(r.msg); RT.setSalon(""); MES_SALONS = null; await chargeSalon(); RT.maj(); }
         catch (e) { $("#fqsErr").textContent = e.message || "Impossible de quitter le salon pour le moment."; }
+        finally { b.disabled = false; } };
+    };
+    // 06/12 : le responsable peut supprimer son salon (même fenêtre de confirmation que « Quitter »)
+    const ss = $("#sSuppr"); if (ss) ss.onclick = () => {
+      $("#fqsT").textContent = "Supprimer le salon"; $("#fqsGo").textContent = "Confirmer, supprimer";
+      $("#fqsTxt").textContent = "Voulez-vous vraiment supprimer le salon « " + cur.name + " » ? Tous ses membres en perdront l'accès et le code d'accès ne marchera plus. C'est définitif."; $("#fqsErr").textContent = ""; ouvreFen("#fenQuitSalon");
+      $("#fqsGo").onclick = async () => { const b = $("#fqsGo"); b.disabled = true;
+        try { const r = await api("sdelete", { salon: cur.code }); fermeFens(); bulle(r.msg); RT.setSalon(""); MES_SALONS = null; await chargeSalon(); RT.maj(); }
+        catch (e) { $("#fqsErr").textContent = e.message || "Impossible de supprimer le salon pour le moment."; }
         finally { b.disabled = false; } };
     };
   }
