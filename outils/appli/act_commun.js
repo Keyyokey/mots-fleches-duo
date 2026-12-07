@@ -30,7 +30,8 @@
     app: () => vrai("app", () => {}, 0.45),   // 30/11 : une bulle apparaît (Tranche-mots)
     bon: () => vrai("bon", () => { bip(660, 0.09, "triangle", 0.14); setTimeout(() => bip(990, 0.12, "triangle", 0.12), 70); }),
     mot: () => vrai("mot", () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => bip(f, 0.14, "triangle", 0.12), i * 80))),
-    faux: () => vrai("faux", () => bip(180, 0.25, "sawtooth", 0.09, 90), 0.8),
+    faux: () => vrai("faux", () => bip(180, 0.25, "sawtooth", 0.09, 90), CFG && CFG.cle === "vraifaux" ? 1.7 : 0.8),   // 07/12 : buzzer de Vrai ou faux remis au niveau du « ok » (il était 7 dB plus bas)
+    buzzer: () => vrai("buzzer", () => bip(140, 0.6, "sawtooth", 0.1, 70), 1.9),   // 07/12 : partie perdue (buzzer grave et plus long)
     coupe: () => vrai("coupe", () => bip(900, 0.07, "square", 0.04, 300), 0.5),
     tic: () => vrai("tic", () => bip(1200, 0.03, "sine", 0.05)),
     tictac: () => vrai("tictac", () => [0, 300, 600, 900].forEach(t => setTimeout(() => bip(1200, 0.03, "sine", 0.05), t)), 0.8),
@@ -134,7 +135,7 @@
     $("#finRec").innerHTML = nouveau && sc > 0 ? (window.RT ? RT.icone("trophee") + " " : "") + "Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
     $("#finPop").src = sc > 0 ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp";
     $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo dans l'appli (Profil) pour gagner des points au classement.";
-    ouvre("fin"); if (nouveau && sc > 0) SON.victoire(); else SON.fin();
+    ouvre("fin"); if (nouveau && sc > 0) SON.victoire(); else if (CFG.finBuzzer) SON.buzzer(); else SON.fin();   // 07/12 : Vrai ou faux sans record = buzzer de fin
     if (!ME) return;
     // la partie doit avoir été ouverte au serveur ; on attend un instant si la réponse de départ n'est pas encore arrivée
     for (let i = 0; i < 20 && !GID; i++) await new Promise(r => setTimeout(r, 150));

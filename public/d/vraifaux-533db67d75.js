@@ -59,7 +59,7 @@
   // Une mauvaise réponse bloque le joueur jusqu'au mot suivant. Si tout le monde se trompe (ou le temps passe), personne ne marque.
   function joueMulti(code, bande, fini) {
     G = { multi: true, i: -1, attente: true, score: 0 }; $("#combo").textContent = ""; $("#mot").textContent = "…"; $("#cor").textContent = "";
-    PARTIE.ouvre(code, { bande, ou: "vf",
+    PARTIE.ouvre(code, { bande, ou: "vf", buzzer: true,
       manche(item, i, v) {
         G.i = i; G.attente = false; G.rate = false; G.cur = { t0: performance.now() - (v.depuis || 0), duree: v.duree || 7000 };
         const carte = $("#carte"); carte.className = "vf-carte entre"; $("#verdict").className = "vf-verdict"; $("#mot").textContent = item.montre; $("#cor").textContent = "";
@@ -90,6 +90,6 @@
     cle: "vraifaux", txt: "Un mot s'affiche : est-il bien écrit ? Réponds avant la fin de la barre.", nom: "Vrai ou faux",
     regles: ["Un mot s'affiche : est-il <b>bien écrit</b>" + A.N + "?", "Touche <b>Juste</b> ou <b>Faux</b> avant la fin de la barre.", "3 vies. 5 bonnes réponses d'affilée : tes points comptent double, jusqu'à ×4."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
-    demarre, multi: "vf", joueMulti,
+    demarre, multi: "vf", joueMulti, finBuzzer: true,
   });
 })();

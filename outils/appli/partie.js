@@ -64,7 +64,7 @@
     // 07/12 : partie finie → plus de fenêtre « Partie en cours » si l'on actualise la page sur l'écran de fin
     try { const o = JSON.parse(sessionStorage.getItem("mp-jeu-encours") || "null"); if (o && o.partie && String(o.partie).toUpperCase() === String(P.code).toUpperCase()) sessionStorage.setItem("mp-jeu-encours", ""); } catch (e) {}
     if (P.cb.fin) P.cb.fin(v);
-    const tri = v.joueurs.slice().sort((a, b) => (b.name === v.gagnant) - (a.name === v.gagnant) || b.pts - a.pts), gagne = v.gagnant === m; bruit(gagne ? "victoire" : "perdu");
+    const tri = v.joueurs.slice().sort((a, b) => (b.name === v.gagnant) - (a.name === v.gagnant) || b.pts - a.pts), gagne = v.gagnant === m; bruit(gagne ? "victoire" : P.cb.buzzer ? "buzzer" : "perdu", P.cb.buzzer && !gagne ? 1.9 : undefined);   // 07/12 : Vrai ou faux perdu = buzzer
     let v2 = $("#paFin"); if (!v2) { v2 = document.createElement("div"); v2.id = "paFin"; v2.className = "rt-voile"; document.body.appendChild(v2); }
     v2.hidden = false;
     v2.innerHTML = '<div class="rt-f pa-fin"><div class="rt-tete"><img src="' + (gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp") + '" alt="" width="96" height="96"><h2>' +
