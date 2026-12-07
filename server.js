@@ -1706,6 +1706,10 @@ async function api(req, res, route) {
     statAdd(game + ":finie");
     let pts = Math.max(0, Math.min(800, Math.round(Number(b.pts) || 0)));
     if (game === "poker" || game === "mot") return out(200, { ok: true, add: 0, refus: "points non attribués par cette voie", pts: p.pts });   // aucun de ces jeux n'envoie de points ici
+    // 07/12 (audit) : seules les anciennes pages de jeu (fermées le 29/11) envoyaient leurs points ici ; l'appli passe par act/pt/mlp/bombe.
+    // Sans ce refus, deux appels suffisaient pour s'ajouter 1 600 points bruts (classement du jour, couronnes), même en Culture générale
+    // qu'on ne peut plus jouer. Si une ancienne page rouvre, retirer son jeu de cette liste.
+    if (/^(fleches|rond|meles|culture|magnetico|sudoku)$/.test(game)) return out(200, { ok: true, add: 0, refus: "ancienne page fermée", pts: p.pts });
     if (b.solo) {
       const k = game + ":" + gid, t = p.tk && p.tk[k];
       if (!t || Date.now() - t < SOLO_MIN_MS) return out(200, { ok: true, add: 0, refus: "partie non vérifiée", pts: p.pts });

@@ -80,3 +80,25 @@ Vérification en ligne impossible depuis cette session (motipop.fr refusé par l
 - Commentaire périmé dans server.js (au-dessus de l'appel à versAppli) : il dit que les anciennes pages s'ouvrent encore depuis l'appli grâce au cookie mp_appli, alors que versAppli ignore ce cookie. Sans effet, laissé tel quel.
 
 Prochain thème : 03/12 — Mots mêlés.
+
+
+## 07/12/2026 — Culture générale
+
+**Constat** : comme le Tourniquet, la Culture générale n'est plus jouable depuis le 29/11 : /culture, /CODE/culture et /culture?theme=… renvoient vers /appli (302), public/cg.html n'est plus servi (/cg.html → 404), et l'appli n'a pas de Culture générale. L'audit a donc porté sur ce qui reste côté serveur (points, tirage des questions, /d/cg-index.js, /api/cg/q).
+L'audit des Mots mêlés du 03/12 n'a pas eu lieu (un seul audit sauté : pas rattrapé en entier) ; `meles_sens_recensement.js` et `meles_repartition.js` passent.
+
+Suite complète avant : 26 réussis, 1 en échec (appli.js, test périmé). Après : 28 réussis (dont le nouveau test), 0 en échec ; `node --check server.js` OK.
+
+### Bug trouvé et corrigé
+1. **Points gratuits par l'ancienne voie des pages fermées (server.js, route /api/p/score).** Les anciennes pages de jeu envoyaient leurs points par /api/p/score ; elles sont fermées et l'appli passe par d'autres voies (act, pt, mlp, bombe), mais la route acceptait toujours les points. N'importe quel compte pouvait s'ajouter jusqu'à 1 600 points bruts par « partie » (40 par heure), même en Culture générale qu'on ne peut plus jouer, et donc prendre la tête du classement du jour ou de la semaine et la couronne. Reproduire (ancien code) : créer un compte, `POST /api/p/solo {game:"culture", op:"put", doc:{solo:true, gid:"abc123"}}`, attendre 20 s, `POST /api/p/score {game:"culture", gid:"abc123", solo:true, pts:800, level:"difficile"}` → `add: 1045.5, brut: 1600`. Corrigé : la route refuse les jeux des anciennes pages (fleches, rond, meles, culture, magnetico, sudoku) comme elle refusait déjà poker et mot (« ancienne page fermée »). Aucun point déjà gagné n'est touché. Si une ancienne page rouvre, retirer son jeu de la liste.
+
+Test ajouté : outils/tests/score_anciennes_pages.js (0/7 sur l'ancien code, 7/7 après).
+À noter : au 1er passage après correction, pays.js a échoué sans message (délai de 5 min dépassé ?) ; il passe seul deux fois de suite (10/10) et dans la suite finale : test instable à regarder à l'audit des tests du 11/01.
+Tests mis à jour : score_motipop.js (la partie de test passe maintenant par Vrai ou faux ; l'ancien repli « formule seule » avait une valeur attendue fausse, 57,4 au lieu de 35,6) ; points_controle.js (la « vraie partie solo » par l'ancienne voie doit maintenant rapporter 0) ; appli.js (périmé depuis le 06/12 : le classement s'ouvre sur « Aujourd'hui » avec le podium, le texte « classement est vide » n'apparaît plus).
+
+### Questions pour Juvenal (rien changé)
+- **Points déjà donnés par cette voie** depuis le 29/11 : à vérifier dans /admin (journal des points des jeux fleches/rond/meles/culture/magnetico/sudoku après le 29/11 ; toute partie de ces jeux est forcément fausse puisque les pages étaient fermées). Les retirer ? (rien supprimé)
+- **Restes de la Culture générale** encore servis : /d/cg-index.js, /api/cg/q, les 7 400 questions chargées en mémoire au démarrage (catalog.js), public/cg.html, la fiche « Quiz de culture générale » de seo_pages.js. Inoffensifs ; à garder si la Culture G doit revenir dans l'appli, à retirer sinon (à voir à l'audit performance du 31/12).
+- Même question qu'au 30/11 : recréer la Culture générale dans l'appli ou l'abandonner ? Et le calendrier : Wordflush (10/12) est aussi fermé.
+
+Prochain thème : 10/12 — Wordflush.
