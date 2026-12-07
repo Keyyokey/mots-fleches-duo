@@ -10,9 +10,8 @@ cd "$(dirname "$0")/../.." || exit 1
 export PW="${PW:-playwright}"
 FILTRE="${1:-}"
 # pas des tests : faux_upstash.js (outil pour sauvegardes.js), (trace de mise au point),
-# wordflush_mobile_phases.js (fait des captures d'écran, ne vérifie rien) ;
-MJ_JEUX="fleches magnetico rond meles culture"
-SAUTER="faux_upstash.js wordflush_mobile_phases.js"
+MJ_JEUX="fleches magnetico rond meles"
+SAUTER="faux_upstash.js"
 pkill -9 -f "node server.js" 2>/dev/null; sleep 1
 ADMIN_KEY=test1234567890abcdef PORT=3999 SOLO_MIN_MS=2000 node server.js > /tmp/motipop-3999.log 2>&1 & S1=$!
 PORT=3100 SOLO_MIN_MS=2000 node server.js > /tmp/motipop-3100.log 2>&1 & S2=$!

@@ -8,7 +8,6 @@ const path = require("path");
 const crypto = require("crypto");
 const zlib = require("zlib");
 const { WebSocketServer } = require("ws");
-const makePoker = require("./poker");
 const makeCatalog = require("./catalog");
 
 const PORT = process.env.PORT || 3000;
@@ -133,7 +132,6 @@ async function handleDraw(ws, s, m) {
   const acc = accs.get(ws.room);
   const names = [ws.user]; const opp = normPseudo(m.opp); if (PSEUDO_RE.test(opp) && opp !== ws.user && acc && acc.members[opp]) names.push(opp);
   let hists; try { hists = await histsOf(names); } catch (e) { return reply({ ok: false, msg: MSG_ERR }); }
-  if (game === "culture") return reply({ ok: true, qs: CAT.drawSet(hists, m.theme) });
   const lk = CAT.lkey(game, lvl, m.fmt);
   const adm = CAT.admissible(game, lk, hists);
   const n = Number(m.n) || 0;
@@ -142,7 +140,7 @@ async function handleDraw(ws, s, m) {
   return reply({ ok: true, ref: CAT.pick(adm) });
 }
 async function handleLaunch(ws, s, m) {
-  const id = String(m.id || ""); const game = { fl: "fleches", rond: "rond", meles: "meles", cg: "culture", mg: "magnetico", sd: "sudoku" }[id];
+  const id = String(m.id || ""); const game = { fl: "fleches", rond: "rond", meles: "meles", mg: "magnetico", sd: "sudoku" }[id];
   if (!game) return;
   if (game === "magnetico") return locked1(ws.room, async () => {
     // Magnético : pas de catalogue à vérifier, seulement les joueurs (2 à 4 vrais comptes présents dans le salon)
@@ -163,14 +161,13 @@ async function handleLaunch(ws, s, m) {
     if (!names.every(n => here.has(n))) return;
     const lvl = CAT.level(game, d.level);
     let hists; try { hists = await histsOf(names); } catch (e) { d.blocked = MSG_ERR; d.blockedAt = Date.now(); return publish(ws.room, s, id, d); }
-    if (game === "culture") { if (!CAT.setOk(d.qs, hists, d.theme)) CAT.applyTo(game, d, CAT.drawSet(hists, d.theme)); }
-    else { const cur = CAT.refOf(game, d); const adm = CAT.admissible(game, CAT.lkey(game, lvl, CAT.fmtOf(game, cur)), hists);
+    { const cur = CAT.refOf(game, d); const adm = CAT.admissible(game, CAT.lkey(game, lvl, CAT.fmtOf(game, cur)), hists);
     if (!adm.includes(cur)) {
       if (d.manual || !adm.length) { d.blocked = MSG_NONE; d.blockedAt = Date.now(); return publish(ws.room, s, id, d); }
       CAT.applyTo(game, d, CAT.pick(adm));                                          // le contenu proposé est devenu exclu : nouveau tirage
     } }
-    delete d.blocked; d.wait = false; d.go = Date.now() + 5600; d.started = d.go; if (game !== "meles" && game !== "culture") d.turnStart = d.go; if (game === "culture") { d.qStart = d.go; d.i = 0; }
-    d.msg = game === "culture" ? "Le jeu est lancé ! Répondez en même temps." : game === "meles" ? "Le jeu est lancé ! Le premier qui trouve un mot le prend." : "Le jeu est lancé ! " + d.players[d.turn || 0].name + " commence.";
+    delete d.blocked; d.wait = false; d.go = Date.now() + 5600; d.started = d.go; if (game !== "meles") d.turnStart = d.go;
+    d.msg = game === "meles" ? "Le jeu est lancé ! Le premier qui trouve un mot le prend." : "Le jeu est lancé ! " + d.players[d.turn || 0].name + " commence.";
     publish(ws.room, s, id, d);
   });
 }
@@ -245,7 +242,7 @@ async function handle(ws, m) {
   }
   const s = ws.room && salons.get(ws.room); if (!s) return;
   // table solo (poker contre le robot) : rien d'autre n'y est stocké — sinon une connexion sans compte pourrait remplir la mémoire du serveur
-  if (ws.solo && m.t !== "pk" && m.t !== "presence") return send(ws, { t: "ack", req: m.req, ok: false, code: "permission_denied" });
+  if (ws.solo && m.t !== "presence") return send(ws, { t: "ack", req: m.req, ok: false, code: "permission_denied" });
   // chaque action multijoueur revérifie l'accès (un accès retiré coupe immédiatement)
   if (!ws.solo) { const a = accs.get(ws.room); if (!a || !ws.user || !a.members[ws.user]) { s.sockets.delete(ws); ws.room = null; broadcastPeers(s); return send(ws, { t: "error", code: "forbidden", msg: "Tu n'as plus accès à ce salon." }); } }
   if (m.t === "draw") return handleDraw(ws, s, m);
@@ -324,12 +321,6 @@ async function handle(ws, m) {
     st.updated = Date.now(); st._v = (st._v || 0) + 1; s.docs.stats = st; s.touched = Date.now(); scheduleSave(ws.room);
     const msg = { t: "snap", docs: snapshot(s) }; for (const w of s.sockets) send(w, msg);
     return;
-  }
-  if (m.t === "pk") {
-    let who = null; const nm = String(m.name || "").toUpperCase();
-    if (PSEUDO_RE.test(nm) && m.token && (ws.solo || nm === ws.user)) { const p = await getPlayer(nm); if (tokOk(p, m.token)) { who = nm; ensureWallet(p); } }
-    if (!ws.solo && !who) return send(ws, { t: "pkerr", msg: "Connecte-toi pour jouer dans ce salon." });
-    return poker.handle(ws, m, who);
   }
   if (m.t === "presence") {
     const p = m.presence && typeof m.presence === "object" ? m.presence : {};
@@ -985,17 +976,7 @@ function ensureWallet(p) {
   if (p.wk !== wk) { const add = ALLOW(p.wkBet || 0); p.coins = p.coins >= 300 ? p.coins : Math.min(300, p.coins + add); /* la dotation s'arrête à 300 mais ne retire jamais rien */ p.lastAllow = add; p.wk = wk; p.wkBet = 0; }
   return p;
 }
-const poker = makePoker({
-  send,
-  wallet: name => { const p = players.get(name); return p ? ensureWallet(p) : null; },
-  pay: (name, delta) => { const p = players.get(name); if (!p) return; ensureWallet(p); p.coins = Math.max(0, Math.round(p.coins + delta)); if (delta < 0) p.wkBet = (p.wkBet || 0) - delta; savePlayer(name); },
-  points: (name, pts) => { const p = players.get(name); if (p && pts > 0) { addPoints(name, p, "poker", pts); savePlayer(name); } },
-  // cagnotte progressive du salon (Poker V2) : gardée dans la fiche du salon, sauvegardée avec lui
-  jackpot: {
-    get: room => { const s = salons.get(room); return s && s.docs.meta ? Math.max(0, s.docs.meta.jackpot || 0) : 0; },
-    add: (room, n) => { const s = salons.get(room); if (!s) return; s.docs.meta = s.docs.meta || {}; s.docs.meta.jackpot = Math.max(0, (s.docs.meta.jackpot || 0) + n); s.touched = Date.now(); scheduleSave(room); }
-  }
-});
+// 07/12 (Juvenal) : Wordflush supprimé (le moteur poker.js est retiré). Les jetons et la cagnotte des salons restent.
 
 // ---------- 20/11 : MOT DU JOUR (défi du jour, solo) ----------
 // Un mot de 6 ou 7 lettres par jour (heure de Paris), le même pour tous. 6 essais, 1re lettre donnée. Le mot ne quitte jamais
@@ -1938,7 +1919,6 @@ function sendPage(req, res, file) {
 // données lourdes (grilles…) : nom de fichier versionné → mises en cache un an par le navigateur
 const STATIC = { js: "text/javascript; charset=utf-8", json: "application/json", svg: "image/svg+xml", css: "text/css; charset=utf-8", woff2: "font/woff2", webp: "image/webp", png: "image/png" };
 const skinCache = new Map();
-let cgIdx = null;
 const VU_IP = new Map();   // limite : 6 vrais visiteurs par adresse et par jour (mémoire seulement)
 const SUIVI_VUS = new Map();   // visiteur déjà compté pour cette étape aujourd'hui (mémoire seulement, vidée chaque jour)
 function suivi(r, e, v) {
@@ -2190,8 +2170,6 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
   const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
-  // culture générale : index léger des questions (identifiant → type), puis seulement les questions de la partie
-  if (url.pathname === "/d/cg-index.js") { cgIdx = cgIdx || pack(Buffer.from("window.__CGI=" + JSON.stringify(CAT.cgIndex()) + ";window.__CGT=" + JSON.stringify(CAT.THEMES) + ";")); return sendBody(req, res, cgIdx, STATIC.js, "public, max-age=600"); }
   // 06/12 : vrai visiteur = un navigateur qui exécute la page (les robots sans JavaScript ne passent pas ici), une fois par jour
   if (url.pathname === "/api/vu" && req.method === "POST") {
     let body = ""; req.on("data", d => { body += d; if (body.length > 200) req.destroy(); });
@@ -2215,13 +2193,6 @@ function handleHttp(req, res) {
     let body = ""; req.on("data", d => { body += d; if (body.length > 4000) req.destroy(); });
     req.on("end", () => { try { statErr(JSON.parse(body || "{}"), clientIp(req)); } catch {} res.writeHead(204); res.end(); });
     return;
-  }
-  if (url.pathname === "/api/cg/q") {
-    const ids = String(url.searchParams.get("ids") || "").split(",").filter(Boolean).slice(0, 30);
-    const qs = ids.map(id => CAT.CGBY[id]).filter(Boolean);
-    const raw = Buffer.from(JSON.stringify(qs)), gz = /\bgzip\b/.test(req.headers["accept-encoding"] || "");
-    res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=600", vary: "Accept-Encoding", ...(gz ? { "content-encoding": "gzip" } : {}) });
-    return res.end(gz ? zlib.gzipSync(raw) : raw);
   }
   // images des skins (fichiers binaires, gardées en mémoire après la 1re lecture)
   { const sm = url.pathname.match(/^\/d\/skins\/([a-z0-9-]{3,80})\.(jpg|png|webp)$/); if (sm) return sendSkin(req, res, sm[1] + "." + sm[2], sm[2]); }
@@ -2280,9 +2251,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/.well-known/assetlinks.json") { const a = (process.env.ASSETLINKS_JSON || "").trim(); if (!a) { res.writeHead(404, { "content-type": "application/json" }); return res.end("[]"); } res.writeHead(200, { "content-type": "application/json", "cache-control": "public, max-age=3600" }); return res.end(a); }
   if (url.pathname === "/motipop-192.png") { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); return res.end(fs.readFileSync(path.join(__dirname, "public", "d", "motipop-192.png"))); }
   if (url.pathname === "/apple-touch-icon.png" || url.pathname === "/motipop-512.png") { const f = url.pathname === "/motipop-512.png" ? "motipop-512.png" : "motipop-180.png"; res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); return res.end(fs.readFileSync(path.join(__dirname, "public", "d", f))); }
-  if (/^\/(?:[A-Za-z0-9]{5}\/)?culture\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "cg.html"));
   if (/^\/(?:[A-Za-z0-9]{5}\/)?fleches\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "fl.html"));
-  if (/^\/(?:[A-Za-z0-9]{5}\/)?poker\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "poker.html"));
   // 29/11 : l'appli du Play Store (design de l'appli Reddit). Une fois ouverte, l'appareil reste « en mode appli » : l'accueil du site
   // (et celui d'un salon) renvoie vers elle, pour que le bouton Accueil des jeux y ramène. /?site=1 rend le site normal.
   if (url.pathname === "/serpent") { res.writeHead(301, { Location: "/appli" }); return res.end(); }   // 05/12 : Serpent des mots supprimé
@@ -2326,7 +2295,7 @@ wss.on("connection", (ws, req) => {
     ws.q = (ws.q || Promise.resolve()).then(() => { ws.cur = { t: String(m && m.t).slice(0, 12), at: Date.now() }; return handle(ws, m); }).catch(e => { console.error(e); wsDiag.err.unshift({ t: new Date().toISOString(), m: String(m && m.t), e: String(e && e.message || e).slice(0, 160) }); wsDiag.err.length = Math.min(wsDiag.err.length, 15); }).finally(() => { ws.busy--; ws.cur = null; });
   });
   ws.on("close", (code) => { if (ws.room && !ws.solo) { wsDiag.fin.unshift({ t: new Date().toISOString().slice(11, 19), code, duree: Math.round((Date.now() - (ws.joinAt || Date.now())) / 1000) + " s", derniers: (ws.log || []).slice(-5).map(x => x.t) }); wsDiag.fin.length = Math.min(wsDiag.fin.length, 30); }
-    if (ws.counted) { ws.counted = false; const k = (wsByIp.get(ws.ip) || 1) - 1; if (k > 0) wsByIp.set(ws.ip, k); else wsByIp.delete(ws.ip); } poker.gone(ws); LOBBY.gone(ws); const s = ws.room && salons.get(ws.room); if (s) { s.sockets.delete(ws); broadcastPeers(s); if (ws.solo && !s.sockets.size) salons.delete(ws.room); } });
+    if (ws.counted) { ws.counted = false; const k = (wsByIp.get(ws.ip) || 1) - 1; if (k > 0) wsByIp.set(ws.ip, k); else wsByIp.delete(ws.ip); } LOBBY.gone(ws); const s = ws.room && salons.get(ws.room); if (s) { s.sockets.delete(ws); broadcastPeers(s); if (ws.solo && !s.sockets.size) salons.delete(ws.room); } });
   send(ws, { t: "hello", id: ws.pid });
 });
 setInterval(() => {

@@ -4,7 +4,7 @@
 import os, re, glob, hashlib
 D = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(D, "..", ".."))
 PUB = os.path.join(ROOT, "public")
-PAGES = ["fl.html", "mm.html", "rd.html", "cg.html", "mg.html", "md.html", "ml.html", "sd.html", "poker.html", "regles.html", "legal.html"]
+PAGES = ["fl.html", "mm.html", "rd.html", "mg.html", "md.html", "ml.html", "sd.html", "regles.html", "legal.html"]
 def src(n): return open(os.path.join(D, n), encoding="utf8").read()
 def emit(prefix, ext, body):
     h = hashlib.sha1(body.encode()).hexdigest()[:10]
@@ -17,7 +17,7 @@ u_skjs, u_skcss, u_jeu, u_ico = emit("sk", "js", SK_JS), emit("sk", "css", SK_CS
 u_theme = emit("theme", "css", src("theme.css"))   # style D (28/11) : chargé en dernier, juste avant </head>, sur les pages de jeu
 u_thac = emit("theme-accueil", "css", src("theme_accueil.css"))
 u_thpg = emit("theme-pages", "css", src("theme_pages.css"))   # style D des pages Règles, Mentions légales et Solution (étape 8)   # style D de la page d'accueil (étape 4)
-JEUX = {"fl.html", "mm.html", "rd.html", "cg.html", "mg.html", "md.html", "ml.html", "sd.html", "poker.html"}
+JEUX = {"fl.html", "mm.html", "rd.html", "mg.html", "md.html", "ml.html", "sd.html"}
 H = "[0-9a-f]{10}"
 # icônes dessinées (public/d/icons.js, source unique) : copie à empreinte pour toutes les pages
 u_mj = emit("mj", "js", src("mj.js"))

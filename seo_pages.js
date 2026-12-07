@@ -41,16 +41,7 @@ const P = {
       ["Qu'est-ce qu'une syllabe piège ?", "Une syllabe qui ne fait pas partie du mot. Il n'y en a aucune en Facile, une en Normal et deux en Difficile."],
       ["Le jeu est-il gratuit ?", "Oui, entièrement gratuit et sans téléchargement."]]
   },
-  "cg.html": {
-    title: "Quiz de culture générale gratuit en ligne — Motipop",
-    h1: "Quiz de culture générale",
-    intro: "Plus de 7 400 questions de culture générale : photos à reconnaître, histoire, géographie, calcul mental, casse-tête et questions où chacun donne sa réponse.",
-    body: ["Chaque partie compte 10 questions mélangées, 20 secondes par question et 4 réponses au choix. Plus tu réponds vite, plus tu gagnes de points.",
-      "Choisis un thème si tu préfères : nourriture, animaux, pays et drapeaux, fromages de France, pâtisseries… Et à deux, vous avez les mêmes questions au même moment."],
-    faq: [["Combien de questions par partie ?", "10 questions : 3 avec une image, 2 de culture, 2 calculs, 2 casse-tête et 1 question où chacun tape sa réponse."],
-      ["Peut-on choisir un thème ?", "Oui : tout mélangé, nourriture, animaux, pays et drapeaux, et plusieurs séries de photos."],
-      ["Le quiz est-il adapté aux seniors ?", "Oui : grandes photos, gros boutons, et aucune inscription obligatoire."]]
-  },
+
   "md.html": {
     title: "Mot du jour : trouve le mot en 6 essais, gratuit — Motipop",
     h1: "Le mot du jour",
@@ -60,16 +51,6 @@ const P = {
     faq: [["À quelle heure change le mot du jour ?", "À minuit, heure de Paris. Tout le monde a le même mot pendant la journée."],
       ["Combien d'essais a-t-on ?", "6 essais. Chaque essai doit être un vrai mot français."],
       ["Peut-on partager son résultat ?", "Oui, en petits carrés de couleur, sans dévoiler le mot, par WhatsApp ou par message."]]
-  },
-  "poker.html": {
-    title: "Wordflush : le poker avec des lettres, gratuit — Motipop",
-    h1: "Wordflush, le poker des mots",
-    intro: "Wordflush mélange le poker et les jeux de mots : forme le meilleur mot avec tes 2 lettres cachées et celles du milieu, mise et bluffe pour remporter le pot.",
-    body: ["Chacun reçoit 2 lettres cachées, l'Académicien retourne ensuite 5 lettres au milieu, en deux fois. À chaque tour, tu mises ou tu t'arrêtes. À la fin, le meilleur mot gagne.",
-      "On joue uniquement avec des jetons fictifs, offerts chaque semaine : aucun argent réel n'est misé ni gagné."],
-    faq: [["Joue-t-on avec de l'argent ?", "Non, uniquement avec des jetons fictifs, qui ne s'achètent pas et n'ont aucune valeur."],
-      ["Combien de lettres a-t-on pour former un mot ?", "2 lettres cachées à toi et 5 lettres communes au milieu : jusqu'à 7 lettres."],
-      ["Peut-on jouer contre l'ordinateur ?", "Oui, contre le robot Léo, ou contre tes amis."]]
   }
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

@@ -102,3 +102,11 @@ Tests mis à jour : score_motipop.js (la partie de test passe maintenant par Vra
 - Même question qu'au 30/11 : recréer la Culture générale dans l'appli ou l'abandonner ? Et le calendrier : Wordflush (10/12) est aussi fermé.
 
 Prochain thème : 10/12 — Wordflush.
+
+### 07/12 (suite, à la demande de Juvenal) — Wordflush et Culture générale supprimés
+Réponse de Juvenal : « supprime Wordflush et Culture générale, garde les questions et photos dans le PC ».
+- Sauvegarde envoyée à Juvenal avant suppression : Culture_generale_Motipop.zip (7 459 questions en Excel et JSON, liens et crédits des 4 076 photos Wikimedia, programme telecharger_photos.py pour les récupérer sur le PC, scripts de fabrication). Les photos n'étaient pas sur le serveur (liens Wikimedia) ; tout reste aussi dans l'historique git.
+- Retirés : public/poker.html, poker.js (moteur), public/cg.html, public/d/culture-*.js (questions), outils/culture/, outils/culture_*.{js,txt}, outils/wordflush_v3/, tests Wordflush et Culture (dont ceux de outils/tests/ancien/). server.js : moteur poker et messages « pk », routes /api/cg/q et /d/cg-index.js, tirage et lancement des parties de culture ; catalog.js démarre sans fichier de questions ; seo_pages.js et partage.py sans cg.html ni poker.html.
+- Gardés exprès : poker_mots.txt (dictionnaire du Mot du jour), jetons et cagnotte des salons, points et historique déjà gagnés à ces jeux (noms dans les classements et fiches), redirections /culture, /poker, /wordflush → /appli (anciens liens partagés).
+- Test ajouté : outils/tests/jeux_supprimes.js (12/12). Suite complète : 28 réussis, 0 en échec ; `node --check server.js` OK.
+- Calendrier des audits : le thème du 10/12 (Wordflush) n'a plus d'objet.

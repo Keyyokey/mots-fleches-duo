@@ -7,7 +7,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = r
 module.exports = function (root) {
   const D = path.join(root, "public", "d");
   const load = (prefix, key) => {
-    const f = fs.readdirSync(D).find(x => x.startsWith(prefix) && x.endsWith(".js"));
+    const f = fs.readdirSync(D).find(x => x.startsWith(prefix) && x.endsWith(".js")); if (!f) return [];   // 07/12 : Culture générale supprimée (plus de fichier culture-…)
     const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(D, f), "utf8"), ctx);
     return ctx.window[key] || [];
   };
@@ -55,7 +55,7 @@ module.exports = function (root) {
   const cgIndex = () => { const o = {}; CG.forEach(q => (o[KINDOF[q.id]] = o[KINDOF[q.id]] || []).push(q.id)); return o; };
   // revérification au lancement : une question déjà vue par un participant est remplacée si une question neuve existe
   function setOk(qs, hists, th) { if (!Array.isArray(qs) || qs.length !== NQ || new Set(qs).size !== NQ || !qs.every(id => canon.culture[id])) return false; let adm = admissible("culture", "all", hists); if (theme(th)) { const T = new Set(THEMES[th]); if (!qs.every(id => T.has(id))) return false; adm = adm.filter(id => T.has(id)); } return adm.length < NQ ? qs.filter(id => adm.includes(id)).length >= adm.length : qs.every(id => adm.includes(id)); }
-  const GAMES = ["fleches", "rond", "meles", "culture", "sudoku"];
+  const GAMES = ["fleches", "rond", "meles", "sudoku"];   // 07/12 : Culture générale supprimée
   // référence du contenu d'une partie (document du salon)
   const refOf = (game, d) => game === "fleches" ? d.grid : game === "rond" || game === "sudoku" ? d.pid : game === "culture" ? (d.qs || []).join(",") : (d.level + ":" + d.mid);
   const level = (game, l) => (LVL[game] || {})[l] || null;
