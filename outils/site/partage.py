@@ -104,7 +104,9 @@ _DON = os.path.join(os.path.dirname(_AP), "donnees")
 _hist = {l.split("|")[0]: l.rstrip("\n").split("|", 2) for l in open(os.path.join(_DON, "pays_histoires.txt"), encoding="utf8") if l.strip() and not l.startswith("#")}
 _pays = [{"n": x["nom"], "i": x["iso"], "v": int(_hist[x["iso"]][1]), "h": _hist[x["iso"]][2]} for x in _json2.load(open(os.path.join(_DON, "pays.json"), encoding="utf8"))["pays"]]
 u_pays = emit("pays-donnees", "js", "window.PAYS=" + _json2.dumps(_pays, ensure_ascii=False, separators=(",", ":")) + ";")
-u_jeux = [u_pays] + [emit(n.replace("_", "-"), "js", open(os.path.join(_AP, n + ".js"), encoding="utf8").read()) for n in ("meles_gen", "fleches_mots", "jeu_mg", "jeu_mm", "jeu_fl", "jeu_bm", "jeu_py")]
+# 07/12 : Bombe à mots — décor de la table (personnages, effets, chiffres, craie) : manifeste des images public/d/bt-*.webp
+u_bt = emit("bt-manifeste", "js", "window.BT=" + open(os.path.join(os.path.dirname(_AP), "bombe", "table", "manifeste.json"), encoding="utf8").read() + ";")
+u_jeux = [u_pays, u_bt] + [emit(n.replace("_", "-"), "js", open(os.path.join(_AP, n + ".js"), encoding="utf8").read()) for n in ("meles_gen", "fleches_mots", "jeu_mg", "jeu_mm", "jeu_fl", "jeu_bm", "jeu_py")]
 _h = open(os.path.join(_AP, "appli.html"), encoding="utf8").read().replace("{{DATA}}", _json2.dumps(_adata)).replace("{{JEUX}}", "\n".join('<script src="' + u + '"></script>' for u in u_jeux)).replace("{{CSS}}", u_acss).replace("{{JS}}", u_ajs).replace("{{LOGO}}", u_alogo).replace("{{RT}}", u_rt).replace("{{PA}}", u_pa).replace("{{SONS}}", u_sons)
 _h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", "\u00a0\\1", _h)   # espaces insécables avant ! ? : ; dans les textes
 open(os.path.join(PUB, "appli.html"), "w", encoding="utf8").write(_h)

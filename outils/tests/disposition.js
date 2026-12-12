@@ -29,7 +29,7 @@ const JEUX = {
                   ".n": [6.5, "numéros du mot mystère dans le coin des cases (à décider par Juvenal : 12 px cacheraient la lettre)"] } },
   mm: { nom: "Mots mêlés", zone: "#v-jeu", lettres: ".mm-c, .mm-mots span", importants: ".mm-c, .mm-mots span, .ico, .score" },
   py: { nom: "Pays mystère", zone: "#v-jeu", lettres: "#pyMot span", importants: ".k, .ico, .score, .py-av, #pyCadre, #pyMot span:not(.neuf)" },   // .neuf : lettre qui vole depuis l'avatar de son auteur (animation),
-  bm: { nom: "Bombe à mots", zone: "#v-jeu", lettres: "#bmSyl, .bm-saisie span:not(.vide)", importants: ".k, .ico, .score, .bm-av, .bm-nom, .bm-chrono, .bm-pancarte, .bm-bulle, .bm-vies" },
+  bm: { nom: "Bombe à mots", zone: "#v-jeu", lettres: ".bt-champ:not(.vide)", importants: ".k, .ico, .score, .bt-pseudo, .bt-vies, .bt-pts, .bt-ardoise, .bt-perso img, .bt-champ", mobiles: ".bt-vole, .bt-vol, .bt-boom, .bt-suie, .bt-poussiere", cadreMobiles: "#bt" },
 };
 
 // mesure faite dans la page : renvoie la liste des défauts

@@ -26,13 +26,16 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   ok(await a.isVisible(".jeu-bm") && await b.isVisible(".jeu-bm"), "les deux joueurs arrivent dans l'arène de la bombe");
   await sleep(5500);
   const v = await a.evaluate(() => PARTIE.etat()); ok(v && v.mode === "bombe" && v.syl && v.tour, "partie lancée : syllabe " + (v && v.syl) + ", au tour de " + (v && v.tour));
-  ok(await a.textContent("#bmAdv .bm-nom") === J.B.name && await b.textContent("#bmAdv .bm-nom") === J.A.name, "chacun voit l'autre en face (nom)");
+  ok(await a.textContent("#btNomAdv") === J.B.name && await b.textContent("#btNomAdv") === J.A.name, "chacun voit l'autre en face (nom)");
+  { const perso = (pg, k) => pg.evaluate(k => (document.querySelector("#btP" + k + " img").src.match(/\/bt-([a-z]+)-/) || [])[1], k);
+    const a0 = await perso(a, 0), a1 = await perso(a, 1), b0 = await perso(b, 0), b1 = await perso(b, 1);
+    ok(a0 && a1 && a0 !== a1 && a0 === b1 && a1 === b0, "les deux joueurs voient les mêmes personnages, chacun le sien à gauche (" + [a0, a1, b0, b1] + ")"); }
   const qui = v.tour === J.A.name ? a : b, autre = qui === a ? b : a;
   ok(!(await qui.evaluate(() => document.querySelector("#bmClavier").classList.contains("off"))) && await autre.evaluate(() => document.querySelector("#bmClavier").classList.contains("off")), "clavier actif seulement chez celui qui tient la bombe");
   await shot(qui, "bm1_tour"); await shot(autre, "bm1_attente");
   const mot = (await api("bombe", { op: "bot", syl: v.syl, niv: "facile", deja: [] })).mot;
   for (const l of mot.slice(0, 3)) { await qui.click('#bmClavier [data-k="' + l + '"]'); await sleep(60); }
-  await sleep(900); ok((await autre.textContent("#bmAdv .bm-dit")) === mot.slice(0, 3), "l'adversaire voit le mot s'écrire (" + mot.slice(0, 3) + ")");
+  await sleep(900); ok((await autre.textContent("#bmSaisie")) === mot.slice(0, 3) && await autre.evaluate(() => document.querySelector("#bmSaisie").classList.contains("adv")), "l'adversaire voit le mot s'écrire dans la case, en orange (" + mot.slice(0, 3) + ")");
   for (const l of mot.slice(3)) await qui.click('#bmClavier [data-k="' + l + '"]');
   await qui.click('#bmClavier [data-k="Enter"]'); await sleep(1200);
   const v2 = await a.evaluate(() => PARTIE.etat());
@@ -47,7 +50,7 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   // personne ne joue : explosion au bout de 20 s, un cœur en moins
   await sleep(21500); const v3 = await a.evaluate(() => PARTIE.etat());
   ok(Object.values(v3.vies).sort().join() === "2,3", "chrono à zéro : la bombe explose, un cœur perdu (" + JSON.stringify(v3.vies) + ")");
-  ok((await autre.$$eval("#bmMoi .bm-vies i.perdu", x => x.length)) === 1, "le cœur perdu se voit chez le perdant");
+  ok((await autre.$$eval("#btJ0 .bt-vies i.perdu", x => x.length)) === 1, "le cœur perdu se voit chez le perdant");
   await shot(autre, "bm3_boum"); await sleep(4000); const v4 = await a.evaluate(() => PARTIE.etat());
   ok(v4.syl && v4.syl !== v.syl && v4.tour === v2.tour, "nouvelle syllabe, le perdant commence");
   await a.click("#jeuRetour"); await sleep(300); await a.click("#fqAccueil"); await sleep(2500);
