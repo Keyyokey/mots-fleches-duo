@@ -83,7 +83,7 @@
     chute = null; duree = BASE[P.niv] || 20;   // 06/12 (Juvenal) : même temps pour chacun, à chaque tour ; 12/12 : 20 s en Facile, 17 en Normal, 14 en Difficile
     t0 = performance.now(); ticProchain = 0; phase = "jeu";
     $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : "L'ordinateur cherche…";
-    if (qui === 1) botJoue();
+    pense("#bmAdv", qui === 1); if (qui === 1) botJoue();
   }
   async function botJoue() {
     const cfg = BOT[P.niv] || BOT.normal, rate = cfg.rate + Math.floor(P.echanges / 2) * 0.07, delai = hasard(cfg.t[0], cfg.t[1]) * 1000, id = ++botT;
@@ -93,7 +93,7 @@
     setTimeout(async () => {
       if (!C || id !== botT || phase !== "jeu" || P.tour !== 1) return;
       if (!mot || (performance.now() - t0) / 1000 >= duree) return;
-      const dit = $("#bmAdv .bm-dit");   // il « tape » son mot lettre par lettre
+      const dit = $("#bmAdv .bm-dit"); pense("#bmAdv", false);   // il « tape » son mot lettre par lettre
       for (let i = 1; i <= mot.length; i++) { if (!C || id !== botT || phase !== "jeu") return; bulle("#bmAdv", mot.slice(0, i)); void dit; if (C.SONS.touche) C.SONS.touche(); await new Promise(r => setTimeout(r, reduit ? 0 : 90)); }
       if (!C || id !== botT || phase !== "jeu") return; passe(mot, 1);
     }, Math.min(delai, duree * 1000 - mot.length * 90 - 300));
@@ -113,7 +113,7 @@
     P.utilises.push(m); P.echanges++; P.joues.push({ m, qui }); peintJoues();
     if (qui === 0) { P.mots++; const g = m.length + (m.length >= 8 ? 3 : 0); P.score += g; C.score(P.score); flotte("+" + g, "moi"); C.SONS.ok(); vibre(20); }
     else { if (C.SONS.pop) C.SONS.pop(2); }
-    phase = "passe"; lancer(qui);
+    phase = "passe"; lancer(qui); serie();
     setTimeout(() => C && tour(1 - qui), reduit ? 100 : 560);
   }
   function refus(t) { $("#bmMsg").textContent = t; const s = $("#bmSaisie"); s.classList.remove("ko"); void s.offsetWidth; s.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); vibre(40); }
@@ -157,16 +157,28 @@
   function lancer(qui) {
     const b = $("#bmBombe"), dest = $(qui === 0 ? "#bmAdv .bm-av" : "#bmMoi .bm-av"); b.className = "bm-bombe"; humeur("soulage", 1300); if (!b.animate || reduit || !fxPrep() || !dest) return;
     const o = centre(b), d = centre(dest), dx = d.x - o.x, dy = d.y - o.y, s = Math.sign(dx) || 1;
+    // 12/12 (Juvenal) : un vrai lancer — on recule pour prendre de l'élan, puis on s'en débarrasse d'un coup sec
     const an = b.animate([
       { transform: "none" },
-      { transform: "scale(1.15,.82)", offset: 0.12 },
+      { transform: `translate(${-dx * 0.14}px,${-dy * 0.14 + 8}px) rotate(${-s * 28}deg) scale(1.08,.9)`, offset: 0.16, easing: "cubic-bezier(.5,0,.9,.4)" },
+      { transform: "scale(1.15,.82)", offset: 0.24 },
       { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 70}px) rotate(${s * 200}deg) scale(.72)`, offset: 0.45, easing: "ease-in" },
       { transform: `translate(${dx * 0.78}px,${dy * 0.78}px) rotate(${s * 330}deg) scale(.5)`, offset: 0.62 },
       { transform: `translate(${dx * 0.4}px,${dy * 0.4 - 30}px) rotate(${s * 360}deg) scale(.8)`, offset: 0.82 },
-      { transform: "scale(1.12,.88)", offset: 0.93 }, { transform: "none" }], { duration: 760, easing: "cubic-bezier(.3,.7,.4,1)" });
+      { transform: "scale(1.12,.88)", offset: 0.93 }, { transform: "none" }], { duration: 860, easing: "cubic-bezier(.3,.7,.4,1)" });
+    etat(qui === 0 ? "#bmMoi" : "#bmAdv", "ouf", 1100); setTimeout(() => C && etat(qui === 0 ? "#bmAdv" : "#bmMoi", "recoit", 600), 520);
     const t0 = performance.now(), trace = () => { if (!C || performance.now() - t0 > 600) return; if (!fxPrep()) return; const c = centre(b); gerbe(c.x, c.y, 2, 20, 90, FEU, { vie: alea(0.25, 0.5), grav: 60 }); requestAnimationFrame(trace); }; trace();
-    setTimeout(() => { if (!C || !fxPrep()) return; const c = centre(dest); gerbe(c.x, c.y, 14, 120, 320, ["#fff3df", "#ffd23f", "#7cf5ea"]); dest.animate([{ transform: "scale(1)" }, { transform: "scale(1.3) rotate(-8deg)" }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" }); }, 470);
+    setTimeout(() => { if (!C || !fxPrep()) return; const c = centre(dest); gerbe(c.x, c.y, 14, 120, 320, ["#fff3df", "#ffd23f", "#7cf5ea"]); dest.animate([{ transform: "scale(1)" }, { transform: "scale(1.3) rotate(-8deg)" }, { transform: "scale(1)" }], { duration: 380, easing: "ease-out" }); }, 560);
     an.onfinish = () => { if (b.isConnected && phase !== "boum") b.className = "bm-bombe arrive"; };
+  }
+  // 12/12 : émotions des joueurs — « ouf » (soulagé) pour celui qui vient de lancer, sursaut pour celui qui reçoit ;
+  // celui qui tient la bombe tremble de plus en plus et transpire (CSS, selon --k)
+  function etat(sel, cl, ms) { const e = $(sel); if (!e) return; e.classList.remove(cl); void e.offsetWidth; e.classList.add(cl); setTimeout(() => e.isConnected && e.classList.remove(cl), ms); }
+  function pense(sel, on) { const e = $(sel + " .bm-dit"); if (!e) return; if (on) { if (!e.querySelector(".bm-pense")) e.innerHTML = '<span class="bm-pense" aria-label="Réfléchit"><i></i><i></i><i></i></span>'; } else if (e.querySelector(".bm-pense")) e.innerHTML = ""; }
+  // un long échange sur la même syllabe : « Ça chauffe ! » avec une gerbe d'étincelles
+  function serie() {
+    const n = P.echanges; if (n < 4 || n % 2) return; const t = n >= 10 ? "Brûlant" : n >= 6 ? "Ça chauffe" : "Bel échange";
+    flotte(t + C.N + "! ×" + n, "serie"); const b = $("#bmBombe"); if (window.FX && b) { const r = b.getBoundingClientRect(); window.FX.feu(r.left + r.width / 2, r.top + r.height * 0.35, n >= 8); }
   }
   // explosion en couches
   function eclate(qui) {
@@ -237,7 +249,7 @@
     P.joues = (v.joues || []).map(x => ({ m: x.m, qui: x.q === me ? 0 : 1 }));
     if (v.nMots > M.nMots) {   // un mot vient d'être joué : bulle, bombe passée à l'autre
       const d = P.joues[P.joues.length - 1]; M.nMots = v.nMots;
-      if (d) { P.utilises.push(d.m); bulle(d.qui === 0 ? "#bmMoi" : "#bmAdv", d.m); lancer(d.qui);
+      if (d) { P.utilises.push(d.m); P.echanges = P.joues.length; bulle(d.qui === 0 ? "#bmMoi" : "#bmAdv", d.m); lancer(d.qui); serie();
         if (d.qui === 0) { P.mots++; C.score(P.mots); flotte("+1", "moi"); C.SONS.ok(); vibre(20); } else if (C.SONS.pop) C.SONS.pop(2); }
     }
     peintJoues();
@@ -245,7 +257,7 @@
     if (v.tour) {
       const qui = v.tour === me ? 0 : 1, neuf = P.tour !== qui || phase !== "jeu"; P.tour = qui; duree = v.duree / 1000; t0 = performance.now() - (v.duree - v.reste);
       if (neuf) { phase = "jeu"; ticProchain = 0; saisie = ""; peintSaisie(); peintTour(); bombeVisible(); $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : C.esc(adv.name) + " cherche…"; }
-      if (qui === 1 && v.tape && v.tape.n === adv.name) bulle("#bmAdv", v.tape.t);
+      if (qui === 1 && v.tape && v.tape.n === adv.name && v.tape.t) bulle("#bmAdv", v.tape.t); else pense("#bmAdv", qui === 1);
     }
   }
   J.bm = {
