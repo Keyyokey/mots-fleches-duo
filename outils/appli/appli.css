@@ -3994,5 +3994,5 @@ body.plein #v-ml .zone {
 .jeu-mm .mm-mots span.ok::before { content: none; }
 .jeu-mm .mm-bas { padding: 16px 8px 8px; margin: 14px 12px 0; }
 /* 12/12 (Juvenal : « espace de 20 % la barre du temps, la liste des mots et la grille ») : 14 → 17 px et 12 → 15 px entre les trois blocs */
-.jeu-mm .mm-bas { margin-top: 17px; }
-.jeu-mm .mm-zone { padding-top: 15px; }
+.jeu-mm .mm-bas { margin-top: 26px; }   /* 12/12 : puis +50 % (17 → 26 px, 15 → 23 px) */
+.jeu-mm .mm-zone { padding-top: 23px; }
