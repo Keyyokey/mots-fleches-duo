@@ -4,6 +4,7 @@ Fichiers nettoyés (silences coupés, fondu de fin, volumes égalisés, mp3 mono
 tuile / tuile2 (lettre posée, effacer), ok (bonne réponse), mot (mot trouvé), ding (à toi de jouer, cloche du Tourniquet),
 pop (bulles, sélection), faux (erreur, volume réduit), victoire (fin de partie gagnée), perdu (Mot du jour raté),
 tic / tac (pendule des dernières secondes : « tictac » = tic tac tic tac).
+clavier (12/12 : petit pop doux de chaque touche de clavier, plus grave pour Effacer ; fabriqué, outils/sons/clavier.mp3).
 Non utilisé : la voix « Game over » (anglais, voix d'homme).
 
 Ils sont regroupés dans public/d/sons-<empreinte>.js (window.__SONS, base64) et joués par MotipopSons.play(nom)
