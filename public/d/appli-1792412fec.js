@@ -874,8 +874,8 @@
     sw.onchange = async () => {
       if (!sw.checked) { LS.set("mp-notif-oui", ""); LS.set("mp-notif-refus", semaine()); await desabonnePush(); bulle("Notification du Mot du jour arrêtée."); return; }
       let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} }
-      if (p !== "granted") { sw.checked = false; bulle("Les notifications sont bloquées pour Motipop dans les réglages du téléphone."); return; }
-      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
+      if (p !== "granted") { sw.checked = false; bulle("Les notifications sont bloquées pour Motipop dans les réglages du téléphone." + (ME && ME.name === "TESTTEL" ? " [perm " + p + "]" : ""), 12000); return; }
+      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment." + (ME && ME.name === "TESTTEL" ? " [" + (e && (e.name + " " + e.message)) + "]" : ""), 12000); }   // DIAG TEMPORAIRE (TESTTEL)
     };
   }
   const DEMARRE = chargeMoi();
