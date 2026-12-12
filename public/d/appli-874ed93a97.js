@@ -847,6 +847,7 @@
   // suivante (à partir du lundi) ; bloquée par le téléphone → on ne demande plus. Elle attend qu'aucune autre fenêtre ne soit ouverte.
   const semaine = () => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
   function proposeNotif() {
+    try { if (ME && ME.name === "TESTTEL") bulle("diag : installé=" + installe() + " push=" + pushOk() + " perm=" + (window.Notification ? Notification.permission : "?") + " ok=" + LS.get("mp-notif-ok") + " refus=" + LS.get("mp-notif-refus") + " dm=" + matchMedia("(display-mode: standalone)").matches + " ref=" + document.referrer.slice(0, 30), 9000); } catch (e) { bulle("diag erreur " + e.message, 9000); }   // DIAG TEMPORAIRE
     if (!installe() || !pushOk()) return;
     if (Notification.permission === "granted") { LS.set("mp-notif-ok", "1"); abonnePush().catch(() => {}); return; }   // déjà d'accord : abonnement tenu à jour
     if (Notification.permission === "denied" || LS.get("mp-notif-ok") === "1" || LS.get("mp-notif-refus") === semaine()) return;
