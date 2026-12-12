@@ -92,6 +92,11 @@ for _cle, (_nom, _data, _corps) in _CORPS.items():
     _h = _re.sub(r"(?<=[\wÀ-ÿ’»)]) ([!?:;])(?=[\s<])", " \\1", _h)
     open(os.path.join(PUB, _cle + ".html"), "w", encoding="utf8").write(_h)
 print("jeux d'action :", u_actcss, u_actjs, u_vfmots, u_mgmots)
+# 12/12 : overlay des lives Twitch (/live, source navigateur d'OBS) — mêmes mots que Magnético
+_LV = os.path.join(os.path.dirname(_AP), "live")
+u_live = emit("live", "js", open(os.path.join(_LV, "live.js"), encoding="utf8").read())
+open(os.path.join(PUB, "live.html"), "w", encoding="utf8").write(open(os.path.join(_LV, "live.html"), encoding="utf8").read().replace("{{DATA}}", u_mgmots).replace("{{JS}}", u_live).replace("{{LOGO}}", u_alogo))
+print("live :", u_live)
 # 06/12 : pages d'arrivée pour Google (public/l/)
 import importlib.util as _ilu
 _sp = _ilu.spec_from_file_location("pages_google", os.path.join(D, "pages_google.py")); _pg = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_pg)

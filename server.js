@@ -2261,6 +2261,8 @@ function handleHttp(req, res) {
   // (et celui d'un salon) renvoie vers elle, pour que le bouton Accueil des jeux y ramène. /?site=1 rend le site normal.
   if (url.pathname === "/serpent") { res.writeHead(301, { Location: "/appli" }); return res.end(); }   // 05/12 : Serpent des mots supprimé
   if (url.pathname === "/tranche" || url.pathname === "/vraifaux") return sendPage(req, res, path.join(__dirname, "public", url.pathname.slice(1) + ".html"));
+  // 12/12 : overlay des lives Twitch, chargé par OBS (pas compté dans les visites)
+  if (url.pathname === "/live") { let p; try { p = page(path.join(__dirname, "public", "live.html"), true); } catch (e) { res.writeHead(500); return res.end("Page manquante"); } return sendBody(req, res, p, "text/html; charset=utf-8", "no-cache"); }
   if (url.pathname === "/appli" || url.pathname === "/appli/") { res.setHeader("Set-Cookie", "mp_appli=1; Path=/; Max-Age=31536000; SameSite=Lax"); statAdd("appli:ouverture"); return sendPage(req, res, path.join(__dirname, "public", "appli.html")); }
   if ((url.pathname === "/" || /^\/[A-Za-z0-9]{5}\/?$/.test(url.pathname)) && req.method === "GET") {
     if (url.searchParams.get("site") === "1") res.setHeader("Set-Cookie", "mp_appli=; Path=/; Max-Age=0; SameSite=Lax");
