@@ -3997,14 +3997,9 @@ body.plein #v-ml .zone {
 .jeu-mm .mm-bas { margin-top: 43px; }   /* 12/12 : puis +50 % (17 → 26 px, 15 → 23 px), puis +65 % (26 → 43 px, 23 → 38 px) */
 .jeu-mm .mm-zone { padding-top: 38px; }
 
-/* 12/12 : carte « Le Mot du jour, chaque matin » (notifications, appli installée seulement) */
-.notif-mj { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; padding: 12px 14px; margin-top: 10px; }
-.notif-mj[hidden] { display: none; }
-.notif-mj .nm-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--act); }
-.notif-mj .nm-ic svg { width: 24px; height: 24px; fill: none; stroke: #2a0f1a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; animation: nmCloche 2.6s ease-in-out infinite; transform-origin: 50% 10%; }
-@keyframes nmCloche { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg); } 82% { transform: rotate(-12deg); } 89% { transform: rotate(6deg); } }
-.notif-mj .t { display: flex; flex-direction: column; gap: 2px; } .notif-mj .t b { font-size: 1rem; } .notif-mj .t span { font-size: 0.85rem; opacity: 0.8; }
-.notif-mj .nm-b { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; justify-content: flex-end; }
-.notif-mj .nm-b .btn { padding: 8px 16px; min-height: 44px; }
-.notif-mj .nm-b .lien { background: none; border: 0; color: var(--doux); font: inherit; font-weight: 800; min-height: 44px; padding: 0 6px; }
-@media (prefers-reduced-motion: reduce) { .notif-mj .nm-ic svg { animation: none; } }
+/* 12/12 : fenêtre « Être prévenu du Mot du jour ? » (notifications, jeu installé seulement) */
+.fen-notif { text-align: center; }
+.fen-notif .fn-ic { width: 64px; height: 64px; margin: 4px auto 10px; border-radius: 20px; display: grid; place-items: center; background: var(--act); box-shadow: 0 5px 0 #c99a12; }
+.fen-notif .fn-ic svg { width: 36px; height: 36px; fill: none; stroke: #2a0f1a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 12%; animation: fnCloche 2.4s ease-in-out infinite; }
+@keyframes fnCloche { 0%, 60%, 100% { transform: rotate(0); } 66% { transform: rotate(16deg); } 74% { transform: rotate(-13deg); } 82% { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .fen-notif .fn-ic svg { animation: none; } }

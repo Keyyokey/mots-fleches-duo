@@ -10,7 +10,7 @@ const b64u = b => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(
   if (!fs.existsSync(dir + "/c.pem")) execSync(`openssl req -x509 -newkey rsa:2048 -nodes -keyout ${dir}/k.pem -out ${dir}/c.pem -days 2 -subj /CN=localhost 2>/dev/null`);
   const KV = new Map(), redis = async c => { const [op, k, ...r] = c; if (op === "GET") return KV.get(k) ?? null; if (op === "SET") { if (r.includes("NX") && KV.has(k)) return null; KV.set(k, r[0]); return "OK"; }
     if (op === "HSET") { const h = KV.get(k) || new Map(); h.set(r[0], r[1]); KV.set(k, h); return 1; } if (op === "HDEL") { const h = KV.get(k); if (h) h.delete(r[0]); return 1; }
-    if (op === "HGETALL") { const h = KV.get(k); return h ? [...h].flat() : []; } return null; };
+    if (op === "HGETALL") { const h = KV.get(k); return h ? [...h].flat() : []; } if (op === "HEXISTS") { const h = KV.get(k); return h && h.has(r[0]) ? 1 : 0; } return null; };
   const PUSH = require("../../push.js")(redis, () => "20261213", () => true);
   // le « téléphone »
   const ua = crypto.createECDH("prime256v1"); ua.generateKeys(); const auth = crypto.randomBytes(16);

@@ -82,8 +82,12 @@ module.exports = function (redis, parisDay, actif) {
     if (b.op === "cle") { const v = await cles(); return v ? out(200, { cle: v.pub }) : out(503, { error: "indispo", msg: "Notifications indisponibles pour le moment." }); }
     if (b.op === "abo") {
       if (!valide(b.sub)) return out(400, { error: "saisie", msg: "Abonnement invalide." }); if (!actif()) return out(503, { error: "indispo", msg: "Notifications indisponibles pour le moment." });
-      await redis(["HSET", "push:abos", empreinte(b.sub.endpoint), JSON.stringify({ endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth }, t: Date.now() })]);
-      return out(200, { ok: true });
+      const cle = empreinte(b.sub.endpoint), neuf = !(await redis(["HEXISTS", "push:abos", cle]).catch(() => 0));
+      const sub = { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth }, t: Date.now() };
+      await redis(["HSET", "push:abos", cle, JSON.stringify(sub)]);
+      // 12/12 : un nouvel abonné reçoit tout de suite une notification de confirmation (la chaîne entière est ainsi vérifiée)
+      if (neuf && b.confirme) envoie(sub, { titre: "Notifications activées", texte: "Tu seras prévenu chaque matin du nouveau Mot du jour.", url: "/appli#motdujour", tag: "motipop-bienvenue" }).catch(() => {});
+      return out(200, { ok: true, neuf: !!neuf });
     }
     if (b.op === "retire") { if (typeof b.endpoint === "string" && actif()) await redis(["HDEL", "push:abos", empreinte(b.endpoint)]); return out(200, { ok: true }); }
     return out(400, { error: "op" });

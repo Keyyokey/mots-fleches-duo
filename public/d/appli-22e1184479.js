@@ -838,25 +838,34 @@
   const installe = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || document.referrer.indexOf("android-app://") === 0; } catch (e) { return false; } };
   const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const versU8 = s => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
-  async function abonnePush() {
+  async function abonnePush(confirme) {
     const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
     if (!sub) { const r = await api("push", { op: "cle" }); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versU8(r.cle) }); }
-    await api("push", { op: "abo", sub: sub.toJSON() });
+    await api("push", { op: "abo", sub: sub.toJSON(), confirme: !!confirme });
   }
+  // 12/12 (Juvenal) : une fenêtre à l'ouverture du jeu installé. Acceptée → plus jamais proposée ; refusée → reproposée la semaine
+  // suivante (à partir du lundi) ; bloquée par le téléphone → on ne demande plus. Elle attend qu'aucune autre fenêtre ne soit ouverte.
+  const semaine = () => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
   function proposeNotif() {
     if (!installe() || !pushOk()) return;
-    if (Notification.permission === "granted") { abonnePush().catch(() => {}); return; }   // déjà d'accord : on garde l'abonnement à jour
-    if (Notification.permission !== "default" || LS.get("mp-notif-non")) return;
-    const c = $("#notifMj"); if (!c) return; c.hidden = false;
-    $("#notifNon").onclick = () => { LS.set("mp-notif-non", String(Date.now())); c.hidden = true; };
-    $("#notifOui").onclick = async () => {
-      let p = "default"; try { p = await Notification.requestPermission(); } catch (e) {}
-      c.hidden = true; if (p !== "granted") { LS.set("mp-notif-non", String(Date.now())); return; }
-      try { await abonnePush(); bulle("C'est noté" + N + ": tu seras prévenu chaque matin du nouveau Mot du jour."); } catch (e) { bulle("Les alertes ne sont pas disponibles sur ce téléphone pour le moment."); }
+    if (Notification.permission === "granted") { LS.set("mp-notif-ok", "1"); abonnePush().catch(() => {}); return; }   // déjà d'accord : abonnement tenu à jour
+    if (Notification.permission === "denied" || LS.get("mp-notif-ok") === "1" || LS.get("mp-notif-refus") === semaine()) return;
+    let essais = 0; const attend = () => {
+      if (++essais > 80) return; const libre = !$$(".voile").some(v => !v.hidden) && !document.getElementById("demarrage");
+      if (!libre) return setTimeout(attend, 1500);
+      const f = $("#fenNotif"); if (!f) return; f.hidden = false;
+      $("#notifNon").onclick = () => { LS.set("mp-notif-refus", semaine()); f.hidden = true; };
+      $("#notifOui").onclick = async () => {
+        let p = "default"; try { p = await Notification.requestPermission(); } catch (e) {}
+        f.hidden = true; if (p !== "granted") { LS.set("mp-notif-refus", semaine()); return; }
+        try { await abonnePush(true); LS.set("mp-notif-ok", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin du nouveau Mot du jour."); }
+        catch (e) { LS.set("mp-notif-refus", semaine()); bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
+      };
     };
+    attend();
   }
   const DEMARRE = chargeMoi();
-  DEMARRE.then(() => setTimeout(proposeNotif, 1500)).catch(() => {});
+  DEMARRE.then(() => setTimeout(proposeNotif, 800)).catch(() => {});
   Promise.allSettled([DEMARRE, PAGE_PRETE]).then(() => { if (window.__finDemarrage) window.__finDemarrage(); });   // 12/12 : l'écran de démarrage s'efface (même si le réseau a échoué)
   Promise.all([DEMARRE, PAGE_PRETE]).then(() => {
     const h = location.hash.slice(1);
