@@ -100,7 +100,9 @@
   const GARDE = 120e3;
   function propose(login, nom, t) {
     const m = norm(t.split(/\s+/)[0]); if (m.length < 3 || m.length > 12 || (LONG && m.length !== LONG)) return;
-    const av = P.get(login); P.set(login, { m, n: nom, t: av && av.m === m ? av.t : Date.now() }); peintProps();
+    const av = P.get(login); if (av && av.m === m) return; const tete = (compte()[0] || {}).m;
+    P.set(login, { m, n: nom, t: Date.now() }); peintProps(); const neuf = (compte()[0] || {}).m;
+    if (neuf !== tete && compte().length > 1) montee(); else bulleSon();   // 12/12 (Juvenal) : deux petits effets en plus, discrets
   }
   function compte() {
     const now = Date.now(), c = new Map();
@@ -172,6 +174,16 @@
         g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.12, t + d + .015); g.gain.exponentialRampToValueAtTime(.001, t + d + .7);
         o.connect(g).connect(AC.destination); o.start(t + d); o.stop(t + d + .75); }); } catch (e) {}
   }
+
+  // un mot arrive : petite goutte douce (pas plus d'une toutes les 0,35 s) ; un mot prend la tête : petite montée légère
+  let derBulle = 0;
+  function note(f, d, v, type, f2) {
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime + d, o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine";
+      o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + .12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .28);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .3); } catch (e) {}
+  }
+  function bulleSon() { if (!SON) return; const n = performance.now(); if (n - derBulle < 350) return; derBulle = n; note(700 + Math.random() * 120, 0, .045, "sine", 1100); }
+  function montee() { if (!SON) return; [523.25, 659.25, 783.99].forEach((f, i) => note(f, i * .06, .055, "triangle")); }
 
   // ---------- fête ----------
   function confettis() {
