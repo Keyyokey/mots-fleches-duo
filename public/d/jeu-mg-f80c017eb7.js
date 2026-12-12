@@ -49,17 +49,24 @@
   }
   const melange = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+  // 12/12 (Juvenal : « les mêmes définitions reviennent à chaque fois ») : on retient les mots et les définitions des
+  // dernières parties (400) ; un nouveau tirage les évite, et deux mots d'une même partie n'ont jamais la même définition
+  const VUS = "mp-mg-vus", nd = d => String(d || "").toLowerCase().replace(/[^a-zà-ÿ]/g, "");
+  const vus = () => { try { return new Set(JSON.parse(localStorage.getItem(VUS) || "[]")); } catch (e) { return new Set(); } };
+  function retiens(cles) { try { const l = JSON.parse(localStorage.getItem(VUS) || "[]").filter(k => !cles.includes(k)).concat(cles); localStorage.setItem(VUS, JSON.stringify(l.slice(-400))); } catch (e) {} }
   function tirage(niv) {
-    const M = window.MG_MOTS || {}, src = (M[niv] || M.normal || []).concat(niv === "difficile" ? M.normal || [] : []), toutes = new Set(), pris = new Set(), out = [];
+    const M = window.MG_MOTS || {}, src = (M[niv] || M.normal || []).concat(niv === "difficile" ? M.normal || [] : []), toutes = new Set(), pris = new Set(), out = [], V = vus(), defs = new Set();
+    const libre = x => { const p = x.split("|"), d = nd(p[1]); return !V.has("w:" + p[0]) && !V.has("d:" + d) && !defs.has(d); };
     for (const e of src) for (const x of e.split("|")[0].split("-")) toutes.add(x);
     const syl = [...toutes];
     (PLAN[niv] || PLAN.normal).forEach((n, k) => {
-      let e = null; for (let t = 0; t < 4000 && !e; t++) { const x = src[Math.floor(Math.random() * src.length)], s = x.split("|")[0].split("-"); if (s.length === n && !pris.has(x) && s.every(y => y.length <= 4)) e = x; }
-      if (!e) e = src[Math.floor(Math.random() * src.length)]; pris.add(e);
+      let e = null; for (let t = 0; t < 6000 && !e; t++) { const x = src[Math.floor(Math.random() * src.length)], s = x.split("|")[0].split("-"); if (s.length === n && !pris.has(x) && s.every(y => y.length <= 4) && (t > 4500 || libre(x))) e = x; }
+      if (!e) e = src[Math.floor(Math.random() * src.length)]; pris.add(e); defs.add(nd(e.split("|")[1]));
       const p = e.split("|"), s = p[0].split("-"), pieges = [];
       for (let t = 0; t < 400 && pieges.length < (k < 5 ? 1 : 2); t++) { const base = s[Math.floor(Math.random() * s.length)], c = syl[Math.floor(Math.random() * syl.length)]; if (!c || s.includes(c) || pieges.includes(c) || Math.abs(c.length - base.length) > 1) continue; if (t < 250 && c[0] !== base[0] && c.slice(-1) !== base.slice(-1)) continue; pieges.push(c); }
       out.push({ s, def: p[1] || "", rar: Number(p[2]) || 1, bulles: melange(s.concat(pieges)) });
     });
+    retiens(out.flatMap(m => ["w:" + m.s.join("-"), "d:" + nd(m.def)]));
     return out;
   }
   const garde = () => { if (!P || P.multi) return; try { C.LS.set("mp-mg-partie", JSON.stringify(P)); } catch (e) {} };

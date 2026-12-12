@@ -1222,12 +1222,16 @@ function bmSyllabes() {
   if (BM_SYL) return BM_SYL; const c = new Map();
   for (const w of ML.valid) { if (w.length < 4 || w.length > 10 || bmConj(w)) continue; const vu = new Set(); for (const k of [2, 3]) for (let i = 0; i + k <= w.length; i++) { const s = w.slice(i, i + k); if (!vu.has(s)) { vu.add(s); c.set(s, (c.get(s) || 0) + 1); } } }
   const r = { facile: [], normal: [], difficile: [] };
-  for (const [s, n] of c) { if (s.length === 2 && n >= 3000) r.facile.push(s); else if (s.length === 3 && n >= 1500) r.normal.push(s); else if (s.length === 3 && n >= 400) r.difficile.push(s); }
+  // 12/12 (Juvenal : « les mêmes syllabes reviennent ») : Facile 65 → 122 syllabes, Normal 31 → 108, Difficile 302 → 479
+  for (const [s, n] of c) { if (s.length === 2 && n >= 1500) r.facile.push(s); else if (s.length === 3 && n >= 800) r.normal.push(s); else if (s.length === 3 && n >= 250) r.difficile.push(s); }
   BM_SYL = r; return r;
 }
 const BM_FIN = /(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES|ISSIONS|ISSIEZ)$/;
 // 05/12 : outils de Bombe à mots, partagés entre le duel contre l'ordinateur (route bombe) et le duel entre joueurs (appli_rt.js)
-function bmSyl(niv, deja) { const S = bmSyllabes(), l = ["facile", "normal", "difficile"].includes(niv) && S[niv].length ? S[niv] : S.normal, d = new Set(Array.isArray(deja) ? deja.slice(-40) : []); let s; for (let t = 0; t < 30; t++) { s = l[crypto.randomInt(l.length)]; if (!d.has(s)) break; } return s; }
+function bmSyl(niv, deja) {   // 12/12 : tirée parmi les syllabes pas encore vues (les 120 dernières de ce joueur), sinon parmi toutes
+  const S = bmSyllabes(), l = ["facile", "normal", "difficile"].includes(niv) && S[niv].length ? S[niv] : S.normal, d = new Set(Array.isArray(deja) ? deja.slice(-120).map(String) : []);
+  const neuves = l.filter(s => !d.has(s)), p = neuves.length ? neuves : l; return p[crypto.randomInt(p.length)];
+}
 // 05/12 : pas de verbe conjugué (seul l'infinitif compte) et un seul mot par famille (pluriel, féminin) — table tirée de Lexique 383
 // (www.lexique.org, CC BY-SA 4.0) par outils/bombe/lemmes.py : c = forme conjuguée → « INFINITIF|genre », f = forme → mot de base
 let BM_LEM = null;

@@ -121,8 +121,10 @@
   // ---------- déroulé ----------
   async function manche(qui) {
     phase = "attente"; P.tour = qui; P.echanges = 0; saisie = ""; advTape = ""; P.joues = []; peintJoues(); peintTour();
-    let r; try { r = await C.api("bombe", { op: "syl", niv: P.niv, deja: P.syls.slice(-30) }); } catch (e) { $("#bmMsg").textContent = e.message; return; }
-    if (!C) return; syl = r.syl; P.syls.push(syl); ecrisSyl(syl); pose(0, "attend"); pose(1, "attend");
+    // 12/12 (Juvenal : « les mêmes syllabes reviennent ») : les syllabes des dernières parties sont évitées aussi
+    const cle = "mp-bm-vus-" + P.niv; let vus = []; try { vus = JSON.parse(localStorage.getItem(cle) || "[]"); } catch (e) {}
+    let r; try { r = await C.api("bombe", { op: "syl", niv: P.niv, deja: vus.concat(P.syls).slice(-120) }); } catch (e) { $("#bmMsg").textContent = e.message; return; }
+    if (!C) return; syl = r.syl; P.syls.push(syl); try { localStorage.setItem(cle, JSON.stringify(vus.filter(x => x !== syl).concat(syl).slice(-120))); } catch (e) {} ecrisSyl(syl); pose(0, "attend"); pose(1, "attend");
     $("#bmMsg").innerHTML = "Nouvelle syllabe : <b>" + syl + "</b>"; setTimeout(() => C && tour(qui), reduit ? 100 : 1000 + syl.length * 300);
   }
   function tour(qui) {

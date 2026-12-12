@@ -19,9 +19,16 @@
   const hasard = (a, b) => a + Math.random() * (b - a);
   const melange = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+  // 12/12 (Juvenal : « les mêmes définitions reviennent ») : les mots et définitions des dernières parties (400) passent en
+  // fin de liste, et une définition déjà donnée dans la partie n'est pas redonnée (ex. ACTIF / ACTIVE : « Dynamique »)
+  const VUS = "mp-tm-vus", nd = d => String(d || "").toLowerCase().replace(/[^a-zà-ÿ]/g, "");
+  const vus = () => { try { return new Set(JSON.parse(localStorage.getItem(VUS) || "[]")); } catch (e) { return new Set(); } };
+  function retiens(m) { try { const k = ["w:" + m.s.join("-"), "d:" + nd(m.def)], l = JSON.parse(localStorage.getItem(VUS) || "[]").filter(x => !k.includes(x)).concat(k); localStorage.setItem(VUS, JSON.stringify(l.slice(-400))); } catch (e) {} }
   function liste(c) {
     const out = []; for (const k of c.src) for (const e of M[k] || []) { const p = e.split("|"), s = p[0].split("-"); if (s.length >= c.min && s.length <= c.max && s.every(x => x.length <= 4)) out.push({ s, def: p[1] || "" }); }
-    return melange(out);
+    const V = vus(), neufs = [], vieux = [], defs = new Set();
+    for (const m of melange(out)) { const d = nd(m.def); if (defs.has(d)) continue; defs.add(d); (V.has("w:" + m.s.join("-")) || V.has("d:" + d) ? vieux : neufs).push(m); }
+    return neufs.concat(vieux);
   }
   function demarre(niv) {
     const c = NIV[niv] || NIV.facile; taille();
@@ -30,7 +37,7 @@
     A.vies(3, 3); A.score(0); motSuivant(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
   }
   function motSuivant() {
-    G.i = (G.i + 1) % G.mots.length; G.mot = G.mots[G.i]; G.k = 0;
+    G.i = (G.i + 1) % G.mots.length; G.mot = G.mots[G.i]; G.k = 0; retiens(G.mot);
     $("#def").textContent = G.mot.def || "Trouve le mot";
     $("#slots").innerHTML = G.mot.s.map((x, j) => '<span class="' + (j === 0 ? "suiv" : "") + '">' + (j === 0 ? "?" : "") + "</span>").join("");
     G.dernierBon = G.t;
