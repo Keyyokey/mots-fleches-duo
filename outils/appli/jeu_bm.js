@@ -4,15 +4,15 @@
    d'autre d'un tableau noir où la syllabe s'écrit à la craie ; au-dessus, pseudo, cœurs et score centrés sur chaque personnage, et la
    mèche qui sert de chrono. Les images sont dans outils/bombe/table (manifeste.json → window.BT, servi par partage.py).
    Une syllabe est écrite au tableau ; à tour de rôle, chacun doit donner un mot qui la contient (dictionnaire de Mot libre,
-   jamais un mot déjà joué). Chacun a SON chrono de 20 s, bien visible, remis à neuf à chaque tour : personne n'est avantagé.
+   jamais un mot déjà joué). Chacun a SON chrono (20 s en Facile, 17 en Normal, 14 en Difficile), bien visible, remis à neuf à chaque tour : personne n'est avantagé.
    Les mots déjà joués sur la syllabe restent affichés : ils ne peuvent plus servir.
    Chrono à zéro ou mot raté : la bombe explose sur celui qui la tient, il perd un cœur ; nouvelle syllabe, il commence.
    3 cœurs chacun ; le dernier debout gagne. Facile : syllabes de 2 lettres ; Normal : 3 lettres ; Difficile : 3 lettres rares (l'ordinateur est aussi plus fort). */
 (function () {
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
-  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"], BASE = { facile: 20, normal: 20, difficile: 20 }, VIES = 3;
-  const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.12, t: [2, 5] }, difficile: { rate: 0.06, t: [1.2, 3.5] } };
+  const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"], BASE = { facile: 20, normal: 17, difficile: 14 }, VIES = 3;
+  const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.08, t: [1.6, 4] }, difficile: { rate: 0.03, t: [1, 2.8] } };
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let chute = null, C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
   const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
@@ -129,7 +129,7 @@
   }
   function tour(qui) {
     P.tour = qui; saisie = ""; advTape = ""; peintTour();
-    chute = null; duree = BASE[P.niv] || 20;   // 06/12 (Juvenal) : 20 s pour chacun, à chaque tour
+    chute = null; duree = BASE[P.niv] || 20;   // 06/12 (Juvenal) : même temps pour chacun, à chaque tour ; 12/12 : 20 s en Facile, 17 en Normal, 14 en Difficile
     t0 = performance.now(); ticProchain = 0; phase = "jeu"; peintTour();
     if (!vol) { pose(qui, "reflechit"); pose(1 - qui, "attend"); }
     $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : C.esc($("#btNomAdv").textContent) + " cherche un mot avec <b>" + syl + "</b>";

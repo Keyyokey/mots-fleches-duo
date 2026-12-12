@@ -13,7 +13,7 @@
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN'-", " "], MANCHES = 5, TOUR = 20;
-  const BOT = { facile: { sait: 1, fin: 0.7, ruse: 0, t: [2, 4.5] }, normal: { sait: 2, fin: 0.9, ruse: 0.5, t: [1.5, 3.5] }, difficile: { sait: 3, fin: 1, ruse: 1, t: [1.2, 2.8] } };
+  const BOT = { facile: { sait: 1, fin: 0.7, ruse: 0, t: [2, 4.5] }, normal: { sait: 3, fin: 0.95, ruse: 0.75, t: [1.3, 3] }, difficile: { sait: 3, fin: 1, ruse: 1, t: [1, 2.2] } };
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[’‘]/g, "'").replace(/[^A-Z '-]/g, "");   // 05/12 : orthographe exacte, espaces, traits d'union et apostrophes compris (SIERRA LEONE)
   let C = null, P = null, raf = 0, phase = "attente", t0 = 0, ticProchain = 0, botT = 0, envoi = false;

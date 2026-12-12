@@ -48,7 +48,11 @@
 
   let CFG = null, NIV = null, GID = null, enCours = false, fige = false, arme = false;
   function vies(n, max) { $("#vies").innerHTML = Array.from({ length: max }, (_, i) => '<i class="' + (i < n ? "on" : "") + '"></i>').join(""); $("#vies").setAttribute("aria-label", n + " vie" + (n > 1 ? "s" : "")); }
-  function score(n) { const s = $("#score"); s.textContent = n; s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop"); }
+  // 12/12 : étoiles à chaque bonne syllabe ou bonne réponse, gerbe pour un mot complet, étoiles autour du score qui monte (fx.js)
+  { const b0 = SON.bon, m0 = SON.mot; SON.bon = () => { b0(); if (window.FX) FX.ici(7); };
+    SON.mot = () => { m0(); const d = window.FX && FX.doigt(); if (d && performance.now() - d.t < 1500) FX.feu(d.x, d.y, true); else if (window.FX) FX.ici(14); }; }
+  let scoreAvant = 0;
+  function score(n) { const s = $("#score"); if (window.FX && +n > scoreAvant) FX.autour(s, 4); scoreAvant = +n || 0; s.textContent = n; s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop"); }
   function ouvre(id) { $$(".voile").forEach(v => v.hidden = v.id !== id); }
   function ferme() { $$(".voile").forEach(v => v.hidden = true); }
 
@@ -135,6 +139,7 @@
     $("#finRec").innerHTML = nouveau && sc > 0 ? (window.RT ? RT.icone("trophee") + " " : "") + "Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
     $("#finPop").src = sc > 0 ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp";
     $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo dans l'appli (Profil) pour gagner des points au classement.";
+    if (sc > 0 && window.FX) FX.spectacle(nouveau ? 7 : 4);
     ouvre("fin"); if (nouveau && sc > 0) SON.victoire(); else if (CFG.finBuzzer) SON.buzzer(); else SON.fin();   // 07/12 : Vrai ou faux sans record = buzzer de fin
     if (!ME) return;
     // la partie doit avoir été ouverte au serveur ; on attend un instant si la réponse de départ n'est pas encore arrivée

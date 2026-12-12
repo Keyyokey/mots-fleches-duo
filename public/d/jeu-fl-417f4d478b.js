@@ -118,7 +118,7 @@
     C.confettis(80); setTimeout(() => C.fin({ titre: "Bravo" + C.N + "!", score: P.score, texte: txt, bon: true, niv: P.niv }), 700);
   }
   // ---------- 06/12 : contre l'ordinateur
-  const BOT = { facile: [38, 58], normal: [24, 40], difficile: [14, 26] };
+  const BOT = { facile: [38, 58], normal: [19, 33], difficile: [10, 20] };
   const complet = m => m.cases.every(k => P.rempli[k]);
   function bandeBot() {
     const b = C.bande; if (!b) return; b.hidden = false; const moi = C.moi(), nom = (moi && moi.name) || "Toi";

@@ -7,8 +7,8 @@
   const $ = s => document.querySelector(s), A = window.ACT, M = window.MG_MOTS || {};
   const NIV = {
     facile: { src: ["facile"], min: 2, max: 3, piege: 0.3, r: 44, nb: 4, tous: 0.95, vit: 0.78 },
-    normal: { src: ["normal"], min: 2, max: 4, piege: 0.45, r: 40, nb: 5, tous: 0.7, vit: 0.95 },
-    difficile: { src: ["difficile", "normal"], min: 3, max: 5, piege: 0.55, r: 37, nb: 6, tous: 0.55, vit: 1.1 },
+    normal: { src: ["normal"], min: 2, max: 4, piege: 0.55, r: 40, nb: 6, tous: 0.6, vit: 1.05 },
+    difficile: { src: ["difficile", "normal"], min: 3, max: 5, piege: 0.66, r: 37, nb: 7, tous: 0.46, vit: 1.22 },
   };
   // 12/12 (Juvenal) : quand le mot est un objet ou un animal, son émoji est parfois lancé avec les syllabes pour distraire ;
   // le trancher coûte une vie (seul). Il tourne vraiment sur lui-même, comme un objet jeté.

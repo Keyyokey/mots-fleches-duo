@@ -6,8 +6,8 @@
   const $ = s => document.querySelector(s), A = window.ACT, L = window.VF_MOTS;
   const NIV = {
     facile: { pool: ["facile"], t0: 5.0, tmin: 2.6 },
-    normal: { pool: ["facile", "normal"], t0: 3.6, tmin: 1.8 },
-    difficile: { pool: ["normal", "difficile"], t0: 2.8, tmin: 1.4 },
+    normal: { pool: ["facile", "normal"], t0: 3.2, tmin: 1.5 },
+    difficile: { pool: ["difficile", "normal"], t0: 2.4, tmin: 1.15 },
   };
   let G = null, raf = 0;
   const melange = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

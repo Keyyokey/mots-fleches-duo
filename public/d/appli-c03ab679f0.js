@@ -62,7 +62,12 @@
     faux: () => joue("faux", () => { ton(233, .16, "triangle", .1); ton(220, .2, "triangle", .1, .09) }, .8),
     perdu: () => joue("perdu", () => [659.25, 587.33, 523.25, 392].forEach((f, i) => { ton(f, .6, "triangle", .09, i * .14) })),
     victoire: () => joue("victoire", () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => { ton(f, .55, "sine", .12, i * .09) })) };
-  function confettis(n) { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const cols = ["#ffd23f", "#2ec4b6", "#ff6b6b", "#8b5cf6", "#fff3df"];
+  // 12/12 (Juvenal : « des artifices comme Candy Crush ») : étoiles qui scintillent à chaque mot trouvé, gerbe quand un mot de
+  // Magnético tombe juste, étoiles autour du score qui monte, feu d'artifice avec les confettis de victoire (fx.js)
+  { const ok0 = SONS.ok, ac0 = SONS.accord; SONS.ok = () => { ok0(); if (window.FX) FX.ici(12); };
+    SONS.accord = () => { ac0(); const d = window.FX && FX.doigt(); if (d && performance.now() - d.t < 1500) FX.feu(d.x, d.y); else if (window.FX) FX.ici(14); }; }
+  let scoreAvant = 0;
+  function confettis(n) { if (window.FX && (n || 60) >= 80) FX.spectacle(Math.round((n || 60) / 14)); if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const cols = ["#ffd23f", "#2ec4b6", "#ff6b6b", "#8b5cf6", "#fff3df"];
     for (let i = 0; i < (n || 60); i++) { const s = document.createElement("i"); s.className = "cf"; s.style.background = cols[i % 5]; s.style.left = Math.random() * 100 + "vw"; document.body.appendChild(s);
       s.animate([{ transform: "translate(0,-20px) rotate(0)" }, { transform: "translate(" + ((Math.random() - .5) * 200) + "px," + (innerHeight + 40) + "px) rotate(" + Math.random() * 720 + "deg)" }], { duration: 1600 + Math.random() * 1400, easing: "cubic-bezier(.2,.6,.4,1)", delay: Math.random() * 300 }).onfinish = () => s.remove(); } }
 
@@ -295,8 +300,8 @@
     $("#jeuCorps").className = "jeu-corps jeu-" + id; $("#jeuCorps").innerHTML = '<p class="vide charge"><i></i>Chargement de la partie…</p>'; $("#jeuBande").hidden = !opts.partie; $("#jeuBande").innerHTML = "";
     try { if (J.donnees) await J.donnees(opts); } catch (e) { $("#jeuCorps").innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
     RT.ou(id);
-    JEU_ACTIF = J; J.id = id; retiens({ id, partie: opts.partie || "" });
-    J.ouvre({ corps: $("#jeuCorps"), bande: $("#jeuBande"), sous: t => { $("#jeuS").textContent = t; }, score: n => { const e = $("#jeuScore"); e.textContent = n; e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); },
+    JEU_ACTIF = J; J.id = id; retiens({ id, partie: opts.partie || "" }); scoreAvant = 0;
+    J.ouvre({ corps: $("#jeuCorps"), bande: $("#jeuBande"), sous: t => { $("#jeuS").textContent = t; }, score: n => { const e = $("#jeuScore"); if (window.FX && +n > scoreAvant) FX.autour(e, 4); scoreAvant = +n || 0; e.textContent = n; e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); },
       api, bulle, SONS, confettis, esc, N, LS, pts, moi: () => ME, chargeScript, D: window.APPLI_D || {},
       fin: o => finNatif(id, o), accueil: () => montre("accueil"), skin: () => skinImg(moiSkin) }, opts);
   }

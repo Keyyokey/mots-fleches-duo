@@ -1,6 +1,6 @@
 /* Magnético dans l'appli (29/11, recréé d'après l'écran de l'appli Reddit) : la définition s'affiche, les syllabes rebondissent,
    on les touche dans l'ordre pour remplir les cases, puis Valider.
-   Seul : 10 mots, 30 s par mot, 1 piège puis 2. Points du mot = syllabes × 10 + secondes restantes ; une erreur coûte 5 points.
+   Seul : 10 mots, 30 s par mot (26 en Normal, 22 en Difficile), 1 piège puis 2 (plus en Normal et Difficile). Points du mot = syllabes × 10 + secondes restantes ; une erreur coûte 5 points.
    05/12 (plus ludique) : séries ×2 / ×3 (mots enchaînés sans erreur), aimant au doigt (glisser attire les bulles), bulles spéciales
    (dorée : +15 ; glacée : temps arrêté 3 s ; les pièges clignotent puis disparaissent), bulles un peu plus rapides à chaque mot,
    notes qui montent à chaque syllabe et accord au mot trouvé. Séries, bulles spéciales et accélération : seulement en solo.
@@ -10,7 +10,9 @@
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   let R = 40;   // 06/12 : rayon des bulles calculé selon la taille du plateau (plus grosses sur grand écran, jamais trop petites)
   const VIT = 1.1;   // 06/12 (Juvenal) : bulles 10 % plus rapides
-  const TEMPS = 30, GRAV = 0.035, VXMAX = 1.8, PLAN = { facile: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3], normal: [2, 2, 2, 2, 3, 3, 3, 3, 4, 4], difficile: [2, 2, 3, 3, 3, 3, 4, 4, 4, 4] };
+  // 12/12 (Juvenal : « Normal et Difficile parfois trop faciles ») : moins de temps, plus de pièges et des bulles plus vives
+  const TPS = { facile: 30, normal: 26, difficile: 22 }, VNIV = { facile: 1, normal: 1.08, difficile: 1.16 };
+  let TEMPS = 30; const GRAV = 0.035, VXMAX = 1.8, PLAN = { facile: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3], normal: [2, 2, 2, 3, 3, 3, 3, 4, 4, 4], difficile: [2, 3, 3, 3, 4, 4, 4, 4, 4, 4] };
   let C = null, O = null, P = null, mot = null, bulles = [], places = [], bloques = [], phase = "attente", t0 = 0, W = 0, H = 0, raf = 0, lt = 0, dernierTic = -1, gel = 0;
   const $ = s => C.corps.querySelector(s);
   const hasard = (a, b) => a + Math.random() * (b - a);
@@ -31,7 +33,7 @@
     e.animate([{ transform: "translate(" + x + "px," + y + "px) translate(-50%,-50%) scale(.6)", opacity: 0 }, { transform: "translate(" + x + "px," + (y - 30) + "px) translate(-50%,-50%) scale(1.15)", opacity: 1, offset: 0.3 }, { transform: "translate(" + x + "px," + (y - 70) + "px) translate(-50%,-50%) scale(1)", opacity: 0 }], { duration: 1000, easing: "ease-out" }).onfinish = () => e.remove();
   }
   const mult = () => (P && P.serie >= 5 ? 3 : P && P.serie >= 3 ? 2 : 1);
-  const vitesse = () => (P && !P.multi ? 1 + Math.min(0.55, (P.i || 0) * 0.06) : 1);
+  const vitesse = () => (P && !P.multi ? (1 + Math.min(0.55, (P.i || 0) * 0.06)) * (VNIV[P.niv] || 1) : 1);
   function vole(b, de, vers, fini) {
     if (reduit || !de || !vers) return fini && fini();
     const f = document.createElement("span"); f.className = b.el.className.replace(/\b(entre)\b/g, "") + " mg-vol"; f.textContent = b.t; document.body.appendChild(f);
@@ -63,7 +65,7 @@
       let e = null; for (let t = 0; t < 6000 && !e; t++) { const x = src[Math.floor(Math.random() * src.length)], s = x.split("|")[0].split("-"); if (s.length === n && !pris.has(x) && s.every(y => y.length <= 4) && (t > 4500 || libre(x))) e = x; }
       if (!e) e = src[Math.floor(Math.random() * src.length)]; pris.add(e); defs.add(nd(e.split("|")[1]));
       const p = e.split("|"), s = p[0].split("-"), pieges = [];
-      for (let t = 0; t < 400 && pieges.length < (k < 5 ? 1 : 2); t++) { const base = s[Math.floor(Math.random() * s.length)], c = syl[Math.floor(Math.random() * syl.length)]; if (!c || s.includes(c) || pieges.includes(c) || Math.abs(c.length - base.length) > 1) continue; if (t < 250 && c[0] !== base[0] && c.slice(-1) !== base.slice(-1)) continue; pieges.push(c); }
+      for (let t = 0; t < 400 && pieges.length < (niv === "difficile" ? (k < 4 ? 2 : 3) : niv === "normal" ? (k < 3 ? 1 : 2) : (k < 5 ? 1 : 2)); t++) { const base = s[Math.floor(Math.random() * s.length)], c = syl[Math.floor(Math.random() * syl.length)]; if (!c || s.includes(c) || pieges.includes(c) || Math.abs(c.length - base.length) > 1) continue; if (t < 250 && c[0] !== base[0] && c.slice(-1) !== base.slice(-1)) continue; pieges.push(c); }
       out.push({ s, def: p[1] || "", rar: Number(p[2]) || 1, bulles: melange(s.concat(pieges)) });
     });
     retiens(out.flatMap(m => ["w:" + m.s.join("-"), "d:" + nd(m.def)]));
@@ -100,7 +102,7 @@
   function taille() { const c = $("#mgChamp"); if (!c) return; W = c.clientWidth; H = c.clientHeight; R = Math.round(Math.max(36, Math.min(48, Math.min(W, H) * 0.13))); c.style.setProperty("--mgR", R + "px"); }
   function majHaut() {
     if (P.multi) { $("#mgNum").textContent = "Mot " + (P.i + 1) + "/" + P.n; $("#mgPieges").textContent = ""; return; }
-    C.score(P.score); $("#mgNum").textContent = "Mot " + Math.min(P.i + 1, P.mots.length) + "/" + P.mots.length; const n = P.i < 5 ? 1 : 2; $("#mgPieges").textContent = n + " piège" + (n > 1 ? "s" : "");
+    C.score(P.score); $("#mgNum").textContent = "Mot " + Math.min(P.i + 1, P.mots.length) + "/" + P.mots.length; const mc = P.mots[Math.min(P.i, P.mots.length - 1)], n = mc ? mc.bulles.length - mc.s.length : 1; $("#mgPieges").textContent = n + " piège" + (n > 1 ? "s" : "");
     const sr = $("#mgSerie"), m = mult(); sr.hidden = m < 2; if (m >= 2 && sr.dataset.m !== String(m)) { sr.dataset.m = m; sr.innerHTML = RT.icone("flamme") + "×" + m; sr.classList.remove("monte"); void sr.offsetWidth; sr.classList.add("monte"); }
   }
   function cases() {
@@ -272,8 +274,8 @@
         return;
       }
       let g = null; if (opts.reprendre) { try { g = JSON.parse(ctx.LS.get("mp-mg-partie") || "null"); } catch (e) {} }
-      if (g && !g.fini && g.mots && g.i < g.mots.length) P = g;
-      else { const niv = opts.niv || "normal"; P = { niv, mots: tirage(niv), i: 0, score: 0, trouves: 0, bilan: [], gid: null }; if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {}); }
+      if (g && !g.fini && g.mots && g.i < g.mots.length) { P = g; TEMPS = TPS[g.niv] || 30; }
+      else { const niv = opts.niv || "normal"; TEMPS = TPS[niv] || 30; P = { niv, mots: tirage(niv), i: 0, score: 0, trouves: 0, bilan: [], gid: null }; if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {}); }
       ctx.sous({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); majHaut(); garde();
       setTimeout(() => prepare(P.mots[P.i]), 80);
     },

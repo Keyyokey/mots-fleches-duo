@@ -48,7 +48,7 @@ function rng(seed){let s=seed>>>0||1;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=M
 const MFAM={H:[[0,1],[0,-1]],V:[[1,0],[-1,0]],D:[[1,1],[-1,-1]],A:[[-1,1],[1,-1]]};
 const MFAMS=["H","V","D","A"];
 function famOf(w){return MFAMS.find(f=>MFAM[f].some(([a,b])=>a===w.dr&&b===w.dc))}
-function makeMeles(theme,level,seed){const cfg={facile:{n:10,k:8,rv:[.15,.30]},moyen:{n:12,k:11,rv:[.30,.45]},difficile:{n:14,k:15,rv:[.40,.60]}}[level]||{n:10,k:8,rv:[.15,.30]};
+function makeMeles(theme,level,seed){const cfg={facile:{n:10,k:8,rv:[.15,.30]},moyen:{n:12,k:12,rv:[.40,.55]},difficile:{n:14,k:16,rv:[.50,.70]}}[level]||{n:10,k:8,rv:[.15,.30]};
   const R=rng(seed||(Date.now()^Math.floor(Math.random()*1e9)));const pool=THEMES[theme].map(norm).filter(w=>w.length>=3&&w.length<=cfg.n);const N=cfg.n;
   const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const K=Math.min(cfg.k,pool.length),CAP=Math.max(1,Math.floor(K*.4));
