@@ -4005,10 +4005,10 @@ body.plein #v-ml .zone {
 @media (prefers-reduced-motion: reduce) { .fen-notif .fn-ic svg { animation: none; } }
 
 /* 12/12 : interrupteur « Notification du Mot du jour » du Profil */
-.notif-reg { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+.notif-reg { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
 .notif-reg[hidden] { display: none; }
 .notif-reg .t { flex: 1; display: flex; flex-direction: column; gap: 2px; } .notif-reg .t span { font-size: 0.85rem; opacity: 0.8; }
-.notif-reg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.notif-reg input { position: absolute; right: 16px; top: 50%; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .notif-reg .sw { flex: none; width: 52px; height: 30px; border-radius: 99px; background: rgba(255, 255, 255, 0.18); position: relative; transition: background 0.2s; }
 .notif-reg .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff3df; transition: transform 0.2s; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); }
 .notif-reg input:checked + .sw { background: #2ec4b6; } .notif-reg input:checked + .sw::after { transform: translateX(22px); }
