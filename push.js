@@ -85,8 +85,8 @@ module.exports = function (redis, parisDay, actif) {
       const cle = empreinte(b.sub.endpoint), neuf = !(await redis(["HEXISTS", "push:abos", cle]).catch(() => 0));
       const sub = { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth }, t: Date.now() };
       await redis(["HSET", "push:abos", cle, JSON.stringify(sub)]);
-      // 12/12 : un nouvel abonné reçoit tout de suite une notification de confirmation (la chaîne entière est ainsi vérifiée)
-      if (neuf && b.confirme) envoie(sub, { titre: "Notifications activées", texte: "Tu seras prévenu chaque matin du nouveau Mot du jour.", url: "/appli#motdujour", tag: "motipop-bienvenue" }).catch(() => {});
+      // 12/12 : quand le joueur vient de dire oui, il reçoit tout de suite une notification de confirmation (la chaîne entière est ainsi vérifiée)
+      if (b.confirme) envoie(sub, { titre: "Notifications activées", texte: "Tu seras prévenu chaque matin du nouveau Mot du jour.", url: "/appli#motdujour", tag: "motipop-bienvenue" }).catch(() => {});
       return out(200, { ok: true, neuf: !!neuf });
     }
     if (b.op === "retire") { if (typeof b.endpoint === "string" && actif()) await redis(["HDEL", "push:abos", empreinte(b.endpoint)]); return out(200, { ok: true }); }

@@ -867,8 +867,19 @@
     };
     attend();
   }
+  // 12/12 : dans le Profil, un interrupteur pour arrêter ou reprendre la notification (jeu installé seulement)
+  function regNotif() {
+    const l = $("#notifReg"), sw = $("#notifSw"); if (!l || !installe() || !pushOk()) return; l.hidden = false;
+    sw.checked = LS.get("mp-notif-oui") === "1" && Notification.permission === "granted";
+    sw.onchange = async () => {
+      if (!sw.checked) { LS.set("mp-notif-oui", ""); LS.set("mp-notif-refus", semaine()); await desabonnePush(); bulle("Notification du Mot du jour arrêtée."); return; }
+      let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} }
+      if (p !== "granted") { sw.checked = false; bulle("Les notifications sont bloquées pour Motipop dans les réglages du téléphone."); return; }
+      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
+    };
+  }
   const DEMARRE = chargeMoi();
-  DEMARRE.then(() => setTimeout(proposeNotif, 800)).catch(() => {});
+  DEMARRE.then(() => { setTimeout(proposeNotif, 800); regNotif(); }).catch(() => {});
   Promise.allSettled([DEMARRE, PAGE_PRETE]).then(() => { if (window.__finDemarrage) window.__finDemarrage(); });   // 12/12 : l'écran de démarrage s'efface (même si le réseau a échoué)
   Promise.all([DEMARRE, PAGE_PRETE]).then(() => {
     const h = location.hash.slice(1);
