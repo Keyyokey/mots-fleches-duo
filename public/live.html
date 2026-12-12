@@ -63,10 +63,34 @@ body.fond { background: #120a20; }   /* ?fond=1 : pour régler la position hors 
 /* confettis */
 .conf { position: absolute; width: 12px; height: 18px; border-radius: 3px; pointer-events: none; animation: tombe 1.6s ease-in forwards; }
 @keyframes tombe { to { transform: translate(var(--dx), 420px) rotate(var(--r)); opacity: 0; } }
+/* le chat t'aide : mots les plus proposés (mode par défaut) */
+.prop { position: absolute; top: 40px; right: 40px; width: 580px; padding: 26px 28px 22px; border-radius: 26px; background: rgba(36, 17, 61, .94); border: 3px solid var(--bord); box-shadow: 0 14px 40px rgba(0, 0, 0, .45); }
+.prop .jeu-titre { display: block; }
+.prop-filtre { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 999px; background: var(--vide); font-size: 19px; font-weight: 800; }
+.prop ol { list-style: none; padding: 0; margin-top: 14px; }
+.prop li { position: relative; display: flex; align-items: center; gap: 14px; padding: 7px 14px; margin-top: 8px; border-radius: 14px; background: var(--vide); overflow: hidden; }
+.prop li i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(46, 196, 182, .35); transition: width .4s; }
+.prop li:first-child i { background: rgba(255, 210, 63, .38); }
+.prop li strong { position: relative; flex: 1; font-size: 30px; font-weight: 1000; letter-spacing: .06em; }
+.prop li small { position: relative; font-size: 18px; font-weight: 700; opacity: .8; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prop li em { position: relative; font-style: normal; font-size: 26px; font-weight: 1000; color: var(--act); min-width: 40px; text-align: right; }
+.prop li.bon { background: var(--act); color: var(--actI); }
+.prop li.bon em { color: var(--actI); }
+.prop .vide { margin-top: 16px; font-size: 22px; font-weight: 700; opacity: .7; }
+.aide-mode .top { top: 600px; }
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
+  <section class="prop" id="prop" hidden>
+    <i class="etat" id="etat2" title="Connexion au chat"></i>
+    <span class="jeu-titre">Le chat m'aide</span>
+    <p class="jeu-aide">Propose un mot dans le chat. Les plus proposés montent.</p>
+    <span class="prop-filtre" id="filtre" hidden></span>
+    <ol id="props"></ol>
+    <p class="vide" id="propVide">En attente de vos propositions…</p>
+    <p class="res" id="res2" aria-live="polite"></p>
+  </section>
   <section class="jeu" id="jeu" hidden>
     <i class="etat" id="etat" title="Connexion au chat"></i>
     <div class="jeu-tete"><span class="jeu-titre">Le mot du chat</span><span class="jeu-pts" id="pts">5 pts</span></div>
@@ -90,6 +114,6 @@ body.fond { background: #120a20; }   /* ?fond=1 : pour régler la position hors 
     <p>Pour l'essayer sans live : <code>motipop.fr/live?demo=1&amp;fond=1</code></p>
   </div>
   <script src="/d/magnetico-3776429479.js"></script>
-  <script src="/d/live-9fb783bdae.js"></script>
+  <script src="/d/live-ebdf2719b5.js"></script>
 </body>
 </html>

@@ -3,6 +3,11 @@
 // une lettre se dévoile toutes les PAS secondes ; le premier spectateur qui écrit le mot dans le chat gagne les points.
 // Commandes réservées à la chaîne et à ses modérateurs : !pause, !reprise, !passe, !mot, !raz, !niveau facile|normal|difficile.
 // Adresse : /live?chaine=pseudo [&salon=CODE] [&niv=normal] [&pas=12] [&son=0] — /live?demo=1&fond=1 pour essayer sans live.
+// Mode par défaut (12/12, Juvenal : « le chat fait une devinette, moi du Mot libre : pas cohérent ; il faut me remonter les choses
+// les plus proposées ») : « Le chat m'aide ». Chaque spectateur propose un mot (sa dernière proposition compte, gardée 2 min),
+// l'overlay montre les 5 mots les plus proposés. Commandes : !lettres 5 (seulement les mots de 5 lettres), !lettres (tous),
+// !bon MOT (points à ceux qui l'ont proposé, le 1er en gagne 3, les autres 1), !vide (efface les propositions).
+// La devinette reste disponible avec &mode=devinette.
 (function () {
   "use strict";
   const $ = s => document.getElementById(s);
@@ -14,7 +19,9 @@
   const NIVS = ["facile", "normal", "difficile"]; let NIV = NIVS.includes(Q.get("niv")) ? Q.get("niv") : "normal";
   if (Q.get("fond") === "1") document.body.classList.add("fond");
   if (!CHAINE && !DEMO) { $("aide").hidden = false; return; }
-  $("jeu").hidden = $("top").hidden = $("bandeau").hidden = false;
+  const AIDE = Q.get("mode") !== "devinette";
+  if (AIDE) document.body.classList.add("aide-mode");
+  $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = $("bandeau").hidden = false;
   if (SALON) { const s = $("sous"); s.textContent = "Rejoins mon salon : "; const b = document.createElement("b"); b.textContent = SALON; s.appendChild(b); }
 
   const lit = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
@@ -70,6 +77,7 @@
   // ---------- messages du chat ----------
   function commande(a) {
     const c = a[0];
+    if (AIDE) { if (c === "lettres") { LONG = Math.min(12, Math.max(0, parseInt(a[1], 10) || 0)); P.clear(); peintProps(); } else if (c === "vide") { P.clear(); peintProps(); } else if (c === "bon") bon(norm(a[1] || "")); else if (c === "raz") { SC = {}; ecrit(KS, SC); classement(); } return; }
     if (c === "pause" && !PAUSE) { PAUSE = Date.now(); $("res").textContent = "Pause"; }
     else if (c === "reprise" && PAUSE) { if (R && !R.fini) { R.t0 += Date.now() - PAUSE; $("res").textContent = ""; PAUSE = 0; } else { PAUSE = 0; tour(); } }
     else if (c === "passe") { if (R && !R.fini) fin(null); }
@@ -80,13 +88,44 @@
   function message(login, nom, texte, chef) {
     const t = String(texte).trim(); if (!t) return;
     if (t[0] === "!") { if (chef) commande(t.slice(1).toLowerCase().split(/\s+/)); return; }
+    if (AIDE) return propose(login, nom || login, t);
     if (!R || R.fini || PAUSE) return;
     if (norm(t) === R.m || t.split(/\s+/).slice(0, 5).some(x => norm(x) === R.m)) fin({ l: login, n: nom || login });
   }
 
+
+  // ---------- le chat m'aide : les mots les plus proposés ----------
+  const P = new Map(); let LONG = 0, tRes = 0;   // login → { m, n (nom), t }
+  const GARDE = 120e3;
+  function propose(login, nom, t) {
+    const m = norm(t.split(/\s+/)[0]); if (m.length < 3 || m.length > 12 || (LONG && m.length !== LONG)) return;
+    const av = P.get(login); P.set(login, { m, n: nom, t: av && av.m === m ? av.t : Date.now() }); peintProps();
+  }
+  function compte() {
+    const now = Date.now(), c = new Map();
+    for (const [k, v] of P) { if (now - v.t > GARDE) { P.delete(k); continue; } const o = c.get(v.m) || { m: v.m, nb: 0, t: v.t, n: v.n }; o.nb++; if (v.t < o.t) { o.t = v.t; o.n = v.n; } c.set(v.m, o); }
+    return [...c.values()].sort((a, b) => b.nb - a.nb || a.t - b.t);
+  }
+  function peintProps(bonMot) {
+    const l = compte(), top = l.slice(0, 5), max = top.length ? top[0].nb : 1, ol = $("props");
+    $("filtre").hidden = !LONG; $("filtre").textContent = "Mots de " + LONG + " lettres";
+    $("propVide").hidden = top.length > 0; ol.textContent = "";
+    for (const o of top) { const li = document.createElement("li"), i = document.createElement("i"), st = document.createElement("strong"), sm = document.createElement("small"), em = document.createElement("em");
+      i.style.width = Math.round(100 * o.nb / max) + "%"; st.textContent = o.m; sm.textContent = "par " + o.n; em.textContent = "×" + o.nb;
+      li.append(i, st, sm, em); if (o.m === bonMot) li.className = "bon"; ol.appendChild(li); }
+  }
+  function bon(m) {
+    if (!m) return; const qui = [...P.entries()].filter(([, v]) => v.m === m).sort((a, b) => a[1].t - b[1].t);
+    peintProps(m); clearTimeout(tRes);
+    if (!qui.length) { $("res2").textContent = m + " : personne ne l'avait proposé."; $("res2").className = "res rate"; }
+    else { qui.forEach(([k, v], i) => ajoute({ l: k, n: v.n }, i === 0 ? 3 : 1)); $("res2").textContent = "Bien vu " + qui[0][1].n + (qui.length > 1 ? " et " + (qui.length - 1) + " autre" + (qui.length > 2 ? "s" : "") : "") + " !"; $("res2").className = "res"; confettis(); son(true); }
+    tRes = setTimeout(() => { $("res2").textContent = ""; P.clear(); peintProps(); }, 5000);
+  }
+  setInterval(() => { if (AIDE && P.size) peintProps(); }, 5000);   // les propositions trop vieilles s'en vont
+
   // ---------- chat Twitch : connexion anonyme en lecture seule ----------
   let delai = 2000;
-  const etat = ok => { $("etat").className = "etat" + (ok ? " ok" : ""); };
+  const etat = ok => { $("etat").className = $("etat2").className = "etat" + (ok ? " ok" : ""); };
   function connecte() {
     let ws; try { ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443"); } catch (e) { return setTimeout(connecte, delai); }
     ws.onopen = () => { ws.send("CAP REQ :twitch.tv/tags"); ws.send("PASS SCHMOOPIIE"); ws.send("NICK justinfan" + (10000 + Math.floor(Math.random() * 80000))); ws.send("JOIN #" + CHAINE); };
@@ -110,7 +149,8 @@
     const faux = ["MAISON", "ARBRE", "CHAT", "VOITURE", "BATEAU", "JARDIN", "ORANGE"];
     etat(true);
     (function boucle() {
-      setTimeout(() => { if (R && !R.fini && !PAUSE) { const n = noms[Math.floor(Math.random() * noms.length)];
+      setTimeout(() => { if (AIDE) { const n = noms[Math.floor(Math.random() * noms.length)]; message(n.toLowerCase(), n, faux[Math.floor(Math.random() * 4)].toLowerCase(), false); }
+        else if (R && !R.fini && !PAUSE) { const n = noms[Math.floor(Math.random() * noms.length)];
         message(n.toLowerCase(), n, Math.random() < .08 + R.n * .1 ? R.m.toLowerCase() : faux[Math.floor(Math.random() * faux.length)], false); }
         boucle(); }, 2500 + Math.random() * 3000);
     })();
@@ -118,7 +158,7 @@
 
   // ---------- fête ----------
   function confettis() {
-    const j = $("jeu").getBoundingClientRect(), coul = ["#ffd23f", "#2ec4b6", "#ffa94d", "#fff3df", "#b388ff"];
+    const j = $(AIDE ? "prop" : "jeu").getBoundingClientRect(), coul = ["#ffd23f", "#2ec4b6", "#ffa94d", "#fff3df", "#b388ff"];
     for (let i = 0; i < 46; i++) { const d = document.createElement("i"); d.className = "conf";
       d.style.left = (j.left + Math.random() * j.width) + "px"; d.style.top = (j.top + 40 + Math.random() * 60) + "px"; d.style.background = coul[i % coul.length];
       d.style.setProperty("--dx", (Math.random() * 160 - 80) + "px"); d.style.setProperty("--r", (Math.random() * 720 - 360) + "deg"); d.style.animationDelay = (Math.random() * .25) + "s";
@@ -132,7 +172,7 @@
         o.connect(g).connect(AC.destination); o.start(t + i * .11); o.stop(t + i * .11 + .4); }); } catch (e) {}
   }
 
-  classement(); tour();
+  classement(); if (AIDE) peintProps(); else tour();
   if (DEMO) demo(); else connecte();
-  window.__live = { message, commande, etat: () => R };   // pour les tests
+  window.__live = { message, commande, etat: () => R, props: () => compte() };   // pour les tests
 })();
