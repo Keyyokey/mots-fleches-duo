@@ -62,6 +62,13 @@
     ok: () => joue("mot", () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { ton(f, .5, "sine", .12, i * .08) })),   // mot trouvé
     faux: () => joue("faux", () => { ton(233, .16, "triangle", .1); ton(220, .2, "triangle", .1, .09) }, .8),
     perdu: () => joue("perdu", () => [659.25, 587.33, 523.25, 392].forEach((f, i) => { ton(f, .6, "triangle", .09, i * .14) })),
+    // 12/12 (Juvenal : « un son sympa à chaque bonne lettre, un autre plus calme et plus terne quand ce n'est pas bon ») — Mot du jour, Mot libre
+    bonne: i => { if (coupe()) return; const n = [783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093][Math.min(7, i || 0)];   // une note plus haut à chaque lettre
+      ton(n, .42, "sine", .11); ton(n * 2, .22, "sine", .03, .01); ton(n * 1.5, .3, "triangle", .022, .06); },
+    terne: () => { if (coupe()) return; try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume();
+      const t = AC.currentTime, o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(165, t + .2);
+      f.type = "lowpass"; f.frequency.value = 520; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .24);
+      o.connect(f).connect(g).connect(AC.destination); o.start(t); o.stop(t + .27); } catch (e) {} },
     victoire: () => joue("victoire", () => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => { ton(f, .55, "sine", .12, i * .09) })) };
   // 12/12 (Juvenal : « des artifices comme Candy Crush ») : étoiles qui scintillent à chaque mot trouvé, gerbe quand un mot de
   // Magnético tombe juste, étoiles autour du score qui monte, feu d'artifice avec les confettis de victoire (fx.js)
@@ -704,7 +711,7 @@
     const nouv = mode === "solo" || mode === "md" ? (mode === "md" ? r.moi : r) : r.moi; if (mode === "solo") { TOK = r.tok; if (!r.fini) retiens({ id: "ml", tok: TOK }); } else if (mode === "course") majCourse(r);
     const essai = r.last || (nouv.essais[nouv.essais.length - 1]); const essais = r.trouve || r.rate ? avant.concat([essai]) : nouv.essais;
     actif = false; grille(L, essais, essais.length - 1);
-    essai.c.forEach((c, i) => { setTimeout(() => { if (c === 2) SONS.pop(i); else if (c === 1) SONS.place(); }, i * DELAI); });
+    essai.c.forEach((c, i) => { setTimeout(() => { if (c === 2) SONS.bonne(i); else if (c === 1) SONS.place(); else SONS.terne(); }, i * DELAI); });
     E = nouv;
     setTimeout(() => { occupe = false;
       if (r.trouve) return reussi(r.trouve, r.gain || 0, r.gained);
