@@ -621,7 +621,7 @@ const BAK_KEEP_S = 8 * 86400, BAK_CHUNK = 400000;
 const bakSkip = k => /^(bak:|salon:)/.test(k);
 const parisDay = (d = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).replace(/-/g, "");
 const DIAGP = [];   // DIAG TEMPORAIRE
-const PUSH = require("./push")(redis, parisDay, () => REDIS);   // 12/12 : notification « nouveau Mot du jour » (push.js)
+const PUSH = require("./push")(redis, parisDay, () => REDIS, m => { DIAGP.push(new Date().toISOString().slice(11, 19) + " S " + m); if (DIAGP.length > 40) DIAGP.shift(); });   // 12/12 : notification « nouveau Mot du jour » (push.js)
 async function bakSnapshot() {
   const keys = []; let cur = "0";
   do { const r = await redis(["SCAN", cur, "COUNT", "500"]); cur = String(r[0]); (r[1] || []).forEach(k => { if (!bakSkip(k)) keys.push(k); }); } while (cur !== "0");
