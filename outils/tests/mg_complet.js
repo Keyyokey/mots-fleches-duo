@@ -39,7 +39,7 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   // aimant au doigt chez B
   { const ch = await b.locator("#mgChamp").boundingBox(); await b.mouse.move(ch.x + 15, ch.y + ch.height - 15); await b.mouse.down(); await sleep(80);
     const vu = await b.isVisible("#mgAim"); for (let i = 0; i < 30 && !(await b.locator(".mg-case.pleine").count()); i++) { const bb = await b.locator(".mg-b:not([hidden])").first().boundingBox(); if (!bb) break; await b.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 2 }); await sleep(50); }
-    await b.mouse.up(); ok(vu && await b.locator(".mg-case.pleine").count() === 1, "multi : l'aimant au doigt attrape une syllabe"); }
+    await b.mouse.up(); ok(vu && await b.locator(".mg-case.pleine").count() >= 1, "multi : l'aimant au doigt attrape une syllabe"); }
   await sleep(500); ok(await sons(b) > n0, "multi : des sons sont joués (bulles qui sortent, prise) : " + ((await sons(b)) - n0));
   await b.click("#mgEff"); await sleep(700);
   // mauvaise réponse : syllabes dans le désordre

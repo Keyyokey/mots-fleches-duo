@@ -620,6 +620,7 @@ const backupReady = backupPlayers();
 const BAK_KEEP_S = 8 * 86400, BAK_CHUNK = 400000;
 const bakSkip = k => /^(bak:|salon:)/.test(k);
 const parisDay = (d = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).replace(/-/g, "");
+const PUSH = require("./push")(redis, parisDay, () => REDIS);   // 12/12 : notification « nouveau Mot du jour » (push.js)
 async function bakSnapshot() {
   const keys = []; let cur = "0";
   do { const r = await redis(["SCAN", cur, "COUNT", "500"]); cur = String(r[0]); (r[1] || []).forEach(k => { if (!bakSkip(k)) keys.push(k); }); } while (cur !== "0");
@@ -1586,6 +1587,7 @@ async function api(req, res, route) {
   if (route === "mlp") return mlpApi(b, out, clientIp(req));
   if (route === "act") return actApi(b, out);
   if (route === "bombe") return bombeApi(b, out, ip);
+  if (route === "push") { const kp = "push:" + ip; if (locked(kp)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kp, 20, 60e3); return PUSH.api(b, out); }
   if (route === "sal") return RT.salApi(b, out);
   if (route === "pt") return RT.partieApi(b, out);
   if (route === "en") return enApi(b, out, clientIp(req));
@@ -1759,7 +1761,7 @@ const SITE = (process.env.SITE_URL || "https://mots-fleches-duo.onrender.com").r
 const TRANSFER_JS = '<script>(function(){var h=location.hash,m="#motipop-transfert=";if(h.indexOf(m)!==0)return;try{if(/^https:\\/\\/[a-z0-9-]+\\.onrender\\.com\\//.test(document.referrer)){var d=JSON.parse(decodeURIComponent(h.slice(m.length)));for(var k in d)if(/^fl-/.test(k)&&typeof d[k]==="string"&&localStorage.getItem(k)===null)localStorage.setItem(k,d[k])}}catch(e){}history.replaceState(null,"",location.pathname+location.search)})()</script>';
 const OLDHOST_REDIRECT = !/\.onrender\.com/i.test(SITE);   // actif seulement quand SITE_URL est un vrai domaine
 const SEOP = require("./seo_pages");
-const CANON = { "regles.html": "/regles", "legal.html": "/mentions-legales", "accueil.html": "/", "fl.html": "/fleches", "rd.html": "/rond", "mm.html": "/meles", "mg.html": "/magnetico", "md.html": "/motdujour", "cg.html": "/culture", "poker.html": "/poker" };
+const CANON = { "legal.html": "/mentions-legales", "accueil.html": "/" };   // 12/12 : les pages de l'ancien site sont supprimées
 function seoTags(file, txt) {
   const c = CANON[path.basename(file)]; if (c === undefined) return "";
   const t = (txt.match(/<title>([^<]*)<\/title>/) || [])[1] || "Motipop";
@@ -1943,10 +1945,15 @@ const SUIVI_JS = '<script>(function(){try{if(/(?:^|; )mp_moi=1/.test(document.co
  'var F=window.fetch;window.fetch=function(u,i){var p=F.apply(this,arguments);try{var s=String(u);if(/\\/api\\/p\\/score/.test(s))p.then(function(r){if(r.ok)send("fini")});else if(/\\/api\\/p\\/mj/.test(s))p.then(function(r){return r.clone().json()}).then(function(v){if(v&&v.done)send("fini")}).catch(function(){});else if(/\\/api\\/p\\/en/.test(s)&&i&&/answer/.test(String(i.body||"")))p.then(function(r){if(r.ok)send("fini")})}catch(e){}return p}}catch(e){}})();</script>';
 const SW_REG = '<script>if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script>';
 const SW_JS = `// Motipop · service worker : n'enregistre que la page « hors connexion » (le jeu se charge toujours en ligne)
-const V = "motipop-hl-1", OFF = "/hors-ligne";
+const V = "motipop-hl-2", OFF = "/hors-ligne";
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.add(new Request(OFF, { cache: "reload" }))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => { if (e.request.mode !== "navigate") return; e.respondWith(fetch(e.request).catch(() => caches.match(OFF))); });
+// 12/12 : notification « nouveau Mot du jour » ; un toucher ouvre (ou ramène) l'appli sur le Mot du jour
+self.addEventListener("push", e => { let m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(m.titre || "Motipop", { body: m.texte || "", icon: "/motipop-app-192.png", badge: "/motipop-192.png", tag: m.tag || "motipop", data: { url: m.url || "/appli" } })); });
+self.addEventListener("notificationclick", e => { e.notification.close(); const url = (e.notification.data && e.notification.data.url) || "/appli";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => { for (const c of l) if (c.url.indexOf("/appli") >= 0 && "focus" in c) { c.navigate(url).catch(() => {}); return c.focus(); } return self.clients.openWindow(url); })); });
 `;
 // page introuvable : Pop perdu avec sa carte
 const NOTFOUND_HTML = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#24113d"><meta name="robots" content="noindex"><title>Page introuvable — Motipop</title><link rel="icon" href="/favicon.svg">
@@ -2215,21 +2222,13 @@ function handleHttp(req, res) {
     res.writeHead(200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=86400" });
     return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + SITEMAP_PATHS.concat(solDays().slice(0, 60).map(d => "/solution/" + d)).map(p => "  <url><loc>" + SITE + p + "</loc><lastmod>" + day + "</lastmod><changefreq>" + "weekly" + "</changefreq><priority>" + (p === "/" ? "1.0" : "0.8") + "</priority></url>").join("\n") + "\n</urlset>\n");
   }
-  if (url.pathname === "/maquette" || url.pathname === "/maquette/") return sendPage(req, res, path.join(__dirname, "public", "maquette.html"));
   // Wordflush = le nom du poker (8/11/2026) : /wordflush et /CODE/wordflush mènent à la table
   { const wf = url.pathname.match(/^(\/[A-Za-z0-9]{5})?\/wordflush\/?$/i); if (wf) { res.writeHead(301, { location: (wf[1] || "") + "/poker" + url.search }); return res.end(); } }
   // le mot du jour a été retiré le 8/11/2026 : les anciens liens ramènent à l'accueil
   if (url.pathname === "/mot" || url.pathname === "/mot/") { res.writeHead(301, { location: "/" }); return res.end(); }
   // pages d'information : règles et jetons, informations légales (3 adresses vers la même page, ouverte à la bonne section)
   { const lp = url.pathname.replace(/^\/|\/$/g, ""); if (LANDING.includes(lp)) return sendPage(req, res, path.join(__dirname, "public", "l", lp + ".html")); }
-  if (url.pathname === "/regles" || url.pathname === "/regles/") return sendPage(req, res, path.join(__dirname, "public", "regles.html"));
   if (/^\/(?:mentions-legales|confidentialite|conditions|legal|supprimer-compte)\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "legal.html"));
-  if (/^\/(?:[A-Za-z0-9]{5}\/)?rond\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "rd.html"));
-  if (/^\/(?:[A-Za-z0-9]{5}\/)?meles\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "mm.html"));
-  if (/^\/(?:[A-Za-z0-9]{5}\/)?magnetico\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "mg.html"));
-  if (/^\/(?:[A-Za-z0-9]{5}\/)?sudoku\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "sd.html"));
-  if (/^\/(?:motdujour|mot-du-jour|defi)\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "md.html"));
-  if (/^\/(?:motlibre|mot-libre)\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "ml.html"));
   // 25/11 : mode direct (Twitch, Facebook Live…) à filmer avec OBS : Mot du jour joué avec le tchat, énigme, QR code
   // 26/11 : défi différé (même grille, scores comparés) : /duel/ID ouvre la grille du défi
   { const dm = url.pathname.match(/^\/duel\/([a-z2-9]{7})\/?$/); if (dm) { const PG = { fleches: "/fleches", magnetico: "/magnetico", rond: "/rond", meles: "/meles", culture: "/culture", sudoku: "/sudoku" };
@@ -2240,8 +2239,6 @@ function handleHttp(req, res) {
       if (dm[1] === "new") { const k = "duel:" + ip, f = fails.get(k); if (f && f.until > Date.now()) { res.writeHead(429, { "content-type": "application/json" }); return res.end('{"error":"trop"}'); } fail(k, 30, 3600e3); }
       let r; try { r = await LOBBY.duelApi(dm[1], b, String(b.id || "")); } catch (e) { console.error("défi :", e.message); r = [500, { error: "erreur" }]; }
       res.writeHead(r[0], { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(r[1])); }); return; } }
-  if (/^\/direct\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "direct.html"));
-  if (/^\/direct\/serie\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "direct-serie.html"));
   // icône du site (onglet du navigateur)
   // icônes Motipop : onglet (SVG) et écran d'accueil du téléphone (PNG)
   if (url.pathname === "/favicon.ico" || url.pathname === "/favicon.svg") { res.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" }); return res.end(FAVICON); }
@@ -2255,7 +2252,6 @@ function handleHttp(req, res) {
   if (url.pathname === "/.well-known/assetlinks.json") { const a = (process.env.ASSETLINKS_JSON || "").trim(); if (!a) { res.writeHead(404, { "content-type": "application/json" }); return res.end("[]"); } res.writeHead(200, { "content-type": "application/json", "cache-control": "public, max-age=3600" }); return res.end(a); }
   if (url.pathname === "/motipop-192.png") { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); return res.end(fs.readFileSync(path.join(__dirname, "public", "d", "motipop-192.png"))); }
   if (url.pathname === "/apple-touch-icon.png" || url.pathname === "/motipop-512.png") { const f = url.pathname === "/motipop-512.png" ? "motipop-512.png" : "motipop-180.png"; res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); return res.end(fs.readFileSync(path.join(__dirname, "public", "d", f))); }
-  if (/^\/(?:[A-Za-z0-9]{5}\/)?fleches\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "fl.html"));
   // 29/11 : l'appli du Play Store (design de l'appli Reddit). Une fois ouverte, l'appareil reste « en mode appli » : l'accueil du site
   // (et celui d'un salon) renvoie vers elle, pour que le bouton Accueil des jeux y ramène. /?site=1 rend le site normal.
   if (url.pathname === "/serpent") { res.writeHead(301, { Location: "/appli" }); return res.end(); }   // 05/12 : Serpent des mots supprimé

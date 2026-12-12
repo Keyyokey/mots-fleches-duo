@@ -834,7 +834,29 @@
   // ---------- démarrage ----------
   // 12/12 : on attend aussi que les scripts des jeux soient chargés (ils viennent après appli.js) : sur un premier chargement,
   // un lien de défi (#partie/mm/…) arrivait avant le jeu, affichait « Ce jeu arrive. » et laissait le joueur sur l'accueil
+  // ---------- 12/12 : notification « nouveau Mot du jour » (seulement quand le jeu est installé sur le téléphone) ----------
+  const installe = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || document.referrer.indexOf("android-app://") === 0; } catch (e) { return false; } };
+  const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const versU8 = s => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+  async function abonnePush() {
+    const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const r = await api("push", { op: "cle" }); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versU8(r.cle) }); }
+    await api("push", { op: "abo", sub: sub.toJSON() });
+  }
+  function proposeNotif() {
+    if (!installe() || !pushOk()) return;
+    if (Notification.permission === "granted") { abonnePush().catch(() => {}); return; }   // déjà d'accord : on garde l'abonnement à jour
+    if (Notification.permission !== "default" || LS.get("mp-notif-non")) return;
+    const c = $("#notifMj"); if (!c) return; c.hidden = false;
+    $("#notifNon").onclick = () => { LS.set("mp-notif-non", String(Date.now())); c.hidden = true; };
+    $("#notifOui").onclick = async () => {
+      let p = "default"; try { p = await Notification.requestPermission(); } catch (e) {}
+      c.hidden = true; if (p !== "granted") { LS.set("mp-notif-non", String(Date.now())); return; }
+      try { await abonnePush(); bulle("C'est noté" + N + ": tu seras prévenu chaque matin du nouveau Mot du jour."); } catch (e) { bulle("Les alertes ne sont pas disponibles sur ce téléphone pour le moment."); }
+    };
+  }
   const DEMARRE = chargeMoi();
+  DEMARRE.then(() => setTimeout(proposeNotif, 1500)).catch(() => {});
   Promise.allSettled([DEMARRE, PAGE_PRETE]).then(() => { if (window.__finDemarrage) window.__finDemarrage(); });   // 12/12 : l'écran de démarrage s'efface (même si le réseau a échoué)
   Promise.all([DEMARRE, PAGE_PRETE]).then(() => {
     const h = location.hash.slice(1);
