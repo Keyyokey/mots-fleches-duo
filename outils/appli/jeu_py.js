@@ -1,8 +1,10 @@
 /* Pays mystère (05/12, idée de Juvenal ; remplace Serpent des mots) : jeu de stratégie à deux, contre l'ordinateur.
    À tour de rôle, chacun ajoute UNE lettre au mot commun ; les lettres doivent toujours mener à un nom de pays (197 pays).
-   Chaque bonne lettre = 1 point pour celui qui la pose. Celui qui pose la DERNIÈRE lettre d'un nom de pays (le mot formé
-   est un pays entier) gagne la cagnotte = nombre de lettres posées ÷ 2 (arrondi au-dessus), et la manche s'arrête.
-   Lettre qui ne mène à aucun pays ou 20 s écoulées : le tour passe à l'autre, sans point.
+   Chaque bonne lettre = 1 point pour celui qui la pose. Quand le mot formé est un pays entier, la manche s'arrête et la
+   cagnotte (nombre de lettres posées ÷ 2, arrondi au-dessus) va à celui qui a posé LE PLUS de lettres dans la manche
+   (12/12, Juvenal ; à égalité, à celui qui a posé la dernière). Rater exprès pour laisser l'autre bloqué ne paie plus.
+   Lettre qui ne mène à aucun pays ou 20 s écoulées : le tour passe à l'autre, sans point. 12/12 (Juvenal) : deux ratés de
+   suite = -1 pt ; un joueur à 0 pt qui rate encore : le jeu pose la bonne lettre à sa place (personne ne bloque la partie).
    Au-dessus du mot, un cadre : dès qu'il ne reste qu'un pays possible, son drapeau y apparaît pixelisé et flouté,
    puis de plus en plus net à chaque lettre ; à la fin de la manche, il est révélé avec une petite histoire du pays.
    5 manches ; celui qui a le plus de points gagne (+10). Niveau : ce que l'ordinateur connaît (Facile : 62 pays très
@@ -48,7 +50,7 @@
   function peint() {
     const m = mot(), c = cands(m), un = c.length === 1;
     // 05/12 : le mot passe à la ligne après une espace ou un trait d'union (AFRIQUE DU / SUD) : les lettres restent grandes
-    const tuiles = P.mot.map((x, i) => '<span class="' + (x.qui === 0 ? "moi" : "adv") + (x.l === " " ? " blanc" : "") + (i === P.mot.length - 1 && P.neuf ? " neuf" : "") + '">' + (x.l === " " ? "&nbsp;" : x.l) + "</span>");
+    const tuiles = P.mot.map((x, i) => '<span class="' + (x.qui === 0 ? "moi" : x.qui === 1 ? "adv" : "auto") + (x.l === " " ? " blanc" : "") + (i === P.mot.length - 1 && P.neuf ? " neuf" : "") + '">' + (x.l === " " ? "&nbsp;" : x.l) + "</span>");
     if (phase === "jeu") tuiles.push('<span class="vide' + (P.tour === 0 ? " a-toi" : "") + '">?</span>');
     if (phase === "revele" && P.auto) for (const l of P.auto) tuiles.push('<span class="auto' + (l === " " ? " blanc" : "") + '">' + (l === " " ? "&nbsp;" : l) + "</span>");
     const grp = [[]]; tuiles.forEach((t, i) => { grp[grp.length - 1].push(t); const l = P.mot[i] && P.mot[i].l; if (l === " " || l === "-") grp.push([]); else if (i >= P.mot.length && (P.auto || "")[i - P.mot.length] === " ") grp.push([]); });
@@ -162,18 +164,44 @@
     if (qui === 1) msg("L'ordinateur réfléchit…"); else if (P.mot.length) msg("");
     if (qui === 1) botJoue();
   }
-  function passe(qui, t) { phase = "attente"; msg(t); peint(); setTimeout(() => C && P && !P.fini && phase === "attente" && tour(1 - qui), 1300); }
+  // 12/12 (Juvenal) : deux ratés de suite = -1 pt ; à 0 pt, le jeu pose la bonne lettre à sa place
+  function passe(qui, t) {
+    P.rates[qui]++;
+    if (P.rates[qui] >= 2) {
+      if (P.pts[qui] <= 0) return dOffice(qui, t);
+      P.pts[qui]--; if (qui === 0) C.score(P.pts[0]);
+      t += " <b>" + (qui === 0 ? "Deux ratés de suite : −1 pt." : "Deux ratés de suite pour l'ordinateur : −1 pt.") + "</b>";
+    }
+    phase = "attente"; msg(t); peint(); setTimeout(() => C && P && !P.fini && phase === "attente" && tour(1 - qui), 1300);
+  }
+  const suiteSure = m => { const n = {}; for (const p of cands(m)) if (p.k.length > m.length) { const l = p.k[m.length]; n[l] = (n[l] || 0) + 1; } return Object.keys(n).sort((a, b) => n[b] - n[a])[0]; };
+  function dOffice(qui, t) {
+    P.rates[qui] = 0; const m = mot(), l = suiteSure(m); if (!l) { phase = "attente"; msg(t); peint(); return setTimeout(() => C && P && !P.fini && tour(1 - qui), 1300); }
+    phase = "attente"; msg(t + " <b>" + (qui === 0 ? "Tu es à 0 pt : le jeu pose la lettre à ta place." : "L'ordinateur est à 0 pt : le jeu pose la lettre à sa place.") + "</b>"); peint();
+    setTimeout(() => {
+      if (!C || !P || P.fini || phase !== "attente") return;
+      P.mot.push({ l, qui: 2 }); P.neuf = true; peint();
+      const fini = cands(mot()).find(p => p.k === mot()); if (fini) return finManche(fini);
+      setTimeout(() => C && P && !P.fini && tour(1 - qui), reduit ? 150 : 900);
+    }, reduit ? 150 : 1300);
+  }
+  // fin de manche : la cagnotte va à celui qui a posé le plus de lettres (à égalité, à celui qui a posé la dernière)
+  function finManche(p) {
+    const n = [0, 1].map(q => P.mot.filter(x => x.qui === q).length), der = (P.mot.filter(x => x.qui !== 2).pop() || { qui: 0 }).qui;
+    const g = n[0] === n[1] ? der : n[0] > n[1] ? 0 : 1;
+    gagneManche(g, p, n[0] === n[1] ? "a posé la dernière lettre, à égalité de lettres" : "a posé le plus de lettres");
+  }
   function lettre(qui, l) {
     const m = mot() + l, c = cands(m);
     if (!c.length) { if (qui === 0) { refus(); vibre(40); } passe(qui, (qui === 0 ? "Aucun pays ne s'écrit " : "L'ordinateur s'est trompé : aucun pays ne s'écrit ") + "<b>" + C.esc(m.replace(/ /g, "␣")) + "…</b> La main passe."); tombe(l); return; }
-    P.mot.push({ l, qui }); P.neuf = true; P.pts[qui]++; if (qui === 0) { C.score(P.pts[0]); C.SONS.ok(); vibre(15); } else if (C.SONS.pop) C.SONS.pop(2);
-    const fini = c.find(p => p.k === m); if (fini) return gagneManche(qui, fini, "a posé la dernière lettre");   // le mot formé est un pays entier
+    P.mot.push({ l, qui }); P.neuf = true; P.pts[qui]++; P.rates[qui] = 0; if (qui === 0) { C.score(P.pts[0]); C.SONS.ok(); vibre(15); } else if (C.SONS.pop) C.SONS.pop(2);
+    const fini = c.find(p => p.k === m); if (fini) return finManche(fini);   // le mot formé est un pays entier
     phase = "attente"; peint(); setTimeout(() => C && P && !P.fini && tour(1 - qui), reduit ? 150 : 600);
   }
   function refus() { const e = $("#pyMot"); e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); }
   // la lettre posée part de l'avatar de son auteur et atterrit dans le mot
   function vole(qui) {
-    const t = $$("#pyMot .grp > span:not(.vide):not(.auto)").pop(), av = $(qui === 0 ? "#pyMoi .py-tete" : "#pyAdv .py-tete"); if (!t || !av) return;
+    if (qui === 2) return; const t = $$("#pyMot .grp > span:not(.vide):not(.auto)").pop(), av = $(qui === 0 ? "#pyMoi .py-tete" : "#pyAdv .py-tete"); if (!t || !av) return;
     const a = av.getBoundingClientRect(), b = t.getBoundingClientRect(), dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
     t.animate([{ transform: "translate(" + dx + "px," + dy + "px) scale(.5) rotate(" + (qui ? -20 : 20) + "deg)", opacity: 0.6 }, { transform: "translate(" + dx * 0.4 + "px," + (dy * 0.4 - 40) + "px) scale(1.1)", opacity: 1, offset: 0.55 }, { transform: "none" }], { duration: 480, easing: "cubic-bezier(.3,.8,.4,1)" });
   }
@@ -238,7 +266,7 @@
   }
 
   function manche() {
-    P.mot = []; P.unique = -1; P.auto = ""; P.tk = null; P.gratte = 0; $("#pyGratte").hidden = true; pips(); const qui = (P.premier + P.manche - 1) % 2;
+    P.mot = []; P.rates = [0, 0]; P.unique = -1; P.auto = ""; P.tk = null; P.gratte = 0; $("#pyGratte").hidden = true; pips(); const qui = (P.premier + P.manche - 1) % 2;
     msg(qui === 0 ? "Nouveau pays : à toi de commencer" : "Nouveau pays : l'ordinateur commence"); phase = "attente"; peint();
     if (!reduit) $("#pyCadre").animate([{ transform: "perspective(700px) rotateY(90deg)" }, { transform: "perspective(700px) rotateY(-12deg)", offset: 0.7 }, { transform: "none" }], { duration: 650, easing: "ease-out" });
     setTimeout(() => C && P && !P.fini && tour(qui), reduit ? 200 : 1100);
@@ -276,17 +304,18 @@
       if (!reduit && !premiere) $("#pyCadre").animate([{ transform: "perspective(700px) rotateY(90deg)" }, { transform: "perspective(700px) rotateY(-12deg)", offset: 0.7 }, { transform: "none" }], { duration: 650, easing: "ease-out" });
       msg(v.tour === me ? "Nouveau pays : à toi de commencer" : "Nouveau pays : " + C.esc(adv.name) + " commence");
     }
-    const n = (v.mot || []).length; P.mot = (v.mot || []).map(x => ({ l: x.l, qui: x.q === me ? 0 : 1 }));
+    const n = (v.mot || []).length; P.mot = (v.mot || []).map(x => ({ l: x.l, qui: x.a ? 2 : x.q === me ? 0 : 1 }));
     if (n > M.n) { P.neuf = true; if (P.mot[n - 1].qui === 1 && C.SONS.pop) C.SONS.pop(2); }
     M.n = n;
     let dit = false;
     if (v.faux && v.faux.n > M.nFaux) {
       M.nFaux = v.faux.n; dit = true; const moi = v.faux.q === me, m = C.esc((v.faux.m || "").replace(/ /g, "␣"));
-      if (v.faux.pourquoi === "temps") msg((moi ? "Temps écoulé" : C.esc(v.faux.q) + " a dépassé le temps") + ". La main passe.");
-      else { msg((moi ? "Aucun pays ne s'écrit " : C.esc(v.faux.q) + " s'est trompé : aucun pays ne s'écrit ") + "<b>" + m + "…</b> La main passe."); phase = "attente"; peint(); tombe(v.faux.l); }
+      const qui = moi ? "Tu" : C.esc(v.faux.q), plus = v.faux.pen ? " <b>Deux ratés de suite : −1 pt" + (moi ? "" : " pour " + C.esc(v.faux.q)) + ".</b>" : v.faux.auto ? " <b>" + qui + (moi ? " es" : " est") + " à 0 pt : le jeu pose la lettre " + (moi ? "à ta place" : "à sa place") + ".</b>" : "";
+      if (v.faux.pourquoi === "temps") msg((moi ? "Temps écoulé" : C.esc(v.faux.q) + " a dépassé le temps") + ". La main passe." + plus);
+      else { msg((moi ? "Aucun pays ne s'écrit " : C.esc(v.faux.q) + " s'est trompé : aucun pays ne s'écrit ") + "<b>" + m + "…</b> La main passe." + plus); phase = "attente"; peint(); tombe(v.faux.l); }
     }
     if (v.rev) {
-      if (!M.rev) { M.rev = true; const p = PAYS().find(x => x.i === v.rev.p.i) || { i: v.rev.p.i, n: v.rev.p.n, h: v.rev.p.h, k: norm(v.rev.p.n) }; P.cgVu = cagnotte(); gagneManche(v.rev.q === me ? 0 : 1, p, "a posé la dernière lettre"); }
+      if (!M.rev) { M.rev = true; const p = PAYS().find(x => x.i === v.rev.p.i) || { i: v.rev.p.i, n: v.rev.p.n, h: v.rev.p.h, k: norm(v.rev.p.n) }; P.cgVu = cagnotte(); gagneManche(v.rev.q === me ? 0 : 1, p, v.rev.c === "egal" ? "a posé la dernière lettre, à égalité de lettres" : "a posé le plus de lettres"); }
       return;
     }
     if (v.tour) {

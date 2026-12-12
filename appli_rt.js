@@ -205,8 +205,24 @@ module.exports = function (D) {
   // ---------- Pays mystère : nouvelle manche, main qui passe, manche gagnée
   const PY_TOUR = 20e3, PY_MANCHES = 5, PY_REV = 25e3;
   const pyMot = x => x.mot.map(m => m.l).join("");
-  function pyManche(x) { x.manche++; x.finie = false; x.mot = []; x.faux = null; x.tour = (x.premier + x.manche - 1) % x.joueurs.length; if (x.joueurs[x.tour].parti) x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = Date.now() + 1100; }
-  function pyPasse(x, pourquoi, l) { x.nFaux++; x.faux = { n: x.nFaux, q: x.joueurs[x.tour].name, pourquoi, l: l || "", m: pyMot(x) + (l || "") }; x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = Date.now() + 1300; }
+  function pyManche(x) { x.manche++; x.finie = false; x.mot = []; x.rates = {}; x.faux = null; x.tour = (x.premier + x.manche - 1) % x.joueurs.length; if (x.joueurs[x.tour].parti) x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = Date.now() + 1100; }
+  // 12/12 (Juvenal) : deux ratés de suite = -1 pt ; un joueur à 0 pt qui rate encore : le jeu pose la bonne lettre à sa place
+  // (personne ne peut bloquer la partie en ratant exprès) ; la cagnotte va à celui qui a posé le plus de lettres
+  function pyPasse(x, pourquoi, l) {
+    const j = x.joueurs[x.tour], n = ((x.rates || (x.rates = {}))[j.name] || 0) + 1; x.rates[j.name] = n; let pen = 0, auto = "";
+    if (n >= 2) { if (j.pts > 0) { j.pts--; pen = 1; } else { auto = pySuite(pyMot(x)); x.rates[j.name] = 0; } }
+    x.nFaux++; x.faux = { n: x.nFaux, q: j.name, pourquoi, l: l || "", m: pyMot(x) + (l || ""), pen, auto };
+    if (auto) { x.mot.push({ l: auto, q: j.name, a: 1 }); const m = pyMot(x), fini = pays().find(p => p.k === m); if (fini) return pyFin(x, fini, Date.now()); }
+    x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = Date.now() + (auto ? 2200 : 1300);
+  }
+  function pySuite(m) { const n = {}; for (const p of pays()) if (p.k.startsWith(m) && p.k.length > m.length) { const l = p.k[m.length]; n[l] = (n[l] || 0) + 1; } return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ""; }
+  function pyFin(x, fini, now) {
+    const cag = Math.ceil(x.mot.length / 2), vrais = x.mot.filter(m => !m.a), cpt = {}; for (const m of vrais) cpt[m.q] = (cpt[m.q] || 0) + 1;
+    const noms = x.joueurs.map(j => j.name), max = Math.max(0, ...noms.map(n => cpt[n] || 0)), tete = noms.filter(n => (cpt[n] || 0) === max);
+    const der = (vrais[vrais.length - 1] || {}).q, q = tete.length === 1 ? tete[0] : (tete.includes(der) ? der : tete[0]);
+    const g = x.joueurs.find(j => j.name === q); if (g) g.pts += cag;
+    x.finie = true; x.bilan.push({ i: fini.i, n: fini.n, q }); x.rev = { p: { i: fini.i, n: fini.n, h: fini.h }, q, c: tete.length > 1 ? "egal" : "plus", cag, prets: [], jusqua: now + PY_REV };
+  }
   // ---------- Bombe à mots : manche (nouvelle syllabe), tour suivant, explosion
   const BM_TOUR = 20e3, BM_VIES = 3, BM_BOUM = 3200;
   const bmVivant = (x, j) => !j.parti && x.vies[j.name] > 0;
@@ -261,7 +277,7 @@ module.exports = function (D) {
       if (x.explo) v.explo = { qui: x.explo.qui, ex: x.explo.qui === moi ? x.explo.ex : "", reste: Math.max(0, x.explo.jusqua - now) };
     } else if (x.mode === "pays") {
       v.manche = x.manche; v.manches = PY_MANCHES; v.mot = x.mot; v.bilan = x.bilan; v.faux = x.faux; v.duree = PY_TOUR;
-      if (x.rev) v.rev = { p: x.rev.p, q: x.rev.q, cag: x.rev.cag, prets: x.rev.prets };
+      if (x.rev) v.rev = { p: x.rev.p, q: x.rev.q, c: x.rev.c, cag: x.rev.cag, prets: x.rev.prets };
       else if (x.manche && !x.finie) { v.tour = x.joueurs[x.tour].name; v.reste = Math.max(0, Math.min(PY_TOUR, x.tTour + PY_TOUR - now)); v.attente = Math.max(0, x.tTour - now); }
     }
     if (x.etat === "fin") { v.gagnant = x.gagnant; v.pourquoi = x.pourquoi; v.gains = Object.fromEntries(x.joueurs.map(j => [j.name, j.gain || 0])); }
@@ -309,9 +325,9 @@ module.exports = function (D) {
         const l = normPy(b.rep); if (l.length !== 1) return out(400, { error: "lettre" });
         const m = pyMot(x) + l, c = pays().filter(p => p.k.startsWith(m));
         if (!c.length) { pyPasse(x, "lettre", l); pousse(x); return out(200, { faux: true, ...vuePartie(x, moi.name) }); }
-        x.mot.push({ l, q: moi.name }); j.pts++; x.faux = null;
+        x.mot.push({ l, q: moi.name }); j.pts++; x.faux = null; (x.rates || (x.rates = {}))[moi.name] = 0;
         const fini = c.find(p => p.k === m);
-        if (fini) { const cag = Math.ceil(x.mot.length / 2); j.pts += cag; x.finie = true; x.bilan.push({ i: fini.i, n: fini.n, q: moi.name }); x.rev = { p: { i: fini.i, n: fini.n, h: fini.h }, q: moi.name, cag, prets: [], jusqua: now + PY_REV }; }
+        if (fini) pyFin(x, fini, now);
         else { x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = now + 600; }
         pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
       }

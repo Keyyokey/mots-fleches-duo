@@ -56,6 +56,12 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   // personne ne joue : au bout de 20 s, la main passe
   const t1 = v.tour; await sleep(21500); v = await a.evaluate(() => PARTIE.etat());
   ok(v.tour && v.tour !== t1 && v.faux && v.faux.pourquoi === "temps", "20 s sans lettre : la main passe");
+  // 12/12 (Juvenal) : deux ratés de suite = -1 pt — celui qui vient de laisser filer le temps se trompe encore au tour suivant
+  { const pT1 = t1 === J.A.name ? a : b, pY = pT1 === a ? b : a, pts = n => (v.joueurs.find(j => j.name === n) || {}).pts;
+    await pY.click('#pyClavier [data-k="F"]'); await sleep(1300); v = await a.evaluate(() => PARTIE.etat()); const avant = pts(t1);
+    await pT1.dispatchEvent(`#pyClavier [data-k="'"]`, "pointerdown"); await sleep(1400); v = await a.evaluate(() => PARTIE.etat());
+    ok(v.faux && v.faux.q === t1 && v.faux.pen === 1 && pts(t1) === avant - 1, "2e raté de suite à deux : −1 pt (" + avant + " → " + pts(t1) + ")");
+    ok(/−1 pt/.test(await pT1.textContent("#pyMsg")) && /−1 pt/.test(await pY.textContent("#pyMsg")), "les deux voient « Deux ratés de suite : −1 pt »"); }
   // 07/12 : actualisation PENDANT la partie → la fenêtre « Partie en cours » s'ouvre toujours (après la question au serveur)
   await b.reload(); await sleep(2500); ok(await b.isVisible("#fenQuit"), "actualisation pendant la partie : fenêtre « Partie en cours »");
   await b.click("#fqReprendre"); await sleep(2500); ok(await b.isVisible(".jeu-py"), "« Reprendre le jeu » : retour dans la partie");
