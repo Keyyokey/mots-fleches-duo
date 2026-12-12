@@ -27,7 +27,9 @@ const JEUX = {
   fl: { nom: "Mots fléchés", zone: "#v-jeu", lettres: ".L, .fl-myst .cs span", importants: ".k, .ico, .score, .fl-myst .cs span",
         petits: { ".h": [5.5, "définitions dans les cases de la grille (à décider par Juvenal : 12 px demanderaient des cases plus grandes, donc moins de colonnes)"],
                   ".n": [6.5, "numéros du mot mystère dans le coin des cases (à décider par Juvenal : 12 px cacheraient la lettre)"] } },
-  mm: { nom: "Mots mêlés", zone: "#v-jeu", lettres: ".mm-c, .mm-mots span", importants: ".mm-c, .mm-mots span, .ico, .score" },
+  // 12/12 (Juvenal : « 4 mots par ligne ») : la liste des mots de Mots mêlés compte comme texte d'interface (≥ 12 px), plus comme lettres de jeu ;
+  // la grille reste collée sous la liste (« la grille est trop bas »), d'où un peu de vide en bas des grands écrans (36 % admis)
+  mm: { nom: "Mots mêlés", zone: "#v-jeu", lettres: ".mm-c", vide: 0.36, importants: ".mm-c, .mm-mots span, .ico, .score" },
   py: { nom: "Pays mystère", zone: "#v-jeu", lettres: "#pyMot span", importants: ".k, .ico, .score, .py-av, #pyCadre, #pyMot span:not(.neuf)" },   // .neuf : lettre qui vole depuis l'avatar de son auteur (animation),
   bm: { nom: "Bombe à mots", zone: "#v-jeu", lettres: "#bmSyl, .bm-saisie span:not(.vide)", importants: ".k, .ico, .score, .bm-av, .bm-nom, .bm-chrono, .bm-pancarte, .bm-bulle, .bm-vies" },
 };
@@ -94,7 +96,7 @@ function mesure(cfg) {
   const pleins = tous.filter(e => { const r = e.getBoundingClientRect(); if (r.height > hz * 0.9 && r.width > W * 0.9) return false; const c = getComputedStyle(e); return texteDirect(e) || /^(IMG|SVG|CANVAS|BUTTON|INPUT)$/i.test(e.tagName) || (c.backgroundColor !== "rgba(0, 0, 0, 0)" && c.backgroundColor !== "transparent") || c.backgroundImage !== "none" || parseFloat(c.borderTopWidth) > 0; })
     .map(e => e.getBoundingClientRect()).filter(r => r.bottom > top && r.top < bas).map(r => [Math.max(top, r.top), Math.min(bas, r.bottom)]).sort((a, b) => a[0] - b[0]);
   let y = top, trou = 0, ou = 0; for (const [a, b] of pleins) { if (a - y > trou) { trou = a - y; ou = y; } y = Math.max(y, b); } if (bas - y > trou) { trou = bas - y; ou = y; }
-  if (hz > 0 && trou > hz * 0.25) defauts.push({ type: "grande zone vide", el: "de " + Math.round(ou) + " à " + Math.round(ou + trou) + " px", v: Math.round(trou / hz * 100) + " % de la zone de jeu" });
+  if (hz > 0 && trou > hz * (cfg.vide || 0.25)) defauts.push({ type: "grande zone vide", el: "de " + Math.round(ou) + " à " + Math.round(ou + trou) + " px", v: Math.round(trou / hz * 100) + " % de la zone de jeu" });
   return defauts;
 }
 
