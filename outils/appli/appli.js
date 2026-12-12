@@ -834,7 +834,9 @@
   // ---------- démarrage ----------
   // 12/12 : on attend aussi que les scripts des jeux soient chargés (ils viennent après appli.js) : sur un premier chargement,
   // un lien de défi (#partie/mm/…) arrivait avant le jeu, affichait « Ce jeu arrive. » et laissait le joueur sur l'accueil
-  Promise.all([chargeMoi(), PAGE_PRETE]).then(() => {
+  const DEMARRE = chargeMoi();
+  Promise.allSettled([DEMARRE, PAGE_PRETE]).then(() => { if (window.__finDemarrage) window.__finDemarrage(); });   // 12/12 : l'écran de démarrage s'efface (même si le réseau a échoué)
+  Promise.all([DEMARRE, PAGE_PRETE]).then(() => {
     const h = location.hash.slice(1);
     if (h.startsWith("course/")) { montre("accueil", false); ouvreCourse(h.slice(7).toUpperCase()); }
     else if (h.startsWith("partie/")) { montre("accueil", false); ouvrePartie(h.slice(7)); }

@@ -7,7 +7,7 @@
 <filter id="glow" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
 </defs>
 
-<g class="t" style="animation-delay:0.00s"><g fill="url(#rim)" opacity=".55" filter="url(#glow)"><rect x="23" y="24" width="132" height="138" rx="26" transform="rotate(-6 89 90)"/></g><g fill="#fff" fill-opacity=".14" stroke="url(#rim)" stroke-width="3.5"><rect x="23" y="24" width="132" height="138" rx="26" transform="rotate(-6 89 90)"/></g><g fill="url(#gl)"><rect x="23" y="24" width="132" height="138" rx="26" transform="rotate(-6 89 90)"/></g><g transform="rotate(-6 89 90)">
+<g class="t" style="animation-delay:0.00s"><g fill="url(#rim)" opacity=".55" filter="url(#glow)"><rect x="23" y="24" width="132" height="138" rx="26"/></g><g fill="#fff" fill-opacity=".14" stroke="url(#rim)" stroke-width="3.5"><rect x="23" y="24" width="132" height="138" rx="26"/></g><g fill="url(#gl)"><rect x="23" y="24" width="132" height="138" rx="26"/></g><g>
    <rect x="30" y="39" width="118" height="118" rx="20" fill="#B8894A"/>
    <rect x="30" y="31" width="118" height="118" rx="20" fill="url(#wood)"/>
    <rect x="35" y="35" width="108" height="49.559999999999995" rx="16" fill="#fff" opacity=".22"/>
