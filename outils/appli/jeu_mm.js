@@ -4,7 +4,8 @@
 (function () {
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
-  const COUL = ["#2ec4b6"];
+  // 12/12 (modernisation) : une couleur par mot trouvé en solo ; à plusieurs, la couleur du joueur
+  const COUL = ["#2ec4b6", "#ff6b6b", "#8b5cf6", "#ffa94d", "#3b9dff", "#8cc63f", "#ff7ad9", "#e8b400"];
   let C = null, P = null, G = null, sel = null, raf = 0;
   const $ = s => C.corps.querySelector(s);
   const NIVL = { facile: "facile", normal: "moyen", difficile: "difficile" };
@@ -12,10 +13,10 @@
   const fin2 = w => [w.r + w.dr * (w.w.length - 1), w.c + w.dc * (w.w.length - 1)];
 
   function ecran() {
-    C.corps.innerHTML = '<div class="mm-haut"><span id="mmInfo"></span><span id="mmTemps"></span></div><div class="mm-bas"><p class="mm-titre">Trouve les mots</p><div class="mm-mots" id="mmMots" aria-live="polite"></div></div><div class="mm-zone" id="mmZone"><div class="mm-grille" id="mmGrille"></div></div>';
+    C.corps.innerHTML = '<div class="mm-haut"><span id="mmInfo"></span><span id="mmTemps"></span></div><div class="mm-bas"><p class="mm-titre">Trouve les mots</p><div class="mm-mots" id="mmMots" aria-live="polite"></div></div><div class="mm-zone" id="mmZone"><div class="mm-plateau"><div class="mm-grille" id="mmGrille"></div></div></div>';
     const g = $("#mmGrille"), N = G.size;
     g.style.setProperty("--n", N);
-    g.innerHTML = G.grid.map((ligne, r) => [...ligne].map((l, c) => '<span class="mm-c" data-r="' + r + '" data-c="' + c + '">' + l + "</span>").join("")).join("");
+    g.innerHTML = '<svg class="mm-traits" aria-hidden="true"><g class="pris"></g><g class="sel"></g></svg>' + G.grid.map((ligne, r) => [...ligne].map((l, c) => '<span class="mm-c" data-r="' + r + '" data-c="' + c + '">' + l + "</span>").join("")).join("");
     taille(); addEventListener("resize", taille);
     g.addEventListener("pointerdown", bas); g.addEventListener("pointermove", bouge); g.addEventListener("pointerup", haut); g.addEventListener("pointercancel", () => { sel = null; effaceSel(); });
     mots(); caps(); taille(); requestAnimationFrame(() => C && taille());   // 05/12 : la taille dépend aussi de la hauteur du panneau des mots
@@ -26,7 +27,7 @@
     const z = $("#mmZone"); if (!z) return; const n = G.size, h = $(".mm-haut"), b = $(".mm-bas");
     const libre = C.corps.clientHeight - (h ? h.offsetHeight : 0) - (b ? b.offsetHeight + 22 : 0) - 30;   // hauteur restante, sans compter la grille elle-même
     const cote = Math.min(z.clientWidth - 20, Math.max(libre, 200));
-    const s = Math.max(18, Math.min(54, Math.floor(cote / (n + 0.14 * (n - 1))))); GAP = Math.max(3, Math.round(s * 0.14));
+    const s = Math.max(18, Math.min(54, Math.floor((cote - 24) / (n + 0.06 * (n - 1))))); GAP = Math.max(1, Math.round(s * 0.06));
     const g = $("#mmGrille"); g.style.setProperty("--s", s + "px"); g.style.setProperty("--g", GAP + "px"); caps();
   }
   const pasG = () => ($("#mmGrille").getBoundingClientRect().width + GAP) / G.size;   // tuile + espace
@@ -56,27 +57,33 @@
   const jouable = () => P && !P.fini && (!P.multi || P.lance);
   function secoueGrille() { const g = $("#mmZone"); g.classList.remove("ko"); void g.offsetWidth; g.classList.add("ko"); }
   function trouve(i, qui, provisoire) {
-    if (pris(i)) return; P.trouves.push({ i, g: qui, prov: provisoire }); C.SONS.ok(); caps(); mots(); { const w = G.words[i]; cases([w.r, w.c], fin2(w)).forEach(([r, c]) => { const t = tuile(r, c); if (t) { t.classList.add("trouve"); setTimeout(() => t.classList.remove("trouve"), 400); } }); }
+    if (pris(i)) return; P.trouves.push({ i, g: qui, prov: provisoire }); neuf = i; C.SONS.ok(); caps();
+    if (window.FX) { const w = G.words[i], gr = $("#mmGrille").getBoundingClientRect(); [[w.r, w.c], fin2(w)].forEach(([r, c]) => { const [x, y] = centre(r, c); window.FX.etoiles(gr.left + x, gr.top + y, 6, 20); }); } mots(); { const w = G.words[i]; cases([w.r, w.c], fin2(w)).forEach(([r, c]) => { const t = tuile(r, c); if (t) { t.classList.add("trouve"); setTimeout(() => t.classList.remove("trouve"), 400); } }); }
     if (!P.multi) { P.score = P.trouves.length; C.score(P.score); garde(); if (P.trouves.length === G.words.length) fin(); }
   }
   function centre(r, c) { const q = pasG(), s = q - GAP; return [c * q + s / 2, r * q + s / 2, s]; }
 
-  const couleur = qui => P.multi && qui ? PARTIE.couleur(qui) : COUL[0];
+  const couleur = x => P.multi && x && x.g ? PARTIE.couleur(x.g) : COUL[Math.max(0, P.trouves.indexOf(x)) % COUL.length];
   // 05/12 : surlignage façon Dribbble — ce sont les tuiles qui se colorent (plus de capsule par-dessus) :
   // jaune pendant le glissé, couleur du joueur (turquoise en solo) une fois le mot trouvé
   const tuile = (r, c) => $('.mm-c[data-r="' + r + '"][data-c="' + c + '"]');
   function cases(a, b) { const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]), L = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])), l = []; for (let k = 0; k <= L; k++) l.push([a[0] + dr * k, a[1] + dc * k]); return l; }
+  // 12/12 : capsules arrondies dessinées sous les lettres (SVG) — une par mot trouvé, et celle qui suit le doigt
+  function trait(a, b, k, cl) { const [x1, y1, s] = centre(a[0], a[1]), [x2, y2] = centre(b[0], b[1]), L = Math.hypot(x2 - x1, y2 - y1) || 1;
+    return '<g class="' + (cl || "") + '" style="--k:' + k + ";--L:" + L.toFixed(1) + '"><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke-width="' + (s * 0.86).toFixed(1) + '" class="fond"/></g>'; }
+  let neuf = -1;
   function caps() {
     const g = $("#mmGrille"); if (!g || !G) return;
+    const sv = g.querySelector(".mm-traits g.pris"); if (sv) sv.innerHTML = P.trouves.map(x => { const w = G.words[x.i]; return trait([w.r, w.c], fin2(w), couleur(x), x.i === neuf ? "neuf" : ""); }).join(""); neuf = -1;
     g.querySelectorAll(".mm-c.pris").forEach(t => { t.classList.remove("pris"); t.style.removeProperty("--k"); });
-    P.trouves.forEach(x => { const w = G.words[x.i], k = couleur(x.g); cases([w.r, w.c], fin2(w)).forEach(([r, c]) => { const t = tuile(r, c); if (t) { t.classList.add("pris"); t.style.setProperty("--k", k); } }); });
+    P.trouves.forEach(x => { const w = G.words[x.i], k = couleur(x); cases([w.r, w.c], fin2(w)).forEach(([r, c]) => { const t = tuile(r, c); if (t) { t.classList.add("pris"); t.style.setProperty("--k", k); } }); });
   }
-  function effaceSel() { const g = $("#mmGrille"); if (g) g.querySelectorAll(".mm-c.sel").forEach(t => t.classList.remove("sel")); }
-  function dessineSel() { effaceSel(); cases(sel.a, sel.b).forEach(([r, c]) => { const t = tuile(r, c); if (t) t.classList.add("sel"); }); }
+  function effaceSel() { const g = $("#mmGrille"); if (!g) return; g.querySelectorAll(".mm-c.sel").forEach(t => t.classList.remove("sel")); const sv = g.querySelector(".mm-traits g.sel"); if (sv) sv.innerHTML = ""; }
+  function dessineSel() { effaceSel(); cases(sel.a, sel.b).forEach(([r, c]) => { const t = tuile(r, c); if (t) t.classList.add("sel"); }); const sv = $("#mmGrille .mm-traits g.sel"); if (sv) sv.innerHTML = trait(sel.a, sel.b, "#ffd23f", "doigt"); }
   function mots() {
     const tot = G.words.length, n = P.trouves.length;
     $("#mmInfo").innerHTML = "<b>" + n + "/" + tot + "</b> mots · " + C.esc(G.theme); { const h = $(".mm-haut"); if (h) h.style.setProperty("--p", tot ? n / tot : 0); }
-    $("#mmMots").innerHTML = G.words.map((w, k) => { const x = P.trouves.find(y => y.i === k); return '<span class="' + (x ? "ok" : "") + '"' + (x ? ' style="--k:' + couleur(x.g) + '"' : "") + ">" + C.esc(w.w) + "</span>"; }).join("");
+    $("#mmMots").innerHTML = G.words.map((w, k) => { const x = P.trouves.find(y => y.i === k); return '<span class="' + (x ? "ok" : "") + '"' + (x ? ' style="--k:' + couleur(x) + '"' : "") + ">" + C.esc(w.w) + "</span>"; }).join("");
   }
   function chrono() {
     cancelAnimationFrame(raf); const tic = () => { if (!P || !C) return; if (!P.fini) { const s = P.multi ? Math.ceil(Math.max(0, (P.reste || 0) - (Date.now() - (P.resteA || Date.now()))) / 1000) : Math.floor(((P.enPause ? P.pauseA : Date.now()) - P.t0) / 1000); const e = $("#mmTemps"); if (e) e.textContent = (P.multi ? "⏳ " : "⏱ ") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); } raf = requestAnimationFrame(tic); }; raf = requestAnimationFrame(tic);

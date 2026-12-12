@@ -3965,3 +3965,24 @@ body.plein #v-ml .zone {
 @keyframes mgCloneT { to { transform: rotate(360deg); } }
 @keyframes mgDivise { 0% { filter: brightness(1.9); scale: 0.55; } 60% { scale: 1.12; } 100% { filter: none; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .jeu-mg .mg-b.clone::after, .jeu-mg .mg-b.clone.divise { animation: none; } }
+
+/* 12/12 : Mots mêlés modernisé — les lettres sont posées sur un plateau (plus de tuiles), le mot suivi au doigt et les mots trouvés
+   sont des capsules arrondies dessinées sous les lettres, une couleur par mot ; la grille est centrée dans la place libre */
+.jeu-mm .mm-zone { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px 10px; }
+.jeu-mm .mm-plateau { padding: 12px; border-radius: 24px; background: linear-gradient(180deg, #fffdf8, #fff3df); box-shadow: 0 2px 0 #fff inset, 0 -5px 0 #ead8b8 inset, 0 14px 30px rgba(10, 2, 26, 0.45); }
+.jeu-mm .mm-grille { gap: var(--g, 2px); background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+.jeu-mm .mm-c { background: none; box-shadow: none; border-radius: 50%; color: #3b1d5c; font-size: max(18px, calc(var(--s) * 0.6)); z-index: 2; transition: transform 0.12s, color 0.15s; text-shadow: none; }
+.jeu-mm .mm-c.pris { background: none; box-shadow: none; color: color-mix(in srgb, var(--k) 35%, #1d0d33); text-shadow: none; }
+.jeu-mm .mm-c.sel { background: none; box-shadow: none; color: #2a0f1a; transform: scale(1.18); text-shadow: none; }
+.jeu-mm .mm-c.pris.trouve { animation: mmPop 0.35s; }
+.jeu-mm .mm-traits { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 1; pointer-events: none; }
+.jeu-mm .mm-traits line { stroke-linecap: round; }
+.jeu-mm .mm-traits .fond { stroke: color-mix(in srgb, var(--k) 42%, transparent); }
+.jeu-mm .mm-traits g.doigt .fond { stroke: rgba(255, 210, 63, 0.55); }
+.jeu-mm .mm-traits g.doigt { filter: drop-shadow(0 0 6px rgba(255, 190, 40, 0.75)); }
+.jeu-mm .mm-traits g.neuf .fond { stroke-dasharray: calc(var(--L) * 1px + 1px) 9999px; animation: mmTrace 0.45s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+.jeu-mm .mm-traits g.neuf { animation: mmEclat 0.6s ease-out; }
+@keyframes mmTrace { from { stroke-dasharray: 0.1px 9999px; } }
+@keyframes mmEclat { 0% { filter: drop-shadow(0 0 0 var(--k)); } 40% { filter: drop-shadow(0 0 10px var(--k)); } 100% { filter: drop-shadow(0 0 0 transparent); } }
+.jeu-mm .mm-mots span.ok { background: color-mix(in srgb, var(--k) 85%, #fff); color: #fff; text-decoration: line-through; text-decoration-thickness: 2px; }
+@media (prefers-reduced-motion: reduce) { .jeu-mm .mm-traits g.neuf .fond, .jeu-mm .mm-traits g.neuf { animation: none; } }
