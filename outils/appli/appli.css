@@ -3732,7 +3732,7 @@ body.plein #v-ml .zone {
 @media (max-height: 640px) {
   .jeu-bm .bt-pseudo { font-size: 15px; margin-bottom: 2px; } .jeu-bm .bt-pts { height: 26px; } .jeu-bm .bt-meche { margin-top: 7px; }
   .jeu-bm .bt-champ { height: 44px; margin: 4px 12px 6px; } .jeu-bm .bm-clavier { gap: 6px; padding-bottom: 6px; } .jeu-bm .bm-clavier .k { height: 44px; }
-  .jeu-bm .bt-joues { display: none; }
+  .jeu-bm .bt-joues { min-height: 22px; font-size: 12px; }   /* 12/12 : la liste reste visible sur les petits écrans */
 }
 @media (max-width: 350px) { .jeu-bm .bm-clavier .k.ok-k { font-size: 14px; } .jeu-bm .bm-clavier div { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .jeu-bm .bt-pts.bump, .jeu-bm .bt-champ.ko { animation: none; } }

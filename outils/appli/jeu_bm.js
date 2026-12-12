@@ -68,7 +68,7 @@
       '<div class="bt-tableau"><div class="bt-ardoise" id="btArdoise"><span class="bt-trace t1"></span><span class="bt-trace t2"></span><div class="bt-syl" id="bmSyl" aria-live="polite"></div></div><div class="bt-rebord"><i></i><i></i><b></b></div></div>' +
       '<img class="bt-suie" id="btSuie" src="' + (BT().E.suie || "") + '" alt=""><img class="bt-vol" id="btVol" src="' + (BT().E.bombe || "") + '" alt=""><img class="bt-boom" id="btBoom" src="' + (BT().E.explosion || "") + '" alt="">' +
       '</div></div>' +
-      '<div class="bt-joues" id="bmJoues" aria-label="Mots déjà joués sur cette syllabe"></div>' +
+      '<div class="bt-joues" id="bmJoues" aria-label="Mots déjà joués dans la partie"></div>' +
       '<p class="bt-msg" id="bmMsg" aria-live="polite"></p><div class="bt-champ" id="bmSaisie"></div>' + CLAVIER + "</div>";
     $$(".bm-clavier .k").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); touche(b.dataset.k); }));
     PTS = [0, 0]; peintPts(0); peintPts(1);
@@ -85,7 +85,11 @@
   }
   const bulle = (k, m) => { if (k === 1) { advTape = m; peintSaisie(); } };
   // les mots déjà joués sur la syllabe restent affichés (et ne peuvent plus servir)
-  function peintJoues() { const e = $("#bmJoues"); if (!e) return; e.innerHTML = P.joues.length ? '<small>Déjà joués</small>' + P.joues.slice(-6).map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + marque(x.m, syl) + "</span>").join("") : ""; e.scrollLeft = e.scrollWidth; }
+  // 12/12 (Juvenal : « on perd en cours de jeu la liste des mots déjà joués ») : la liste garde TOUS les mots de la partie,
+  // syllabe après syllabe (elle n'est plus vidée à chaque nouvelle syllabe), le dernier toujours visible au bout ; on peut la faire défiler
+  function peintJoues() { const e = $("#bmJoues"); if (!e) return; const h = P.hist || [];
+    e.innerHTML = h.length ? '<small>Déjà joués (' + h.length + ')</small>' + h.map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + marque(x.m, x.s) + "</span>").join("") : ""; e.scrollLeft = e.scrollWidth; }
+  function retientMot(m, qui) { P.hist = P.hist || []; if (!P.hist.some(x => x.m === m)) P.hist.push({ m, qui, s: syl }); }
   function peintTour() { const kb = $("#bmClavier"); if (kb) kb.classList.toggle("off", P.tour !== 0 || phase !== "jeu"); peintSaisie(); }   // grisé aussi pendant que la syllabe s'écrit
   function touche(k) {
     if (phase !== "jeu" || P.tour !== 0 || envoi) return;
@@ -160,7 +164,7 @@
   }
   const gain = m => m.length + (m.length >= 8 ? 3 : 0);
   function passe(m, qui) {
-    P.utilises.push(m); P.echanges++; P.joues.push({ m, qui }); peintJoues();
+    P.utilises.push(m); P.echanges++; P.joues.push({ m, qui }); retientMot(m, qui); peintJoues();
     const g = gain(m); envole(qui, g, () => { PTS[qui] += g; peintPts(qui, true); });
     if (qui === 0) { P.mots++; P.score += g; C.score(P.score); C.SONS.ok(); vibre(20); } else if (C.SONS.pop) C.SONS.pop(2);
     phase = "passe"; peintTour(); lancer(qui);
@@ -238,7 +242,7 @@
     P.joues = (v.joues || []).map(x => ({ m: x.m, qui: x.q === me ? 0 : 1 }));
     if (v.nMots > M.nMots) {   // un mot vient d'être joué : la bombe passe à l'autre
       const d = P.joues[P.joues.length - 1]; M.nMots = v.nMots;
-      if (d) { P.utilises.push(d.m); if (d.qui === 1) bulle(1, d.m); lancer(d.qui); envole(d.qui, 1, () => { PTS[d.qui] += 1; peintPts(d.qui, true); });
+      if (d) { P.utilises.push(d.m); retientMot(d.m, d.qui); if (d.qui === 1) bulle(1, d.m); lancer(d.qui); envole(d.qui, 1, () => { PTS[d.qui] += 1; peintPts(d.qui, true); });
         if (d.qui === 0) { P.mots++; C.score(P.mots); C.SONS.ok(); vibre(20); } else if (C.SONS.pop) C.SONS.pop(2); }
     }
     peintJoues();
