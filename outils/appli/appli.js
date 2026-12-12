@@ -871,7 +871,9 @@
   }
   // 12/12 : dans le Profil, un interrupteur pour arrêter ou reprendre la notification (jeu installé seulement)
   function regNotif() {
-    const l = $("#notifReg"), sw = $("#notifSw"); if (!l || !installe() || !pushOk()) return; l.hidden = false;
+    const l = $("#notifReg"), sw = $("#notifSw"); dg("regNotif l=" + !!l + " inst=" + installe() + " push=" + pushOk()); if (!l || !installe() || !pushOk()) return; l.hidden = false;
+    ["pointerdown", "click"].forEach(ev => l.addEventListener(ev, e => dg("label " + ev + " cible=" + (e.target && (e.target.id || e.target.className)) + " checked=" + sw.checked), true));
+    addEventListener("error", e => dg("ERREUR JS " + e.message));
     sw.checked = LS.get("mp-notif-oui") === "1" && Notification.permission === "granted";
     sw.onchange = async () => { dg("switch change checked=" + sw.checked + " perm=" + Notification.permission);
       if (!sw.checked) { LS.set("mp-notif-oui", ""); LS.set("mp-notif-refus", semaine()); await desabonnePush(); bulle("Notification du Mot du jour arrêtée."); return; }
