@@ -10,6 +10,9 @@
     normal: { src: ["normal"], min: 2, max: 4, piege: 0.45, r: 40, nb: 5, tous: 0.7, vit: 0.95 },
     difficile: { src: ["difficile", "normal"], min: 3, max: 5, piege: 0.55, r: 37, nb: 6, tous: 0.55, vit: 1.1 },
   };
+  // 12/12 (Juvenal) : quand le mot est un objet ou un animal, son émoji est parfois lancé avec les syllabes pour distraire ;
+  // le trancher coûte une vie (seul). Il tourne vraiment sur lui-même, comme un objet jeté.
+  const EMO = {"GATEAU":"🎂","BALLON":"🎈","BALLE":"⚽","BANANE":"🍌","POMME":"🍎","POIRE":"🍐","CERISE":"🍒","FRAISE":"🍓","CITRON":"🍋","RAISIN":"🍇","MELON":"🍈","ANANAS":"🍍","CAROTTE":"🥕","TOMATE":"🍅","OIGNON":"🧅","BAGUETTE":"🥖","FROMAGE":"🧀","CAFE":"☕","BIERE":"🍺","BONBON":"🍬","CHOCOLAT":"🍫","BISCUIT":"🍪","SALADE":"🥗","SOUPE":"🍲","CREPE":"🥞","BOUTEILLE":"🍾","VERRE":"🥛","TASSE":"☕","COUTEAU":"🔪","CUILLERE":"🥄","ASSIETTE":"🍽️","CASSEROLE":"🍳","CHAPEAU":"🎩","MONTRE":"⌚","CHAUSSURE":"👟","BOTTE":"👢","CHAUSSETTE":"🧦","ROBE":"👗","CHEMISE":"👔","PANTALON":"👖","ECHARPE":"🧣","VALISE":"🧳","PARAPLUIE":"☂️","CADENAS":"🔒","MARTEAU":"🔨","HACHE":"🪓","AIMANT":"🧲","BOUGIE":"🕯️","LAMPE":"💡","AMPOULE":"💡","TELEPHONE":"📱","ORDINATEUR":"💻","CLAVIER":"⌨️","SOURIS":"🐭","TELEVISION":"📺","RADIO":"📻","CAMERA":"📷","LIVRE":"📖","CAHIER":"📓","CRAYON":"✏️","STYLO":"🖊️","PINCEAU":"🖌️","ENVELOPPE":"✉️","COLIS":"📦","CARTON":"📦","BOITE":"📦","CADEAU":"🎁","CLOCHE":"🔔","TAMBOUR":"🥁","GUITARE":"🎸","VIOLON":"🎻","PIANO":"🎹","TROMPETTE":"🎺","POUPEE":"🪆","ROBOT":"🤖","FUSEE":"🚀","AVION":"✈️","BATEAU":"⛵","VOITURE":"🚗","CAMION":"🚚","VELO":"🚲","MOTO":"🏍️","TAXI":"🚕","TRACTEUR":"🚜","ANCRE":"⚓","HORLOGE":"🕰️","REVEIL":"⏰","BOUSSOLE":"🧭","GLOBE":"🌍","LOUPE":"🔎","MICROSCOPE":"🔬","TELESCOPE":"🔭","SERINGUE":"💉","PILULE":"💊","BALAI":"🧹","SAVON":"🧼","EPONGE":"🧽","BROSSE":"🪥","PEIGNE":"🪮","MIROIR":"🪞","CHAISE":"🪑","CANAPE":"🛋️","FENETRE":"🪟","MAISON":"🏠","CHATEAU":"🏰","TENTE":"⛺","EGLISE":"⛪","ECOLE":"🏫","USINE":"🏭","ECHELLE":"🪜","BOUCLIER":"🛡️","EPEE":"🗡️","BAGUE":"💍","DIAMANT":"💎","COLLIER":"📿","TROPHEE":"🏆","MEDAILLE":"🏅","DRAPEAU":"🚩","LANTERNE":"🏮","PARACHUTE":"🪂","LUNE":"🌙","SOLEIL":"☀️","ETOILE":"⭐","NUAGE":"☁️","VOLCAN":"🌋","MONTAGNE":"⛰️","ARBRE":"🌳","SAPIN":"🎄","TULIPE":"🌷","TOURNESOL":"🌻","FEUILLE":"🍁","LAPIN":"🐰","CHEVAL":"🐴","VACHE":"🐮","COCHON":"🐷","MOUTON":"🐑","CHEVRE":"🐐","POULE":"🐔","CANARD":"🦆","OISEAU":"🐦","HIBOU":"🦉","AIGLE":"🦅","PERROQUET":"🦜","POISSON":"🐟","REQUIN":"🦈","BALEINE":"🐋","CRABE":"🦀","HOMARD":"🦞","TORTUE":"🐢","SERPENT":"🐍","LEZARD":"🦎","CROCODILE":"🐊","GRENOUILLE":"🐸","ESCARGOT":"🐌","ABEILLE":"🐝","PAPILLON":"🦋","ARAIGNEE":"🕷️","MOUSTIQUE":"🦟","TIGRE":"🐯","RENARD":"🦊","SINGE":"🐒","GIRAFE":"🦒","ZEBRE":"🦓","ELEPHANT":"🐘","HERISSON":"🦔","ECUREUIL":"🐿️","KANGOUROU":"🦘","DINOSAURE":"🦕","DRAGON":"🐉","LICORNE":"🦄","FANTOME":"👻","CERVEAU":"🧠","OREILLE":"👂","BOUCHE":"👄","JAMBE":"🦵","AVOCAT":"🥑","PIMENT":"🌶️","SANDWICH":"🥪","SAUCISSE":"🌭","JAMBON":"🍖","TARTE":"🥧","BIBERON":"🍼","BATTERIE":"🔋","FUSIL":"🔫","NAVIRE":"🚢","HELICOPTERE":"🚁","PLANETE":"🪐","COMETE":"☄️","PANIER":"🧺","RAQUETTE":"🎾","MASQUE":"🎭","BIJOU":"💍","PORTEFEUILLE":"👛","JOURNAL":"📰","AGENDA":"📒","PELLE":"🪏","RATEAU":"🧹","ARROSOIR":"🚿","DOUCHE":"🚿","ROBINET":"🚰","ACCORDEON":"🪗","FLUTE":"🪈","CASQUE":"⛑️","BALANCOIRE":"🛝","MANEGE":"🎠","LAINE":"🧶","AIGUILLE":"🪡","RUBAN":"🎀","CORDE":"🪢","SEMELLE":"👟","SANDALE":"🩴","BIKINI":"👙","MAILLOT":"🩱","CRAVATE":"👔","MANTEAU":"🧥","DINDE":"🦃","PHOQUE":"🦭","MEDUSE":"🪼","CIGARE":"🚬","ALLUMETTE":"🔥","BRIQUET":"🔥","LAMPADAIRE":"💡","PHARE":"🗼","FONTAINE":"⛲","STATUE":"🗽","TEMPLE":"🛕"};
   const DUREE = 90, COUL = [["#2ec4b6", "#1a8f84", "#fff"], ["#ff6b6b", "#c94a4a", "#fff"], ["#8b5cf6", "#6236c9", "#fff"], ["#ffa94d", "#d07a22", "#3d1f00"], ["#ffd23f", "#c79a00", "#3b1d5c"]];
   const cv = $("#cv"), ctx = cv.getContext("2d"), zone = $("#zone");
   let W = 0, H = 0, DPR = 1, G = null, raf = 0, last = 0;
@@ -41,10 +44,16 @@
     $("#def").textContent = G.mot.def || "Trouve le mot";
     $("#slots").innerHTML = G.mot.s.map((x, j) => '<span class="' + (j === 0 ? "suiv" : "") + '">' + (j === 0 ? "?" : "") + "</span>").join("");
     G.dernierBon = G.t;
+    G.emo = !G.multi && Math.random() < 0.7 ? EMO[G.mot.s.join("")] || null : null; G.emoN = 0; G.emoT = G.t + hasard(0.8, 2.2);
   }
   const attendue = () => G.mot.s[G.k];
   function peintSlots() { [...$("#slots").children].forEach((e, j) => { e.className = j < G.k ? "ok" : j === G.k ? "suiv" : ""; e.textContent = j < G.k ? G.mot.s[j] : j === G.k ? "?" : ""; }); }
 
+  function lanceEmo() {
+    const r = Math.round(G.c.r * 1.05), x = hasard(r + 10, W - r - 10), cible = hasard(0.55, 0.85) * H, g = H * 1.05 * G.vit * G.vit;
+    const vy = -Math.sqrt(2 * g * cible), tVol = -2 * vy / g, vx = (hasard(W * 0.25, W * 0.75) - x) / tVol;
+    G.bulles.push({ x, y: H + r, vx, vy, g, r, txt: "", emo: G.emo, co: ["#fff", "#fff", "#fff"], rot: hasard(-1, 1), vr: (Math.random() < 0.5 ? -1 : 1) * hasard(1.6, 3.4), mort: false });
+  }
   function lance(txt) { if (A.SON.app && Math.random() < .5) A.SON.app();
     const r = Math.round(G.c.r * Math.max(0.95, Math.min(1.05, W / 370))), x = hasard(r + 10, W - r - 10), cible = hasard(0.5, 0.82) * H, g = H * 1.05 * G.vit * G.vit;
     const vy = -Math.sqrt(2 * g * cible), tVol = -2 * vy / g, vx = (hasard(W * 0.25, W * 0.75) - x) / tVol;
@@ -69,6 +78,12 @@
   }
   function coupe(b) {
     if (b.mort || G.fini) return; if (G.multi && (G.attente || !G.mot || G.gel > G.t)) return; const att = attendue();
+    if (b.emo) {   // l'objet piège
+      b.mort = true; for (let i = 0; i < (reduit ? 0 : 14); i++) { const a = Math.random() * 6.28, sp = hasard(90, 280); G.morceaux.push({ pt: 1, x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: b.g * 0.5, r: hasard(2, 5), co: i % 2 ? "#ff6b6b" : "#ffd23f", v: 1 }); }
+      G.morceaux.push({ emo: b.emo, x: b.x, y: b.y, vx: b.vx * 0.3, vy: -120, g: b.g, r: b.r, a: b.rot, rot: b.vr * 2, v: 1 });
+      A.SON.faux(); A.vibre(140); G.vies--; A.vies(G.vies, 3); texte(b.x, b.y - b.r, "Piège" + A.N + "! −1 vie", "#ff8f8f");
+      zone.classList.remove("aie"); void zone.offsetWidth; zone.classList.add("aie"); if (G.vies <= 0) termine(); return;
+    }
     if (b.txt === att) {
       eclate(b); A.SON.bon(); G.k++; G.score += 1; G.dernierBon = G.t; A.score(G.score); texte(b.x, b.y - b.r, "+1", "#ffd23f"); peintSlots();
       if (G.k >= G.mot.s.length && G.multi) { G.attente = true; A.SON.mot(); message("Envoyé" + A.N + "!"); PARTIE.joue(G.i, G.mot.s.join("")); return; }
@@ -118,6 +133,7 @@
     } else if (!G.fini && A.en() && !A.fige()) {
       G.t += dt; const reste = Math.max(0, DUREE - G.t); $("#temps").style.transform = "scaleX(" + reste / DUREE + ")"; $("#temps").classList.toggle("urge", reste < 10); if (reste < 10 && !G.tictac) { G.tictac = 1; A.SON.tictac(); } if (reste < 4 && G.tictac === 1) { G.tictac = 2; A.SON.tictac(); }
       if (reste <= 0) termine();
+      if (G.emo && G.emoN < 2 && !(G.pause > G.t) && G.t >= G.emoT && !G.bulles.some(b => b.emo && !b.mort)) { lanceEmo(); G.emoN++; G.emoT = G.t + hasard(4, 7); }
       if (!(G.pause > G.t) && G.t >= G.prochaine && G.bulles.filter(b => !b.mort).length < G.c.nb) { lance(choisit()); if (Math.random() < 0.4) lance(choisit()); G.prochaine = G.t + G.c.tous / G.vit * hasard(0.8, 1.2); }
     }
     for (const b of G.bulles) { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt; if (b.fuit) b.f = (b.f || 1) - dt * 3; }
@@ -141,11 +157,16 @@
       if (co[2] === "#fff") { ctx.shadowColor = "rgba(20,8,40,.45)"; ctx.shadowOffsetY = 2; ctx.shadowBlur = 2; } ctx.fillText(txt, 0, 1); }
     ctx.restore();
   }
+  function emoji(e, x, y, r, rot, alpha) {   // l'objet n'a pas de bulle : il tourne vraiment (rot en radians), avec une ombre douce
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot); ctx.font = Math.round(r * 1.7) + "px 'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.shadowColor = "rgba(20,8,40,.45)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4; ctx.fillText(e, 0, 0); ctx.restore();
+  }
   function dessine() {
     ctx.clearRect(0, 0, W, H);
-    for (const b of G.bulles) bulle(b.x, b.y, b.r, b.co, b.txt, b.rot, b.fuit ? Math.max(0, b.f) : 1);
+    for (const b of G.bulles) { if (b.emo) { emoji(b.emo, b.x, b.y, b.r, b.rot, b.fuit ? Math.max(0, b.f) : 1); continue; } bulle(b.x, b.y, b.r, b.co, b.txt, b.rot, b.fuit ? Math.max(0, b.f) : 1); }
     for (const m of G.morceaux) {
       ctx.save(); ctx.globalAlpha = Math.max(0, m.v);
+      if (m.emo) { ctx.restore(); emoji(m.emo, m.x, m.y, m.r * (1 + (1 - m.v) * 0.6), m.a, Math.max(0, m.v)); continue; }
       if (m.pt) { ctx.fillStyle = m.co; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.283); ctx.fill(); }
       else { ctx.translate(m.x, m.y); ctx.rotate(m.a); ctx.fillStyle = m.co[0]; ctx.beginPath(); ctx.arc(0, 0, m.r, 0, Math.PI); ctx.closePath(); ctx.fill(); }
       ctx.restore();
@@ -181,7 +202,7 @@
   window.__tm = { etat: () => G };   // pour les tests automatiques
   A.init({
     cle: "tranche", txt: "Lis la définition, puis tranche les syllabes dans l'ordre pour écrire le mot.", nom: "Tranche-mots",
-    regles: ["Lis la définition : il faut écrire le mot qui va avec.", "<b>Tranche</b> les bulles (glisse le doigt) ou <b>touche-les</b>, syllabe par syllabe, dans l'ordre.", "Une syllabe qui n'est pas dans le mot : une vie en moins. 3 vies, 90 secondes."],
+    regles: ["Lis la définition : il faut écrire le mot qui va avec.", "<b>Tranche</b> les bulles (glisse le doigt) ou <b>touche-les</b>, syllabe par syllabe, dans l'ordre.", "Une syllabe qui n'est pas dans le mot : une vie en moins. 3 vies, 90 secondes.", "Attention aux objets lancés avec les syllabes : les trancher coûte aussi une vie."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
     demarre, multi: "tm", joueMulti,
   });

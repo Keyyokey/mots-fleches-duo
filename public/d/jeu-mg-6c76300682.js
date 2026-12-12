@@ -131,10 +131,21 @@
       // 05/12 : de temps en temps une petite bulle bombe : la toucher la fait exploser et affole les bulles pendant 10 % du temps restant
       if (P.i >= 1 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b bombe"; el.innerHTML = RT.icone("bombe"); el.setAttribute("aria-label", "Bulle bombe : elle affole les bulles"); el.hidden = true;
         const g = { t: "bombe", el, x: -200, y: -200, vx: 0, vy: 0, on: false, bombe: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); }
+      // 12/12 (Juvenal) : bulle clone — 10 % des mots en Facile, 15 % en Normal, 20 % en Difficile. Quand elle touche un bord
+      // (côtés ou plafond), elle se divise en 2, puis chacune en 2 encore (4 en tout) et s'arrête là ; chaque division l'accélère
+      if (Math.random() < ({ facile: 0.1, normal: 0.15, difficile: 0.2 }[P.niv] || 0.15)) { const l = bulles.filter(b => !b.or && !b.glace && !b.bombe); if (l.length) { const o = l[Math.floor(Math.random() * l.length)]; o.clone = 0; o.el.classList.add("clone"); o.el.setAttribute("aria-label", "Syllabe " + o.t + " qui se divise"); } }
       bulles.forEach(b => { if (b.piege) b.fond = 13 + Math.random() * 5; });   // un piège clignote vers 13-18 s puis s'en va
     }
     bulles.forEach((b, j) => setTimeout(() => { lance(b); if (phase === "jeu" && C && C.SONS.bulle) C.SONS.bulle(j); }, 120 + j * 260));   // 05/12 : un « plop » par bulle qui sort, de plus en plus aigu
     t0 = performance.now() - (depuis || 0); phase = "jeu"; gel = 0; $("#mgBoutons").classList.remove("off"); majHaut(); cases();
+  }
+  function divise(b, now) {
+    if (b.clone === undefined || b.clone >= 2 || now - (b.divT || 0) < 500) return; b.clone++; b.divT = now;
+    const el = b.el.cloneNode(true); el.classList.remove("entre", "clign"); el.style.transform = b.el.style.transform; $("#mgChamp").insertBefore(el, $("#mgRes"));
+    const n = { t: b.t, el, x: b.x, y: b.y, vx: -b.vx, vy: b.vy - 0.8, on: true, piege: b.piege, fond: b.fond, clone: b.clone, divT: now, sq: 0 };
+    el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(n); }); bulles.push(n);
+    const k = 1.25; [b, n].forEach(o => { o.vk = 1 + 0.3 * o.clone; o.vx *= k; o.vy = Math.min(o.vy, -1.2) * k; o.el.classList.toggle("fin", o.clone >= 2); o.el.classList.remove("divise"); void o.el.offsetWidth; o.el.classList.add("divise"); });
+    const ch = $("#mgChamp").getBoundingClientRect(); etincelles(ch.left + b.x, ch.top + b.y, "#7cf5c4", 14); if (C.SONS.bulle) C.SONS.bulle(3); vibre(20);
   }
   function prend(b) {
     if (phase !== "jeu" || !b.on || performance.now() < gel) return;
@@ -219,7 +230,8 @@
       if (aim && b.on) { const dx = aim.x - b.x, dy = aim.y - b.y, d = Math.hypot(dx, dy) || 1;
         if (d < R * 0.95) { prend(b); continue; }
         if (d < 150) { const f = 0.22 * (1 - d / 150); b.vx += dx / d * f * dt; b.vy += dy / d * f * dt - GRAV * dt * 0.8; b.vx *= 0.96; b.vy *= 0.96; } }
-      b.vy += GRAV * dt; if (Math.abs(b.vx) > VXMAX) b.vx *= 0.97; b.x += b.vx * dt; b.y += b.vy * dt;
+      b.vy += GRAV * dt; if (Math.abs(b.vx) > VXMAX * (b.vk || 1)) b.vx *= 0.97; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.clone !== undefined && phase === "jeu" && (b.x < R || b.x > W - R || b.y < R)) divise(b, now2);
       if (b.x < R) { if (b.vx < -0.6) choc(0, b.y, -b.vx, "g"); b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { if (b.vx > 0.6) choc(W, b.y, b.vx, "d"); b.x = W - R; b.vx = -Math.abs(b.vx); }
       if (b.y < R) { if (b.vy < -1) choc(b.x, 0, -b.vy, "h"); b.y = R; b.vy = Math.abs(b.vy) * 0.9; }
       if (b.y > H - R) { if (b.vy > 1.4) choc(b.x, H, b.vy, "b"); b.y = H - R; b.sq = Math.min(1, Math.abs(b.vy) / 3.5); const h = Math.max(60, (H - 2 * R) * (0.45 + Math.random() * 0.4)); b.vy = -Math.sqrt(2 * GRAV * h); if (Math.abs(b.vx) < 0.45) b.vx = (b.vx < 0 ? -1 : 1) * (0.6 + Math.random() * 0.6); }
@@ -228,7 +240,8 @@
       const a = on[p], c = on[q], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d >= 2 * R || d === 0) continue;
       const nx = dx / d, ny = dy / d, ov = 2 * R - d, rel = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
       if (rel > 0.35 && now2 - dernierChoc > 70) { dernierChoc = now2; if (C.SONS.choc) C.SONS.choc(Math.min(1, rel / 3)); choc(a.x + nx * R, a.y + ny * R, rel * 1.6, "c"); }
-      if (rel > 0) { a.vx -= rel * nx; a.vy -= rel * ny; c.vx += rel * nx; c.vy += rel * ny; }
+      // 12/12 (Juvenal) : après un choc entre deux bulles, elles repartent 15 % plus vite (le freinage habituel les ramène ensuite)
+      if (rel > 0) { a.vx -= rel * nx; a.vy -= rel * ny; c.vx += rel * nx; c.vy += rel * ny; for (const o of [a, c]) { o.vx = Math.max(-4.5, Math.min(4.5, o.vx * 1.15)); o.vy = Math.max(-6, Math.min(6, o.vy * 1.15)); } }
       a.x -= nx * ov / 2; a.y -= ny * ov / 2; c.x += nx * ov / 2; c.y += ny * ov / 2;
     }
     // 06/12 : après les chocs, chaque bulle reste dans le plateau (un choc pouvait la pousser hors du cadre, où elle était coupée)

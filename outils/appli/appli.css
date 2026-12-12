@@ -3736,3 +3736,12 @@ body.plein #v-ml .zone {
 }
 @media (max-width: 350px) { .jeu-bm .bm-clavier .k.ok-k { font-size: 14px; } .jeu-bm .bm-clavier div { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .jeu-bm .bt-pts.bump, .jeu-bm .bt-champ.ko { animation: none; } }
+
+/* 12/12 : Magnético — bulle clone (anneau pointillé qui tourne) et sa division */
+.jeu-mg .mg-b.clone { box-shadow: inset 0 -6px 0 var(--d), 0 0 0 3px #7cf5c4, 0 0 16px rgba(124, 245, 196, 0.6), 0 6px 14px rgba(16, 4, 30, 0.35); }
+.jeu-mg .mg-b.clone::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 2px dashed rgba(255, 255, 255, 0.85); animation: mgCloneT 2.4s linear infinite; pointer-events: none; }
+.jeu-mg .mg-b.clone.fin::after { border-style: dotted; opacity: 0.55; animation-duration: 1.2s; }
+.jeu-mg .mg-b.clone.divise { animation: mgDivise 0.42s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes mgCloneT { to { transform: rotate(360deg); } }
+@keyframes mgDivise { 0% { filter: brightness(1.9); scale: 0.55; } 60% { scale: 1.12; } 100% { filter: none; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .jeu-mg .mg-b.clone::after, .jeu-mg .mg-b.clone.divise { animation: none; } }
