@@ -846,20 +846,22 @@
   // 12/12 (Juvenal) : une fenêtre à l'ouverture du jeu installé. Acceptée → plus jamais proposée ; refusée → reproposée la semaine
   // suivante (à partir du lundi) ; bloquée par le téléphone → on ne demande plus. Elle attend qu'aucune autre fenêtre ne soit ouverte.
   const semaine = () => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+  async function desabonnePush() { try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) { api("push", { op: "retire", endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {} }
+  // le choix du joueur est gardé dans « mp-notif-oui » : dans l'appli du Play Store, Android donne souvent la permission d'office,
+  // on demande donc quand même l'accord du joueur dans la fenêtre avant de l'abonner
   function proposeNotif() {
-    try { if (ME && ME.name === "TESTTEL") bulle("diag : installé=" + installe() + " push=" + pushOk() + " perm=" + (window.Notification ? Notification.permission : "?") + " ok=" + LS.get("mp-notif-ok") + " refus=" + LS.get("mp-notif-refus") + " dm=" + matchMedia("(display-mode: standalone)").matches + " ref=" + document.referrer.slice(0, 30), 9000); } catch (e) { bulle("diag erreur " + e.message, 9000); }   // DIAG TEMPORAIRE
     if (!installe() || !pushOk()) return;
-    if (Notification.permission === "granted") { LS.set("mp-notif-ok", "1"); abonnePush().catch(() => {}); return; }   // déjà d'accord : abonnement tenu à jour
-    if (Notification.permission === "denied" || LS.get("mp-notif-ok") === "1" || LS.get("mp-notif-refus") === semaine()) return;
+    if (LS.get("mp-notif-oui") === "1") { if (Notification.permission === "granted") abonnePush().catch(() => {}); return; }   // déjà d'accord : abonnement tenu à jour
+    if (Notification.permission === "denied" || LS.get("mp-notif-refus") === semaine()) return;
     let essais = 0; const attend = () => {
       if (++essais > 80) return; const libre = !$$(".voile").some(v => !v.hidden) && !document.getElementById("demarrage");
       if (!libre) return setTimeout(attend, 1500);
       const f = $("#fenNotif"); if (!f) return; f.hidden = false;
-      $("#notifNon").onclick = () => { LS.set("mp-notif-refus", semaine()); f.hidden = true; };
+      $("#notifNon").onclick = () => { LS.set("mp-notif-refus", semaine()); f.hidden = true; desabonnePush(); };
       $("#notifOui").onclick = async () => {
-        let p = "default"; try { p = await Notification.requestPermission(); } catch (e) {}
+        let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} }
         f.hidden = true; if (p !== "granted") { LS.set("mp-notif-refus", semaine()); return; }
-        try { await abonnePush(true); LS.set("mp-notif-ok", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin du nouveau Mot du jour."); }
+        try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin du nouveau Mot du jour."); }
         catch (e) { LS.set("mp-notif-refus", semaine()); bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
       };
     };
