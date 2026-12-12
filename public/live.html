@@ -78,6 +78,10 @@ body.fond { background: #120a20; }   /* ?fond=1 : pour régler la position hors 
 .prop li.bon em { color: var(--actI); }
 .prop .vide { margin-top: 16px; font-size: 22px; font-weight: 700; opacity: .7; }
 .aide-mode .top { top: 600px; }
+/* bienvenue aux nouveaux du chat (en haut à gauche) */
+.salut { position: absolute; top: 40px; left: 40px; display: flex; align-items: center; gap: 14px; padding: 14px 24px 14px 16px; border-radius: 20px; background: var(--act); color: var(--actI); font-size: 28px; font-weight: 1000; box-shadow: 0 12px 30px rgba(0, 0, 0, .4); animation: salut 4.2s ease forwards; }
+.salut b { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--ok); color: #fff; font-size: 26px; }
+@keyframes salut { 0% { transform: translateX(-120%); } 10%, 85% { transform: none; opacity: 1; } 100% { transform: translateX(-120%); opacity: 0; } }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -114,6 +118,6 @@ body.fond { background: #120a20; }   /* ?fond=1 : pour régler la position hors 
     <p>Pour l'essayer sans live : <code>motipop.fr/live?demo=1&amp;fond=1</code></p>
   </div>
   <script src="/d/magnetico-3776429479.js"></script>
-  <script src="/d/live-ebdf2719b5.js"></script>
+  <script src="/d/live-c967293083.js"></script>
 </body>
 </html>

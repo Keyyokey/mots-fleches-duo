@@ -87,6 +87,7 @@
   }
   function message(login, nom, texte, chef) {
     const t = String(texte).trim(); if (!t) return;
+    if (login !== CHAINE && !SALUES.has(login)) { SALUES.add(login); salut(nom || login); }
     if (t[0] === "!") { if (chef) commande(t.slice(1).toLowerCase().split(/\s+/)); return; }
     if (AIDE) return propose(login, nom || login, t);
     if (!R || R.fini || PAUSE) return;
@@ -154,6 +155,22 @@
         message(n.toLowerCase(), n, Math.random() < .08 + R.n * .1 ? R.m.toLowerCase() : faux[Math.floor(Math.random() * faux.length)], false); }
         boucle(); }, 2500 + Math.random() * 3000);
     })();
+  }
+
+  // ---------- 12/12 (Juvenal : « un petit son cool pour attirer des gens ») : chaque nouveau du chat est salué à l'écran ----------
+  const SALUES = new Set(), FILE = []; let salueEnCours = false;
+  function salut(nom) { FILE.push(nom); if (!salueEnCours) suivant(); }
+  function suivant() {
+    const nom = FILE.shift(); if (!nom) { salueEnCours = false; return; } salueEnCours = true;
+    const d = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span");
+    d.className = "salut"; b.textContent = "M"; sp.textContent = "Bienvenue " + nom + " !"; d.append(b, sp); document.body.appendChild(d); carillon();
+    setTimeout(() => { d.remove(); suivant(); }, FILE.length > 3 ? 1800 : 4300);
+  }
+  function carillon() {
+    if (!SON) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const t = AC.currentTime;
+      [[784, 0], [1175, .09], [1568, .18], [2349, .3]].forEach(([f, d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.12, t + d + .015); g.gain.exponentialRampToValueAtTime(.001, t + d + .7);
+        o.connect(g).connect(AC.destination); o.start(t + d); o.stop(t + d + .75); }); } catch (e) {}
   }
 
   // ---------- fête ----------
