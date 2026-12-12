@@ -25,7 +25,9 @@
   let GAP = 4;
   function taille() {
     const z = $("#mmZone"); if (!z) return; const n = G.size, h = $(".mm-haut"), b = $(".mm-bas");
-    const libre = C.corps.clientHeight - (h ? h.offsetHeight : 0) - (b ? b.offsetHeight + 22 : 0) - 30;   // hauteur restante, sans compter la grille elle-même
+    // hauteur restante, sans compter la grille elle-même (12/12 : les marges entre les blocs comptent, elles ont grandi)
+    const cs = e => e ? getComputedStyle(e) : null, mb = cs(b), mz = cs(z);
+    const libre = C.corps.clientHeight - (h ? h.offsetHeight : 0) - (b ? b.offsetHeight + parseFloat(mb.marginTop) + parseFloat(mb.marginBottom) : 0) - parseFloat(mz.paddingTop) - parseFloat(mz.paddingBottom) - 30;
     const cote = Math.min(z.clientWidth - 20, Math.max(libre, 200));
     const s = Math.max(18, Math.min(54, Math.floor((cote - 24) / (n + 0.06 * (n - 1))))); GAP = Math.max(1, Math.round(s * 0.06));
     const g = $("#mmGrille"); g.style.setProperty("--s", s + "px"); g.style.setProperty("--g", GAP + "px"); caps();
