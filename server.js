@@ -1947,13 +1947,15 @@ const SUIVI_JS = '<script>(function(){try{if(/(?:^|; )mp_moi=1/.test(document.co
  'var F=window.fetch;window.fetch=function(u,i){var p=F.apply(this,arguments);try{var s=String(u);if(/\\/api\\/p\\/score/.test(s))p.then(function(r){if(r.ok)send("fini")});else if(/\\/api\\/p\\/mj/.test(s))p.then(function(r){return r.clone().json()}).then(function(v){if(v&&v.done)send("fini")}).catch(function(){});else if(/\\/api\\/p\\/en/.test(s)&&i&&/answer/.test(String(i.body||"")))p.then(function(r){if(r.ok)send("fini")})}catch(e){}return p}}catch(e){}})();</script>';
 const SW_REG = '<script>if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})</script>';
 const SW_JS = `// Motipop · service worker : n'enregistre que la page « hors connexion » (le jeu se charge toujours en ligne)
-const V = "motipop-hl-2", OFF = "/hors-ligne";
+const V = "motipop-hl-3", OFF = "/hors-ligne";
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.add(new Request(OFF, { cache: "reload" }))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => { if (e.request.mode !== "navigate") return; e.respondWith(fetch(e.request).catch(() => caches.match(OFF))); });
 // 12/12 : notification « nouveau Mot du jour » ; un toucher ouvre (ou ramène) l'appli sur le Mot du jour
+const DG = m => fetch("/api/p/pushdiag", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ m: "SW " + m }) }).catch(() => {});   // DIAG TEMPORAIRE
 self.addEventListener("push", e => { let m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) {}
-  e.waitUntil(self.registration.showNotification(m.titre || "Motipop", { body: m.texte || "", icon: "/motipop-app-192.png", badge: "/motipop-192.png", tag: m.tag || "motipop", data: { url: m.url || "/appli" } })); });
+  DG("push recu " + (m.titre || "?") + " perm=" + (self.Notification ? Notification.permission : "?"));   // DIAG TEMPORAIRE
+  e.waitUntil(self.registration.showNotification(m.titre || "Motipop", { body: m.texte || "", icon: "/motipop-app-192.png", badge: "/motipop-192.png", tag: m.tag || "motipop", data: { url: m.url || "/appli" } }).then(() => self.registration.getNotifications()).then(l => DG("affiche ok n=" + l.length), x => DG("affiche erreur " + x))); });
 self.addEventListener("notificationclick", e => { e.notification.close(); const url = (e.notification.data && e.notification.data.url) || "/appli";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => { for (const c of l) if (c.url.indexOf("/appli") >= 0 && "focus" in c) { c.navigate(url).catch(() => {}); return c.focus(); } return self.clients.openWindow(url); })); });
 `;
