@@ -3968,7 +3968,7 @@ body.plein #v-ml .zone {
 
 /* 12/12 : Mots mêlés modernisé — les lettres sont posées sur un plateau (plus de tuiles), le mot suivi au doigt et les mots trouvés
    sont des capsules arrondies dessinées sous les lettres, une couleur par mot ; la grille est centrée dans la place libre */
-.jeu-mm .mm-zone { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px 10px; }
+.jeu-mm .mm-zone { flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: 12px 10px 8px; }
 .jeu-mm .mm-plateau { padding: 12px; border-radius: 24px; background: linear-gradient(180deg, #fffdf8, #fff3df); box-shadow: 0 2px 0 #fff inset, 0 -5px 0 #ead8b8 inset, 0 14px 30px rgba(10, 2, 26, 0.45); }
 .jeu-mm .mm-grille { gap: var(--g, 2px); background: none; box-shadow: none; border-radius: 0; overflow: visible; }
 .jeu-mm .mm-c { background: none; box-shadow: none; border-radius: 50%; color: #3b1d5c; font-size: max(18px, calc(var(--s) * 0.6)); z-index: 2; transition: transform 0.12s, color 0.15s; text-shadow: none; }
@@ -3986,3 +3986,10 @@ body.plein #v-ml .zone {
 @keyframes mmEclat { 0% { filter: drop-shadow(0 0 0 var(--k)); } 40% { filter: drop-shadow(0 0 10px var(--k)); } 100% { filter: drop-shadow(0 0 0 transparent); } }
 .jeu-mm .mm-mots span.ok { background: color-mix(in srgb, var(--k) 85%, #fff); color: #fff; text-decoration: line-through; text-decoration-thickness: 2px; }
 @media (prefers-reduced-motion: reduce) { .jeu-mm .mm-traits g.neuf .fond, .jeu-mm .mm-traits g.neuf { animation: none; } }
+
+/* 12/12 (Juvenal) : liste des mots plus compacte, 4 mots par ligne (un mot long prend 2 places) ; la grille suit juste dessous */
+.jeu-mm .mm-mots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 2px 0 0; }
+.jeu-mm .mm-mots span { padding: 4px 4px; font-size: clamp(11px, 3.4vw, 14px); text-align: center; white-space: nowrap; overflow: hidden; letter-spacing: 0.01em; }
+.jeu-mm .mm-mots span.long { grid-column: span 2; }
+.jeu-mm .mm-mots span.ok::before { content: none; }
+.jeu-mm .mm-bas { padding: 16px 8px 8px; margin: 14px 12px 0; }

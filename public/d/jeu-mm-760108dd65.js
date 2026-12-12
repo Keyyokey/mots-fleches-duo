@@ -83,7 +83,7 @@
   function mots() {
     const tot = G.words.length, n = P.trouves.length;
     $("#mmInfo").innerHTML = "<b>" + n + "/" + tot + "</b> mots · " + C.esc(G.theme); { const h = $(".mm-haut"); if (h) h.style.setProperty("--p", tot ? n / tot : 0); }
-    $("#mmMots").innerHTML = G.words.map((w, k) => { const x = P.trouves.find(y => y.i === k); return '<span class="' + (x ? "ok" : "") + '"' + (x ? ' style="--k:' + couleur(x) + '"' : "") + ">" + C.esc(w.w) + "</span>"; }).join("");
+    $("#mmMots").innerHTML = G.words.map((w, k) => { const x = P.trouves.find(y => y.i === k); return '<span class="' + (x ? "ok" : "") + (w.w.length > 8 ? " long" : "") + '"' + (x ? ' style="--k:' + couleur(x) + '"' : "") + ">" + C.esc(w.w) + "</span>"; }).join("");
   }
   function chrono() {
     cancelAnimationFrame(raf); const tic = () => { if (!P || !C) return; if (!P.fini) { const s = P.multi ? Math.ceil(Math.max(0, (P.reste || 0) - (Date.now() - (P.resteA || Date.now()))) / 1000) : Math.floor(((P.enPause ? P.pauseA : Date.now()) - P.t0) / 1000); const e = $("#mmTemps"); if (e) e.textContent = (P.multi ? "⏳ " : "⏱ ") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); } raf = requestAnimationFrame(tic); }; raf = requestAnimationFrame(tic);
