@@ -44,6 +44,7 @@
     const o = AC.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(base * .75, t); o.frequency.exponentialRampToValueAtTime(base, t + .07); o.connect(g); o.start(t); o.stop(t + .45);
     const g2 = AC.createGain(); g2.gain.setValueAtTime(.0001, t + .05); g2.gain.exponentialRampToValueAtTime(.025, t + .07); g2.gain.exponentialRampToValueAtTime(.0001, t + .5); g2.connect(AC.destination);
     const o2 = AC.createOscillator(); o2.type = "sine"; o2.frequency.setValueAtTime(base * 2, t + .05); o2.connect(g2); o2.start(t + .05); o2.stop(t + .52); } catch (e) {} }
+  const PAGE_PRETE = document.readyState === "loading" ? new Promise(r => addEventListener("DOMContentLoaded", r, { once: true })) : Promise.resolve();
   const SONS = {
     aimant: k => joue("mgPrise", () => aimantSynth(k), 2.2, Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, k || 0)] / 12)),   // 05/12 : notes de la gamme, une marche plus haut à chaque syllabe
     accord: () => [1, 1.26, 1.5, 2].forEach((r, i) => setTimeout(() => joue("mgPrise", () => aimantSynth(i * 2), 1.5, r), i * 80)),   // 05/12 : petit accord quand le mot est trouvé                           // 30/11 : Magnético, syllabe attrapée (son de Juvenal)
@@ -295,6 +296,7 @@
   chargeScript.fait = {};
   const NOMS = { mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", bm: "Bombe à mots", py: "Pays mystère" };
   async function ouvreNatif(id, opts) {
+    if (!(window.JEUX_APPLI || {})[id]) await PAGE_PRETE;
     const J = (window.JEUX_APPLI || {})[id]; if (!J) return bulle("Ce jeu arrive.");
     quitteJeu(); montre("jeu"); $("#jeuT").textContent = NOMS[id]; $("#jeuS").textContent = opts.partie ? "À plusieurs" : ""; $("#jeuScore").textContent = "0";
     $("#jeuCorps").className = "jeu-corps jeu-" + id; $("#jeuCorps").innerHTML = '<p class="vide charge"><i></i>Chargement de la partie…</p>'; $("#jeuBande").hidden = !opts.partie; $("#jeuBande").innerHTML = "";
@@ -830,7 +832,9 @@
   function ouvreCourse(code) { if (/^[A-Z]{4}$/.test(code)) lanceCourse("cjoin", code); }
 
   // ---------- démarrage ----------
-  chargeMoi().then(() => {
+  // 12/12 : on attend aussi que les scripts des jeux soient chargés (ils viennent après appli.js) : sur un premier chargement,
+  // un lien de défi (#partie/mm/…) arrivait avant le jeu, affichait « Ce jeu arrive. » et laissait le joueur sur l'accueil
+  Promise.all([chargeMoi(), PAGE_PRETE]).then(() => {
     const h = location.hash.slice(1);
     if (h.startsWith("course/")) { montre("accueil", false); ouvreCourse(h.slice(7).toUpperCase()); }
     else if (h.startsWith("partie/")) { montre("accueil", false); ouvrePartie(h.slice(7)); }
