@@ -110,3 +110,32 @@ Réponse de Juvenal : « supprime Wordflush et Culture générale, garde les que
 - Gardés exprès : poker_mots.txt (dictionnaire du Mot du jour), jetons et cagnotte des salons, points et historique déjà gagnés à ces jeux (noms dans les classements et fiches), redirections /culture, /poker, /wordflush → /appli (anciens liens partagés).
 - Test ajouté : outils/tests/jeux_supprimes.js (12/12). Suite complète : 28 réussis, 0 en échec ; `node --check server.js` OK.
 - Calendrier des audits : le thème du 10/12 (Wordflush) n'a plus d'objet.
+
+
+## 12/12/2026 — Wordflush (thème du 10/12) + rattrapage des Mots mêlés (03/12)
+
+**Lecture du thème** : Wordflush a été supprimé le 07/12 à la demande de Juvenal ; le thème du 10/12 n'avait donc plus d'objet. L'audit a porté sur (1) les restes de Wordflush encore dans le code, (2) les Mots mêlés de l'appli, jamais audités (l'audit du 03/12 avait sauté), seul et à plusieurs, à 390 px.
+
+Suite complète avant : 28 réussis, 0 en échec. Après : 31 réussis (dont les 3 nouveaux tests), 0 en échec ; `node --check server.js` et `appli_rt.js` OK.
+
+### Restes de Wordflush (rien de visible pour les joueurs dans l'appli)
+- L'appli (outils/appli) ne mentionne plus Wordflush ; /poker, /wordflush, /CODE/poker renvoient bien vers /appli.
+- Restes inoffensifs, laissés tels quels (pages fermées, non servies ou redirigées) : public/accueil.html (carte « Wordflush », tutoriel de l'Académicien, skin « Le Croupier »), public/regles.html (section Wordflush, « les jetons servent uniquement à miser dans Wordflush »), public/maquette.html (« Poker Lettres », « Mots Fléchés Duo »), lobby.js et server.js (noms « Wordflush » / « Partie de Wordflush » dans les listes de jeux, commentaires « poker contre le robot », « jetons du Poker Lettres »), sk.css (`body.sk-poker`), mj.js (`poker`). Rien supprimé : ces noms servent encore à afficher l'historique des parties déjà jouées.
+- **À décider (rien changé)** : la route /api/p/conv convertit toujours des points du classement en jetons (4 points = 1 jeton, 500 points / 2 h). Plus aucun écran ne l'appelle, et les jetons ne servent plus à rien depuis la suppression de Wordflush : quelqu'un qui l'appellerait directement perdrait ses points pour rien. Les jetons gagnés aussi (série du Mot du jour, roi du jour : +5) n'ont plus d'usage.
+
+### Mots mêlés
+Règle de répartition vérifiée sur les 1 191 grilles réellement jouées (397 par niveau, générateur outils/appli/meles_gen.js) : 4 axes et endroit/envers dans chaque grille, jamais plus de 40 % sur un axe. Le test `meles_sens_recensement.js` vérifiait encore l'ancienne page fermée public/mm.html (297 grilles) : il vérifie maintenant meles_gen.js (toutes les grilles).
+
+### Bugs trouvés et corrigés
+1. **Partie à plusieurs : un joueur qui quitte gardait ses points** (appli_rt.js, tous les jeux à plusieurs de l'appli). Contraire à la règle « qui quitte ou perd la connexion repart avec 0 point » : il pouvait même gagner la partie (+5) et recevoir ses points au classement, et son onglet resté ouvert pouvait encore prendre des mots aux autres. Reproduire (ancien code) : Mots mêlés à 3, A prend 6 mots sur 8 puis quitte, B finit la grille → gagnant A, +11,95 pts pour A. Corrigé : à la fin de la partie, les joueurs partis sont ramenés à 0 point (pas de victoire, pas de points au classement) ; après « Quitter », le serveur refuse les coups de ce joueur. Un joueur qui revient avant la fin (actualisation de la page) n'est pas touché.
+2. **Mots mêlés à plusieurs : chrono faux sur les téléphones récents** (outils/appli/jeu_mm.js). Le compte à rebours retirait 1/60 s à chaque image : sur un écran à 120 images/s (iPhone Pro, beaucoup d'Android), il descendait deux fois trop vite puis sautait en arrière toutes les 2,5 s ; il se figeait quand l'onglet passait en arrière-plan. Corrigé : il se calcule à partir de l'heure de la dernière mise à jour du serveur.
+3. **Mots mêlés seul : chrono bloqué après une pause** (outils/appli/jeu_mm.js). Mettre en pause, actualiser la page puis « Reprendre le jeu » : la partie restait « en pause », le chrono figé à 0:00 ; le temps passé en pause comptait aussi dans la sauvegarde (bonus des 3 minutes perdu). Corrigé : la partie reprise n'est plus en pause, le temps de pause n'est plus compté.
+
+Tests ajoutés (échouent sur l'ancien code, passent après) : outils/tests/multi_quitte_zero.js, meles_chrono_multi.js, meles_pause_reprise.js.
+
+### Questions pour Juvenal (rien changé)
+- **Jetons** : depuis la suppression de Wordflush ils ne servent plus. Retirer la conversion points → jetons (/api/p/conv) et l'attribution de jetons (série du Mot du jour, roi du jour) ? Les soldes des joueurs ne seraient pas touchés.
+- **Fin de partie à plusieurs** : l'écran de fin affiche maintenant 0 pour un joueur parti (avec la mention « (parti) »). Ça te va ?
+- Pages de l'ancien site encore dans public/ (accueil.html, regles.html, maquette.html, fl.html, rd.html, mm.html, md.html…) : non servies ou redirigées ; à archiver à l'audit performance du 31/12 ?
+
+Prochain thème : 14/12 — Magnético.

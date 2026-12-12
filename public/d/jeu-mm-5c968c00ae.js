@@ -79,7 +79,7 @@
     $("#mmMots").innerHTML = G.words.map((w, k) => { const x = P.trouves.find(y => y.i === k); return '<span class="' + (x ? "ok" : "") + '"' + (x ? ' style="--k:' + couleur(x.g) + '"' : "") + ">" + C.esc(w.w) + "</span>"; }).join("");
   }
   function chrono() {
-    cancelAnimationFrame(raf); const tic = () => { if (!P || !C) return; if (!P.fini) { const s = P.multi ? Math.ceil((P.reste || 0) / 1000) : Math.floor(((P.enPause ? P.pauseA : Date.now()) - P.t0) / 1000); const e = $("#mmTemps"); if (e) e.textContent = (P.multi ? "⏳ " : "⏱ ") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); if (P.multi) P.reste = Math.max(0, (P.reste || 0) - 1000 / 60); } raf = requestAnimationFrame(tic); }; raf = requestAnimationFrame(tic);
+    cancelAnimationFrame(raf); const tic = () => { if (!P || !C) return; if (!P.fini) { const s = P.multi ? Math.ceil(Math.max(0, (P.reste || 0) - (Date.now() - (P.resteA || Date.now()))) / 1000) : Math.floor(((P.enPause ? P.pauseA : Date.now()) - P.t0) / 1000); const e = $("#mmTemps"); if (e) e.textContent = (P.multi ? "⏳ " : "⏱ ") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); } raf = requestAnimationFrame(tic); }; raf = requestAnimationFrame(tic);
   }
   async function fin() {
     P.fini = true; C.LS.set("mp-mm-partie", ""); const sec = Math.round((Date.now() - P.t0) / 1000);
@@ -97,7 +97,7 @@
           demarre(v) { G = M.grille(v.pub.n, v.pub.lvl); P.lance = true; ecran(); chrono(); },
           libre(v) {
             if (!G) { G = M.grille(v.pub.n, v.pub.lvl); P.lance = true; ecran(); chrono(); }
-            P.reste = v.reste || 0; const moi = (ctx.moi() || {}).name;
+            P.reste = v.reste || 0; P.resteA = Date.now(); const moi = (ctx.moi() || {}).name;
             const avant = new Set(P.trouves.filter(x => !x.prov).map(x => x.i));
             P.trouves = v.trouves.map(t => ({ i: t.i, g: t.g })).concat(P.trouves.filter(x => x.prov && !v.trouves.some(t => t.i === x.i) && Date.now() - (x.at || (x.at = Date.now())) < 3000));
             v.trouves.forEach(t => { if (!avant.has(t.i) && t.g !== moi) ctx.SONS.retour(); });
@@ -107,7 +107,7 @@
         return;
       }
       let g = null; if (opts.reprendre) { try { g = JSON.parse(ctx.LS.get("mp-mm-partie") || "null"); } catch (e) {} }
-      if (g && !g.fini) { P = g; P.t0 = Date.now() - (g.ecoule || 0); }
+      if (g && !g.fini) { P = g; P.t0 = Date.now() - (g.ecoule || 0); P.enPause = false; }   // 12/12 : une partie reprise n'est plus en pause
       else {
         const niv = opts.niv || "normal", lvl = NIVL[niv] || "moyen"; let deja = {}; try { deja = JSON.parse(ctx.LS.get("mp-mm-joues") || "{}"); } catch (e) {}
         let n = 1; for (let t = 0; t < 50; t++) { n = 1 + Math.floor(Math.random() * M.NMELES); if (!deja[lvl + n]) break; } deja[lvl + n] = 1; ctx.LS.set("mp-mm-joues", JSON.stringify(deja));
@@ -115,10 +115,10 @@
         if (ctx.moi()) ctx.api("act", { op: "start", jeu: "meles", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
       }
       G = M.grille(P.n, P.lvl); ctx.sous({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); ecran(); C.score(P.trouves.length); chrono(); garde();
-      P.ecoule = 0; P.tick = setInterval(() => { if (P && !P.fini) { P.ecoule = Date.now() - P.t0; garde(); } }, 5000);
+      P.ecoule = 0; P.tick = setInterval(() => { if (P && !P.fini && !P.enPause) { P.ecoule = Date.now() - P.t0; garde(); } }, 5000);   // 12/12 : le temps de pause ne compte pas
     },
     enCours: () => !!(P && !P.fini),
-    pause(on) { if (!P || P.multi) return; if (on) { P.pauseA = Date.now(); P.enPause = true; } else if (P.enPause) { P.t0 += Date.now() - P.pauseA; P.enPause = false; } },
-    quitte() { cancelAnimationFrame(raf); removeEventListener("resize", taille); if (P) { clearInterval(P.tick); if (!P.multi && !P.fini) { P.ecoule = Date.now() - P.t0; garde(); } } C = null; P = null; G = null; },
+    pause(on) { if (!P || P.multi) return; if (on) { if (!P.enPause) { P.pauseA = Date.now(); P.enPause = true; if (!P.fini) { P.ecoule = P.pauseA - P.t0; garde(); } } } else if (P.enPause) { P.t0 += Date.now() - P.pauseA; P.enPause = false; } },
+    quitte() { cancelAnimationFrame(raf); removeEventListener("resize", taille); if (P) { clearInterval(P.tick); if (!P.multi && !P.fini) { P.ecoule = (P.enPause ? P.pauseA : Date.now()) - P.t0; garde(); } } C = null; P = null; G = null; },
   };
 })();

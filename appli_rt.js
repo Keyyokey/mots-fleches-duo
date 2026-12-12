@@ -225,6 +225,7 @@ module.exports = function (D) {
   }
   async function termine(x, pourquoi) {
     if (x.etat === "fin") return; x.etat = "fin"; x.fin = Date.now(); x.pourquoi = pourquoi || "";
+    for (const j of x.joueurs) if (j.parti) j.pts = 0;   // 12/12 (audit) : règle de Juvenal — qui quitte ou perd la connexion repart avec 0 point (ni victoire ni points au classement)
     const max = Math.max(...x.joueurs.map(j => j.pts)), gagnants = x.joueurs.filter(j => j.pts === max && max > 0);
     x.gagnant = gagnants.length === 1 ? gagnants[0].name : null;
     if (x.mode === "bombe") { const debout = x.joueurs.filter(j => !j.parti && x.vies[j.name] > 0); x.gagnant = debout.length === 1 ? debout[0].name : null; }   // le dernier debout gagne (points = mots trouvés)
@@ -277,6 +278,7 @@ module.exports = function (D) {
     if (op === "seul") { avance(x); return out(200, vuePartie(x, moi.name)); }
     if (op === "suite") { if (x.rev && !x.rev.prets.includes(moi.name)) { x.rev.prets.push(moi.name); avance(x); pousse(x); } return out(200, vuePartie(x, moi.name)); }   // Pays mystère : « Pays suivant »
     if (op === "joue" || op === "tape") {
+      if (j.quitte) return out(200, { refus: "parti", ...vuePartie(x, moi.name) });   // 12/12 : après « Quitter », un onglet resté ouvert ne joue plus
       avance(x); const now = Date.now();
       if (x.etat !== "jeu" || now < x.debut) return out(200, { refus: "pas encore", ...vuePartie(x, moi.name) });
       if (x.mode === "seq") {
