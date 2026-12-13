@@ -38,9 +38,15 @@
     e.animate([{ transform: "translate(" + x + "px," + y + "px) translate(-50%,-50%) scale(.6)", opacity: 0 }, { transform: "translate(" + x + "px," + (y - 30) + "px) translate(-50%,-50%) scale(1.15)", opacity: 1, offset: 0.3 }, { transform: "translate(" + x + "px," + (y - 70) + "px) translate(-50%,-50%) scale(1)", opacity: 0 }], { duration: 1000, easing: "ease-out" }).onfinish = () => e.remove();
   }
   const mult = () => (P && P.serie >= 5 ? 3 : P && P.serie >= 3 ? 2 : 1);
-  const COURBE = [0.85, 0.9, 0.97, 1.05, 1.14, 1.22, 1.3, 1.38, 1.46, 1.55];   // 13/12 : échauffement, montée, tension, final (même sommet qu'avant)
-  const vitesse = () => (P && !P.multi ? COURBE[Math.min(9, P.i || 0)] * (VNIV[P.niv] || 1) : 1);
-  const TOL = { facile: 10, normal: 8, difficile: 5 }, FREIN = { facile: 0.5, normal: 0.35, difficile: 0.2 };   // tolérance du toucher (px) ; freinage des bulles près de l'aimant
+  // 13/12 (Juvenal + ChatGPT) : bulles plus petites et plus mobiles. Mouvement réglé par niveau ; la montée sur 10 mots ne joue que sur l'horizontal
+  const PHY = {
+    facile: { tol: 18, v0: [0.9, 1.45], cap: 2, plancher: 0.65, g: 0.03, reb: [0.28, 0.48], choc: 1.05, att: 150, prise: 1.15, frein: 0.45, vmax: 4, prog: [0.9, 0.92, 0.94, 0.96, 0.98, 1, 1.02, 1.04, 1.06, 1.08] },
+    normal: { tol: 16, v0: [1.25, 1.9], cap: 2.7, plancher: 0.8, g: 0.04, reb: [0.35, 0.6], choc: 1.1, att: 135, prise: 1.05, frein: 0.3, vmax: 3.5, prog: [0.9, 0.93, 0.96, 0.99, 1.02, 1.05, 1.08, 1.11, 1.14, 1.17] },
+    difficile: { tol: 13, v0: [1.6, 2.3], cap: 3.3, plancher: 1, g: 0.05, reb: [0.45, 0.68], choc: 1.15, att: 120, prise: 0.95, frein: 0.15, vmax: 3, prog: [0.95, 0.99, 1.03, 1.07, 1.11, 1.15, 1.19, 1.23, 1.27, 1.31] } };
+  const ph = () => (P && !P.multi && PHY[P.niv]) || PHY.normal;
+  const vitesse = () => (P && !P.multi ? ph().prog[Math.min(9, P.i || 0)] : 1);
+  const vx0 = () => { const v = ph().v0; return (Math.random() < 0.5 ? -1 : 1) * (v[0] + Math.random() * (v[1] - v[0])); };
+  const rebond = () => { const r = ph().reb, h = Math.max(60, (H - 2 * R - 6) * (r[0] + Math.random() * (r[1] - r[0]))); return -Math.sqrt(2 * ph().g * h); };   // tolérance du toucher (px) ; freinage des bulles près de l'aimant
   let lent = 0, sauve = false;   // seconde chance : bulles ralenties jusqu'à « lent », mot sauvé (pas de bonus de temps)
   function vole(b, de, vers, fini) {
     if (reduit || !de || !vers) return fini && fini();
@@ -94,7 +100,7 @@
     // aimant au doigt : poser et glisser le doigt sur le plateau attire les bulles proches ; elles se collent quand elles touchent le doigt
     const ch = $("#mgChamp"), pos = e => { const r = ch.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     ch.addEventListener("pointerdown", e => { if (e.target.closest(".mg-b, .mg-res")) return;
-      if (phase === "jeu" && P && !P.multi) { const q = pos(e), tol = R + (TOL[P.niv] || 8); let best = null, bd = 1e9;
+      if (phase === "jeu" && P && !P.multi) { const q = pos(e), tol = R + ph().tol; let best = null, bd = 1e9;
         for (const b of bulles) if (b.on) { const d = Math.hypot(b.x - q.x, b.y - q.y); if (d < tol && d < bd) { bd = d; best = b; } }
         if (best) { e.preventDefault(); prend(best); return; } }
       aim = pos(e); try { ch.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -115,7 +121,7 @@
     for (let i = 0; i < 9; i++) { const e = document.createElement("i"), a = Math.random() * Math.PI * 2, v = 24 + Math.random() * 34 * (0.5 + k); e.className = "mg-etin"; e.style.left = x + "px"; e.style.top = y + "px"; ch.appendChild(e);
       e.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: "translate(calc(-50% + " + (Math.cos(a) * v).toFixed(1) + "px), calc(-50% + " + (Math.sin(a) * v).toFixed(1) + "px)) scale(.3)", opacity: 0 }], { duration: 380 + Math.random() * 160, easing: "ease-out" }).onfinish = () => e.remove(); }
   }
-  function taille() { const c = $("#mgChamp"); if (!c) return; W = c.clientWidth; H = c.clientHeight; R = Math.round(Math.max(36, Math.min(48, Math.min(W, H) * 0.13))); c.style.setProperty("--mgR", R + "px"); }
+  function taille() { const c = $("#mgChamp"); if (!c) return; W = c.clientWidth; H = c.clientHeight; R = Math.round(Math.max(32, Math.min(44, Math.min(W, H) * 0.105))); c.style.setProperty("--mgR", R + "px"); }
   function majHaut() {
     if (P.multi) { $("#mgNum").textContent = "Mot " + (P.i + 1) + "/" + P.n; $("#mgPieges").textContent = ""; return; }
     C.score(P.score); $("#mgNum").textContent = "Mot " + Math.min(P.i + 1, P.mots.length) + "/" + P.mots.length; const mc = P.mots[Math.min(P.i, P.mots.length - 1)], n = mc ? mc.bulles.length - mc.s.length : 1; $("#mgPieges").textContent = n + " piège" + (n > 1 ? "s" : "");
@@ -131,7 +137,7 @@
   }
   function lance(b, haut, depuis) {
     b.x = R + Math.random() * Math.max(1, W - 2 * R); b.y = haut ? R : R + Math.random() * Math.max(1, (H - 2 * R) * 0.6);
-    b.vx = (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.7); b.vy = -Math.random() * Math.sqrt(2 * GRAV * Math.max(60, H * 0.4)); b.sq = 0;
+    b.vx = vx0(); b.vy = -Math.random() * Math.sqrt(2 * ph().g * Math.max(60, H * 0.4)); b.sq = 0;
     const montre = () => { if (phase !== "jeu" && phase !== "envoi") return; b.on = true; b.el.hidden = false; b.el.classList.remove("entre"); void b.el.offsetWidth; b.el.classList.add("entre"); };
     if (depuis) { const ch = $("#mgChamp").getBoundingClientRect(); b.on = false; vole(b, depuis, { left: ch.left + b.x - R, top: ch.top + b.y - R, width: 2 * R, height: 2 * R }, montre); } else montre();
   }
@@ -274,35 +280,36 @@
     raf = requestAnimationFrame(boucle); if (!C || !$("#mgChamp")) return cancelAnimationFrame(raf);
     let dt = Math.min(2, (now - lt) / 16.67); lt = now;
     if (phase !== "jeu" && phase !== "envoi") return;
-    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : now2 < lent ? 0.3 : now2 < accel ? 1.8 : 1; dt = dt * vitesse() * gk * VIT;
+    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : now2 < lent ? 0.3 : now2 < accel ? 1.8 : 1; dt = dt * gk; const hk = vitesse(), F = ph();
     const ecoule = (now2 - t0) / 1000;
     for (const b of on) if (b.fond && ecoule > b.fond) { if (!b.el.classList.contains("clign")) b.el.classList.add("clign"); if (ecoule > b.fond + 1.6) { b.on = false; b.el.hidden = true; b.fond = 0; } }
     const am = $("#mgAim"); if (aim) { am.hidden = false; am.style.transform = "translate(" + (aim.x - 60) + "px," + (aim.y - 60) + "px)"; }
     for (const b of on) {
       if (aim && b.on) { const dx = aim.x - b.x, dy = aim.y - b.y, d = Math.hypot(dx, dy) || 1;
-        if (d < R * 0.95) { prend(b); continue; }
-        if (d < 150) { const f = 0.22 * (1 - d / 150), fr = 1 - (P && !P.multi ? (FREIN[P.niv] || 0.35) : 0.2) * 0.12 * (1 - d / 150); b.vx += dx / d * f * dt; b.vy += dy / d * f * dt - GRAV * dt * 0.8; b.vx *= 0.96 * fr; b.vy *= 0.96 * fr; } }
-      b.vy += GRAV * dt; if (Math.abs(b.vx) > VXMAX * (b.vk || 1)) b.vx *= 0.97; b.x += b.vx * dt; b.y += b.vy * dt;
+        if (d < R * F.prise) { prend(b); continue; }
+        if (d < F.att) { const f = 0.22 * (1 - d / F.att), fr = 1 - F.frein * 0.12 * (1 - d / F.att); b.vx += dx / d * f * dt; b.vy += dy / d * f * dt - F.g * dt * 0.8; b.vx *= 0.96 * fr; b.vy *= 0.96 * fr;
+          const v = Math.hypot(b.vx, b.vy); if (v > F.vmax) { b.vx *= F.vmax / v; b.vy *= F.vmax / v; } } }
+      b.vy += F.g * dt; if (Math.abs(b.vx) > F.cap * (b.vk || 1)) b.vx *= 0.97; b.x += b.vx * dt * hk; b.y += b.vy * dt;
       if (b.clone !== undefined && phase === "jeu" && (b.x < R || b.x > W - R || b.y < R)) divise(b, now2);
       if (b.x < R) { if (b.vx < -0.6) choc(0, b.y, -b.vx, "g"); b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { if (b.vx > 0.6) choc(W, b.y, b.vx, "d"); b.x = W - R; b.vx = -Math.abs(b.vx); }
       if (b.y < R) { if (b.vy < -1) choc(b.x, 0, -b.vy, "h"); b.y = R; b.vy = Math.abs(b.vy) * 0.9; }
-      if (b.y > H - R) { if (b.vy > 1.4) choc(b.x, H, b.vy, "b"); b.y = H - R; b.sq = Math.min(1, Math.abs(b.vy) / 3.5); const h = Math.max(60, (H - 2 * R) * (0.45 + Math.random() * 0.4)); b.vy = -Math.sqrt(2 * GRAV * h); if (Math.abs(b.vx) < 0.45) b.vx = (b.vx < 0 ? -1 : 1) * (0.6 + Math.random() * 0.6); }
+      if (b.y > H - R) { if (b.vy > 1.4) choc(b.x, H, b.vy, "b"); b.y = H - R; b.sq = Math.min(1, Math.abs(b.vy) / 3.5); b.vy = rebond(); if (Math.abs(b.vx) < F.plancher) b.vx = (b.vx < 0 ? -1 : 1) * Math.abs(vx0()); }
     }
     for (let p = 0; p < on.length; p++) for (let q = p + 1; q < on.length; q++) {
       const a = on[p], c = on[q], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy); if (d >= 2 * R || d === 0) continue;
       const nx = dx / d, ny = dy / d, ov = 2 * R - d, rel = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
       if (rel > 0.35 && now2 - dernierChoc > 70) { dernierChoc = now2; if (C.SONS.choc) C.SONS.choc(Math.min(1, rel / 3)); choc(a.x + nx * R, a.y + ny * R, rel * 1.6, "c"); }
       // 12/12 (Juvenal) : après un choc entre deux bulles, elles repartent 15 % plus vite (le freinage habituel les ramène ensuite)
-      if (rel > 0) { a.vx -= rel * nx; a.vy -= rel * ny; c.vx += rel * nx; c.vy += rel * ny; for (const o of [a, c]) { o.vx = Math.max(-4.5, Math.min(4.5, o.vx * 1.15)); o.vy = Math.max(-6, Math.min(6, o.vy * 1.15)); } }
+      if (rel > 0) { a.vx -= rel * nx; a.vy -= rel * ny; c.vx += rel * nx; c.vy += rel * ny; for (const o of [a, c]) { o.vx = Math.max(-4.5, Math.min(4.5, o.vx * F.choc)); o.vy = Math.max(-6, Math.min(6, o.vy * F.choc)); } }
       a.x -= nx * ov / 2; a.y -= ny * ov / 2; c.x += nx * ov / 2; c.y += ny * ov / 2;
     }
     // 06/12 : après les chocs, chaque bulle reste dans le plateau (un choc pouvait la pousser hors du cadre, où elle était coupée)
     for (const b of on) {
       if (b.x < R) { b.x = R; if (b.vx < 0) b.vx = -b.vx; } else if (b.x > W - R) { b.x = W - R; if (b.vx > 0) b.vx = -b.vx; }
-      if (b.y < R) { b.y = R; if (b.vy < 0) b.vy = -b.vy * 0.9; } else if (b.y > H - R) { b.y = H - R; if (b.vy > 0) b.vy = -Math.sqrt(2 * GRAV * Math.max(60, (H - 2 * R) * 0.5)); }
+      if (b.y < R) { b.y = R; if (b.vy < 0) b.vy = -b.vy * 0.9; } else if (b.y > H - R) { b.y = H - R; if (b.vy > 0) b.vy = rebond(); }
     }
     for (const b of on) { const q = reduit ? 0 : (b.sq || 0); b.sq = q * Math.pow(0.82, dt);
-      b.el.style.transform = "translate(" + (b.x - R).toFixed(1) + "px," + (b.y - R).toFixed(1) + "px)" + (reduit ? "" : " rotate(" + (b.vx * 5).toFixed(1) + "deg) scale(" + (1 + 0.16 * q).toFixed(3) + "," + (1 - 0.2 * q).toFixed(3) + ")"); }
+      b.el.style.transform = "translate(" + (b.x - R).toFixed(1) + "px," + (b.y - R).toFixed(1) + "px)" + (reduit ? "" : " rotate(" + Math.max(-4, Math.min(4, b.vx * 2)).toFixed(1) + "deg) scale(" + (1 + 0.16 * q).toFixed(3) + "," + (1 - 0.2 * q).toFixed(3) + ")"); }
     const duree = P.multi ? P.duree / 1000 : TEMPS, reste = Math.max(0, duree - (now - t0) / 1000), barre = $("#mgBarre");
     barre.style.transform = "scaleX(" + reste / duree + ")"; barre.classList.toggle("urge", reste <= 5);
     const s = Math.ceil(reste); if (s <= 5 && s > 0 && s !== dernierTic) { dernierTic = s; C.SONS.tic(); }
