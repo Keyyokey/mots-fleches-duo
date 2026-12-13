@@ -93,7 +93,7 @@
   function montre(v, push) { const ib = document.getElementById("installe"); if (ib && v !== "accueil") ib.hidden = true;
     if (!VUES.includes(v)) v = "accueil";
     if (v === "classement") { if (CL_SIG) LS.set("mp-cl-vu", CL_SIG); peintPtClass(); }   // 13/12 : classement vu, la pastille s'éteint
-    if (v === "salon") { LS.set("mp-salon-vu", String(Date.now())); peintPtSalon(); }
+    if (v === "salon") { LS.set("mp-salon-vu", String(Date.now())); try { LS.set("mp-salon-dem", demSig()); } catch (e) {} peintPtSalon(); }
     const sortie = PLEIN.includes(VUE) && !PLEIN.includes(v);
     if (sortie) quitteJeu();
     if (PLEIN.includes(v) && !(history.state && history.state.jeu)) history.pushState({ jeu: 1 }, "", location.href);
@@ -221,11 +221,11 @@
   function majSigClass(r) { const c = r && r.champion, m = r && r.me; CL_SIG = [c && c.name, c && c.pts, r && r.joueurs, m && m.rank, m && m.pts].join("|"); if (VUE === "classement") LS.set("mp-cl-vu", CL_SIG); peintPtClass(); }
   function peintPtClass() { const e = $("#ptClass"); if (e) e.hidden = !CL_SIG || LS.get("mp-cl-vu") === CL_SIG; }
   setInterval(() => { if (!document.hidden) api("champ").then(majSigClass).catch(() => {}); }, 120e3);
-  // salon : pastille tant que tu n'as pas partagé le lien de ton salon depuis 7 jours (ou, sans salon à toi, pas ouvert l'onglet depuis 7 jours), et pour les demandes d'entrée
-  const depuisJ = k => (Date.now() - (Number(LS.get(k)) || 0)) / 864e5;
-  function peintPtSalon() { try { peintPtSalon0(); } catch (e) {} }
-  function peintPtSalon0() { const e = $("#ptSalon"); if (!e) return; const L = MES_SALONS || [], dem = L.some(x => x.role === "owner" && x.pend && x.pend.length), proprio = L.some(x => x.role === "owner");
-    const inciter = !!ME && !!MES_SALONS && (proprio ? depuisJ("mp-salon-partage") > 7 : depuisJ("mp-salon-vu") > 7); e.hidden = !(dem || inciter); }
+  // salon (13/12, Juvenal) : la pastille revient chaque lundi et disparaît dès qu'on touche l'onglet Salon ; elle revient aussi pour une nouvelle demande d'entrée
+  const lundi = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
+  const demSig = () => (MES_SALONS || []).filter(x => x.role === "owner").map(x => (x.pend || []).join(",")).join("|");
+  function peintPtSalon() { try { const e = $("#ptSalon"); if (!e) return; const dem = demSig();
+    e.hidden = !((Number(LS.get("mp-salon-vu")) || 0) < lundi() || (dem.replace(/\|/g, "") && dem !== (LS.get("mp-salon-dem") || ""))); } catch (e) {} }
   async function chargeAccueil() {
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
     const c = r.champion;
@@ -246,7 +246,7 @@
       } else a.hidden = true; }
     if (c) { avatar($("#champAv"), c.name, c.skin); $("#champNom").textContent = c.name + (ME && c.name === ME.name ? " (toi" + N + "!)" : ""); $("#champPts").textContent = pts(c.pts) + " · " + r.joueurs + " joueurs au classement"; }
     else { $("#champNom").textContent = "Personne encore"; $("#champPts").textContent = "Joue une partie et prends la place" + N + "!"; }
-    majSigClass(r);
+    majSigClass(r); peintPtSalon();
     if (ME && !MES_SALONS) api("salons").then(x => { if (!MES_SALONS) MES_SALONS = x.salons || []; peintPtSalon(); }).catch(() => {});
     const m = r.me;
     if (!ME) { $("#placeRg").textContent = "?"; $("#placeT").textContent = "Ta place au classement"; $("#placeS").innerHTML = 'Choisis un pseudo pour entrer au classement. <button class="lien" id="vaProfil" type="button">C\'est ici</button>'; $("#vaProfil").onclick = () => montre("profil"); $("#placeJ").hidden = true; return; }
@@ -489,7 +489,7 @@
     SAL_OUVERT = true; const box = $("#salonCorps");
     if (!ME) { box.innerHTML = '<section class="carte"><h2 class="titre-s" style="margin-top:0">Ton salon</h2><p class="muet">Un salon réunit ta famille ou tes amis : vous vous voyez connectés et vous vous lancez des défis.</p><button class="btn jaune" id="sPseudo" type="button">Créer mon pseudo d\'abord</button></section>'; $("#sPseudo").onclick = () => montre("profil"); return; }
     if (!MES_SALONS) box.innerHTML = '<p class="vide">Chargement…</p>';
-    try { MES_SALONS = (await api("salons")).salons || []; } catch (e) { box.innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
+    try { MES_SALONS = (await api("salons")).salons || []; if (VUE === "salon") LS.set("mp-salon-dem", demSig()); peintPtSalon(); } catch (e) { box.innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
     if (!RT.salon() && MES_SALONS.length) RT.setSalon(MES_SALONS[0].code);
     if (RT.salon() && !MES_SALONS.some(x => x.code === RT.salon())) RT.setSalon(MES_SALONS[0] ? MES_SALONS[0].code : "");
     peintSalon(RT.dernier);
@@ -535,7 +535,7 @@
     $$("#salonCorps [data-s]").forEach(b => b.onclick = () => { RT.setSalon(b.dataset.s); peintSalon(null); });
     $$("#salonCorps [data-ok],#salonCorps [data-non]").forEach(b => b.onclick = async () => { try { const r = await api("sdecide", { salon: RT.salon(), member: b.dataset.ok || b.dataset.non, ok: !!b.dataset.ok }); bulle(r.msg); chargeSalon(); } catch (e) { bulle(e.message); } });
     const sp = $("#sPartage"); if (sp) sp.onclick = () => { const si = $("#sInvite"); if (si) si.click(); };
-    const si = $("#sInvite"); if (si) si.onclick = async () => { LS.set("mp-salon-partage", String(Date.now())); peintPtSalon(); const url = location.origin + "/appli#rejoindre/" + cur.acode + "/" + encodeURIComponent(cur.name), t = "Rejoins mon salon « " + cur.name + " » sur Motipop pour jouer ensemble" + N + "! Code d'accès : " + cur.acode; try { if (navigator.share) await navigator.share({ title: "Motipop", text: t, url }); else { await navigator.clipboard.writeText(t + " " + url); bulle("Invitation copiée : colle-la dans un message."); } } catch (e) {} };
+    const si = $("#sInvite"); if (si) si.onclick = async () => { const url = location.origin + "/appli#rejoindre/" + cur.acode + "/" + encodeURIComponent(cur.name), t = "Rejoins mon salon « " + cur.name + " » sur Motipop pour jouer ensemble" + N + "! Code d'accès : " + cur.acode; try { if (navigator.share) await navigator.share({ title: "Motipop", text: t, url }); else { await navigator.clipboard.writeText(t + " " + url); bulle("Invitation copiée : colle-la dans un message."); } } catch (e) {} };
     $("#sCree").onclick = () => { ouvreFen("#fenSalon"); $("#fsT").textContent = "Créer un salon"; $("#fsCode").parentNode.hidden = true; $("#fsNom").value = "Salon de " + ME.name; $("#fsErr").textContent = ""; $("#fsGo").textContent = "Créer"; $("#fsGo").onclick = creeSalon; };
     $("#sRejoint").onclick = () => formRejoindre("", "");
     // 03/12 : quitter le salon avec une fenêtre de confirmation (plus de confirm() du navigateur)
