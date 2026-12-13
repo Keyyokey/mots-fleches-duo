@@ -444,7 +444,7 @@
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       $$("#podium .pd-p, #maCarte .mc-p").forEach(el => { const t = el.textContent, v = parseInt(t.replace(/\D/g, ""), 10); if (!v || v < 10) return; const t0 = performance.now();
         const fin = t.replace(/^[\d\s\u202f\u00a0]+/, "");
-        const pas = now => { const k = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(v * e).toLocaleString("fr-FR") + "\u00a0" + fin; if (k < 1) requestAnimationFrame(pas); else el.textContent = t; };
+        const pas = now => { const k = Math.max(0, Math.min(1, (now - t0) / 650)), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(v * e).toLocaleString("fr-FR") + "\u00a0" + fin; if (k < 1) requestAnimationFrame(pas); else el.textContent = t; };
         requestAnimationFrame(pas); });
       if (!pod.hidden) { const coul = ["#ffd23f", "#2ec4b6", "#ff5d8f", "#ffffff", "#ff8a3d"];
         for (let i = 0; i < 18; i++) { const cf = document.createElement("i"); cf.className = "pd-conf"; cf.style.left = (8 + Math.random() * 84) + "%"; cf.style.background = coul[i % coul.length];
