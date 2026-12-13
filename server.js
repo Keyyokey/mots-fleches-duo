@@ -2221,6 +2221,8 @@ function handleHttp(req, res) {
   const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // 06/12 : vrai visiteur = un navigateur qui exécute la page (les robots sans JavaScript ne passent pas ici), une fois par jour
+  if (url.pathname === "/api/version") { let v = ""; try { v = (fs.readFileSync(path.join(__dirname, "public", "appli.html"), "utf8").match(/\/d\/appli-([0-9a-f]+)\.js/) || [])[1] || ""; } catch (e) {}
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ v })); }   // 13/12 : l'appli compare et se recharge
   if (url.pathname === "/api/vu" && req.method === "POST") {
     let body = ""; req.on("data", d => { body += d; if (body.length > 200) req.destroy(); });
     req.on("end", () => { try { const o = JSON.parse(body || "{}"), s = String(o.s || ""), ip = clientIp(req), d = parisDay();

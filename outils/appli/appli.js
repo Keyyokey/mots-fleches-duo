@@ -103,6 +103,8 @@
     if (!PLEIN.includes(v)) { if (history.state && history.state.jeu) history.replaceState(null, "", "#" + v); else if (push !== false && location.hash !== "#" + v) history.pushState(null, "", "#" + v); }
     scrollTo(0, 0); if (window.RT && !PLEIN.includes(v)) RT.ou(v);
     if (v === "accueil") chargeAccueil(); if (v === "classement") chargeClassement(); if (v === "profil") chargeProfil(); if (v === "salon") chargeSalon();
+
+    if (!PLEIN.includes(v)) verifVer();
   }
   $$("#nav button").forEach(b => b.onclick = () => montre(b.dataset.v));
   $("#moi").onclick = () => montre("profil");
@@ -272,6 +274,17 @@
   $("#enX").onclick = () => fermeFens();
   const chargeEnigme = () => api("en", { guest: ENG }).then(peintEnigme).catch(() => {});
   chargeEnigme(); document.addEventListener("visibilitychange", () => { if (!document.hidden) chargeEnigme(); });
+  // 13/12 : nouvelle version publiée → l'appli se recharge d'elle-même (hors partie en cours)
+  var verVu = 0, verNeuve = false;
+  function maVer() { const s = [].find.call(document.scripts, x => /\/d\/appli-[0-9a-f]+\.js/.test(x.src)); return s ? s.src.match(/appli-([0-9a-f]+)\.js/)[1] : ""; }
+  function recharge() { if (PLEIN.includes(VUE)) return; const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) return;
+    try { sessionStorage.setItem("mp-recharge", verNeuve + "|" + Date.now()); } catch (e) {} location.reload(); }
+  async function verifVer() { if (verNeuve) return recharge(); const mv = maVer(); if (!mv || Date.now() - verVu < 60e3) return; verVu = Date.now();
+    try { const j = await (await fetch("/api/version", { cache: "no-store" })).json(); if (!j.v || j.v === mv) return;
+      const d = (sessionStorage.getItem("mp-recharge") || "").split("|"); if (d[0] === j.v && Date.now() - +d[1] < 10 * 60e3) return;   // déjà rechargé pour elle : pas de boucle
+      verNeuve = j.v; recharge(); } catch (e) {} }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { verVu = 0; verifVer(); } });
+  setInterval(() => { if (!document.hidden) verifVer(); }, 15 * 60e3);
   $("#enF").onsubmit = async e => {
     e.preventDefault(); const a = $("#enI").value.trim(); if (!a) { $("#enI").focus(); return; }
     const b = $("#enF button"); b.disabled = true;
