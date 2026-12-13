@@ -159,7 +159,7 @@
       // 12/12 (Juvenal) : bulle clone — 10 % des mots en Facile, 15 % en Normal, 20 % en Difficile. Quand elle touche un bord
       // (côtés ou plafond), elle se divise en 2, puis chacune en 2 encore (4 en tout) et s'arrête là ; chaque division l'accélère
       if (RND() < ({ facile: 0.1, normal: 0.15, difficile: 0.2 }[P.niv] || 0.15)) { const l = bulles.filter(b => !b.or && !b.glace && !b.bombe); if (l.length) { const o = l[Math.floor(RND() * l.length)]; o.clone = 0; o.fam = 1; famDiv = 0; o.el.classList.add("clone", "orig"); o.el.setAttribute("aria-label", "Syllabe " + o.t + " qui se divise"); } }
-      bulles.forEach(b => { if (b.piege) { RND(); b.fond = ({ facile: 5, normal: 7, difficile: 9 }[P.niv] || 7) - 1.6; } });   // 13/12 (Juvenal) : un piège clignote 1,6 s puis disparaît : 5 s en Facile, 7 s en Normal, 9 s en Difficile (le tirage reste le même pour le défi du jour)
+      bulles.forEach(b => { if (b.piege) { RND(); b.fond = Math.max(3, TEMPS - 7.6); } });   // 13/12 (Juvenal) : le piège reste le plus longtemps possible, clignote puis disparaît 6 s avant la fin ; place alors à la tension (le tirage reste le même pour le défi du jour)
     }
     RND = Math.random;
     bulles.forEach((b, j) => setTimeout(() => { lance(b); if (phase === "jeu" && C && C.SONS.bulle) C.SONS.bulle(j); }, 120 + j * 260));   // 05/12 : un « plop » par bulle qui sort, de plus en plus aigu
@@ -311,7 +311,8 @@
     raf = requestAnimationFrame(boucle); if (!C || !$("#mgChamp")) return cancelAnimationFrame(raf);
     let dt = Math.min(2, (now - lt) / 16.67); lt = now;
     if (phase !== "jeu" && phase !== "envoi") return;
-    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : now2 < lent ? 0.3 : now2 < accel ? 1.8 : 1; dt = dt * gk * VIT; const hk = vitesse(), F = ph();
+    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : now2 < lent ? 0.3 : now2 < accel ? 1.8 : 1; dt = dt * gk * VIT; const tens = phase === "jeu" && P && !P.multi && TEMPS - (now2 - t0) / 1000 <= 6, hk = vitesse() * (tens ? 1.15 : 1), F = ph();
+    { const ch = $("#mgChamp"); if (ch && ch.classList.contains("tension") !== tens) ch.classList.toggle("tension", tens); }   // 13/12 (Juvenal) : 6 dernières secondes, les bulles filent et le plateau pulse
     const ecoule = (now2 - t0) / 1000;
     for (const b of on) if (b.fond && ecoule > b.fond) { if (!b.el.classList.contains("clign")) b.el.classList.add("clign"); if (ecoule > b.fond + 1.6) { b.on = false; b.el.hidden = true; b.fond = 0; } }
     const am = $("#mgAim"); if (aim) { am.hidden = false; am.style.transform = "translate(" + (aim.x - 60) + "px," + (aim.y - 60) + "px)"; }
