@@ -387,6 +387,8 @@
   const finSemaine = () => { const j = (8 - new Date().getDay()) % 7 || 7; return j === 1 ? "Fin de la semaine ce soir à minuit" : "Fin de la semaine dans " + j + " jours"; };
   const vignette = (skin, nom, actif, taille) => '<span class="av" style="width:' + taille + "px;height:" + taille + "px;font-size:" + Math.round(taille * 0.46) + 'px">' + (skinImg(skin) ? '<img src="' + skinImg(skin) + '" alt="">' : esc((nom || "?").slice(0, 1))) + (actif ? '<i class="enligne" title="A joué il y a moins d\'une heure"></i>' : "") + "</span>";
   const tendance = t => !t ? "" : t > 0 ? '<span class="tend up" title="Places gagnées depuis ce matin">▲' + t + "</span>" : '<span class="tend down" title="Places perdues depuis ce matin">▼' + -t + "</span>";
+  const LAURIER = '<svg class="pd-lau" viewBox="0 0 40 80" aria-hidden="true"><path d="M30 77C12 62 8 32 24 3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><g fill="currentColor"><ellipse cx="22" cy="66" rx="7.5" ry="3.4" transform="rotate(-35 22 66)"/><ellipse cx="14" cy="54" rx="7.5" ry="3.4" transform="rotate(-55 14 54)"/><ellipse cx="10" cy="41" rx="7.5" ry="3.4" transform="rotate(-70 10 41)"/><ellipse cx="10" cy="28" rx="7.5" ry="3.4" transform="rotate(-85 10 28)"/><ellipse cx="14" cy="15" rx="7.5" ry="3.4" transform="rotate(-100 14 15)"/><ellipse cx="20" cy="5" rx="7.5" ry="3.4" transform="rotate(-115 20 5)"/><ellipse cx="32" cy="62" rx="6.5" ry="3" transform="rotate(35 32 62)"/><ellipse cx="24" cy="50" rx="6.5" ry="3" transform="rotate(15 24 50)"/><ellipse cx="20" cy="37" rx="6.5" ry="3" transform="rotate(0 20 37)"/><ellipse cx="20" cy="24" rx="6.5" ry="3" transform="rotate(-15 20 24)"/><ellipse cx="24" cy="11" rx="6.5" ry="3" transform="rotate(-30 24 11)"/></g></svg>';
+  const FUSEE = '<svg class="cl-fusee" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 24c-2 1-4 4-4 4s3-2 4-4z" fill="#ffb347"/><path d="M6 26c2-5 4-7 6-8l2 2c-1 2-3 4-8 6z" fill="#ff7a3d"/><path d="M12 17c4-8 10-12 16-13-1 6-5 12-13 16z" fill="#f2f0ff"/><path d="M12 17l3 3c-2 1-4 1-5 0 0-1 1-2 2-3z" fill="#c9c3ff"/><circle cx="21" cy="11" r="2.6" fill="#2ec4b6" stroke="#5b3fa8" stroke-width="1.2"/><path d="M14 11l-4 1-2 3 4-1zM21 18l-1 4-3 2 1-4z" fill="#ff5d8f"/></svg>';
   function prochainePalier(n) { for (const p of [3, 7, 14, 30, 60, 100]) if (n < p) return p; return n + 50; }
   $$("#cOng button").forEach(b => b.onclick = () => { PERIODE = b.dataset.p; $$("#cOng button").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b ? "true" : "false"); }); chargeClassement(); });
   async function chargeClassement() {
@@ -394,19 +396,21 @@
     let r; try { r = await api("stats", { periode: per }); } catch (e) { box.innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
     if (per !== PERIODE) return;
     const J = r.jeux || {};
+    const fuseeN = per === "g" ? (r.lignes.slice(3).filter(l => l.sem > 0).sort((a, b) => b.sem - a.sem)[0] || {}).name : null;   // 13/12 : la plus forte progression de la semaine
     const ligne = (l, rang, moi) => {
       const sous = [];
       if (l.fav && J[l.fav]) sous.push(JEU_IC[l.fav] + N + esc(J[l.fav]));
       if (l.serie >= 2) sous.push(RT.icone("flamme", "or") + N + l.serie + " j");
       if (l.med && (l.med[0] + l.med[1] + l.med[2])) sous.push('<span class="mdls">' + RT.pastillesMed(l.med) + "</span>");
       return '<li data-n="' + esc(l.name) + '" class="' + (moi ? "moi" : "") + (rang <= 3 ? " r" + rang : "") + '"><span class="rg">' + rang + "</span>" + vignette(l.skin, l.name, l.actif, 38) +
-        '<span class="nm"><span class="n1">' + esc(l.name) + (rang === 1 ? " " + RT.icone("couronne", "or") : "") + (moi ? " (toi)" : "") + (per === "g" ? tendance(l.tend) : "") + '</span><span class="n2">' + sous.join(" · ") + "</span></span>" +
+        '<span class="nm"><span class="n1">' + esc(l.name) + (rang === 1 ? " " + RT.icone("couronne", "or") : "") + (moi ? " (toi)" : "") + (per === "g" ? tendance(l.tend) : "") + (l.name === fuseeN && rang > 3 ? FUSEE : "") + '</span><span class="n2">' + sous.join(" · ") + "</span></span>" +
         '<span class="pt"><b>' + pts(l.pts) + "</b>" + (per === "g" && l.sem > 0 ? '<span class="sem">+' + Math.round(l.sem).toLocaleString("fr-FR") + N + "cette sem.</span>" : "") + "</span></li>";
     };
     // 06/12 : les 3 premiers sur un podium, la liste commence à la 4e place
     const pod = $("#podium"), top3 = r.lignes.slice(0, 3);
     if (top3.length) { pod.hidden = false; pod.dataset.p = per;
-      const marche = (l, rang) => !l ? '<div class="pd-place vide"></div>' : '<button type="button" class="pd-place r' + rang + (ME && l.name === ME.name ? " moi" : "") + '" data-n="' + esc(l.name) + '">' + (rang === 1 ? '<span class="pd-cour" aria-hidden="true">' + RT.icone("couronne", "or") + "</span>" : "") + vignette(l.skin, l.name, l.actif, rang === 1 ? 66 : 54) +
+      // 13/12 (maquette de ChatGPT, « Juvenal : plus magnifique, attrayant, dynamique ») : rayons et halo derrière le 1er, lauriers autour des 3 avatars
+      const marche = (l, rang) => !l ? '<div class="pd-place vide"></div>' : '<button type="button" class="pd-place r' + rang + (ME && l.name === ME.name ? " moi" : "") + '" data-n="' + esc(l.name) + '">' + (rang === 1 ? '<span class="pd-rayons" aria-hidden="true"></span><span class="pd-cour" aria-hidden="true">' + RT.icone("couronne", "or") + "</span>" : "") + '<span class="pd-avw">' + LAURIER + LAURIER.replace('class="pd-lau"', 'class="pd-lau dr"') + vignette(l.skin, l.name, l.actif, rang === 1 ? 70 : 54) + "</span>" +
         '<b class="pd-n">' + esc(l.name) + (ME && l.name === ME.name ? " (toi)" : "") + '</b><span class="pd-p">' + pts(l.pts) + '</span><span class="pd-socle"><i>' + rang + "</i></span></button>";
       pod.innerHTML = '<div class="pd-h"><b>' + PODIUM_T[per] + "</b>" + (per !== "g" ? '<span class="pd-fin">' + RT.icone("flamme") + (per === "d" ? finJour() : per === "m" ? finMois() : finSemaine()) + "</span>" : "") + '</div><p class="pd-aide">' + AIDE[per] + (SACRE[per] ? " <b>" + SACRE[per] + "</b>" : "") + "</p>" +
         '<div class="pd-marches">' + marche(top3[1], 2) + marche(top3[0], 1) + marche(top3[2], 3) + "</div>";
@@ -430,11 +434,21 @@
       const pal = prochainePalier(serie); if (serie > 0 && per !== "w") obj.push("Encore " + (pal - serie) + " jour" + (pal - serie > 1 ? "s" : "") + " pour une série de " + pal);
       const best = m && m.meilleurSem && J[m.meilleurSem] ? JEU_IC[m.meilleurSem] + N + J[m.meilleurSem] : "—";
       c.hidden = false;
-      c.innerHTML = '<div class="mc-h">' + vignette(moiSkin, ME.name, false, 52) + '<div class="mc-l"><b>' + esc(ME.name) + '</b><span>' + (m ? m.rank + (m.rank === 1 ? "re" : "e") + " place" : "Pas encore classé") + "</span></div>" + (m ? '<span class="mc-p">' + pts(m.pts) + "</span>" : "") + "</div>" +
+      c.innerHTML = '<span class="mc-tag">Ta place</span><div class="mc-h">' + vignette(moiSkin, ME.name, false, 52) + '<div class="mc-l"><b>' + esc(ME.name) + '</b><span>' + (m ? m.rank + (m.rank === 1 ? "re" : "e") + " place" : "Pas encore classé") + "</span></div>" + (m ? '<span class="mc-p">' + pts(m.pts) + "</span>" : "") + "</div>" +
         // 05/12 : chaque onglet ne parle que de sa période (général : série et meilleur jeu ; semaine : points et place de la semaine ; aujourd'hui : points du jour)
         '<div class="mc-s">' + (per === "g" ? '<div><b>' + RT.icone("flamme", "or") + N + serie + "</b><span>jour" + (serie > 1 ? "s" : "") + " d'affilée</span></div><div><b>" + best + "</b><span>ton meilleur jeu</span></div>"
           : '<div><b>' + pts(m ? m.pts : 0) + "</b><span>" + (per === "w" ? "cette semaine" : per === "m" ? "ce mois-ci" : "aujourd'hui") + "</span></div><div><b>" + (m ? m.rank + (m.rank === 1 ? "re" : "e") : "—") + "</b><span>" + (per === "w" ? "place de la semaine" : per === "m" ? "place du mois" : "place du jour") + "</span></div>") + "</div>" +
         '<ul class="mc-o">' + obj.map(o => "<li>" + RT.icone("cible", "or") + N + o + "</li>").join("") + "</ul>";
+    }
+    // 13/12 : les points montent comme un compteur, et quelques confettis tombent sur le podium
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      $$("#podium .pd-p, #maCarte .mc-p").forEach(el => { const t = el.textContent, v = parseInt(t.replace(/\D/g, ""), 10); if (!v || v < 10) return; const t0 = performance.now();
+        const fin = t.replace(/^[\d\s\u202f\u00a0]+/, "");
+        const pas = now => { const k = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(v * e).toLocaleString("fr-FR") + "\u00a0" + fin; if (k < 1) requestAnimationFrame(pas); else el.textContent = t; };
+        requestAnimationFrame(pas); });
+      if (!pod.hidden) { const coul = ["#ffd23f", "#2ec4b6", "#ff5d8f", "#ffffff", "#ff8a3d"];
+        for (let i = 0; i < 18; i++) { const cf = document.createElement("i"); cf.className = "pd-conf"; cf.style.left = (8 + Math.random() * 84) + "%"; cf.style.background = coul[i % coul.length];
+          cf.style.animationDelay = (0.5 + Math.random() * 0.6) + "s"; cf.style.setProperty("--r", (Math.random() * 540 - 270) + "deg"); cf.style.setProperty("--dx", (Math.random() * 60 - 30) + "px"); pod.appendChild(cf); setTimeout(() => cf.remove(), 3200); } }
     }
     // champion de la semaine
     const cs = $("#champSem");
