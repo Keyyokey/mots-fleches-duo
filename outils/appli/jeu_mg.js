@@ -4,6 +4,11 @@
    05/12 (plus ludique) : séries ×2 / ×3 (mots enchaînés sans erreur), aimant au doigt (glisser attire les bulles), bulles spéciales
    (dorée : +15 ; glacée : temps arrêté 3 s ; les pièges clignotent puis disparaissent), bulles un peu plus rapides à chaque mot,
    notes qui montent à chaque syllabe et accord au mot trouvé. Séries, bulles spéciales et accélération : seulement en solo.
+   13/12 (pistes de ChatGPT, « continue de t'améliorer sur le gameplay ») : bulles plus faciles à toucher (tolérance autour de la bulle,
+   ralenties près de l'aimant), courbe de la partie (échauffement lent, montée, 10e mot « Dernier défi » au contour doré), mot parfait
+   (Sans faute / Magnétique / Mot parfait, étoiles au bilan), seconde chance (une fois par partie en Facile et Normal : +5 s et bulles ralenties
+   quand le temps est écoulé avec au moins une syllabe bien placée), moments forts (énergie autour du bac après 3 mots sans faute, Pop après 5),
+   les tuiles se soudent quand le mot est juste.
    À plusieurs (défi) : mêmes mots pour tous ; le premier qui valide le bon mot gagne le point, puis tout le monde passe au suivant. */
 (function () {
   "use strict";
@@ -33,7 +38,10 @@
     e.animate([{ transform: "translate(" + x + "px," + y + "px) translate(-50%,-50%) scale(.6)", opacity: 0 }, { transform: "translate(" + x + "px," + (y - 30) + "px) translate(-50%,-50%) scale(1.15)", opacity: 1, offset: 0.3 }, { transform: "translate(" + x + "px," + (y - 70) + "px) translate(-50%,-50%) scale(1)", opacity: 0 }], { duration: 1000, easing: "ease-out" }).onfinish = () => e.remove();
   }
   const mult = () => (P && P.serie >= 5 ? 3 : P && P.serie >= 3 ? 2 : 1);
-  const vitesse = () => (P && !P.multi ? (1 + Math.min(0.55, (P.i || 0) * 0.06)) * (VNIV[P.niv] || 1) : 1);
+  const COURBE = [0.85, 0.9, 0.97, 1.05, 1.14, 1.22, 1.3, 1.38, 1.46, 1.55];   // 13/12 : échauffement, montée, tension, final (même sommet qu'avant)
+  const vitesse = () => (P && !P.multi ? COURBE[Math.min(9, P.i || 0)] * (VNIV[P.niv] || 1) : 1);
+  const TOL = { facile: 10, normal: 8, difficile: 5 }, FREIN = { facile: 0.5, normal: 0.35, difficile: 0.2 };   // tolérance du toucher (px) ; freinage des bulles près de l'aimant
+  let lent = 0, sauve = false;   // seconde chance : bulles ralenties jusqu'à « lent », mot sauvé (pas de bonus de temps)
   function vole(b, de, vers, fini) {
     if (reduit || !de || !vers) return fini && fini();
     const f = document.createElement("span"); f.className = b.el.className.replace(/\b(entre)\b/g, "") + " mg-vol"; f.textContent = b.t; document.body.appendChild(f);
@@ -81,7 +89,11 @@
     $("#mgEff").onclick = efface; $("#mgPasse").onclick = () => passe(); $("#mgVal").onclick = valide;
     // aimant au doigt : poser et glisser le doigt sur le plateau attire les bulles proches ; elles se collent quand elles touchent le doigt
     const ch = $("#mgChamp"), pos = e => { const r = ch.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    ch.addEventListener("pointerdown", e => { if (e.target.closest(".mg-b, .mg-res")) return; aim = pos(e); try { ch.setPointerCapture(e.pointerId); } catch (x) {} });
+    ch.addEventListener("pointerdown", e => { if (e.target.closest(".mg-b, .mg-res")) return;
+      if (phase === "jeu" && P && !P.multi) { const q = pos(e), tol = R + (TOL[P.niv] || 8); let best = null, bd = 1e9;
+        for (const b of bulles) if (b.on) { const d = Math.hypot(b.x - q.x, b.y - q.y); if (d < tol && d < bd) { bd = d; best = b; } }
+        if (best) { e.preventDefault(); prend(best); return; } }
+      aim = pos(e); try { ch.setPointerCapture(e.pointerId); } catch (x) {} });
     ch.addEventListener("pointermove", e => { if (aim) aim = pos(e); });
     const lache = () => { aim = null; const a = $("#mgAim"); if (a) a.hidden = true; }; ch.addEventListener("pointerup", lache); ch.addEventListener("pointercancel", lache);
     taille(); lt = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
@@ -139,7 +151,8 @@
       bulles.forEach(b => { if (b.piege) b.fond = 13 + Math.random() * 5; });   // un piège clignote vers 13-18 s puis s'en va
     }
     bulles.forEach((b, j) => setTimeout(() => { lance(b); if (phase === "jeu" && C && C.SONS.bulle) C.SONS.bulle(j); }, 120 + j * 260));   // 05/12 : un « plop » par bulle qui sort, de plus en plus aigu
-    t0 = performance.now() - (depuis || 0); phase = "jeu"; gel = 0; $("#mgBoutons").classList.remove("off"); majHaut(); cases();
+    t0 = performance.now() - (depuis || 0); phase = "jeu"; gel = 0; lent = 0; sauve = false; $("#mgBoutons").classList.remove("off"); majHaut(); cases(); $("#mgCases").classList.remove("soude");
+    if (!P.multi && P.i === P.mots.length - 1) { $("#mgBoite").classList.add("dernier"); $("#mgMsg").textContent = "Dernier défi" + C.N + "!"; }
   }
   function divise(b, now) {
     if (b.clone === undefined || b.clone >= 2 || now - (b.divT || 0) < 500) return; b.clone++; b.divT = now;
@@ -186,9 +199,15 @@
     }
     const bien = rep.map((t, k) => t === mot.s[k]);
     if (bien.every(Boolean)) {
-      const reste = Math.max(0, Math.ceil(TEMPS - (performance.now() - t0) / 1000)), base = Math.round(mot.s.length * 10 * mot.rar);
-      if (!errMot) P.serie = (P.serie || 0) + 1; const mu = mult(), or = places.some(p => p.or) ? 15 : 0, gain = (base + reste) * mu + or;
-      P.score += gain; P.trouves++; return resultat(true, gain, { base, bonus: reste, mu, or });
+      const reste0 = Math.max(0, TEMPS - (performance.now() - t0) / 1000), reste = sauve ? 0 : Math.ceil(reste0), base = Math.round(mot.s.length * 10 * mot.rar);
+      if (sauve) P.serie = 0; else if (!errMot) P.serie = (P.serie || 0) + 1; const mu = mult(), or = places.some(p => p.or) ? 15 : 0, gain = (base + reste) * mu + or;
+      // mot parfait (sans faute ; et assez de temps restant) : distinction visuelle seulement, sans points en plus
+      const part = sauve || errMot ? 0 : reste0 >= TEMPS * 0.7 ? 3 : reste0 >= TEMPS * 0.5 ? 2 : 1;
+      P.etoiles = (P.etoiles || 0) + (part === 3 ? 1 : 0); P.sansFaute = (P.sansFaute || 0) + (part ? 1 : 0);
+      P.score += gain; P.trouves++; const r = resultat(true, gain, { base, bonus: reste, mu, or, part, sauve });
+      const ch = $("#mgChamp"); if (ch && !reduit && P.serie === 3) { ch.classList.add("energie"); setTimeout(() => ch.classList.remove("energie"), 700); }
+      if (P.serie === 5) pop("pop-victoire-d9b3c764d3", 1100);
+      return r;
     }
     P.score = Math.max(0, P.score - 5); errMot = true; P.serie = 0; bien.forEach((ok, k) => { if (ok) bloques[k] = true; });
     vibre([60, 70, 60]); fauxK = bien.map((ok, k) => ok ? -1 : k).filter(k => k >= 0); const bons = bien.filter(Boolean).length; secoue((bons ? bons + " bien placée" + (bons > 1 ? "s" : "") + " · " : "") + "−5"); majHaut(); cases(); garde();
@@ -196,6 +215,14 @@
     setTimeout(() => { if (phase !== "jeu") return; const rs = fk.map(k => { const c = $("#mgCases").children[k]; return c && c.getBoundingClientRect(); });
       fk.forEach((k, i) => { const p = places[k]; if (p && p.el) { places[k] = null; lance(p, true, rs[i]); } }); fauxK = []; cases(); }, reduit ? 0 : 450);
   }
+  // 13/12 : seconde chance — une fois par partie (Facile, Normal) : Pop ralentit les bulles, +5 s, pas de bonus de temps, la série repart de zéro
+  function seconde() {
+    P.chance = true; sauve = true; t0 = performance.now() - (TEMPS - 5) * 1000; lent = performance.now() + 5000; dernierTic = -1; garde();
+    const ch = $("#mgChamp"); ch.classList.add("chance"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("chance"); }, 5000);
+    pop("pop-explique-171569b04b", 1600); C.bulle("Seconde chance" + C.N + ": +5 s" + C.N + "!", 1800); if (C.SONS.ok) C.SONS.ok(); vibre([30, 60, 30]);
+  }
+  // Pop apparaît un instant dans le coin du bac (seconde chance, 5 mots sans faute)
+  function pop(img, ms) { if (reduit) return; const ch = $("#mgChamp"); if (!ch) return; const i = document.createElement("img"); i.className = "mg-pop"; i.src = "/d/" + img + ".webp"; i.alt = ""; ch.appendChild(i); setTimeout(() => i.remove(), ms || 900); }
   function passe(pourquoi) {
     if (phase !== "jeu" || !mot) return; if (P && !P.multi) P.serie = 0;
     if (P.multi) return;   // à plusieurs, le temps est commun : on attend la fin de la manche
@@ -204,10 +231,10 @@
   function resultat(ok, gain, info) {
     phase = "res"; P.bilan.push({ mot: mot.s.join(""), ok, pts: gain }); P.i++; garde();
     bulles.forEach(b => { b.on = false; b.el.hidden = true; }); $("#mgBoutons").classList.add("off");
-    if (ok) { $("#mgBoite").className = "mg-boite ok"; places = mot.s.map(t => ({ t })); cases(); C.SONS.ok(); if (C.SONS.accord) C.SONS.accord(); confettis($("#mgCases")); vibre([25, 40, 25, 40, 90]);
+    if (ok) { $("#mgBoite").className = "mg-boite ok" + (P.i === P.mots.length && !P.multi ? " dernier" : ""); places = mot.s.map(t => ({ t })); cases(); if (!reduit) $("#mgCases").classList.add("soude"); C.SONS.ok(); if (C.SONS.accord) C.SONS.accord(); confettis($("#mgCases")); vibre([25, 40, 25, 40, 90]);
       { const r = $("#mgCases").getBoundingClientRect(); if (info.or) flotte(r.left + r.width / 2, r.top, "+" + info.or, "#ffd23f"); if (info.mu > 1) setTimeout(() => flotte(r.left + r.width / 2, r.top + 20, "Série ×" + info.mu, "#ff8a3d"), 250); if (info.mu >= 3) { const bo = $("#mgBoite"); bo.classList.add("flash"); setTimeout(() => bo.classList.remove("flash"), 600); } } } else C.SONS.perdu();
     const m = mot.s.join(""), r = $("#mgRes"); r.className = "mg-res" + (ok ? " ok" : "");
-    r.innerHTML = '<div class="ttl" style="color:' + (ok ? "var(--ok)" : "var(--act)") + '">' + (ok ? "Bien joué" + C.N + "!" : C.esc(info.pourquoi || "Raté")) + '</div><div class="mot" style="--n:' + m.length + '">' + [...m].map((l, i) => '<span style="animation-delay:' + i * 0.05 + 's">' + C.esc(l) + "</span>").join("") + '</div><div class="dfn">' + C.esc(mot.def) + "</div>" +
+    r.innerHTML = '<div class="ttl" style="color:' + (ok ? "var(--ok)" : "var(--act)") + '">' + (ok ? (info.part === 3 ? "Mot parfait" + C.N + "!" : info.part === 2 ? "Magnétique" + C.N + "!" : info.part === 1 ? "Sans faute" + C.N + "!" : "Bien joué" + C.N + "!") : C.esc(info.pourquoi || "Raté")) + '</div>' + (ok && info.part ? '<div class="mg-part p' + info.part + '">' + "★".repeat(info.part) + "</div>" : "") + (ok && info.sauve ? '<div class="dfn">Sauvé par la seconde chance</div>' : "") + '<div class="mot" style="--n:' + m.length + '">' + [...m].map((l, i) => '<span style="animation-delay:' + i * 0.05 + 's">' + C.esc(l) + "</span>").join("") + '</div><div class="dfn">' + C.esc(mot.def) + "</div>" +
       (ok ? '<div class="lignes"><div><span>Syllabes × 10' + (mot.rar !== 1 ? " × rareté" : "") + "</span><b>" + info.base + '</b></div><div><span>Bonus vitesse</span><b>+' + info.bonus + '</b></div>' + (info.mu > 1 ? '<div class="serie"><span>Série</span><b>×' + info.mu + '</b></div>' : "") + (info.or ? '<div class="or"><span>Bulle dorée</span><b>+' + info.or + "</b></div>" : "") + '<div class="tot"><span>Ce mot</span><b>+' + gain + "</b></div></div>" : "") +
       '<button class="btn jaune" id="mgSuite" type="button">' + (P.i >= P.mots.length ? "Voir mon résultat" : "Mot suivant") + "</button>";
     r.hidden = false; majHaut(); $("#mgSuite").onclick = () => P.i >= P.mots.length ? fin() : prepare(P.mots[P.i]); $("#mgSuite").focus();
@@ -215,8 +242,10 @@
   async function fin() {
     phase = "fini"; P.fini = true; garde(); C.LS.set("mp-mg-partie", "");
     let txt = P.trouves + " mot" + (P.trouves > 1 ? "s" : "") + " trouvé" + (P.trouves > 1 ? "s" : "") + " sur " + P.mots.length;
+    if (P.etoiles) txt += "<br>" + "★".repeat(Math.min(10, P.etoiles)) + " " + P.etoiles + " mot" + (P.etoiles > 1 ? "s" : "") + " parfait" + (P.etoiles > 1 ? "s" : "");
+    const parfaite = P.trouves === P.mots.length && P.sansFaute === P.mots.length;
     try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "magnetico", gid: P.gid, score: P.trouves * 3 }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
-    C.fin({ titre: P.trouves >= 5 ? "Bravo" + C.N + "!" : "Partie terminée", score: P.score, texte: txt, bon: P.trouves >= 5, niv: P.niv,
+    C.fin({ titre: parfaite ? "Partie parfaite" + C.N + "!" : P.trouves >= 5 ? "Bravo" + C.N + "!" : "Partie terminée", score: P.score, texte: txt, bon: P.trouves >= 5, niv: P.niv,
       detail: '<div class="mg-bilan">' + P.bilan.map(b => '<span class="' + (b.ok ? "ok" : "") + '">' + C.esc(b.mot) + "</span>").join("") + "</div>" });
   }
 
@@ -224,14 +253,14 @@
     raf = requestAnimationFrame(boucle); if (!C || !$("#mgChamp")) return cancelAnimationFrame(raf);
     let dt = Math.min(2, (now - lt) / 16.67); lt = now;
     if (phase !== "jeu" && phase !== "envoi") return;
-    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : now2 < accel ? 1.8 : 1; dt = dt * vitesse() * gk * VIT;
+    const on = bulles.filter(b => b.on), now2 = performance.now(), gk = now2 < gele ? 0.25 : now2 < lent ? 0.3 : now2 < accel ? 1.8 : 1; dt = dt * vitesse() * gk * VIT;
     const ecoule = (now2 - t0) / 1000;
     for (const b of on) if (b.fond && ecoule > b.fond) { if (!b.el.classList.contains("clign")) b.el.classList.add("clign"); if (ecoule > b.fond + 1.6) { b.on = false; b.el.hidden = true; b.fond = 0; } }
     const am = $("#mgAim"); if (aim) { am.hidden = false; am.style.transform = "translate(" + (aim.x - 60) + "px," + (aim.y - 60) + "px)"; }
     for (const b of on) {
       if (aim && b.on) { const dx = aim.x - b.x, dy = aim.y - b.y, d = Math.hypot(dx, dy) || 1;
         if (d < R * 0.95) { prend(b); continue; }
-        if (d < 150) { const f = 0.22 * (1 - d / 150); b.vx += dx / d * f * dt; b.vy += dy / d * f * dt - GRAV * dt * 0.8; b.vx *= 0.96; b.vy *= 0.96; } }
+        if (d < 150) { const f = 0.22 * (1 - d / 150), fr = 1 - (P && !P.multi ? (FREIN[P.niv] || 0.35) : 0.2) * 0.12 * (1 - d / 150); b.vx += dx / d * f * dt; b.vy += dy / d * f * dt - GRAV * dt * 0.8; b.vx *= 0.96 * fr; b.vy *= 0.96 * fr; } }
       b.vy += GRAV * dt; if (Math.abs(b.vx) > VXMAX * (b.vk || 1)) b.vx *= 0.97; b.x += b.vx * dt; b.y += b.vy * dt;
       if (b.clone !== undefined && phase === "jeu" && (b.x < R || b.x > W - R || b.y < R)) divise(b, now2);
       if (b.x < R) { if (b.vx < -0.6) choc(0, b.y, -b.vx, "g"); b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { if (b.vx > 0.6) choc(W, b.y, b.vx, "d"); b.x = W - R; b.vx = -Math.abs(b.vx); }
@@ -256,7 +285,10 @@
     const duree = P.multi ? P.duree / 1000 : TEMPS, reste = Math.max(0, duree - (now - t0) / 1000), barre = $("#mgBarre");
     barre.style.transform = "scaleX(" + reste / duree + ")"; barre.classList.toggle("urge", reste <= 5);
     const s = Math.ceil(reste); if (s <= 5 && s > 0 && s !== dernierTic) { dernierTic = s; C.SONS.tic(); }
-    if (reste <= 0 && phase === "jeu" && !P.multi) passe("Temps écoulé");
+    if (reste <= 0 && phase === "jeu" && !P.multi) {
+      if (!P.chance && P.niv !== "difficile" && places.some((p, k) => p && mot.s && p.t === mot.s[k])) { seconde(); return; }
+      passe("Temps écoulé");
+    }
   }
 
   J.mg = {
