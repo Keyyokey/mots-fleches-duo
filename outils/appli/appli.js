@@ -92,6 +92,8 @@
   // En sortant d'un jeu par l'appli, la marque est remplacée par l'onglet (jamais empilée) : l'historique ne garde aucun jeu.
   function montre(v, push) { const ib = document.getElementById("installe"); if (ib && v !== "accueil") ib.hidden = true;
     if (!VUES.includes(v)) v = "accueil";
+    if (v === "classement") { if (CL_SIG) LS.set("mp-cl-vu", CL_SIG); peintPtClass(); }   // 13/12 : classement vu, la pastille s'éteint
+    if (v === "salon") { LS.set("mp-salon-vu", String(Date.now())); peintPtSalon(); }
     const sortie = PLEIN.includes(VUE) && !PLEIN.includes(v);
     if (sortie) quitteJeu();
     if (PLEIN.includes(v) && !(history.state && history.state.jeu)) history.pushState({ jeu: 1 }, "", location.href);
@@ -213,6 +215,17 @@
   $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.id === "md") return jouerMd(); ouvreJeu(j); });
   setTimeout(() => peintMedJeux(), 0);
 
+  // 13/12 (Juvenal : « chaque nouveau changement du classement, la pastille rouge sur le bouton Classement ; pareil pour Salon, pour inciter à partager le lien ») :
+  // le classement a une « signature » (champion, ses points, nombre de joueurs, ta place, tes points) ; si elle a changé depuis ta dernière visite de l'onglet, pastille rouge
+  let CL_SIG = "";
+  function majSigClass(r) { const c = r && r.champion, m = r && r.me; CL_SIG = [c && c.name, c && c.pts, r && r.joueurs, m && m.rank, m && m.pts].join("|"); if (VUE === "classement") LS.set("mp-cl-vu", CL_SIG); peintPtClass(); }
+  function peintPtClass() { const e = $("#ptClass"); if (e) e.hidden = !CL_SIG || LS.get("mp-cl-vu") === CL_SIG; }
+  setInterval(() => { if (!document.hidden) api("champ").then(majSigClass).catch(() => {}); }, 120e3);
+  // salon : pastille tant que tu n'as pas partagé le lien de ton salon depuis 7 jours (ou, sans salon à toi, pas ouvert l'onglet depuis 7 jours), et pour les demandes d'entrée
+  const depuisJ = k => (Date.now() - (Number(LS.get(k)) || 0)) / 864e5;
+  function peintPtSalon() { try { peintPtSalon0(); } catch (e) {} }
+  function peintPtSalon0() { const e = $("#ptSalon"); if (!e) return; const L = MES_SALONS || [], dem = L.some(x => x.role === "owner" && x.pend && x.pend.length), proprio = L.some(x => x.role === "owner");
+    const inciter = !!ME && !!MES_SALONS && (proprio ? depuisJ("mp-salon-partage") > 7 : depuisJ("mp-salon-vu") > 7); e.hidden = !(dem || inciter); }
   async function chargeAccueil() {
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
     const c = r.champion;
@@ -233,6 +246,8 @@
       } else a.hidden = true; }
     if (c) { avatar($("#champAv"), c.name, c.skin); $("#champNom").textContent = c.name + (ME && c.name === ME.name ? " (toi" + N + "!)" : ""); $("#champPts").textContent = pts(c.pts) + " · " + r.joueurs + " joueurs au classement"; }
     else { $("#champNom").textContent = "Personne encore"; $("#champPts").textContent = "Joue une partie et prends la place" + N + "!"; }
+    majSigClass(r);
+    if (ME && !MES_SALONS) api("salons").then(x => { if (!MES_SALONS) MES_SALONS = x.salons || []; peintPtSalon(); }).catch(() => {});
     const m = r.me;
     if (!ME) { $("#placeRg").textContent = "?"; $("#placeT").textContent = "Ta place au classement"; $("#placeS").innerHTML = 'Choisis un pseudo pour entrer au classement. <button class="lien" id="vaProfil" type="button">C\'est ici</button>'; $("#vaProfil").onclick = () => montre("profil"); $("#placeJ").hidden = true; return; }
     if (!m) { $("#placeRg").textContent = "—"; $("#placeT").textContent = ME.name + ", à toi de jouer" + N + "!"; $("#placeS").textContent = "Ta première partie te fait entrer au classement."; $("#placeJ").hidden = true; return; }
@@ -500,7 +515,8 @@
       h += '<section class="sl-hero"><div class="sl-h-txt"><small>Salon choisi</small><b>' + esc(cur.name) + "</b>" +
         '<span class="sl-co">' + (info ? '<i class="sl-pt' + (co > 1 ? " on" : "") + '"></i>' + co + " connecté" + (co > 1 ? "s" : "") + " · " + mem.length + " membre" + (mem.length > 1 ? "s" : "") : "…") + "</span></div>" +
         (pile.length ? '<div class="sl-pile" aria-hidden="true">' + pile.map(m => vignette(m.skin, m.name, m.enLigne, 46)).join("") + (mem.length > 5 ? '<span class="av sl-plus">+' + (mem.length - 5) + "</span>" : "") + "</div>" : "") +
-        '<button class="btn jaune sl-defi" id="sDefi" type="button">' + RT.icone("defi") + "Lancer un défi</button></section>";
+        '<button class="btn jaune sl-defi" id="sDefi" type="button">' + RT.icone("defi") + "Lancer un défi</button>" +
+        (cur.role === "owner" ? '<button class="btn sl-partage" id="sPartage" type="button">' + RT.icone("envoi") + "Partager le lien du salon</button>" : "") + "</section>";
       if (cur.role === "owner" && cur.pend && cur.pend.length) h += '<section class="carte sl-dem"><h3 class="sous">Demandes d\'entrée ' + nb(cur.pend.length) + '</h3><ul class="membres">' + cur.pend.map(n => "<li>" + vignette("", n, false, 44) + '<span class="nm"><b>' + esc(n) + '</b><small>veut entrer dans le salon</small></span><span class="sl-dem-b"><button class="btn petit jaune" type="button" data-ok="' + esc(n) + '">Accepter</button><button class="btn petit" type="button" data-non="' + esc(n) + '">Refuser</button></span></li>').join("") + "</ul></section>";
       h += '<h2 class="titre-s sl-titre">Les joueurs ' + nb(mem.length) + '</h2><ul class="membres sl-mem">' + tri.map(m => {
         const st = m.name === ME.name ? "toi" : m.enLigne ? (m.joue ? "joue à " + esc(m.joue) : "en ligne" + (RT.OU[m.ou] ? " · " + RT.OU[m.ou] : "")) : "hors ligne";
@@ -518,7 +534,8 @@
     $$("#salonCorps [data-d]").forEach(b => b.onclick = () => choixJeu([b.dataset.d]));
     $$("#salonCorps [data-s]").forEach(b => b.onclick = () => { RT.setSalon(b.dataset.s); peintSalon(null); });
     $$("#salonCorps [data-ok],#salonCorps [data-non]").forEach(b => b.onclick = async () => { try { const r = await api("sdecide", { salon: RT.salon(), member: b.dataset.ok || b.dataset.non, ok: !!b.dataset.ok }); bulle(r.msg); chargeSalon(); } catch (e) { bulle(e.message); } });
-    const si = $("#sInvite"); if (si) si.onclick = async () => { const url = location.origin + "/appli#rejoindre/" + cur.acode + "/" + encodeURIComponent(cur.name), t = "Rejoins mon salon « " + cur.name + " » sur Motipop pour jouer ensemble" + N + "! Code d'accès : " + cur.acode; try { if (navigator.share) await navigator.share({ title: "Motipop", text: t, url }); else { await navigator.clipboard.writeText(t + " " + url); bulle("Invitation copiée : colle-la dans un message."); } } catch (e) {} };
+    const sp = $("#sPartage"); if (sp) sp.onclick = () => { const si = $("#sInvite"); if (si) si.click(); };
+    const si = $("#sInvite"); if (si) si.onclick = async () => { LS.set("mp-salon-partage", String(Date.now())); peintPtSalon(); const url = location.origin + "/appli#rejoindre/" + cur.acode + "/" + encodeURIComponent(cur.name), t = "Rejoins mon salon « " + cur.name + " » sur Motipop pour jouer ensemble" + N + "! Code d'accès : " + cur.acode; try { if (navigator.share) await navigator.share({ title: "Motipop", text: t, url }); else { await navigator.clipboard.writeText(t + " " + url); bulle("Invitation copiée : colle-la dans un message."); } } catch (e) {} };
     $("#sCree").onclick = () => { ouvreFen("#fenSalon"); $("#fsT").textContent = "Créer un salon"; $("#fsCode").parentNode.hidden = true; $("#fsNom").value = "Salon de " + ME.name; $("#fsErr").textContent = ""; $("#fsGo").textContent = "Créer"; $("#fsGo").onclick = creeSalon; };
     $("#sRejoint").onclick = () => formRejoindre("", "");
     // 03/12 : quitter le salon avec une fenêtre de confirmation (plus de confirm() du navigateur)
@@ -549,7 +566,7 @@
   // présence : l'onglet Salon et la carte de l'accueil se mettent à jour toutes les 4 s
   RT.ecoute(r => {
     if (VUE === "salon") peintSalon(r);
-    const own = (MES_SALONS || []).some(x => x.role === "owner" && x.pend && x.pend.length); $("#ptSalon").hidden = !own;
+    peintPtSalon();
     peintSalonMini(r);
   });
   function peintSalonMini(r) {

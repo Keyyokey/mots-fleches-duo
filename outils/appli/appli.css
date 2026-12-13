@@ -4197,3 +4197,10 @@ body.plein #v-ml .zone {
 #v-classement .macarte .mc-s { display: flex; gap: 8px; }
 #v-classement .macarte .mc-s div { flex: 1; flex-direction: row; align-items: baseline; justify-content: center; gap: 6px; padding: 6px 8px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); }
 #v-classement .macarte .mc-o { font-size: 0.9rem; }
+
+/* ===== 13/12 (Juvenal) : accueil épuré — on garde la progression (« Ta place au classement »), sans « Ton salon » ni « Les couronnés » ===== */
+#courAnn, #salonMini { display: none !important; }
+/* gros bouton « Partager le lien du salon », bien visible sous « Lancer un défi » */
+.sl-partage { width: 100%; margin-top: 10px; min-height: 56px; font-size: 1.12rem; background: #fff3df; color: #3b1d5c; box-shadow: 0 4px 0 #13675f; }
+@media (prefers-reduced-motion: no-preference) { .sl-partage { animation: slPartage 2.4s ease-in-out 1s 3; } }
+@keyframes slPartage { 50% { box-shadow: 0 4px 0 #13675f, 0 0 0 6px rgba(255, 243, 223, 0.45); } }
