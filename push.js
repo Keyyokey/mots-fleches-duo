@@ -9,7 +9,7 @@ const HEURE = 9;   // le Mot du jour change à minuit ; on prévient à 9 h pour
 const b64u = b => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const deb64u = s => Buffer.from(String(s).replace(/-/g, "+").replace(/_/g, "/"), "base64");
 
-module.exports = function (redis, parisDay, actif, dlog) {   // dlog : DIAG TEMPORAIRE
+module.exports = function (redis, parisDay, actif) {
   let VAP = null;   // { pub (65 octets en base64url), key (KeyObject privée) }
   async function cles() {
     if (VAP) return VAP;
@@ -47,8 +47,8 @@ module.exports = function (redis, parisDay, actif, dlog) {   // dlog : DIAG TEMP
     return new Promise(ok => {
       const r = https.request({ method: "POST", hostname: u.hostname, path: u.pathname + u.search, port: u.port || 443, timeout: 15e3,
         headers: { TTL: "43200", Urgency: "normal", Topic: "mot-du-jour", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "Content-Length": corps.length, Authorization: "vapid t=" + jeton(sub.endpoint, v) + ", k=" + v.pub } },
-        res => { let t = ""; res.on("data", d => { if (t.length < 300) t += d; }); res.on("end", () => { if (dlog) dlog("push " + u.hostname + " -> " + res.statusCode + " " + t.slice(0, 160)); ok(res.statusCode); }); });   // DIAG TEMPORAIRE (corps lu)
-      r.on("error", e => { if (dlog) dlog("push erreur " + e.message); ok(0); }); r.on("timeout", () => { r.destroy(); ok(0); }); r.end(corps);
+        res => { res.resume(); ok(res.statusCode); });
+      r.on("error", () => ok(0)); r.on("timeout", () => { r.destroy(); ok(0); }); r.end(corps);
     });
   }
   const empreinte = e => crypto.createHash("sha1").update(String(e)).digest("hex").slice(0, 20);

@@ -620,8 +620,7 @@ const backupReady = backupPlayers();
 const BAK_KEEP_S = 8 * 86400, BAK_CHUNK = 400000;
 const bakSkip = k => /^(bak:|salon:)/.test(k);
 const parisDay = (d = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).replace(/-/g, "");
-const DIAGP = [];   // DIAG TEMPORAIRE
-const PUSH = require("./push")(redis, parisDay, () => REDIS, m => { DIAGP.push(new Date().toISOString().slice(11, 19) + " S " + m); if (DIAGP.length > 40) DIAGP.shift(); });   // 12/12 : notification « nouveau Mot du jour » (push.js)
+const PUSH = require("./push")(redis, parisDay, () => REDIS);   // 12/12 : notification « nouveau Mot du jour » (push.js)
 async function bakSnapshot() {
   const keys = []; let cur = "0";
   do { const r = await redis(["SCAN", cur, "COUNT", "500"]); cur = String(r[0]); (r[1] || []).forEach(k => { if (!bakSkip(k)) keys.push(k); }); } while (cur !== "0");
@@ -1627,7 +1626,6 @@ async function api(req, res, route) {
   if (route === "act") return actApi(b, out);
   if (route === "mgdj") { const kq = "mgdj:" + ip; if (locked(kq)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kq, 60, 60e3); return mgdjApi(b, out); }
   if (route === "bombe") return bombeApi(b, out, ip);
-  if (route === "pushdiag") { DIAGP.push(new Date().toISOString().slice(11, 19) + " " + String(b.m || "").slice(0, 200)); if (DIAGP.length > 40) DIAGP.shift(); return out(200, { ok: true }); }   // DIAG TEMPORAIRE
   if (route === "push") { const kp = "push:" + ip; if (locked(kp)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kp, 20, 60e3); return PUSH.api(b, out); }
   if (route === "sal") return RT.salApi(b, out);
   if (route === "pt") return RT.partieApi(b, out);
@@ -1991,10 +1989,8 @@ self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.a
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => { if (e.request.mode !== "navigate") return; e.respondWith(fetch(e.request).catch(() => caches.match(OFF))); });
 // 12/12 : notification « nouveau Mot du jour » ; un toucher ouvre (ou ramène) l'appli sur le Mot du jour
-const DG = m => fetch("/api/p/pushdiag", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ m: "SW " + m }) }).catch(() => {});   // DIAG TEMPORAIRE
 self.addEventListener("push", e => { let m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) {}
-  DG("push recu " + (m.titre || "?") + " perm=" + (self.Notification ? Notification.permission : "?"));   // DIAG TEMPORAIRE
-  e.waitUntil(self.registration.showNotification(m.titre || "Motipop", { body: m.texte || "", icon: "/motipop-app-192.png", badge: "/motipop-192.png", tag: m.tag || "motipop", data: { url: m.url || "/appli" } }).then(() => self.registration.getNotifications()).then(l => DG("affiche ok n=" + l.length), x => DG("affiche erreur " + x))); });
+  e.waitUntil(self.registration.showNotification(m.titre || "Motipop", { body: m.texte || "", icon: "/motipop-app-192.png", badge: "/motipop-192.png", tag: m.tag || "motipop", data: { url: m.url || "/appli" } })); });
 self.addEventListener("notificationclick", e => { e.notification.close(); const url = (e.notification.data && e.notification.data.url) || "/appli";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => { for (const c of l) if (c.url.indexOf("/appli") >= 0 && "focus" in c) { c.navigate(url).catch(() => {}); return c.focus(); } return self.clients.openWindow(url); })); });
 `;
@@ -2222,7 +2218,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|pushdiag|mgdj)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // 06/12 : vrai visiteur = un navigateur qui exécute la page (les robots sans JavaScript ne passent pas ici), une fois par jour
   if (url.pathname === "/api/vu" && req.method === "POST") {
@@ -2289,7 +2285,6 @@ function handleHttp(req, res) {
   if (url.pathname === "/manifest.webmanifest") { res.writeHead(200, { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" }); return res.end(JSON.stringify({ id: "/", screenshots: [{ src: "/d/appli-accueil-929110ec26.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "L'accueil : tous les jeux et le champion du moment" }, { src: "/d/appli-motdujour-7535896bbc.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Le Mot du jour : 6 essais pour trouver le mot" }, { src: "/d/appli-fleches-a6b3bf3ede.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Les Mots fléchés, seul ou à plusieurs" }, { src: "/d/appli-magnetico-1aebc20b9b.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Magnético : attrape les syllabes dans l'ordre" }, { src: "/d/appli-meles-ff75f02086.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Les Mots mêlés : retrouve les mots cachés" }], display_override: ["standalone"], launch_handler: { client_mode: "navigate-existing" }, name: "Motipop — jeux de mots entre amis", short_name: "Motipop", description: "8 jeux de mots en solo ou entre amis : Mot du jour, Mot libre, Magnético, Mots fléchés, Mots mêlés, Tranche-mots, Vrai ou faux, Serpent des mots.", lang: "fr", dir: "ltr", start_url: "/appli", scope: "/", display: "standalone", orientation: "portrait", background_color: "#24113d", theme_color: "#24113d", categories: ["games", "education"], icons: [{ src: "/motipop-app-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/motipop-app-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/motipop-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }], shortcuts: [{ name: "Mot du jour", url: "/appli#motdujour", icons: [{ src: "/motipop-app-192.png", sizes: "192x192" }] }, { name: "Mot libre", url: "/appli#motlibre", icons: [{ src: "/motipop-app-192.png", sizes: "192x192" }] }] })); }
   if (/^\/motipop-(app-192|app-512|maskable-512)\.png$/.test(url.pathname)) { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); return res.end(fs.readFileSync(path.join(__dirname, "public", "d", url.pathname.slice(1)))); }
   // application installée (et future appli Android) : service worker minimal = écran « hors connexion » aux couleurs de Motipop
-  if (url.pathname === "/push-diag") { res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }); return res.end(DIAGP.join("\n") || "(vide)"); }   // DIAG TEMPORAIRE
   if (url.pathname === "/sw.js") { res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache", "service-worker-allowed": "/" }); return res.end(SW_JS); }
   if (url.pathname === "/hors-ligne") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }); return res.end(OFFLINE_HTML); }
   // lien entre l'appli Android (TWA) et le site : contenu fourni par PWABuilder/Bubblewrap, collé dans la variable ASSETLINKS_JSON sur Render

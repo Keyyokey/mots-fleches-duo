@@ -885,12 +885,10 @@
   const installe = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || document.referrer.indexOf("android-app://") === 0; } catch (e) { return false; } };
   const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const versU8 = s => { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
-  const dg = m => { try { if (ME && ME.name === "TESTTEL") fetch("/api/p/pushdiag", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ m }) }); } catch (e) {} };   // DIAG TEMPORAIRE
   async function abonnePush(confirme) {
-    dg("abonne: debut perm=" + Notification.permission + " ctrl=" + !!navigator.serviceWorker.controller);
-    const reg = await navigator.serviceWorker.ready; dg("ready ok scope=" + reg.scope); let sub = await reg.pushManager.getSubscription(); dg("getSub=" + !!sub);
-    if (!sub) { const r = await api("push", { op: "cle" }); dg("cle ok"); try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versU8(r.cle) }); } catch (e) { dg("subscribe ERREUR " + e.name + " " + e.message); throw e; } dg("subscribe ok " + sub.endpoint.slice(0, 40)); }
-    try { await api("push", { op: "abo", sub: sub.toJSON(), confirme: !!confirme }); dg("abo ok"); } catch (e) { dg("abo ERREUR " + e.message); throw e; }
+    const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const r = await api("push", { op: "cle" }); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versU8(r.cle) }); }
+    await api("push", { op: "abo", sub: sub.toJSON(), confirme: !!confirme });
   }
   // 12/12 (Juvenal) : une fenêtre à l'ouverture du jeu installé. Acceptée → plus jamais proposée ; refusée → reproposée la semaine
   // suivante (à partir du lundi) ; bloquée par le téléphone → on ne demande plus. Elle attend qu'aucune autre fenêtre ne soit ouverte.
@@ -900,7 +898,10 @@
   // on demande donc quand même l'accord du joueur dans la fenêtre avant de l'abonner
   function proposeNotif() {
     if (!installe() || !pushOk()) return;
-    if (LS.get("mp-notif-oui") === "1") { if (Notification.permission === "granted") abonnePush().catch(() => {}); return; }   // déjà d'accord : abonnement tenu à jour
+    if (LS.get("mp-notif-oui") === "1") {   // déjà d'accord : abonnement tenu à jour
+      if (Notification.permission === "granted") { abonnePush().catch(() => {}); return; }
+      LS.set("mp-notif-oui", "");   // le téléphone a retiré la permission depuis : on reprend comme si le joueur n'avait pas répondu
+    }
     if (Notification.permission === "denied" || LS.get("mp-notif-refus") === semaine()) return;
     let essais = 0; const attend = () => {
       if (++essais > 80) return; const libre = !$$(".voile").some(v => !v.hidden) && !document.getElementById("demarrage");
@@ -918,15 +919,13 @@
   }
   // 12/12 : dans le Profil, un interrupteur pour arrêter ou reprendre la notification (jeu installé seulement)
   function regNotif() {
-    const l = $("#notifReg"), sw = $("#notifSw"); dg("regNotif l=" + !!l + " inst=" + installe() + " push=" + pushOk()); if (!l || !installe() || !pushOk()) return; l.hidden = false;
-    ["pointerdown", "click"].forEach(ev => l.addEventListener(ev, e => dg("label " + ev + " cible=" + (e.target && (e.target.id || e.target.className)) + " checked=" + sw.checked), true));
-    addEventListener("error", e => dg("ERREUR JS " + e.message));
+    const l = $("#notifReg"), sw = $("#notifSw"); if (!l || !installe() || !pushOk()) return; l.hidden = false;
     sw.checked = LS.get("mp-notif-oui") === "1" && Notification.permission === "granted";
-    sw.onchange = async () => { dg("switch change checked=" + sw.checked + " perm=" + Notification.permission);
+    sw.onchange = async () => {
       if (!sw.checked) { LS.set("mp-notif-oui", ""); LS.set("mp-notif-refus", semaine()); await desabonnePush(); bulle("Notification du Mot du jour arrêtée."); return; }
       let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} }
-      if (p !== "granted") { sw.checked = false; bulle("Les notifications sont bloquées pour Motipop dans les réglages du téléphone." + (ME && ME.name === "TESTTEL" ? " [perm " + p + "]" : ""), 12000); return; }
-      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment." + (ME && ME.name === "TESTTEL" ? " [" + (e && (e.name + " " + e.message)) + "]" : ""), 12000); }   // DIAG TEMPORAIRE (TESTTEL)
+      if (p !== "granted") { sw.checked = false; bulle(p === "denied" ? "Les notifications sont bloquées pour Motipop dans les réglages du téléphone." : "Touche « Autoriser » quand le téléphone le demande pour être prévenu.", 6000); return; }
+      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
     };
   }
   const DEMARRE = chargeMoi();
