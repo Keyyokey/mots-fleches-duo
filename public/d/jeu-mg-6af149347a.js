@@ -158,21 +158,52 @@
         const g = { t: "bombe", el, x: -200, y: -200, vx: 0, vy: 0, on: false, bombe: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); }
       // 12/12 (Juvenal) : bulle clone — 10 % des mots en Facile, 15 % en Normal, 20 % en Difficile. Quand elle touche un bord
       // (côtés ou plafond), elle se divise en 2, puis chacune en 2 encore (4 en tout) et s'arrête là ; chaque division l'accélère
-      if (RND() < ({ facile: 0.1, normal: 0.15, difficile: 0.2 }[P.niv] || 0.15)) { const l = bulles.filter(b => !b.or && !b.glace && !b.bombe); if (l.length) { const o = l[Math.floor(RND() * l.length)]; o.clone = 0; o.el.classList.add("clone"); o.el.setAttribute("aria-label", "Syllabe " + o.t + " qui se divise"); } }
-      bulles.forEach(b => { if (b.piege) b.fond = 13 + RND() * 5; });   // un piège clignote vers 13-18 s puis s'en va
+      if (RND() < ({ facile: 0.1, normal: 0.15, difficile: 0.2 }[P.niv] || 0.15)) { const l = bulles.filter(b => !b.or && !b.glace && !b.bombe); if (l.length) { const o = l[Math.floor(RND() * l.length)]; o.clone = 0; o.fam = 1; famDiv = 0; o.el.classList.add("clone", "orig"); o.el.setAttribute("aria-label", "Syllabe " + o.t + " qui se divise"); } }
+      bulles.forEach(b => { if (b.piege) { RND(); b.fond = 8.4; } });   // 13/12 (Juvenal) : un piège clignote à 8,4 s et disparaît à 10 s pile (le tirage reste le même pour le défi du jour)
     }
     RND = Math.random;
     bulles.forEach((b, j) => setTimeout(() => { lance(b); if (phase === "jeu" && C && C.SONS.bulle) C.SONS.bulle(j); }, 120 + j * 260));   // 05/12 : un « plop » par bulle qui sort, de plus en plus aigu
     t0 = performance.now() - (depuis || 0); phase = "jeu"; gel = 0; lent = 0; sauve = false; $("#mgBoutons").classList.remove("off"); majHaut(); cases(); $("#mgCases").classList.remove("soude");
     if (!P.multi && P.i === P.mots.length - 1) { $("#mgBoite").classList.add("dernier"); $("#mgMsg").textContent = "Dernier défi" + C.N + "!"; }
   }
+  // 13/12 (Juvenal + ChatGPT) : division en 3 temps (annonce, séparation, stabilisation), limitée par niveau ;
+  // attraper une copie fait imploser toute la famille (réaction en chaîne : Duo, Super combo, MÉGA COMBO)
+  const CLO = { facile: { max: 2, gen: 1, d0: 2.5, dd: 3000, k: 1, cap: 6, an: 350 }, normal: { max: 3, gen: 2, d0: 2, dd: 2200, k: 1.08, cap: 7, an: 280 }, difficile: { max: 4, gen: 2, d0: 1.5, dd: 1700, k: 1.12, cap: 8, an: 220 } };
+  let famDiv = 0;
+  const clo = () => CLO[P && P.niv] || CLO.normal;
   function divise(b, now) {
-    if (b.clone === undefined || b.clone >= 2 || now - (b.divT || 0) < 500) return; b.clone++; b.divT = now;
-    const el = b.el.cloneNode(true); el.classList.remove("entre", "clign"); el.style.transform = b.el.style.transform; $("#mgChamp").insertBefore(el, $("#mgRes"));
-    const n = { t: b.t, el, x: b.x, y: b.y, vx: -b.vx, vy: b.vy - 0.8, on: true, piege: b.piege, fond: b.fond, clone: b.clone, divT: now, sq: 0 };
+    const c = clo(); if (b.clone === undefined || !b.fam || b.prep || b.clone >= c.gen) return;
+    const fam = bulles.filter(o => o.on && o.fam === b.fam), tous = bulles.filter(o => o.on).length;
+    if (fam.length >= c.max || tous >= c.cap || fam.some(o => o.prep) || (now - t0) / 1000 < c.d0 || now - famDiv < c.dd) return;
+    b.prep = now + (reduit ? 0 : c.an); b.el.classList.add("prep"); if (C.SONS.bulle) C.SONS.bulle(1);
+  }
+  function scinde(b, now) {
+    const c = clo(); b.prep = 0; b.el.classList.remove("prep"); if (!b.on || !b.fam || phase !== "jeu") return;
+    const fam = bulles.filter(o => o.on && o.fam === b.fam).length, tous = bulles.filter(o => o.on).length; if (fam >= c.max || tous >= c.cap) return;
+    b.clone++; famDiv = now;
+    const el = b.el.cloneNode(true); el.classList.remove("entre", "clign", "orig", "prep", "divise"); el.style.transform = b.el.style.transform; $("#mgChamp").insertBefore(el, $("#mgRes"));
+    const n = { t: b.t, el, x: b.x, y: b.y, on: true, piege: b.piege, fond: b.fond, clone: b.clone, fam: b.fam, sq: 0 };
     el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(n); }); bulles.push(n);
-    const k = 1.25; [b, n].forEach(o => { o.vk = 1 + 0.3 * o.clone; o.vx *= k; o.vy = Math.min(o.vy, -1.2) * k; o.el.classList.toggle("fin", o.clone >= 2); o.el.classList.remove("divise"); void o.el.offsetWidth; o.el.classList.add("divise"); });
-    const ch = $("#mgChamp").getBoundingClientRect(); etincelles(ch.left + b.x, ch.top + b.y, "#7cf5c4", 14); if (C.SONS.bulle) C.SONS.bulle(3); vibre(20);
+    const sp = Math.max(1.2, Math.hypot(b.vx, b.vy)) * c.k, a = Math.atan2(b.vy, b.vx), da = Math.PI / 6, px = -Math.sin(a), py = Math.cos(a), off = R + 3;
+    b.x -= px * off; b.y -= py * off; n.x += px * off; n.y += py * off;   // les deux moitiés côte à côte, sans se chevaucher
+    [[b, -da], [n, da]].forEach(([o, d]) => { o.x = Math.max(R, Math.min(W - R, o.x)); o.y = Math.max(R, Math.min(H - R, o.y));
+      o.vx = Math.cos(a + d) * sp; o.vy = Math.min(Math.sin(a + d) * sp, -1.2); o.vk = 1; const fin = o.clone >= c.gen;
+      o.el.classList.toggle("fin", fin); o.el.classList.toggle("div", !fin); o.el.classList.remove("orig", "divise"); void o.el.offsetWidth; o.el.classList.add("divise"); });
+    const ch = $("#mgChamp").getBoundingClientRect(); etincelles(ch.left + (b.x + n.x) / 2, ch.top + (b.y + n.y) / 2, "#72f5c4", 8);
+    if (C.SONS.bulle) { C.SONS.bulle(3); setTimeout(() => { if (C && C.SONS.bulle) C.SONS.bulle(5); }, 60); } vibre(12);
+  }
+  function famille(b) {
+    const autres = bulles.filter(o => o !== b && o.fam && o.fam === b.fam && o.on), n = autres.length + 1;
+    b.clone = 9; b.prep = 0; b.fam = 0; b.el.classList.remove("clone", "orig", "div", "fin", "prep");   // revenue sur le plateau, elle ne se divise plus
+    if (!autres.length) return; const ch = $("#mgChamp").getBoundingClientRect(), d = 80 + autres.length * 70;
+    autres.forEach((o, i) => { o.on = false; o.prep = 0; o.fam = 0; o.el.classList.remove("prep", "divise"); o.el.classList.add("lie");
+      setTimeout(() => { if (!C) return; o.el.classList.add("implose"); etincelles(ch.left + o.x, ch.top + o.y, "#72f5c4", 8); if (C.SONS.bonne) C.SONS.bonne(i + 1); }, 80 + i * 70);
+      setTimeout(() => { o.el.hidden = true; o.el.classList.remove("lie", "implose"); }, 80 + i * 70 + 200); });
+    setTimeout(() => { if (!C) return; const m = ["", "", "Duo magnétique !", "Super combo !", "MÉGA COMBO !"][Math.min(4, n)];
+      flotte(ch.left + b.x, ch.top + b.y - 10, m, n >= 4 ? "#ffd23f" : "#72f5c4"); vibre(n >= 4 ? [20, 40, 20] : n === 3 ? 20 : 15);
+      if (n >= 3 && !reduit) { const w = document.createElement("i"); w.className = "mg-onde fam" + (n >= 4 ? " or" : ""); document.body.appendChild(w); const cx = ch.left + b.x, cy = ch.top + b.y;
+        w.animate([{ transform: "translate(" + cx + "px," + cy + "px) translate(-50%,-50%) scale(.2)", opacity: 1 }, { transform: "translate(" + cx + "px," + cy + "px) translate(-50%,-50%) scale(4)", opacity: 0 }], { duration: 350, easing: "ease-out" }).onfinish = () => w.remove(); }
+      if (n >= 4 && C.SONS.ok) C.SONS.ok(); }, d);
   }
   function prend(b) {
     if (phase !== "jeu" || !b.on || performance.now() < gel) return;
@@ -188,7 +219,7 @@
     if (b.glace) { const gr = b.el.getBoundingClientRect(); etincelles(gr.left + 36, gr.top + 36, "#bfeaff", 18); vibre([30, 50, 30]); b.on = false; b.el.hidden = true; gele = performance.now() + 3000; t0 += 3000; $("#mgChamp").classList.add("gel"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("gel"); }, 3000); if (C.SONS.ok) C.SONS.ok(); C.bulle("Temps arrêté 3 s", 1500); return; }
     const k = places.indexOf(null);
     if (k < 0) { C.bulle("Toutes les cases sont pleines : valide ou retire une syllabe."); return; }
-    places[k] = b; b.on = false; const de = b.el.getBoundingClientRect(); b.el.hidden = true;
+    places[k] = b; b.on = false; const de = b.el.getBoundingClientRect(); b.el.hidden = true; if (b.fam) famille(b);
     vibre(b.or ? [18, 40, 18] : 14); etincelles(de.left + de.width / 2, de.top + de.height / 2, getComputedStyle(b.el).getPropertyValue("--g") || "#ffd23f", b.or ? 16 : 9);
     const a = document.createElement("span"); a.className = "mg-anneau"; $("#mgChamp").appendChild(a);
     a.animate([{ transform: "translate(" + (b.x - R) + "px," + (b.y - R) + "px) scale(.8)", opacity: 1 }, { transform: "translate(" + (b.x - R) + "px," + (b.y - R) + "px) scale(1.9)", opacity: 0 }], { duration: 380, easing: "ease-out" }).onfinish = () => a.remove();
@@ -290,7 +321,7 @@
         if (d < F.att) { const f = 0.22 * (1 - d / F.att), fr = 1 - F.frein * 0.12 * (1 - d / F.att); b.vx += dx / d * f * dt; b.vy += dy / d * f * dt - F.g * dt * 0.8; b.vx *= 0.96 * fr; b.vy *= 0.96 * fr;
           const v = Math.hypot(b.vx, b.vy); if (v > F.vmax) { b.vx *= F.vmax / v; b.vy *= F.vmax / v; } } }
       b.vy += F.g * dt; if (Math.abs(b.vx) > F.cap * (b.vk || 1)) b.vx *= 0.97; b.x += b.vx * dt * hk; b.y += b.vy * dt;
-      if (b.clone !== undefined && phase === "jeu" && (b.x < R || b.x > W - R || b.y < R)) divise(b, now2);
+      if (b.prep && now2 >= b.prep) scinde(b, now2); else if (b.clone !== undefined && phase === "jeu" && (b.x < R || b.x > W - R || b.y < R)) divise(b, now2);
       if (b.x < R) { if (b.vx < -0.6) choc(0, b.y, -b.vx, "g"); b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { if (b.vx > 0.6) choc(W, b.y, b.vx, "d"); b.x = W - R; b.vx = -Math.abs(b.vx); }
       if (b.y < R) { if (b.vy < -1) choc(b.x, 0, -b.vy, "h"); b.y = R; b.vy = Math.abs(b.vy) * 0.9; }
       if (b.y > H - R) { if (b.vy > 1.4) choc(b.x, H, b.vy, "b"); b.y = H - R; b.sq = Math.min(1, Math.abs(b.vy) / 3.5); b.vy = rebond(); if (Math.abs(b.vx) < F.plancher) b.vx = (b.vx < 0 ? -1 : 1) * Math.abs(vx0()); }

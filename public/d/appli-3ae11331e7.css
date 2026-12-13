@@ -4246,3 +4246,22 @@ body.plein #v-ml .zone {
 .jeu-mg .mg-b.c0 { --k: #24113d; text-shadow: 0 1px 1px rgba(255, 255, 255, 0.25); }
 .jeu-mg .mg-b.c1 { --k: #fff8ed; text-shadow: 0 0 1px #2a0f4f, 0 1px 2px rgba(0, 0, 0, 0.3); }
 .jeu-mg .mg-b.c2 { --k: #24113d; }
+
+/* 13/12 (Juvenal + ChatGPT) : Magnético, phase de division. Original : anneau extérieur plein ; copie qui peut encore se diviser : anneau pointillé ;
+   dernière copie : contour seul. Avant de se diviser, la bulle s'annonce (contour épais qui pulse) ; une copie attrapée fait imploser les autres */
+.jeu-mg .mg-b.clone { box-shadow: inset 0 -6px 0 var(--d), 0 0 0 2px #72f5c4, 0 0 6px 2px rgba(114, 245, 196, 0.35), 0 6px 14px rgba(16, 4, 30, 0.35); }
+.jeu-mg .mg-b.clone::after { animation: none; }
+.jeu-mg .mg-b.clone.orig::after { inset: -7px; border: 2px solid rgba(114, 245, 196, 0.75); background: none; filter: none; width: auto; height: auto; left: -7px; top: -7px; right: -7px; bottom: -7px; }
+.jeu-mg .mg-b.clone.div::after { inset: 4px; left: 4px; top: 4px; right: 4px; bottom: 4px; width: auto; height: auto; background: none; filter: none; border: 2px dashed rgba(255, 255, 255, 0.85); animation: mgCloneT 2.4s linear infinite; }
+.jeu-mg .mg-b.clone.fin::after { display: none; }
+.jeu-mg .mg-b.clone.prep { box-shadow: inset 0 -6px 0 var(--d), 0 0 0 4px #72f5c4, 0 0 14px 4px rgba(114, 245, 196, 0.6), 0 6px 14px rgba(16, 4, 30, 0.35); animation: mgPrep 0.28s ease-in-out infinite; }
+.jeu-mg .mg-b.clone.prep.orig::after { animation: mgPrepA 0.3s ease-in forwards; }
+.jeu-mg .mg-b.clone.divise { animation: mgDivise2 0.3s cubic-bezier(.3, 1.6, .5, 1); }
+.jeu-mg .mg-b.lie { filter: brightness(1.45) drop-shadow(0 0 8px #72f5c4); pointer-events: none; }
+.jeu-mg .mg-b.implose { animation: mgImplose 0.2s ease-in forwards; }
+.mg-onde.fam { border-color: #72f5c4; } .mg-onde.fam.or { border-color: #ffd23f; }
+@keyframes mgPrep { 0%, 100% { scale: 1; } 50% { scale: 1.06; } }
+@keyframes mgPrepA { to { inset: 2px; left: 2px; top: 2px; right: 2px; bottom: 2px; opacity: 1; } }
+@keyframes mgDivise2 { 0% { filter: brightness(1.8); scale: 0.65; } 60% { scale: 1.08; } 100% { filter: none; scale: 1; } }
+@keyframes mgImplose { 0% { scale: 1; } 40% { scale: 1.15; } 100% { scale: 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .jeu-mg .mg-b.clone.prep, .jeu-mg .mg-b.clone.divise, .jeu-mg .mg-b.clone.div::after, .jeu-mg .mg-b.implose { animation: none; } }
