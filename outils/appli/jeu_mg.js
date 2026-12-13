@@ -14,7 +14,7 @@
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   let R = 40;   // 06/12 : rayon des bulles calculé selon la taille du plateau (plus grosses sur grand écran, jamais trop petites)
-  const VIT = 1.2;   // 13/12 (Juvenal) : tout le mouvement des bulles 20 % plus rapide, à tous les niveaux (mêmes trajectoires, parcourues plus vite)
+  const VIT = 1;   // 13/12 (Juvenal) : retour aux valeurs de base (réglages par niveau de PHY, sans accélération globale)
   // 12/12 (Juvenal : « Normal et Difficile parfois trop faciles ») : moins de temps, plus de pièges et des bulles plus vives
   const TPS = { facile: 30, normal: 26, difficile: 22 }, VNIV = { facile: 1, normal: 1.08, difficile: 1.16 };
   let TEMPS = 30; const GRAV = 0.035, VXMAX = 1.8, PLAN = { facile: [2, 2, 2, 2, 2, 3, 3, 3, 3, 3], normal: [2, 2, 2, 3, 3, 3, 3, 4, 4, 4], difficile: [2, 3, 3, 3, 4, 4, 4, 4, 4, 4] };
@@ -159,7 +159,7 @@
       // 12/12 (Juvenal) : bulle clone — 10 % des mots en Facile, 15 % en Normal, 20 % en Difficile. Quand elle touche un bord
       // (côtés ou plafond), elle se divise en 2, puis chacune en 2 encore (4 en tout) et s'arrête là ; chaque division l'accélère
       if (RND() < ({ facile: 0.1, normal: 0.15, difficile: 0.2 }[P.niv] || 0.15)) { const l = bulles.filter(b => !b.or && !b.glace && !b.bombe); if (l.length) { const o = l[Math.floor(RND() * l.length)]; o.clone = 0; o.fam = 1; famDiv = 0; o.el.classList.add("clone", "orig"); o.el.setAttribute("aria-label", "Syllabe " + o.t + " qui se divise"); } }
-      bulles.forEach(b => { if (b.piege) { RND(); b.fond = 3.4; } });   // 13/12 (Juvenal) : un piège clignote à 3,4 s et disparaît à 5 s pile (le tirage reste le même pour le défi du jour)
+      bulles.forEach(b => { if (b.piege) { RND(); b.fond = ({ facile: 5, normal: 7, difficile: 9 }[P.niv] || 7) - 1.6; } });   // 13/12 (Juvenal) : un piège clignote 1,6 s puis disparaît : 5 s en Facile, 7 s en Normal, 9 s en Difficile (le tirage reste le même pour le défi du jour)
     }
     RND = Math.random;
     bulles.forEach((b, j) => setTimeout(() => { lance(b); if (phase === "jeu" && C && C.SONS.bulle) C.SONS.bulle(j); }, 120 + j * 260));   // 05/12 : un « plop » par bulle qui sort, de plus en plus aigu
