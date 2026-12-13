@@ -135,7 +135,10 @@
   async function fin(sc, detail, titre) {
     if (!enCours) return; enCours = false; retiens(null); if (titre) $("#finT").textContent = titre;
     const kr = "mp-act-rec-" + CFG.cle + "-" + NIV, rec = Number(LS.get(kr)) || 0, nouveau = sc > rec; if (nouveau) LS.set(kr, String(sc));
-    $("#finScore").textContent = sc; $("#finDetail").textContent = detail || "";
+    $("#finScore").textContent = sc; $("#finDetail").textContent = detail || ""; $("#finPts").classList.remove("gain");
+    // 13/12 (maquette de ChatGPT) : le score monte comme un compteur, le record devient une pastille
+    if (sc > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const t0 = performance.now(), el = $("#finScore"); const pas = t => { const k = Math.max(0, Math.min(1, (t - t0 - 250) / 700)); el.textContent = Math.round(sc * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(pas); }; el.textContent = "0"; requestAnimationFrame(pas); }
+    $("#finRec").classList.toggle("neuf", nouveau && sc > 0);
     $("#finRec").innerHTML = nouveau && sc > 0 ? (window.RT ? RT.icone("trophee") + " " : "") + "Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
     $("#finPop").src = sc > 0 ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp";
     $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo dans l'appli (Profil) pour gagner des points au classement.";
@@ -148,6 +151,7 @@
     try {
       const r = await api("act", { op: "fin", jeu: CFG.cle, gid: GID, score: sc });
       { let m = $("#finMed"); if (!m) { m = document.createElement("p"); m.id = "finMed"; m.className = "act-med"; $("#finPts").after(m); } m.innerHTML = window.RT ? RT.finMed(r) : ""; if (r.med && r.med.nouvelle) SON.victoire(); }
+      $("#finPts").classList.toggle("gain", r.gain > 0);
       $("#finPts").textContent = r.gain > 0 ? "+" + (window.RT ? RT.nb(r.gain) : r.gain) + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Plafond du jour atteint pour ce jeu : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
     } catch (e) { $("#finPts").textContent = e.message; }
   }
