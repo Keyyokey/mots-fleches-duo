@@ -296,6 +296,15 @@
     const c = CONF[j.id], cle = c.cle ? "mp-act-niv-" + c.cle : "mp-appli-niv-" + j.id, dernier = LS.get(cle) || "normal";
     $("#fjT").textContent = j.nom; $("#fjP").textContent = c.txt;
     $("#fjReprendre").hidden = !(c.save && partieGardee(c.save));
+    // 13/12 : défi Magnético du jour (mêmes mots pour tous, une partie classée par jour)
+    { const d = $("#fjDefi"); d.hidden = j.id !== "mg"; d.disabled = false; d.classList.remove("fait");
+      if (j.id === "mg") { $("#fjDefiS").textContent = "Les mêmes 10 mots pour tous · classement du jour";
+        api("mgdj", { op: "etat" }).then(r => { d.dataset.jour = r.jour;
+          if (r.moi) { d.classList.add("fait"); $("#fjDefiS").textContent = "Fait : " + r.moi.s + " pts · " + r.moi.rang + (r.moi.rang === 1 ? "er" : "e") + " sur " + r.nb; }
+          else $("#fjDefiS").textContent = "Les mêmes 10 mots pour tous · " + (r.nb ? r.nb + " joueur" + (r.nb > 1 ? "s" : "") + " aujourd'hui" : "sois le premier aujourd'hui" + N + "!"); }).catch(() => {});
+        d.onclick = () => { if (!ME) { bulle("Crée ton pseudo (Profil) pour jouer le défi du jour et entrer dans son classement."); return; }
+          if (d.classList.contains("fait")) { bulle("Tu as déjà joué le défi d'aujourd'hui. Reviens demain pour le prochain" + N + "!"); return; }
+          if (!d.dataset.jour) return; fermeFens(); ouvreNatif("mg", { defi: d.dataset.jour }); }; } }
     $("#fjReprendre").onclick = () => { fermeFens(); ouvreNatif(j.id, { reprendre: true }); };
     // 04/12 : choisir un niveau ne lance plus la partie ; on lance avec « Jouer seul », « Défier des joueurs du salon » ou « Défier un inconnu »
     $("#fjNivT").hidden = !c.nv; $("#fjNiv").hidden = !c.nv;

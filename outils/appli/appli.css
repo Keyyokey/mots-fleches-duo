@@ -4220,3 +4220,19 @@ body.plein #v-ml .zone {
 .jeu-mg .mg-part.p1 { color: #2ec4b6; text-shadow: 0 2px 0 #1a8f84; } .jeu-mg .mg-part.p2 { color: #8fd8ff; text-shadow: 0 2px 0 #4f8fb3, 0 0 10px rgba(143, 216, 255, 0.6); }
 @media (prefers-reduced-motion: no-preference) { .jeu-mg .mg-part { animation: mgPart 0.6s cubic-bezier(.34, 1.56, .64, 1) 0.2s both; } }
 @keyframes mgPart { from { opacity: 0; transform: scale(0.3) rotate(-10deg); } }
+
+/* ===== 13/12 : défi Magnético du jour ===== */
+.fj-defi { flex-direction: column; gap: 2px; min-height: 64px; background: linear-gradient(135deg, #a78bfa, #6a3fd6); color: #fff; box-shadow: 0 4px 0 #4a25a8, 0 0 0 2px rgba(255, 210, 63, 0.7); }
+.fj-defi .fjd-t { font: 1000 1.15rem Nunito, sans-serif; }
+.fj-defi small { font: 800 0.85rem Nunito, sans-serif; opacity: 0.92; }
+.fj-defi.fait { background: linear-gradient(135deg, #5b4a85, #463a6b); box-shadow: 0 4px 0 #2b1442; }
+.mgdj { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.mgdj-g { font-size: 1.55rem; letter-spacing: 0.08em; line-height: 1.2; }
+.mgdj-r { margin: 0; font-weight: 900; } .mgdj-r b { color: #ffd23f; }
+.mgdj-top { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.mgdj-top li { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); font-weight: 900; }
+.mgdj-top li b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #24113d; font-size: 0.85rem; }
+.mgdj-top li:first-child b { background: #ffd23f; color: #24113d; }
+.mgdj-top li span { flex: 1; text-align: left; } .mgdj-top li em { font-style: normal; color: #ffd23f; }
+.mgdj-top li.moi { box-shadow: 0 0 0 2px #39ffe9; }
+.mgdj-part { width: 100%; min-height: 52px; background: linear-gradient(180deg, #3fe0cf, #2ec4b6); color: #0f2f2c; box-shadow: 0 4px 0 #1a8f84; }

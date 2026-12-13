@@ -57,26 +57,30 @@
       c.animate([{ transform: "translate(" + cx + "px," + cy + "px) rotate(0)", opacity: 1 }, { transform: "translate(" + (cx + Math.cos(a) * d) + "px," + (cy + Math.sin(a) * d * 0.7 + 60) + "px) rotate(" + (Math.random() * 720 - 360) + "deg)", opacity: 0 }],
         { duration: 800 + Math.random() * 400, easing: "cubic-bezier(.2,.8,.4,1)" }).onfinish = () => c.remove(); }
   }
-  const melange = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // 13/12 : défi du jour — un tirage « à graine » (la date) donne les mêmes mots, pièges et bulles spéciales à tout le monde
+  let RND = Math.random;
+  const graine = t => { let h = 1779033703 ^ t.length; for (let i = 0; i < t.length; i++) { h = Math.imul(h ^ t.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+    let a = h >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
+  const melange = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(RND() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   // 12/12 (Juvenal : « les mêmes définitions reviennent à chaque fois ») : on retient les mots et les définitions des
   // dernières parties (400) ; un nouveau tirage les évite, et deux mots d'une même partie n'ont jamais la même définition
   const VUS = "mp-mg-vus", nd = d => String(d || "").toLowerCase().replace(/[^a-zà-ÿ]/g, "");
   const vus = () => { try { return new Set(JSON.parse(localStorage.getItem(VUS) || "[]")); } catch (e) { return new Set(); } };
   function retiens(cles) { try { const l = JSON.parse(localStorage.getItem(VUS) || "[]").filter(k => !cles.includes(k)).concat(cles); localStorage.setItem(VUS, JSON.stringify(l.slice(-400))); } catch (e) {} }
-  function tirage(niv) {
+  function tirage(niv, defi) {
     const M = window.MG_MOTS || {}, src = (M[niv] || M.normal || []).concat(niv === "difficile" ? M.normal || [] : []), toutes = new Set(), pris = new Set(), out = [], V = vus(), defs = new Set();
-    const libre = x => { const p = x.split("|"), d = nd(p[1]); return !V.has("w:" + p[0]) && !V.has("d:" + d) && !defs.has(d); };
+    const libre = x => { const p = x.split("|"), d = nd(p[1]); return (defi || (!V.has("w:" + p[0]) && !V.has("d:" + d))) && !defs.has(d); };
     for (const e of src) for (const x of e.split("|")[0].split("-")) toutes.add(x);
     const syl = [...toutes];
     (PLAN[niv] || PLAN.normal).forEach((n, k) => {
-      let e = null; for (let t = 0; t < 6000 && !e; t++) { const x = src[Math.floor(Math.random() * src.length)], s = x.split("|")[0].split("-"); if (s.length === n && !pris.has(x) && s.every(y => y.length <= 4) && (t > 4500 || libre(x))) e = x; }
-      if (!e) e = src[Math.floor(Math.random() * src.length)]; pris.add(e); defs.add(nd(e.split("|")[1]));
+      let e = null; for (let t = 0; t < 6000 && !e; t++) { const x = src[Math.floor(RND() * src.length)], s = x.split("|")[0].split("-"); if (s.length === n && !pris.has(x) && s.every(y => y.length <= 4) && (t > 4500 || libre(x))) e = x; }
+      if (!e) e = src[Math.floor(RND() * src.length)]; pris.add(e); defs.add(nd(e.split("|")[1]));
       const p = e.split("|"), s = p[0].split("-"), pieges = [];
-      for (let t = 0; t < 400 && pieges.length < (niv === "difficile" ? (k < 4 ? 2 : 3) : niv === "normal" ? (k < 3 ? 1 : 2) : (k < 5 ? 1 : 2)); t++) { const base = s[Math.floor(Math.random() * s.length)], c = syl[Math.floor(Math.random() * syl.length)]; if (!c || s.includes(c) || pieges.includes(c) || Math.abs(c.length - base.length) > 1) continue; if (t < 250 && c[0] !== base[0] && c.slice(-1) !== base.slice(-1)) continue; pieges.push(c); }
+      for (let t = 0; t < 400 && pieges.length < (niv === "difficile" ? (k < 4 ? 2 : 3) : niv === "normal" ? (k < 3 ? 1 : 2) : (k < 5 ? 1 : 2)); t++) { const base = s[Math.floor(RND() * s.length)], c = syl[Math.floor(RND() * syl.length)]; if (!c || s.includes(c) || pieges.includes(c) || Math.abs(c.length - base.length) > 1) continue; if (t < 250 && c[0] !== base[0] && c.slice(-1) !== base.slice(-1)) continue; pieges.push(c); }
       out.push({ s, def: p[1] || "", rar: Number(p[2]) || 1, bulles: melange(s.concat(pieges)) });
     });
-    retiens(out.flatMap(m => ["w:" + m.s.join("-"), "d:" + nd(m.def)]));
+    if (!defi) retiens(out.flatMap(m => ["w:" + m.s.join("-"), "d:" + nd(m.def)]));
     return out;
   }
   const garde = () => { if (!P || P.multi) return; try { C.LS.set("mp-mg-partie", JSON.stringify(P)); } catch (e) {} };
@@ -137,19 +141,21 @@
     bulles = m.bulles.map((t, j) => { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b c" + ((j + (P.i || 0)) % 4) + " l" + Math.min(5, t.length); el.textContent = t; el.setAttribute("aria-label", "Syllabe " + t); el.hidden = true;
       const b = { t, el, x: -200, y: -200, vx: 0, vy: 0, on: false }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(b); }); $("#mgChamp").insertBefore(el, $("#mgRes")); return b; });
     errMot = false; glace = null; gele = 0;
+    if (P.defi) RND = graine("mgdj:" + P.defi + ":" + P.i);
     if (!P.multi && m.s) {
       const reste = m.s.slice(); bulles.forEach(b => { const j = reste.indexOf(b.t); if (j >= 0) reste.splice(j, 1); else b.piege = true; });   // pièges : syllabes qui ne sont pas dans le mot
-      if (Math.random() < 0.35) { const bonnes = bulles.filter(b => !b.piege), o = bonnes[Math.floor(Math.random() * bonnes.length)]; o.or = true; o.el.classList.add("or"); o.el.setAttribute("aria-label", "Syllabe dorée " + o.t); }
-      if (P.i >= 2 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b glace"; el.innerHTML = RT.icone("flocon"); el.setAttribute("aria-label", "Bulle glacée : arrête le temps 3 secondes"); el.hidden = true;
+      if (RND() < 0.35) { const bonnes = bulles.filter(b => !b.piege), o = bonnes[Math.floor(RND() * bonnes.length)]; o.or = true; o.el.classList.add("or"); o.el.setAttribute("aria-label", "Syllabe dorée " + o.t); }
+      if (P.i >= 2 && RND() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b glace"; el.innerHTML = RT.icone("flocon"); el.setAttribute("aria-label", "Bulle glacée : arrête le temps 3 secondes"); el.hidden = true;
         const g = { t: "glace", el, x: -200, y: -200, vx: 0, vy: 0, on: false, glace: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); glace = g; }
       // 05/12 : de temps en temps une petite bulle bombe : la toucher la fait exploser et affole les bulles pendant 10 % du temps restant
-      if (P.i >= 1 && Math.random() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b bombe"; el.innerHTML = RT.icone("bombe"); el.setAttribute("aria-label", "Bulle bombe : elle affole les bulles"); el.hidden = true;
+      if (P.i >= 1 && RND() < 0.3) { const el = document.createElement("button"); el.type = "button"; el.className = "mg-b bombe"; el.innerHTML = RT.icone("bombe"); el.setAttribute("aria-label", "Bulle bombe : elle affole les bulles"); el.hidden = true;
         const g = { t: "bombe", el, x: -200, y: -200, vx: 0, vy: 0, on: false, bombe: true }; el.addEventListener("pointerdown", ev => { ev.preventDefault(); prend(g); }); $("#mgChamp").insertBefore(el, $("#mgRes")); bulles.push(g); }
       // 12/12 (Juvenal) : bulle clone — 10 % des mots en Facile, 15 % en Normal, 20 % en Difficile. Quand elle touche un bord
       // (côtés ou plafond), elle se divise en 2, puis chacune en 2 encore (4 en tout) et s'arrête là ; chaque division l'accélère
-      if (Math.random() < ({ facile: 0.1, normal: 0.15, difficile: 0.2 }[P.niv] || 0.15)) { const l = bulles.filter(b => !b.or && !b.glace && !b.bombe); if (l.length) { const o = l[Math.floor(Math.random() * l.length)]; o.clone = 0; o.el.classList.add("clone"); o.el.setAttribute("aria-label", "Syllabe " + o.t + " qui se divise"); } }
-      bulles.forEach(b => { if (b.piege) b.fond = 13 + Math.random() * 5; });   // un piège clignote vers 13-18 s puis s'en va
+      if (RND() < ({ facile: 0.1, normal: 0.15, difficile: 0.2 }[P.niv] || 0.15)) { const l = bulles.filter(b => !b.or && !b.glace && !b.bombe); if (l.length) { const o = l[Math.floor(RND() * l.length)]; o.clone = 0; o.el.classList.add("clone"); o.el.setAttribute("aria-label", "Syllabe " + o.t + " qui se divise"); } }
+      bulles.forEach(b => { if (b.piege) b.fond = 13 + RND() * 5; });   // un piège clignote vers 13-18 s puis s'en va
     }
+    RND = Math.random;
     bulles.forEach((b, j) => setTimeout(() => { lance(b); if (phase === "jeu" && C && C.SONS.bulle) C.SONS.bulle(j); }, 120 + j * 260));   // 05/12 : un « plop » par bulle qui sort, de plus en plus aigu
     t0 = performance.now() - (depuis || 0); phase = "jeu"; gel = 0; lent = 0; sauve = false; $("#mgBoutons").classList.remove("off"); majHaut(); cases(); $("#mgCases").classList.remove("soude");
     if (!P.multi && P.i === P.mots.length - 1) { $("#mgBoite").classList.add("dernier"); $("#mgMsg").textContent = "Dernier défi" + C.N + "!"; }
@@ -229,7 +235,7 @@
     resultat(false, 0, { pourquoi: pourquoi || "Passé" });
   }
   function resultat(ok, gain, info) {
-    phase = "res"; P.bilan.push({ mot: mot.s.join(""), ok, pts: gain }); P.i++; garde();
+    phase = "res"; P.bilan.push({ mot: mot.s.join(""), ok, pts: gain, part: ok ? info.part || 0 : 0 }); P.i++; garde();
     bulles.forEach(b => { b.on = false; b.el.hidden = true; }); $("#mgBoutons").classList.add("off");
     if (ok) { $("#mgBoite").className = "mg-boite ok" + (P.i === P.mots.length && !P.multi ? " dernier" : ""); places = mot.s.map(t => ({ t })); cases(); if (!reduit) $("#mgCases").classList.add("soude"); C.SONS.ok(); if (C.SONS.accord) C.SONS.accord(); confettis($("#mgCases")); vibre([25, 40, 25, 40, 90]);
       { const r = $("#mgCases").getBoundingClientRect(); if (info.or) flotte(r.left + r.width / 2, r.top, "+" + info.or, "#ffd23f"); if (info.mu > 1) setTimeout(() => flotte(r.left + r.width / 2, r.top + 20, "Série ×" + info.mu, "#ff8a3d"), 250); if (info.mu >= 3) { const bo = $("#mgBoite"); bo.classList.add("flash"); setTimeout(() => bo.classList.remove("flash"), 600); } } } else C.SONS.perdu();
@@ -245,10 +251,25 @@
     if (P.etoiles) txt += "<br>" + "★".repeat(Math.min(10, P.etoiles)) + " " + P.etoiles + " mot" + (P.etoiles > 1 ? "s" : "") + " parfait" + (P.etoiles > 1 ? "s" : "");
     const parfaite = P.trouves === P.mots.length && P.sansFaute === P.mots.length;
     try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "magnetico", gid: P.gid, score: P.trouves * 3 }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
+    let det = '<div class="mg-bilan">' + P.bilan.map(b => '<span class="' + (b.ok ? "ok" : "") + '">' + C.esc(b.mot) + "</span>").join("") + "</div>";
+    if (P.defi) {
+      const grille = P.bilan.map(b => b.ok ? (b.part === 3 ? "p" : "v") : "o").join("");
+      let r = null; try { if (P.dgid) r = await C.api("mgdj", { op: "fin", dgid: P.dgid, score: P.score, mots: P.trouves, grille }); else r = await C.api("mgdj", { op: "etat" }); } catch (e) {}
+      const em = g => [...(g || "")].map(c => c === "p" ? "⭐" : c === "v" ? "🟩" : "🟥").join("");
+      const jj = (P.defi || "").split("-").reverse().slice(0, 2).join("/");
+      DEFI_TXT = "🧲 Magnético du jour " + jj + "\n" + em(grille) + "\n" + P.trouves + "/10 mots · " + P.score + " points" + (r && r.moi ? " · " + r.moi.rang + (r.moi.rang === 1 ? "er" : "e") + " sur " + r.nb : "") + "\nÀ toi de faire mieux sur motipop.fr" + C.N + "!";
+      det = '<div class="mgdj"><div class="mgdj-g">' + em(grille) + "</div>" + (r && r.moi ? '<p class="mgdj-r">Tu es <b>' + r.moi.rang + (r.moi.rang === 1 ? "er" : "e") + "</b> sur " + r.nb + " aujourd'hui</p>" : P.dgid ? "" : '<p class="mgdj-r">Partie d\'entraînement : le défi du jour ne compte qu\'une fois.</p>') +
+        (r && r.top && r.top.length ? '<ol class="mgdj-top">' + r.top.slice(0, 5).map((x, k) => '<li class="' + (C.moi() && x.name === C.moi().name ? "moi" : "") + '"><b>' + (k + 1) + "</b><span>" + C.esc(x.name) + "</span><em>" + x.s + " pts</em></li>").join("") + "</ol>" : "") +
+        '<button class="btn mgdj-part" id="mgdjPart" type="button">Partager mon résultat</button></div>' + det;
+      setTimeout(() => { const b = document.getElementById("mgdjPart"); if (b) b.onclick = partageDefi; }, 50);
+    }
     C.fin({ titre: parfaite ? "Partie parfaite" + C.N + "!" : P.trouves >= 5 ? "Bravo" + C.N + "!" : "Partie terminée", score: P.score, texte: txt, bon: P.trouves >= 5, niv: P.niv,
-      detail: '<div class="mg-bilan">' + P.bilan.map(b => '<span class="' + (b.ok ? "ok" : "") + '">' + C.esc(b.mot) + "</span>").join("") + "</div>" });
+      detail: det });
   }
 
+  let DEFI_TXT = "";
+  async function partageDefi() { const url = location.origin + "/appli#jeu/mg";
+    try { if (navigator.share) await navigator.share({ title: "Magnético du jour", text: DEFI_TXT, url }); else { await navigator.clipboard.writeText(DEFI_TXT + "\n" + url); C.bulle("Résultat copié : colle-le dans un message" + C.N + "!"); } } catch (e) {} }
   function boucle(now) {
     raf = requestAnimationFrame(boucle); if (!C || !$("#mgChamp")) return cancelAnimationFrame(raf);
     let dt = Math.min(2, (now - lt) / 16.67); lt = now;
@@ -307,8 +328,13 @@
       }
       let g = null; if (opts.reprendre) { try { g = JSON.parse(ctx.LS.get("mp-mg-partie") || "null"); } catch (e) {} }
       if (g && !g.fini && g.mots && g.i < g.mots.length) { P = g; TEMPS = TPS[g.niv] || 30; }
+      else if (opts.defi) {   // défi du jour : Normal, 26 s par mot, mêmes mots pour tous
+        TEMPS = TPS.normal; RND = graine("mgdj:" + opts.defi); P = { niv: "normal", defi: opts.defi, mots: tirage("normal", true), i: 0, score: 0, trouves: 0, bilan: [], gid: null, dgid: null }; RND = Math.random;
+        ctx.api("mgdj", { op: "start" }).then(r => { if (r.deja) { ctx.bulle("Tu as déjà joué le défi d'aujourd'hui : cette partie ne compte pas."); return; } P.dgid = r.dgid; garde(); }).catch(() => {});
+        if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv: "normal" }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
+      }
       else { const niv = opts.niv || "normal"; TEMPS = TPS[niv] || 30; P = { niv, mots: tirage(niv), i: 0, score: 0, trouves: 0, bilan: [], gid: null }; if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {}); }
-      ctx.sous({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); majHaut(); garde();
+      ctx.sous(P.defi ? "Défi du jour" : { facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); majHaut(); garde();
       setTimeout(() => prepare(P.mots[P.i]), 80);
     },
     enCours: () => !!(P && !P.fini),

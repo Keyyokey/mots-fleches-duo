@@ -1274,6 +1274,44 @@ const RANGS = [["Apprenti", 0], ["Joueur", 100], ["Expert", 500], ["Maître", 20
 function rangJoueur(pts) { let i = 0; while (i + 1 < RANGS.length && pts >= RANGS[i + 1][1]) i++; return { nom: RANGS[i][0], min: RANGS[i][1], suivant: RANGS[i + 1] ? RANGS[i + 1][0] : null, seuil: RANGS[i + 1] ? RANGS[i + 1][1] : null }; }
 function medailles(p) { const m = (p && p.med) || {}, out = { or: 0, argent: 0, bronze: 0, jeux: {} };
   for (const j in m) { out.jeux[j] = {}; for (const n in MED_NIV) { const c = Number(m[j][n]) || 0; out.jeux[j][n] = Math.min(c, MED_OBJ); if (c >= MED_OBJ) out[MED_NIV[n]]++; } } return out; }
+// 13/12 (piste de ChatGPT, choisie par Juvenal) : défi Magnético du jour — les mêmes 10 mots pour tous (tirés côté appli avec la date
+// comme graine), une seule partie classée par jour et par joueur, classement du jour. Redis : mgdj:<jour> (classement, ZSET) et
+// mgdj:<jour>:d (détail par joueur, HASH), effacés après 3 jours ; sans Redis, en mémoire.
+const MGDJ_MEM = new Map(), MGDJ_PARTIES = new Map();
+async function mgdjLit(jour, name) {
+  if (!REDIS) { const m = MGDJ_MEM.get(jour) || new Map(), l = [...m.entries()].map(([n, d]) => ({ name: n, ...d })).sort((a, b) => b.s - a.s || a.t - b.t);
+    const k = name ? l.findIndex(x => x.name === name) : -1; return { nb: l.length, top: l.slice(0, 10), moi: k >= 0 ? { ...l[k], rang: k + 1 } : null }; }
+  const [nb, brut] = await Promise.all([redis(["ZCARD", "mgdj:" + jour]), redis(["ZREVRANGE", "mgdj:" + jour, "0", "9", "WITHSCORES"])]);
+  const noms = []; for (let i = 0; i < (brut || []).length; i += 2) noms.push(brut[i]);
+  const det = noms.length ? await redis(["HMGET", "mgdj:" + jour + ":d"].concat(noms)) : [];
+  const top = noms.map((n, i) => { let d = {}; try { d = JSON.parse(det[i] || "{}"); } catch {} return { name: n, s: d.s || 0, m: d.m || 0, g: d.g || "" }; });
+  let moi = null; if (name) { const v = await redis(["HGET", "mgdj:" + jour + ":d", name]); if (v) { let d = {}; try { d = JSON.parse(v); } catch {} const r = await redis(["ZREVRANK", "mgdj:" + jour, name]); moi = { name, s: d.s || 0, m: d.m || 0, g: d.g || "", rang: (Number(r) || 0) + 1 }; } }
+  return { nb: Number(nb) || 0, top, moi };
+}
+async function mgdjApi(b, out) {
+  const jour = DAYKEY(), name = normPseudo(b.name); let p = null;
+  if (PSEUDO_RE.test(name) && b.token) { try { const q = await getPlayer(name); if (tokOk(q, b.token)) p = q; } catch {} }
+  const moiN = p && !isGuest(name) ? name : null;
+  if (b.op === "etat") { const r = await mgdjLit(jour, moiN); return out(200, { jour, ...r, joue: !!r.moi }); }
+  if (!moiN) return out(200, { invite: 1 });
+  if (b.op === "start") {
+    const r = await mgdjLit(jour, moiN); if (r.moi) return out(200, { jour, deja: 1, ...r });
+    const dgid = crypto.randomBytes(9).toString("base64url"); MGDJ_PARTIES.set(dgid, { name: moiN, jour, t0: Date.now() });
+    if (MGDJ_PARTIES.size > 3000) for (const [k, v] of MGDJ_PARTIES) if (Date.now() - v.t0 > 3600e3) MGDJ_PARTIES.delete(k);
+    statAdd("mgdj:ouvert"); return out(200, { jour, dgid });
+  }
+  if (b.op === "fin") {
+    const g = MGDJ_PARTIES.get(String(b.dgid || "")); if (!g || g.name !== moiN || g.jour !== jour) return out(200, { refus: "partie inconnue", jour, ...(await mgdjLit(jour, moiN)) });
+    MGDJ_PARTIES.delete(String(b.dgid)); const dur = (Date.now() - g.t0) / 1000;
+    const s = Math.max(0, Math.min(Math.round(Number(b.score) || 0), 3000, Math.round(dur * 45))), m = Math.max(0, Math.min(10, Math.round(Number(b.mots) || 0)));
+    const gr = String(b.grille || "").replace(/[^ovp]/g, "").slice(0, 10), d = JSON.stringify({ s, m, g: gr, t: Date.now() });
+    if (!REDIS) { const mm = MGDJ_MEM.get(jour) || new Map(); if (!mm.has(moiN)) mm.set(moiN, { s, m, g: gr, t: Date.now() }); MGDJ_MEM.set(jour, mm); if (MGDJ_MEM.size > 3) for (const k of [...MGDJ_MEM.keys()].sort().slice(0, MGDJ_MEM.size - 3)) MGDJ_MEM.delete(k); }
+    else { const ok = await redis(["HSETNX", "mgdj:" + jour + ":d", moiN, d]);
+      if (Number(ok) === 1) { await redis(["ZADD", "mgdj:" + jour, String(s + 0.5 * (1 - Math.min(1, dur / 3600))), moiN]); redis(["EXPIRE", "mgdj:" + jour, "259200"]).catch(() => {}); redis(["EXPIRE", "mgdj:" + jour + ":d", "259200"]).catch(() => {}); } }
+    statAdd("mgdj:fini"); return out(200, { jour, ...(await mgdjLit(jour, moiN)) });
+  }
+  return out(400, { error: "op" });
+}
 async function actApi(b, out) {
   const jeu = String(b.jeu || ""), cfg = ACT_JEUX[jeu]; if (!cfg) return out(400, { error: "jeu" });
   const name = normPseudo(b.name); let p = null;
@@ -1587,6 +1625,7 @@ async function api(req, res, route) {
   if (route === "ml") return mlApi(b, out, clientIp(req));
   if (route === "mlp") return mlpApi(b, out, clientIp(req));
   if (route === "act") return actApi(b, out);
+  if (route === "mgdj") { const kq = "mgdj:" + ip; if (locked(kq)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kq, 60, 60e3); return mgdjApi(b, out); }
   if (route === "bombe") return bombeApi(b, out, ip);
   if (route === "pushdiag") { DIAGP.push(new Date().toISOString().slice(11, 19) + " " + String(b.m || "").slice(0, 200)); if (DIAGP.length > 40) DIAGP.shift(); return out(200, { ok: true }); }   // DIAG TEMPORAIRE
   if (route === "push") { const kp = "push:" + ip; if (locked(kp)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kp, 20, 60e3); return PUSH.api(b, out); }
@@ -2183,7 +2222,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|pushdiag)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|pushdiag|mgdj)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // 06/12 : vrai visiteur = un navigateur qui exécute la page (les robots sans JavaScript ne passent pas ici), une fois par jour
   if (url.pathname === "/api/vu" && req.method === "POST") {
