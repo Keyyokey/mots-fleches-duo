@@ -2015,11 +2015,23 @@ function sendSkin(req, res, name, ext) {
   res.writeHead(200, { "content-type": ext === "jpg" ? "image/jpeg" : "image/" + ext, "content-length": buf.length, "cache-control": "public, max-age=86400" });
   res.end(req.method === "HEAD" ? undefined : buf);
 }
+const DERNIER = new Map();   // préfixe.ext → fichier haché actuel
+function dernierFichier(pre, ext) {
+  const k = pre + "." + ext; if (DERNIER.has(k)) return DERNIER.get(k);
+  let f = null; try { const re = new RegExp("^" + pre.replace(/[^a-z0-9-]/g, "") + "-[0-9a-f]{10}\\." + ext + "$"); f = fs.readdirSync(path.join(__dirname, "public", "d")).find(n => re.test(n)) || null; } catch (e) {}
+  DERNIER.set(k, f); return f;
+}
 function sendStatic(req, res, name) {
   // musique d'ambiance (mp3) : servie par morceaux (en-tête Range), indispensable pour Safari sur iPhone
   { const mm = name.match(/^(musique-[a-z]{3,20}-[0-9a-f]{10})\.mp3$/); if (mm) return sendAudio(req, res, name); }
   const m = name.match(/^([a-z0-9-]{3,60})\.(js|json|svg|css|woff2|webp|png)$/); if (!m) { res.writeHead(404); return res.end(); }
-  let p; try { p = page(path.join(__dirname, "public", "d", name), false); } catch { res.writeHead(404); return res.end(); }
+  let p; try { p = page(path.join(__dirname, "public", "d", name), false); } catch {
+    // 14/12 (Juvenal, iPhone) : une page ouverte avant une mise en ligne redemande l'ancien fichier (supprimé) → on sert la version actuelle du même fichier
+    const v = name.match(/^(.+)-[0-9a-f]{10}\.(js|css|webp|png|svg|json)$/), cur = v && dernierFichier(v[1], v[2]);
+    if (!cur) { res.writeHead(404); return res.end(); }
+    try { p = page(path.join(__dirname, "public", "d", cur), false); } catch { res.writeHead(404); return res.end(); }
+    return sendBody(req, res, p, STATIC[m[2]], "no-cache");
+  }
   sendBody(req, res, p, STATIC[m[2]], /-[0-9a-f]{10}\./.test(name) ? "public, max-age=31536000, immutable" : "public, max-age=3600");
 }
 const audioCache = new Map();

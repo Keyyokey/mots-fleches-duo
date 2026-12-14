@@ -192,7 +192,7 @@ module.exports = function (D) {
       const tous = x.joueurs.every(j => j.vu); if (tous || now - x.cree > 12e3) { x.etat = "jeu"; x.debut = now + COMPTE; if (x.mode === "seq") x.tItem = x.debut; }
     }
     if (x.etat !== "jeu" || now < x.debut) return;
-    for (const j of x.joueurs) if (!j.parti && j.vu && now - j.vu > 25e3 && !estConnecte(x.code, j.name)) j.parti = true;   // plus de nouvelles : parti
+    for (const j of x.joueurs) if (!j.parti && j.vu && now - j.vu > 60e3 && !estConnecte(x.code, j.name)) j.parti = true;   // plus de nouvelles depuis 60 s : parti (14/12 : 25 s coupait les parties sur iPhone dès que l'écran se mettait en veille)
     const actifs = x.joueurs.filter(j => !j.parti);
     if (actifs.length < (x.joueurs.length > 1 ? 2 : 1) && x.joueurs.length > 1) return termine(x, "seul");
     if (x.mode === "seq") {
