@@ -266,7 +266,7 @@ module.exports = function (D) {
 
   function vuePartie(x, moi) {
     avance(x); const now = Date.now();
-    const v = { code: x.code, jeu: x.jeu, nom: JEUX[x.jeu], niv: x.niv, etat: x.etat, mode: x.mode, joueurs: x.joueurs.map(j => ({ name: j.name, pts: j.pts, parti: j.parti, skin: (PRES.get(j.name) || {}).skin || "" })), now };
+    const v = { code: x.code, jeu: x.jeu, nom: JEUX[x.jeu], niv: x.niv, etat: x.etat, mode: x.mode, joueurs: x.joueurs.map(j => ({ name: j.name, pts: j.pts, parti: j.parti, absent: !j.parti && x.etat !== "fin" && !!j.vu && now - j.vu > 9e3 && !estConnecte(x.code, j.name), skin: (PRES.get(j.name) || {}).skin || "" })), now };   // 14/12 : absent = connexion perdue, on l'attend encore
     if (x.etat === "jeu") v.depart = Math.max(0, x.debut - now);
     if (x.mode === "seq") {
       v.n = x.items.length; v.i = x.i;
