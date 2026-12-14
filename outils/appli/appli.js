@@ -60,6 +60,7 @@
     choix: () => joue("pop", () => ton(1180, .05, "triangle", .04), .3, 1.25),                            // case choisie (mots fléchés)
     tic: () => joue("tic", () => ton(1500, .04, "sine", .06), .8),                                           // dernières secondes
     ok: () => joue("mot", () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { ton(f, .5, "sine", .12, i * .08) })),   // mot trouvé
+    fauxDoux: () => joue("efface", () => ton(300, .08, "sine", .03), .3),   // 14/12 (Juvenal) : Pays mystère, lettre refusée = un petit bruit sourd très doux à la place du buzzer
     faux: () => joue("faux", () => { ton(233, .16, "triangle", .1); ton(220, .2, "triangle", .1, .09) }, .8),
     perdu: () => joue("perdu", () => [659.25, 587.33, 523.25, 392].forEach((f, i) => { ton(f, .6, "triangle", .09, i * .14) })),
     // 12/12 (Juvenal : « un son sympa à chaque bonne lettre, un autre plus calme et plus terne quand ce n'est pas bon ») — Mot du jour, Mot libre

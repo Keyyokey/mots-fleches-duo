@@ -198,7 +198,7 @@
     const fini = c.find(p => p.k === m); if (fini) return finManche(fini);   // le mot formé est un pays entier
     phase = "attente"; peint(); setTimeout(() => C && P && !P.fini && tour(1 - qui), reduit ? 150 : 600);
   }
-  function refus() { const e = $("#pyMot"); e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); }
+  function refus() { const e = $("#pyMot"); e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); if (C.SONS.fauxDoux) C.SONS.fauxDoux(); else if (C.SONS.faux) C.SONS.faux(); }
   // la lettre posée part de l'avatar de son auteur et atterrit dans le mot
   function vole(qui) {
     if (qui === 2) return; const t = $$("#pyMot .grp > span:not(.vide):not(.auto)").pop(), av = $(qui === 0 ? "#pyMoi .py-tete" : "#pyAdv .py-tete"); if (!t || !av) return;
