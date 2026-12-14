@@ -143,7 +143,7 @@
     $("#finPop").src = sc > 0 ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp";
     $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo dans l'appli (Profil) pour gagner des points au classement.";
     if (sc > 0 && window.FX) FX.spectacle(nouveau ? 7 : 4);
-    ouvre("fin"); if (nouveau && sc > 0) SON.victoire(); else if (CFG.finBuzzer) SON.buzzer(); else SON.fin();   // 07/12 : Vrai ou faux sans record = buzzer de fin
+    ouvre("fin"); if (nouveau && sc > 0) SON.victoire(); else SON.fin();   // 14/12 (Juvenal) : plus aucun buzzer de fin de partie
     if (!ME) return;
     // la partie doit avoir été ouverte au serveur ; on attend un instant si la réponse de départ n'est pas encore arrivée
     for (let i = 0; i < 20 && !GID; i++) await new Promise(r => setTimeout(r, 150));
