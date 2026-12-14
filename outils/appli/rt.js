@@ -124,8 +124,9 @@
   document.head.appendChild(css);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", peintIcones); else peintIcones();
   function fen() { let v = $("#rtVoile"); if (!v) { v = document.createElement("div"); v.id = "rtVoile"; v.className = "rt-voile"; v.hidden = true; v.innerHTML = '<div class="rt-f" role="dialog" aria-modal="true"></div>'; document.body.appendChild(v); } return v; }
-  function ouvre(html) { const v = fen(); v.firstChild.innerHTML = html; v.hidden = false; return v.firstChild; }
-  function ferme() { const v = $("#rtVoile"); if (v) v.hidden = true; FEN = null; }
+  function ouvre(html) { const v = fen(); if (v.nextElementSibling) document.body.appendChild(v); v.firstChild.innerHTML = html; v.hidden = false; return v.firstChild; }   // 14/12 : toujours au-dessus de l'écran de fin
+  function ferme() { const v = $("#rtVoile"); if (v) v.hidden = true; const ap = FEN && FEN.apres; FEN = null; return ap; }
+  const termine = msg => { const ap = ferme(); toast(msg); if (ap) ap(); };   // 14/12 : défi sans suite → on revient à l'écran de fin
   let FEN = null;   // fenêtre affichée : { type: "invit"|"attente"|"defi"|"choix", id }
   function toast(t) { let e = $("#rtToast"); if (!e) { e = document.createElement("div"); e.id = "rtToast"; e.className = "rt-toast"; e.setAttribute("role", "status"); document.body.appendChild(e); } e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 3200); }
   RT.toast = toast;
@@ -159,7 +160,7 @@
     // 2. mon défi envoyé : suivi des réponses
     const d = r.defis[0];
     if (FEN && FEN.type === "defi" && d && d.id === FEN.id) peintDefi(d);
-    if (FEN && FEN.type === "defi" && (!d || d.id !== FEN.id)) ferme();
+    if (FEN && FEN.type === "defi" && (!d || d.id !== FEN.id)) termine("Le défi n'est plus valable.");
     // 3. invitation reçue
     const acc = SS.get("rt-accepte");
     if (acc && FEN && FEN.type === "attente" && !r.invits.some(x => x.id === acc)) { /* on attend le lancement */ }
@@ -173,14 +174,14 @@
     const neuf = !FEN || FEN.id !== inv.id; if (neuf) ding();
     FEN = { type: "invit", id: inv.id };
     const autres = inv.a.length > 1 ? "<p>Avec aussi : " + esc(inv.a.join(", ")) + "</p>" : "";
-    const f = ouvre('<div class="rt-tete">' + av(inv.de, "", 64) + '<h2>Un défi pour toi' + N + '!</h2></div><p><b>' + esc(inv.de) + "</b> te défie à <b>" + esc(inv.nom) + "</b> (" + esc(NIVN[inv.niv] || inv.niv) + ")</p>" + autres +
-      '<div class="rt-temps"><i id="rtT" style="transform:scaleX(' + Math.min(1, inv.reste / 75) + ')"></i></div><button class="rt-b j" id="rtOui" type="button">Accepter le défi</button><button class="rt-b" id="rtNon" type="button">Refuser</button>');
+    const f = ouvre('<div class="rt-tete">' + av(inv.de, "", 64) + '<h2>' + (inv.rev ? "Revanche" + N + "?" : "Un défi pour toi" + N + "!") + '</h2></div><p><b>' + esc(inv.de) + "</b> " + (inv.rev ? "veut sa revanche à" : "te défie à") + " <b>" + esc(inv.nom) + "</b> (" + esc(NIVN[inv.niv] || inv.niv) + ")</p>" + autres +
+      '<div class="rt-temps"><i id="rtT" style="transform:scaleX(' + Math.min(1, inv.reste / 75) + ')"></i></div><button class="rt-b j" id="rtOui" type="button">' + (inv.rev ? "On rejoue" + N + "!" : "Accepter le défi") + '</button><button class="rt-b" id="rtNon" type="button">' + (inv.rev ? "Pas maintenant" : "Refuser") + '</button>');
     f.querySelector("#rtOui").onclick = () => repond(inv, true); f.querySelector("#rtNon").onclick = () => repond(inv, false);
   }
   async function repond(inv, ok) {
     marque("inv" + inv.id);
     try { await api("sal", { op: "repond", id: inv.id, ok }); } catch (e) { toast(e.message); ferme(); return; }
-    if (!ok) { ferme(); toast("Défi refusé."); return; }
+    if (!ok) { ferme(); toast(inv.rev ? "Revanche refusée." : "Défi refusé."); return; }
     SS.set("rt-accepte", inv.id); FEN = { type: "attente", id: inv.id };
     ouvre('<div class="rt-tete">' + av(inv.de, "", 56) + '<h2>Défi accepté' + N + '!</h2></div><p>La partie de <b>' + esc(inv.nom) + "</b> démarre dès que tout le monde a répondu…</p><button class=\"rt-l\" id=\"rtAnn\" type=\"button\">Fermer</button>").querySelector("#rtAnn").onclick = () => { SS.set("rt-accepte", ""); ferme(); };
     tic(true);
@@ -212,16 +213,19 @@
   // ---------- mon défi envoyé : qui a accepté ----------
   function peintDefi(d) {
     if (d.etat === "lance") return;
-    if (d.etat === "annule" || d.etat === "expire") { ferme(); toast(d.etat === "expire" ? "Personne n'a répondu à temps." : "Défi annulé."); return; }
+    if (d.etat === "annule" || d.etat === "expire") return termine(d.etat === "expire" ? (d.rev ? "Pas de réponse à ta revanche." : "Personne n'a répondu à temps.") : "Défi annulé.");
     const oui = d.a.filter(n => d.rep[n] === true), tous = d.a.every(n => d.rep[n] !== undefined);
-    if (tous && !oui.length) { ferme(); toast("Défi refusé par tout le monde."); return; }
-    const f = ouvre("<h2>Défi envoyé" + N + "!</h2><p><b>" + esc(d.nom) + "</b> (" + esc(NIVN[d.niv] || "") + ") : la partie démarre dès que tout le monde a répondu.</p>" +
+    if (tous && !oui.length) return termine(d.rev ? (d.a.length > 1 ? "Personne ne veut de revanche cette fois." : d.a[0] + " ne veut pas de revanche cette fois.") : "Défi refusé par tout le monde.");
+    const f = ouvre("<h2>" + (d.rev ? "Revanche proposée" : "Défi envoyé") + N + "!</h2><p><b>" + esc(d.nom) + "</b> (" + esc(NIVN[d.niv] || "") + ") : la partie démarre dès que tout le monde a répondu.</p>" +
       '<div class="rt-qui">' + d.a.map(n => '<div class="rt-x">' + av(n, "", 36) + '<span class="n"><b>' + esc(n) + '</b></span><span class="rt-etat ' + (d.rep[n] === true ? "ok" : d.rep[n] === false ? "ko" : "") + '">' + (d.rep[n] === true ? "Accepte" : d.rep[n] === false ? "Refuse" : "Réfléchit…") + "</span></div>").join("") + "</div>" +
       '<div class="rt-temps"><i style="transform:scaleX(' + Math.min(1, d.reste / 75) + ')"></i></div>' +
       '<button class="rt-b j" id="rtLance" type="button"' + (oui.length ? "" : " disabled") + ">Lancer maintenant" + (oui.length ? " avec " + esc(oui.join(", ")) : "") + '</button><button class="rt-l" id="rtAnn" type="button">Annuler le défi</button>');
     f.querySelector("#rtLance").onclick = async () => { try { await api("sal", { op: "lance", id: d.id }); tic(true); } catch (e) { toast(e.message); } };
-    f.querySelector("#rtAnn").onclick = async () => { try { await api("sal", { op: "annule", id: d.id }); } catch (e) {} ferme(); };
+    f.querySelector("#rtAnn").onclick = async () => { try { await api("sal", { op: "annule", id: d.id }); } catch (e) {} const ap = ferme(); if (ap) ap(); };
   }
+  // 14/12 (Juvenal) : revanche depuis l'écran de fin → on suit les réponses comme un défi ; sans suite, on revient à l'écran de fin
+  RT.suivre = (d, apres) => { if (d.etat === "lance") return tic(true); FEN = { type: "defi", id: d.id, apres }; peintDefi(d); tic(true); };
+  RT.attendre = (d, apres) => { SS.set("rt-accepte", d.id); FEN = { type: "attente", id: d.id, apres }; ouvre('<div class="rt-tete">' + av(d.de, "", 56) + '<h2>On rejoue' + N + '!</h2></div><p>' + esc(d.de) + " voulait aussi sa revanche : la partie de <b>" + esc(d.nom) + "</b> démarre…</p>"); tic(true); };
 
   // ---------- aller dans la partie ----------
   RT.url = go => go.jeu === "vf" ? "/vraifaux#partie/" + go.code : go.jeu === "tm" ? "/tranche#partie/" + go.code : go.jeu === "ml" ? "/appli#course/" + go.code : "/appli#partie/" + go.jeu + "/" + go.code;

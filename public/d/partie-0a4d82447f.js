@@ -72,10 +72,12 @@
       (v.pourquoi === "seul" ? "<p>Les autres joueurs sont partis.</p>" : v.pourquoi === "temps" ? "<p>Temps écoulé.</p>" : "") +
       '<div class="cl">' + tri.map((j, k) => '<div class="' + (j.name === v.gagnant ? "g" : "") + '"><span class="r">' + (k + 1) + "</span>" + RT.av(j.name, j.skin, 36) + '<span class="nm">' + esc(j.name === m ? "Toi" : j.name) + (j.parti ? " (parti)" : "") + '</span><span class="pt">' + j.pts + "</span></div>").join("") + "</div>" +
       '<p id="paGain">' + (v.gains && v.gains[m] ? "<b>+" + RT.nb(v.gains[m]) + N + "pts</b> au classement" : "") + "</p>" +
-      '<button class="rt-b j" id="paRev2" type="button">Revanche</button><button class="rt-b" id="paAcc" type="button">Accueil</button></div>';
+      '<button class="rt-b j" id="paRev2" type="button">' + (v.joueurs.some(j => j.name !== m && !j.parti) ? "Revanche" : "Nouvelle partie") + '</button><button class="rt-b" id="paAcc" type="button">Accueil</button></div>';
     $("#paRev2").onclick = async () => {
       const autres = v.joueurs.filter(j => j.name !== m && !j.parti).map(j => j.name); if (!autres.length) { v2.hidden = true; return RT.choisir(v.jeu, v.niv); }
-      try { await RT.api("sal", { op: "defie", salon: RT.salon(), a: autres, jeu: v.jeu, niv: v.niv }); v2.hidden = true; RT.maj(); RT.toast("Revanche proposée à " + autres.join(", ") + "."); } catch (e) { RT.toast(e.message); }
+      const b2 = $("#paRev2"); b2.disabled = true;   // 14/12 (Juvenal) : on suit les réponses ; refus ou pas de réponse → retour à cet écran
+      try { const r = await RT.api("sal", { op: "defie", salon: RT.salon(), a: autres, jeu: v.jeu, niv: v.niv, rev: true }); v2.hidden = true; const retour = () => { v2.hidden = false; b2.disabled = false; };
+        if (r.croise) RT.attendre(r.defi, retour); else RT.suivre(r.defi, retour); } catch (e) { b2.disabled = false; RT.toast(e.message); }
     };
     $("#paAcc").onclick = () => { v2.hidden = true; if (P.cb.accueil) P.cb.accueil(); else location.href = "/appli"; };
   }

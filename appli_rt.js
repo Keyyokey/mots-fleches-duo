@@ -52,7 +52,7 @@ module.exports = function (D) {
     for (const [k, x] of PRES) if (now - x.t > 10 * 60e3) PRES.delete(k);
   }
   setInterval(nettoie, 30e3).unref();
-  const vueDefi = (d, moi) => ({ id: d.id, de: d.de, a: d.a, jeu: d.jeu, nom: JEUX[d.jeu], niv: d.niv, rep: d.rep, etat: d.etat, reste: Math.max(0, Math.round((d.t + DEFI_TTL - Date.now()) / 1000)), go: d.go && (d.go.joueurs.includes(moi) ? d.go : null) });
+  const vueDefi = (d, moi) => ({ id: d.id, de: d.de, a: d.a, jeu: d.jeu, nom: JEUX[d.jeu], niv: d.niv, rev: !!d.rev, rep: d.rep, etat: d.etat, reste: Math.max(0, Math.round((d.t + DEFI_TTL - Date.now()) / 1000)), go: d.go && (d.go.joueurs.includes(moi) ? d.go : null) });
   function expire(d) { if (d.etat === "attente" && Date.now() - d.t > DEFI_TTL) { d.etat = "expire"; } return d; }
 
   async function salonMembres(salon, name) {
@@ -97,9 +97,15 @@ module.exports = function (D) {
       const a = [...new Set((Array.isArray(b.a) ? b.a : []).map(normPseudo))].filter(n => n !== name && m.members[n]);
       if (!a.length) return out(400, { error: "qui", msg: "Choisis au moins un joueur à défier." });
       if (a.length + 1 > MAXJ[jeu]) return out(400, { error: "trop", msg: JEUX[jeu] + " : " + MAXJ[jeu] + " joueurs au plus." });
+      // 14/12 (Juvenal) : défis croisés (les deux joueurs touchent « Revanche » en même temps) → le mien vaut acceptation du sien
+      for (const x of DEFIS.values()) { expire(x);
+        if (x.etat === "attente" && x.jeu === jeu && a.includes(x.de) && x.a.includes(name) && x.rep[name] === undefined) {
+          x.rep[name] = true; if (x.a.every(n => x.rep[n] !== undefined) && x.a.some(n => x.rep[n])) lance(x);
+          return out(200, { defi: vueDefi(x, name), croise: true, msg: x.de + " voulait aussi jouer : c'est parti" + "\u00a0!" });
+        } }
       for (const d of DEFIS.values()) if (d.de === name && d.etat === "attente") d.etat = "annule";   // un seul défi en attente à la fois
       const niv = ["facile", "normal", "difficile"].includes(b.niv) ? b.niv : "normal";
-      const d = { id: crypto.randomBytes(6).toString("base64url"), de: name, a, jeu, niv, salon: m.id, t: now, rep: {}, etat: "attente" };
+      const d = { id: crypto.randomBytes(6).toString("base64url"), de: name, a, jeu, niv, salon: m.id, t: now, rep: {}, etat: "attente", rev: !!b.rev };
       DEFIS.set(d.id, d); statAdd("defi:" + jeu);
       return out(200, { defi: vueDefi(d, name) });
     }
