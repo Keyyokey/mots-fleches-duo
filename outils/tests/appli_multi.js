@@ -11,14 +11,12 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   const J = {}; for (const k of ["A", "B"]) { const r = await api("create", { name: ("M" + Math.floor(Math.random() * 90000 + 10000) + k).slice(0, 7), pin: "2468" }); J[k] = { name: r.name, token: r.token }; }
   const s = await api("screate", { ...J.A, sname: "Famille " + J.A.name }); const S = s.salon;
   const mk = async me => { const c = await br.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.route(/fonts\./, r => r.abort()); await p.goto(U + "/appli"); await p.evaluate(([m, sc]) => { localStorage.setItem("fl-me", JSON.stringify(m)); localStorage.setItem("mp-appli-salon", sc); }, [me, S.code]); await p.goto(U + "/mentions-legales"); await p.goto(U + "/appli#salon"); await sleep(1500); return p; };
-  // B demande à entrer par le lien d'invitation, A accepte dans l'onglet Salon
+  // 14/12 : B entre directement par le lien d'invitation (plus de validation par A)
   const b = await mk(J.B); await b.evaluate(() => localStorage.setItem("mp-appli-salon", ""));
   await b.goto(U + "/mentions-legales"); await b.goto(U + "/appli#rejoindre/" + S.acode + "/" + encodeURIComponent(S.name)); await sleep(1500);
-  ok(await b.isVisible("#fenSalon") && (await b.inputValue("#fsCode")) === S.acode, "lien d'invitation : le formulaire « Rejoindre un salon » est rempli");
-  await b.click("#fsGo"); await sleep(800);
+  ok(!(await b.isVisible("#fenSalon")) && (await b.textContent("#salonCorps")).includes(S.name), "lien d'invitation : B entre directement, sans formulaire ni validation");
   const a = await mk(J.A); await sleep(800);
-  ok(await a.isVisible('#salonCorps [data-ok="' + J.B.name + '"]'), "A voit la demande d'entrée de B dans l'onglet Salon");
-  await a.click('#salonCorps [data-ok="' + J.B.name + '"]'); await sleep(1500);
+  ok(await a.isVisible("#sCode"), "A voit le bouton « Changer le lien »");
   await b.evaluate(sc => localStorage.setItem("mp-appli-salon", sc), S.code); await b.goto(U + "/mentions-legales"); await b.goto(U + "/appli#salon"); await sleep(2500); await a.click("#nav [data-v=accueil]"); await a.click("#nav [data-v=salon]"); await sleep(4800);
   ok(await a.isVisible('#salonCorps [data-d="' + J.B.name + '"]'), "Salon : B apparaît connecté, avec un bouton Défier"); await shot(a, "1_salon");
   // A défie B à Magnético

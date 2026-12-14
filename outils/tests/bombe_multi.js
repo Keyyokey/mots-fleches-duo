@@ -14,11 +14,9 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   // B demande à entrer par le lien d'invitation, A accepte dans l'onglet Salon
   const b = await mk(J.B); await b.evaluate(() => localStorage.setItem("mp-appli-salon", ""));
   await b.goto(U + "/mentions-legales"); await b.goto(U + "/appli#rejoindre/" + S.acode + "/" + encodeURIComponent(S.name)); await sleep(1500);
-  ok(await b.isVisible("#fenSalon") && (await b.inputValue("#fsCode")) === S.acode, "lien d'invitation : le formulaire « Rejoindre un salon » est rempli");
-  await b.click("#fsGo"); await sleep(800);
+  ok(!(await b.isVisible("#fenSalon")), "lien d'invitation : B entre directement, sans formulaire");
+  // 14/12 : le lien fait entrer directement
   const a = await mk(J.A); await sleep(800);
-  ok(await a.isVisible('#salonCorps [data-ok="' + J.B.name + '"]'), "A voit la demande d'entrée de B dans l'onglet Salon");
-  await a.click('#salonCorps [data-ok="' + J.B.name + '"]'); await sleep(1500);
   await b.evaluate(sc => localStorage.setItem("mp-appli-salon", sc), S.code); await b.goto(U + "/mentions-legales"); await b.goto(U + "/appli#salon"); await sleep(2500); await a.click("#nav [data-v=accueil]"); await a.click("#nav [data-v=salon]"); await sleep(4800);
   const d = await api("sal", { ...J.A, op: "defie", salon: S.code, a: [J.B.name], jeu: "bm", niv: "facile" });
   ok(d.defi && d.defi.nom === "Bombe à mots", "défi Bombe à mots envoyé");

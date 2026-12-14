@@ -512,13 +512,11 @@ async function salonApi(route, name, p, b, ip, out, bad) {
       }
       fails.delete("sj:" + name);
       if (m.members[name]) { addMember(m, name, p); savePlayer(name); return out(200, { already: true, msg: "Tu as déjà accès à ce salon.", salon: { code: m.id, name: m.name }, salons: await salonList(name, p) }); }
-      // 26/11 : le nom et le code ne suffisent plus — le responsable accepte ou refuse depuis sa boîte (un code qui circule ne fait entrer personne)
-      m.pend = m.pend || {};
-      if (m.pend[name]) return out(200, { pending: true, msg: "Demande déjà envoyée : le responsable va te répondre.", salons: await salonList(name, p) });
-      if (Object.keys(m.pend).length >= 30) return out(429, { error: "trop", msg: "Trop de demandes en attente pour ce salon. Réessaie plus tard." });
-      m.pend[name] = Date.now(); saveAcc(m);
-      await LOBBY.boxAdd(m.owner, { kind: "dem", salon: m.id, sname: m.name, from: name });
-      return out(200, { pending: true, msg: "Demande envoyée au responsable de « " + m.name + " ». Dès qu'il accepte, le salon apparaît dans ton onglet Salon.", salons: await salonList(name, p) });
+      // 14/12 (Juvenal) : entrée directe avec le lien d'invitation (ou le nom + le code) ; si le lien a trop circulé, le responsable change le code
+      if (Object.keys(m.members).length >= 100) return out(429, { error: "trop", msg: "Ce salon est complet (100 joueurs)." });
+      if (m.pend && m.pend[name]) { delete m.pend[name]; await LOBBY.boxDel(m.owner, x => x.kind === "dem" && x.salon === m.id && x.from === name); }
+      addMember(m, name, p); saveAcc(m); savePlayer(name);
+      return out(200, { joined: true, msg: "Bienvenue dans le salon « " + m.name + " » !", salon: { code: m.id, name: m.name }, salons: await salonList(name, p) });
     }
     // un membre quitte un salon : il n'en est plus membre (pour revenir : nom + code d'accès, ou lien du responsable)
     if (route === "sleave") {

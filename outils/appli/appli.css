@@ -4270,3 +4270,6 @@ body.plein #v-ml .zone {
 .jeu-mg .mg-champ.tension { animation: mgTension 0.6s ease-in-out infinite; }
 @keyframes mgTension { 0%, 100% { box-shadow: inset 0 0 0 2px rgba(255, 107, 107, 0.35), inset 0 0 24px rgba(255, 107, 107, 0.15); } 50% { box-shadow: inset 0 0 0 3px rgba(255, 107, 107, 0.85), inset 0 0 42px rgba(255, 107, 107, 0.35); } }
 @media (prefers-reduced-motion: reduce) { .jeu-mg .mg-champ.tension { animation: none; box-shadow: inset 0 0 0 3px rgba(255, 107, 107, 0.7); } }
+
+/* 14/12 (Juvenal) : salon, lien discret pour changer le lien d'invitation */
+.sl-inv .lien-bas { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--muet, #8a7fa3); font: inherit; font-size: 0.85rem; text-decoration: underline; cursor: pointer; padding: 6px; }

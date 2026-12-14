@@ -11,9 +11,8 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   const s = await api("screate", { ...J.A, sname: "Famille " + J.A.name }); const S = s.salon;
   await api("sal", { ...J.B, op: "pres" });
   const mk = async (me, sc) => { const c = await br.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.route(/fonts\./, r => r.abort()); await p.goto(U + "/appli"); await p.evaluate(([m, x]) => { localStorage.setItem("fl-me", JSON.stringify(m)); localStorage.setItem("mp-appli-salon", x); }, [me, sc]); await p.goto(U + "/mentions-legales"); await p.goto(U + "/appli#salon"); await sleep(1500); return p; };
-  const b = await mk(J.B, ""); await b.goto(U + "/mentions-legales"); await b.goto(U + "/appli#rejoindre/" + S.acode + "/" + encodeURIComponent(S.name)); await sleep(1500); await b.click("#fsGo"); await sleep(800);
+  const b = await mk(J.B, ""); await b.goto(U + "/mentions-legales"); await b.goto(U + "/appli#rejoindre/" + S.acode + "/" + encodeURIComponent(S.name)); await sleep(1500); // 14/12 : le lien fait entrer directement
   const a = await mk(J.A, S.code); await sleep(800);
-  await a.click('#salonCorps [data-ok="' + J.B.name + '"]'); await sleep(1500);
   await b.evaluate(sc => localStorage.setItem("mp-appli-salon", sc), S.code); await b.goto(U + "/mentions-legales"); await b.goto(U + "/appli#salon"); await sleep(2500); await a.click("#nav [data-v=accueil]"); await a.click("#nav [data-v=salon]"); await sleep(4800);
   // le choix du jeu dans l'onglet Salon propose Pays mystère
   await a.click('#salonCorps [data-d="' + J.B.name + '"]'); await sleep(400);
