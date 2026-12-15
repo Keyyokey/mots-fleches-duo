@@ -140,7 +140,7 @@
         const b = cv.getBoundingClientRect(), px = Math.max(0, Math.min(b.width, x * b.width / W)), py = Math.max(0, Math.min(b.height, y * b.height / H));
         pc.style.transform = "translate(" + px + "px," + py + "px) rotate(" + (q * 720) + "deg)";
         if (!reduit && Math.random() < 0.45 && x > 0 && x < W && y > 0 && y < H) copeau(px, py);
-        if (t > son) { son = t + 120; if (C.SONS.touche) C.SONS.touche(); }
+        // 15/12 (Juvenal) : plus aucun son pendant le grattage de la carte (le « gommage » répété était désagréable)
         if (q < 1) return requestAnimationFrame(pas);
         pc.classList.add("part"); setTimeout(() => pc.remove(), 250); ok();
       };
@@ -198,7 +198,7 @@
     const fini = c.find(p => p.k === m); if (fini) return finManche(fini);   // le mot formé est un pays entier
     phase = "attente"; peint(); setTimeout(() => C && P && !P.fini && tour(1 - qui), reduit ? 150 : 600);
   }
-  function refus() { const e = $("#pyMot"); e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); if (C.SONS.fauxDoux) C.SONS.fauxDoux(); else if (C.SONS.faux) C.SONS.faux(); }
+  function refus() { const e = $("#pyMot"); e.classList.remove("ko"); void e.offsetWidth; e.classList.add("ko"); if (window.BRUIT && BRUIT.cercle) { BRUIT.cercle(); try { navigator.vibrate && navigator.vibrate(30); } catch (x) {} } }   // 15/12 (Juvenal) : aucun son, seulement vibration et cercle rouge
   // la lettre posée part de l'avatar de son auteur et atterrit dans le mot
   function vole(qui) {
     if (qui === 2) return; const t = $$("#pyMot .grp > span:not(.vide):not(.auto)").pop(), av = $(qui === 0 ? "#pyMoi .py-tete" : "#pyAdv .py-tete"); if (!t || !av) return;
