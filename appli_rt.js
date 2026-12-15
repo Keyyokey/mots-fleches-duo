@@ -6,13 +6,13 @@
 // 3. Parties à plusieurs, moteur commun « le plus rapide gagne le point » : Vrai ou faux, Tranche-mots, Magnético (manches
 //    l'une après l'autre : dès qu'un joueur trouve, tout le monde passe à la suivante), Mots mêlés et Mots fléchés (une grille
 //    commune : le premier qui trouve un mot le prend). Le serveur garde les réponses et vérifie chaque coup.
-// Tout vit en mémoire (une partie dure quelques minutes) ; un redémarrage du serveur arrête les parties en cours.
+// Les parties vivent en mémoire et sont recopiées dans Upstash (15/12) : après un redémarrage du serveur, elles reprennent.
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto");
 const MELES = require("./outils/appli/meles_gen.js"), FLECHES = require("./outils/appli/fleches_mots.js");
 
 module.exports = function (D) {
-  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY, creeCourse, send, bombe } = D;
+  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY, creeCourse, send, bombe, redis, REDIS } = D;
   const DIR = path.join(__dirname, "public", "d");
   const fichier = prefixe => { const f = fs.readdirSync(DIR).filter(x => x.startsWith(prefixe) && /-[0-9a-f]{10}\.js$/.test(x)).sort(); return f.length ? path.join(DIR, f[f.length - 1]) : null; };
   const charge = (f, cle) => { const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(f, "utf8"), sb); return sb.window[cle]; };
@@ -181,7 +181,7 @@ module.exports = function (D) {
     } else if (jeu === "py") {   // 06/12 : Pays mystère à deux, au tour par tour (20 s par lettre, 5 pays)
       x.mode = "pays"; x.premier = Math.floor(R() * noms.length); x.manche = 0; x.mot = []; x.bilan = []; x.nFaux = 0; x.faux = null; x.rev = null; x.gagnes = {};
     }
-    PARTIES.set(x.code, x); statAdd(CLE_JEU[jeu] + ":ouverte-multi");
+    PARTIES.set(x.code, x); sauve(x); statAdd(CLE_JEU[jeu] + ":ouverte-multi");
     return x;
   }
 
@@ -292,8 +292,9 @@ module.exports = function (D) {
 
   async function partieApi(b, out) {
     const moi = await qui(b); if (!moi) return out(401, { error: "auth", msg: "Choisis d'abord ton pseudo (onglet Profil)." });
-    const x = PARTIES.get(String(b.code || "").toUpperCase()); if (!x) return out(404, { error: "partie", msg: "Cette partie n'existe plus." });
+    const x = await retrouve(b.code); if (!x) return out(404, { error: "partie", msg: "Cette partie n'existe plus." });
     const j = x.joueurs.find(y => y.name === moi.name); if (!j) return out(403, { error: "partie", msg: "Tu ne fais pas partie de cette partie." });
+    sauve(x);   // 15/12 : recopie différée (1,5 s), donc après le coup joué
     const op = String(b.op || "etat"); j.vu = Date.now();
     if (op !== "quitte" && j.parti && !j.quitte && x.etat !== "fin") j.parti = false;   // revenu (après une actualisation de la page)
     if (op === "quitte") { j.parti = true; j.quitte = true; avance(x); pousse(x); return out(200, vuePartie(x, moi.name)); }
@@ -367,13 +368,24 @@ module.exports = function (D) {
   // compte à rebours, mot pris…), le serveur pousse l'état à tout le monde, sans attendre la prochaine interrogation.
   const ABOS = new Map();   // code → Set(ws)
   const cle = x => [x.etat, x.i, x.revele ? x.revele.i : -1, x.debut > Date.now() ? 1 : 0, x.joueurs.map(j => j.pts + (j.parti ? "p" : "")).join(","), Object.keys(x.gagnes || {}).length, x.syl || "", x.utilises ? x.utilises.length : 0, x.nExplo || 0, x.explo ? 1 : 0, x.tape ? x.tape.t : "", x.manche || 0, x.mot ? x.mot.length : 0, x.nFaux || 0, x.rev ? 1 + x.rev.prets.length : 0].join("|");
+  // 15/12 (Juvenal) : chaque partie est recopiée dans Upstash (au plus toutes les 1,5 s) ; après un redémarrage, elle est relue au premier appel
+  const ASAUVER = new Set(); let tSauve = null;
+  function sauve(x) { if (!REDIS || !redis) return; ASAUVER.add(x.code); if (tSauve) return;
+    tSauve = setTimeout(async () => { tSauve = null; const l = [...ASAUVER]; ASAUVER.clear();
+      for (const c of l) { const y = PARTIES.get(c); if (!y) continue; try { const { cle: _c, ...o } = y; await redis(["SET", "ptx:" + c, JSON.stringify(o), "EX", "7200"]); } catch (e) {} } }, 1500); }
+  async function retrouve(code) {
+    code = String(code || "").toUpperCase(); let x = PARTIES.get(code); if (x || !REDIS || !redis || !/^[A-Z]{6}$/.test(code)) return x;
+    try { const s = await redis(["GET", "ptx:" + code]); if (!s) return null; x = PARTIES.get(code) || JSON.parse(s); } catch (e) { return null; }
+    if (!PARTIES.has(code)) { const now = Date.now(); for (const j of x.joueurs) if (!j.quitte) { j.vu = now; j.parti = false; } PARTIES.set(code, x); statAdd("appli:partie:reprise"); }   // le temps du redémarrage ne compte pas comme une absence
+    return PARTIES.get(code);
+  }
   function pousse(x) {
-    x.cle = cle(x); const l = ABOS.get(x.code); if (!l || !send) return;
+    x.cle = cle(x); sauve(x); const l = ABOS.get(x.code); if (!l || !send) return;
     for (const ws of l) { if (ws.readyState !== 1) { l.delete(ws); continue; } try { send(ws, { t: "pt", v: vuePartie(x, ws.ptNom) }); } catch (e) {} }
   }
   const estConnecte = (code, nom) => { const l = ABOS.get(code); if (!l) return false; for (const ws of l) if (ws.readyState === 1 && ws.ptNom === nom) return true; return false; };
   async function wsSub(ws, m) {
-    const moi = await qui(m); const x = moi && PARTIES.get(String(m.code || "").toUpperCase()); if (!x || !x.joueurs.some(j => j.name === moi.name)) return;
+    const moi = await qui(m); const x = moi && await retrouve(m.code); if (!x || !x.joueurs.some(j => j.name === moi.name)) return;
     ws.ptNom = moi.name; const l = ABOS.get(x.code) || new Set(); l.add(ws); ABOS.set(x.code, l);
     const j = x.joueurs.find(y => y.name === moi.name); j.vu = Date.now(); if (j.parti && !j.quitte && x.etat !== "fin") j.parti = false; avance(x); pousse(x);
   }
