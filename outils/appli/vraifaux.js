@@ -59,7 +59,7 @@
   // Une mauvaise réponse bloque le joueur jusqu'au mot suivant. Si tout le monde se trompe (ou le temps passe), personne ne marque.
   function joueMulti(code, bande, fini) {
     G = { multi: true, i: -1, attente: true, score: 0 }; $("#combo").textContent = ""; $("#mot").textContent = "…"; $("#cor").textContent = "";
-    PARTIE.ouvre(code, { bande, ou: "vf", buzzer: true,
+    PARTIE.ouvre(code, { bande, ou: "vf",
       manche(item, i, v) {
         G.i = i; G.attente = false; G.rate = false; G.cur = { t0: performance.now() - (v.depuis || 0), duree: v.duree || 7000 };
         const carte = $("#carte"); carte.className = "vf-carte entre"; $("#verdict").className = "vf-verdict"; $("#mot").textContent = item.montre; $("#cor").textContent = "";

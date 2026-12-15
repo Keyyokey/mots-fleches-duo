@@ -30,8 +30,7 @@
     app: () => vrai("app", () => {}, 0.45),   // 30/11 : une bulle apparaît (Tranche-mots)
     bon: () => vrai("bon", () => { bip(660, 0.09, "triangle", 0.14); setTimeout(() => bip(990, 0.12, "triangle", 0.12), 70); }),
     mot: () => vrai("mot", () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => bip(f, 0.14, "triangle", 0.12), i * 80))),
-    faux: () => vrai("faux", () => bip(300, 0.2, "sine", 0.06, 210), 1),   // 15/12 (Juvenal) : plus de buzzer, un petit son doux (voir sons_appli.js)   // 07/12 : buzzer de Vrai ou faux remis au niveau du « ok » (il était 7 dB plus bas)
-    buzzer: () => vrai("buzzer", () => bip(300, 0.2, "sine", 0.05, 210), 0.8),   // 07/12 : partie perdue (buzzer grave et plus long)
+    faux: () => vrai("erreur", () => bip(300, 0.2, "sine", 0.06, 210), 1),   // 15/12 (Juvenal) : plus aucun buzzer — deux notes douces + vibration + cercle rouge (sons_appli.js)
     coupe: () => vrai("coupe", () => bip(520, 0.08, "sine", 0.03, 400), 0.5),
     tic: () => vrai("tic", () => bip(1200, 0.03, "sine", 0.05)),
     tictac: () => vrai("tictac", () => [0, 300, 600, 900].forEach(t => setTimeout(() => bip(1200, 0.03, "sine", 0.05), t)), 0.8),

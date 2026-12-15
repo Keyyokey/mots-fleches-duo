@@ -60,7 +60,7 @@
     choix: () => joue("pop", () => ton(1180, .05, "triangle", .04), .3, 1.25),                            // case choisie (mots fléchés)
     tic: () => joue("tic", () => ton(1500, .04, "sine", .06), .8),                                           // dernières secondes
     ok: () => joue("mot", () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { ton(f, .5, "sine", .12, i * .08) })),   // mot trouvé
-    faux: () => joue("faux", () => ton(300, .2, "sine", .06)),   // 15/12 (Juvenal) : plus de buzzer — « bloup » doux + vibration + cercle rouge (sons_appli.js)
+    faux: () => joue("erreur", () => ton(300, .2, "sine", .06)),   // 15/12 (Juvenal) : plus de buzzer — « bloup » doux + vibration + cercle rouge (sons_appli.js)
     perdu: () => joue("perdu", () => [659.25, 587.33, 523.25, 392].forEach((f, i) => { ton(f, .6, "triangle", .09, i * .14) })),
     // 12/12 (Juvenal : « un son sympa à chaque bonne lettre, un autre plus calme et plus terne quand ce n'est pas bon ») — Mot du jour, Mot libre
     bonne: i => { if (coupe()) return; const n = [783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760, 2093][Math.min(7, i || 0)];   // une note plus haut à chaque lettre
