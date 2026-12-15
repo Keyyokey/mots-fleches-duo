@@ -78,19 +78,27 @@ module.exports = function (redis, parisDay, actif) {
   setTimeout(tic, 60e3); setInterval(tic, 60e3).unref();
 
   // API /api/p/push : { op: "cle" } → clé publique ; { op: "abo", sub } → abonne ; { op: "retire", endpoint } → désabonne
-  async function api(b, out) {
+  // 15/12 (Juvenal) : l'abonnement est aussi relié au pseudo, pour prévenir un joueur précis (défi reçu quand l'appli est fermée)
+  async function joueur(nom, msg) {
+    if (!actif() || !nom) return 0; let abos = []; try { abos = await redis(["HGETALL", "push:j:" + nom]) || []; } catch (e) { return 0; }
+    let n = 0; for (let i = 0; i + 1 < abos.length; i += 2) { let s; try { s = JSON.parse(abos[i + 1]); } catch (e) { continue; }
+      const code = await envoie(s, msg); if (code >= 200 && code < 300) n++; else if (code === 404 || code === 410) redis(["HDEL", "push:j:" + nom, abos[i]]).catch(() => {}); }
+    return n;
+  }
+  async function api(b, out, nom) {
     if (b.op === "cle") { const v = await cles(); return v ? out(200, { cle: v.pub }) : out(503, { error: "indispo", msg: "Notifications indisponibles pour le moment." }); }
     if (b.op === "abo") {
       if (!valide(b.sub)) return out(400, { error: "saisie", msg: "Abonnement invalide." }); if (!actif()) return out(503, { error: "indispo", msg: "Notifications indisponibles pour le moment." });
       const cle = empreinte(b.sub.endpoint), neuf = !(await redis(["HEXISTS", "push:abos", cle]).catch(() => 0));
       const sub = { endpoint: b.sub.endpoint, keys: { p256dh: b.sub.keys.p256dh, auth: b.sub.keys.auth }, t: Date.now() };
       await redis(["HSET", "push:abos", cle, JSON.stringify(sub)]);
+      if (nom) { try { await redis(["HSET", "push:j:" + nom, cle, JSON.stringify(sub)]); await redis(["EXPIRE", "push:j:" + nom, "15552000"]); } catch (e) {} }
       // 12/12 : quand le joueur vient de dire oui, il reçoit tout de suite une notification de confirmation (la chaîne entière est ainsi vérifiée)
-      if (b.confirme) envoie(sub, { titre: "Notifications activées", texte: "Tu seras prévenu chaque matin du nouveau Mot du jour.", url: "/appli#motdujour", tag: "motipop-bienvenue" }).catch(() => {});
+      if (b.confirme) envoie(sub, { titre: "Notifications activées", texte: "Tu seras prévenu chaque matin du nouveau Mot du jour, et quand on te défie.", url: "/appli#motdujour", tag: "motipop-bienvenue" }).catch(() => {});
       return out(200, { ok: true, neuf: !!neuf });
     }
-    if (b.op === "retire") { if (typeof b.endpoint === "string" && actif()) await redis(["HDEL", "push:abos", empreinte(b.endpoint)]); return out(200, { ok: true }); }
+    if (b.op === "retire") { if (typeof b.endpoint === "string" && actif()) { await redis(["HDEL", "push:abos", empreinte(b.endpoint)]); if (nom) await redis(["HDEL", "push:j:" + nom, empreinte(b.endpoint)]).catch(() => {}); } return out(200, { ok: true }); }
     return out(400, { error: "op" });
   }
-  return { api, tous, envoie, cles, chiffre };
+  return { api, tous, envoie, cles, chiffre, joueur };
 };

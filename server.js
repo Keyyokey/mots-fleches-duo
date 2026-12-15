@@ -1624,7 +1624,9 @@ async function api(req, res, route) {
   if (route === "act") return actApi(b, out);
   if (route === "mgdj") { const kq = "mgdj:" + ip; if (locked(kq)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kq, 60, 60e3); return mgdjApi(b, out); }
   if (route === "bombe") return bombeApi(b, out, ip);
-  if (route === "push") { const kp = "push:" + ip; if (locked(kp)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kp, 20, 60e3); return PUSH.api(b, out); }
+  if (route === "push") { const kp = "push:" + ip; if (locked(kp)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kp, 20, 60e3);
+    let nom = null; try { const n = normPseudo(b.name); if (PSEUDO_RE.test(n) && b.token && !isGuest(n)) { const p = await getPlayer(n); if (tokOk(p, b.token)) nom = n; } } catch (e) {}
+    return PUSH.api(b, out, nom); }
   if (route === "sal") return RT.salApi(b, out);
   if (route === "pt") return RT.partieApi(b, out);
   if (route === "en") return enApi(b, out, clientIp(req));
@@ -2323,7 +2325,7 @@ function handleHttp(req, res) {
   res.end(NOTFOUND_HTML);
 }
 const RT = require("./appli_rt")({ getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY,
-  redis, REDIS,
+  redis, REDIS, prevenir: (nom, msg) => PUSH.joueur(nom, msg).catch(() => 0),
   creeCourse: name => { const c = { code: courseCode(), w: mlpNew(), p: { [name]: mlpPlayer(null) }, order: [name], go: null, at: Date.now(), pub: false, win: null, id: crypto.randomBytes(6).toString("hex") }; c.p[name].w = c.w; COURSES.set(c.code, c); return c.code; }, send, bombe: { syl: bmSyl, mot: bmMot, ex: bmEx } });
 const LOBBY = require("./lobby")({ send, getPlayer, tokOk, normPseudo, PSEUDO_RE, accs, getAcc, saveAcc, redis, REDIS, CAT });
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: MAX_DOC + 4096 });

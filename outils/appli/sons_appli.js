@@ -19,10 +19,13 @@
     if (window.__SONS) return decode();
     const s = document.createElement("script"); s.src = FICHIER; s.onload = decode; s.onerror = () => { charge = false; }; document.head.appendChild(s);
   }
+  // 15/12 (Juvenal) : volumes équilibrés d'après une mesure de chaque son (100 ms les plus forts) :
+  // les sons fréquents (lettre posée, bulle qui apparaît, touche) plus doux, les récompenses (mot trouvé, victoire) bien présentes
+  const EQ = { tuile: 0.63, tuile2: 0.58, tuileL: 0.63, tuileJ: 0.9, tmApp: 0.56, mgApp: 0.63, spGobe: 0.84, mgPrise: 1, tmCoupe: 1, tmCoupe2: 0.9, pop: 0.9, depart: 0.82, perdu: 0.85, ok: 0.9, mot: 0.94, victoire: 1, ding: 1, clavier: 1, tic: 1, tac: 1.1, faux: 1 };
   function un(k, t, vitesse, v) {
     const b = BUF[k]; if (!b) return false; const a = ctx(); if (!a) return false;
     const go = () => { const src = a.createBufferSource(); src.buffer = b; if (vitesse) src.playbackRate.value = vitesse;
-      const g = a.createGain(); g.gain.value = v == null ? 1 : v; src.connect(g); g.connect(VOL); src.start(a.currentTime + (t || 0)); };
+      const g = a.createGain(); g.gain.value = (v == null ? 1 : v) * (EQ[k] || 1); src.connect(g); g.connect(VOL); src.start(a.currentTime + (t || 0)); };
     if (a.state === "running") { go(); return true; }
     // 05/12 : contexte encore en veille (premier toucher sur Android) → on le réveille et on joue dès qu'il répond, au lieu de se taire
     const t0 = performance.now(); try { a.resume().then(() => { if (performance.now() - t0 < 700) go(); }).catch(() => {}); } catch (e) {} return true;

@@ -12,7 +12,7 @@ const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = r
 const MELES = require("./outils/appli/meles_gen.js"), FLECHES = require("./outils/appli/fleches_mots.js");
 
 module.exports = function (D) {
-  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY, creeCourse, send, bombe, redis, REDIS } = D;
+  const { getPlayer, tokOk, normPseudo, PSEUDO_RE, isGuest, getAcc, addPoints, journal, savePlayer, statAdd, DAYKEY, creeCourse, send, bombe, redis, REDIS, prevenir } = D;
   const DIR = path.join(__dirname, "public", "d");
   const fichier = prefixe => { const f = fs.readdirSync(DIR).filter(x => x.startsWith(prefixe) && /-[0-9a-f]{10}\.js$/.test(x)).sort(); return f.length ? path.join(DIR, f[f.length - 1]) : null; };
   const charge = (f, cle) => { const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(f, "utf8"), sb); return sb.window[cle]; };
@@ -52,8 +52,8 @@ module.exports = function (D) {
     for (const [k, x] of PRES) if (now - x.t > 10 * 60e3) PRES.delete(k);
   }
   setInterval(nettoie, 30e3).unref();
-  const vueDefi = (d, moi) => ({ id: d.id, de: d.de, a: d.a, jeu: d.jeu, nom: JEUX[d.jeu], niv: d.niv, rev: !!d.rev, rep: d.rep, etat: d.etat, reste: Math.max(0, Math.round((d.t + DEFI_TTL - Date.now()) / 1000)), go: d.go && (d.go.joueurs.includes(moi) ? d.go : null) });
-  function expire(d) { if (d.etat === "attente" && Date.now() - d.t > DEFI_TTL) { d.etat = "expire"; } return d; }
+  const vueDefi = (d, moi) => ({ id: d.id, de: d.de, a: d.a, jeu: d.jeu, nom: JEUX[d.jeu], niv: d.niv, rev: !!d.rev, rep: d.rep, etat: d.etat, reste: Math.max(0, Math.round((d.t + (d.ttl || DEFI_TTL) - Date.now()) / 1000)), go: d.go && (d.go.joueurs.includes(moi) ? d.go : null) });
+  function expire(d) { if (d.etat === "attente" && Date.now() - d.t > (d.ttl || DEFI_TTL)) { d.etat = "expire"; } return d; }
 
   async function salonMembres(salon, name) {
     if (!/^[A-Za-z0-9]{5}$/.test(String(salon || ""))) return null;
@@ -106,6 +106,8 @@ module.exports = function (D) {
       for (const d of DEFIS.values()) if (d.de === name && d.etat === "attente") d.etat = "annule";   // un seul défi en attente à la fois
       const niv = ["facile", "normal", "difficile"].includes(b.niv) ? b.niv : "normal";
       const d = { id: crypto.randomBytes(6).toString("base64url"), de: name, a, jeu, niv, salon: m.id, t: now, rep: {}, etat: "attente", rev: !!b.rev };
+      // 15/12 (Juvenal) : un joueur qui n'a pas l'appli ouverte (pas vu depuis 15 s) reçoit une notification, s'il les a acceptées
+      if (prevenir) for (const n of a) { const pr = PRES.get(n); if (!pr || now - pr.t > 15e3) { d.ttl = 180e3; prevenir(n, { titre: (b.rev ? name + " veut sa revanche" : name + " te défie") + "\u00a0!", texte: JEUX[jeu] + " : ouvre Motipop vite pour répondre.", url: "/appli#salon", tag: "defi-" + d.id }); } }
       DEFIS.set(d.id, d); statAdd("defi:" + jeu);
       return out(200, { defi: vueDefi(d, name) });
     }
