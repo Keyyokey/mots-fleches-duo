@@ -10,9 +10,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await p.goto(U + "/appli"); await sleep(1200); if (await p.isVisible("#fqAnnuler")) await p.click("#fqAnnuler");
   await p.click("#jeux [data-j=mg]"); await sleep(300); await p.click("#fjNiv button[data-v=difficile]"); await p.click("#fjSeul"); await sleep(600);
   let vu = false, max = 0, t = "";
-  for (let mot = 0; mot < 10 && !vu; mot++) {
+  for (let mot = 0; mot < 30 && !vu; mot++) {   // 15/12 (audit) : 30 mots (3 parties) — le clone ne sort qu'à 20 % des mots, 10 mots le ratait 1 fois sur 9
+    if (await p.isVisible("#finRejouer")) { await p.click("#finRejouer"); await sleep(600); }
     await sleep(1200);
-    if (await p.locator(".mg-b.clone").count()) { vu = true; t = await p.locator(".mg-b.clone").first().textContent();
+    if (await p.locator(".mg-b.clone").count() && await p.locator("#mgChamp .mg-b").count() <= 6) { vu = true;   /* 15/12 : à 8 bulles sur le plateau (Difficile), le clone ne se divise plus (limite voulue) : on prend un mot où il le peut */ t = await p.locator(".mg-b.clone").first().textContent();
       for (let i = 0; i < 40; i++) { await sleep(250); max = Math.max(max, await p.locator('.mg-b.clone:not([hidden])').count()); } break; }
     if (await p.isVisible("#mgPasse")) await p.click("#mgPasse"); await sleep(400); if (await p.isVisible("#mgSuite")) await p.click("#mgSuite"); await sleep(300);
   }

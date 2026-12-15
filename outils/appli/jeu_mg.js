@@ -366,7 +366,7 @@
         return;
       }
       let g = null; if (opts.reprendre) { try { g = JSON.parse(ctx.LS.get("mp-mg-partie") || "null"); } catch (e) {} }
-      if (g && !g.fini && g.mots && g.i < g.mots.length) { P = g; TEMPS = TPS[g.niv] || 30; }
+      if (g && !g.fini && g.mots && g.i <= g.mots.length) { P = g; TEMPS = TPS[g.niv] || 30; }   // 15/12 (audit) : gardée après le résultat du 10e mot, elle reprend sur l'écran de fin (avant : nouvelle partie en Normal, score perdu)
       else if (opts.defi) {   // défi du jour : Normal, 26 s par mot, mêmes mots pour tous
         TEMPS = TPS.normal; RND = graine("mgdj:" + opts.defi); P = { niv: "normal", defi: opts.defi, mots: tirage("normal", true), i: 0, score: 0, trouves: 0, bilan: [], gid: null, dgid: null }; RND = Math.random;
         ctx.api("mgdj", { op: "start" }).then(r => { if (r.deja) { ctx.bulle("Tu as déjà joué le défi d'aujourd'hui : cette partie ne compte pas."); return; } P.dgid = r.dgid; garde(); }).catch(() => {});
@@ -374,7 +374,7 @@
       }
       else { const niv = opts.niv || "normal"; TEMPS = TPS[niv] || 30; P = { niv, mots: tirage(niv), i: 0, score: 0, trouves: 0, bilan: [], gid: null }; if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {}); }
       ctx.sous(P.defi ? "Défi du jour" : { facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); majHaut(); garde();
-      setTimeout(() => prepare(P.mots[P.i]), 80);
+      setTimeout(() => P.i >= P.mots.length ? fin() : prepare(P.mots[P.i]), 80);
     },
     enCours: () => !!(P && !P.fini),
     etat: () => ({ phase, gel: Math.round(gel - performance.now()), on: bulles.map(b => b.t + ":" + b.on), places: places.map(p => p && p.t) }),   // pour les tests

@@ -139,3 +139,26 @@ Tests ajoutés (échouent sur l'ancien code, passent après) : outils/tests/mult
 - Pages de l'ancien site encore dans public/ (accueil.html, regles.html, maquette.html, fl.html, rd.html, mm.html, md.html…) : non servies ou redirigées ; à archiver à l'audit performance du 31/12 ?
 
 Prochain thème : 14/12 — Magnético.
+
+## 15/12/2026 — Magnético (thème du 14/12, audit lancé le 14 au soir)
+
+**Où** : corrections faites sur le PC (copie locale). Le shell du PC est une machine Linux virtuelle sans accès USB : `adb` n'y existe pas, et aucun Chromium ne peut y être téléchargé (adresse refusée). Les tests à navigateur ont donc tourné dans le conteneur cloud, sur une copie exacte du dépôt du PC (mêmes fichiers, fins de ligne LF). **Téléphone non vérifié** (pas d'adb accessible) ; contrôle visuel à 393×740 dans Chromium à la place. Le `git push` est refusé depuis le PC comme depuis le cloud : le commit est fait sur le PC mais **pas poussé** (à faire par Juvenal : `git push`).
+
+Suite complète avant : 38 réussis, 1 en échec (mg_clone.js, instable). Après (avec le commit 3213bbd de Juvenal, arrivé pendant l'audit) : 40 réussis, 1 en échec (disposition.js, instable : il échoue aussi au hasard sur le code d'avant, 1 fois sur 3, sur un jeu différent à chaque fois ; seul, il passe). `node --check server.js` et `appli_rt.js` OK.
+
+### Bugs trouvés et corrigés
+1. **Magnético seul : « Reprendre » relançait une nouvelle partie et le score était perdu** (outils/appli/jeu_mg.js). Fermer l'appli (ou revenir à l'accueil) sur le résultat du 10e mot, avant « Voir mon résultat » : la partie restait gardée, « Reprendre » était proposé, mais il lançait une partie neuve en Normal (quel que soit le niveau joué) ; le score et les points au classement de la partie terminée étaient perdus. Corrigé : la partie reprend sur son écran de fin (score, bilan, points envoyés), « Rejouer » garde le niveau. Test : outils/tests/mg_reprise_fin.js.
+2. **Manifeste de l'appli : « 8 jeux … Serpent des mots »** (server.js, texte montré à l'installation sur Android). Serpent des mots est supprimé ; Pays mystère et Bombe à mots manquaient. Corrigé : « 9 jeux … Pays mystère, Bombe à mots ». Test : outils/tests/manifeste_jeux.js.
+3. **Test mg_clone.js instable** (le site n'était pas en cause) : le clone ne sort qu'à 20 % des mots (10 mots le rataient 1 fois sur 9), et en Difficile il ne se divise pas quand le plateau a déjà 8 bulles (limite voulue). Le test cherche maintenant sur 30 mots un mot où la division est possible (6 passages réussis de suite).
+
+### Vérifié, sans défaut
+Tempo commun à plusieurs (35 s par mot, 8 mots, le premier qui valide gagne le point, erreur = 1,5 s de pause), pièges selon le niveau en solo (Facile 1→2, Normal 1→2, Difficile 2→3, disparaissent 6 s avant la fin), barème solo (syllabes × 10 × rareté + secondes restantes, −5 par erreur, séries), seconde chance absente en Difficile, joueur qui quitte = 0 point (test multi_quitte_zero), défi du jour (mêmes mots pour tous).
+
+### Questions pour Juvenal (rien changé)
+- **Défi du jour rejouable avant d'être fini** : on peut lancer le défi, voir les 10 mots, « Annuler la partie », relancer : c'est la 2e partie qui compte (vérifié par l'API : deux lancements acceptés, le 2e classé). Bloquer au 1er lancement (une partie annulée ne compterait plus) ?
+- **Calculs « 2 + … = 7 »** mélangés aux mots : ils n'existent que dans l'ancienne page fermée (public/mg.html), pas dans le Magnético de l'appli. Les remettre ? (rien ajouté)
+- **Pièges à plusieurs** : toujours 1 puis 2, quel que soit le niveau choisi (en solo ils dépendent du niveau). Les aligner sur le solo ?
+- **Reprendre remet le chrono du mot à zéro** (en solo) : quitter puis reprendre redonne tout le temps du mot. À laisser ?
+- **Push** : le commit de cet audit attend sur le PC (`git push` depuis Git Bash). Pour que les prochains audits puissent pousser, il faut donner à la tâche planifiée l'accès au dépôt Keyyokey/mots-fleches-duo (à recréer depuis une conversation sur claude.ai).
+
+Prochain thème : 17/12 — accueil, Mot du jour, fenêtre de réglage, tutoriel, classements, Reprendre / Annuler.
