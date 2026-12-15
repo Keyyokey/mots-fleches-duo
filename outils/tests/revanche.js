@@ -39,6 +39,19 @@ const nom = p => ("R" + Math.floor(Math.random() * 90000 + 10000) + p).slice(0, 
   const pb2 = await api("sal", { ...J.B, op: "pres", salon: S.code }); const inv = pb2.invits.find(x => x.jeu === "mm");
   await api("sal", { ...J.B, op: "repond", id: inv.id, ok: false }); await sleep(3500);
   ok(await pA.isVisible("#paFin") && !(await pA.isVisible("#rtVoile")), "refus de B → A revient à son écran de fin");
+  // 15/12 : dans l'appli, revanche acceptée → l'écran de fin d'avant disparaît et la nouvelle partie s'affiche (Magnético, Mots mêlés, Mots fléchés, Bombe, Pays)
+  for (const jeu of ["mm", "bm"]) {
+    const dx = await api("sal", { ...J.A, op: "defie", salon: S.code, a: [J.B.name], jeu, niv: "normal", rev: true });
+    const ib = (await api("sal", { ...J.B, op: "pres", salon: S.code })).invits.find(x => x.id === dx.defi.id); await api("sal", { ...J.B, op: "repond", id: ib.id, ok: true });
+    const pr = await api("sal", { ...J.B, op: "pres", salon: S.code }); const go = pr.go || ((pr.defis || []).find(x => x.id === dx.defi.id) || {}).go || ((await api("sal", { ...J.A, op: "pres", salon: S.code })).defis.find(x => x.id === dx.defi.id) || {}).go;
+    await p.evaluate(() => { let v = document.getElementById("paFin"); if (!v) { v = document.createElement("div"); v.id = "paFin"; v.className = "rt-voile"; v.innerHTML = '<div class="rt-f">fin</div>'; document.body.appendChild(v); } v.hidden = false; });
+    await p.evaluate(g => RT.va(g), go); await sleep(1500);
+    ok(!(await p.isVisible("#paFin")) && await p.isVisible("#v-jeu"), jeu + " : revanche acceptée dans l'appli → l'écran de fin d'avant disparaît, la nouvelle partie est affichée");
+  }
+  // course de Mot libre : la revanche passe par un défi « revanche » qui lance la course
+  const dm = await api("sal", { ...J.A, op: "defie", salon: S.code, a: [J.B.name], jeu: "ml", niv: "normal", rev: true });
+  const dm2 = await api("sal", { ...J.B, op: "defie", salon: S.code, a: [J.A.name], jeu: "ml", niv: "normal", rev: true });
+  ok(dm.defi.rev && dm2.croise && dm2.defi.etat === "lance" && dm2.defi.go && /^[A-Z]{4}$/.test(dm2.defi.go.code), "Mot libre : revanche de course lancée (code de course " + (dm2.defi.go || {}).code + ")");
   ok(!errs.length, "aucune erreur JavaScript" + (errs.length ? " : " + errs[0] : ""));
   await br.close(); console.log("----\n" + (n - ko) + "/" + n); process.exit(ko ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

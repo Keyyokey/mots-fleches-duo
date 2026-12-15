@@ -820,7 +820,10 @@
     $("#finN").textContent = ok + " marche" + (ok > 1 ? "s" : "") + " sur " + n + sous;
     $("#finM").innerHTML = E.marches.map(m => '<div class="' + (m.ok ? "ok" : "ko") + '"><span>' + m.L + " lettres</span><b>" + esc(m.mot) + "</b><span>" + (m.ok ? m.essais + " essai" + (m.essais > 1 ? "s" : "") : "raté") + "</span></div>").join("");
     $("#finRejouer").textContent = mode === "course" ? "Revanche" : "Rejouer";
-    FIN_REJOUER = mode === "course" ? () => { const adv = COURSE && COURSE.joueurs && COURSE.joueurs.find(j => j.nom !== ME.name); quitteCourse(); montre("accueil"); RT.choisir("ml", null, adv ? [adv.nom] : []); } : jouerSolo;
+    // 15/12 (Juvenal) : vraie revanche de course (comme les autres jeux) : proposée tout de suite à l'adversaire, on suit sa réponse ici
+    FIN_REJOUER = mode === "course" ? async () => { const adv = COURSE && COURSE.joueurs && COURSE.joueurs.filter(j => j.nom !== ME.name && !j.parti).map(j => j.nom), retour = () => ouvreFen("#fin");
+      if (adv && adv.length && RT.salon()) { try { const r = await api("sal", { op: "defie", salon: RT.salon(), a: adv, jeu: "ml", niv: "normal", rev: true }); quitteCourse(); if (r.croise) RT.attendre(r.defi, retour); else RT.suivre(r.defi, retour); return; } catch (e) { bulle(e.message); } }
+      quitteCourse(); montre("accueil"); RT.choisir("ml", null, adv || []); } : jouerSolo;
     ouvreFen("#fin");
   }
   $("#finRejouer").onclick = () => { fermeFens(); if (FIN_REJOUER) FIN_REJOUER(); };

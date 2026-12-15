@@ -128,7 +128,9 @@
     WS.onclose = e => { if (P && !P.fini) { if (RT.panne) RT.panne("ws", "liaison directe coupée en partie, code " + (e && e.code)); setTimeout(direct, 1500); } };
   }
   window.PARTIE = {
-    ouvre(code, cb) { if (P) clearTimeout(P.poll); RT.code = code; P = { code, cb: cb || {}, i: -1, rev: -1, pts: {} }; RT.ou(cb && cb.ou || "jeu"); tire(); direct(); eveil(true); },
+    ouvre(code, cb) { if (P) clearTimeout(P.poll); RT.code = code;
+      const vf = $("#paFin"); if (vf) vf.hidden = true; reseau(true);   // 15/12 (Juvenal) : revanche acceptée → l'écran de fin de la partie d'avant disparaît
+      P = { code, cb: cb || {}, i: -1, rev: -1, pts: {} }; RT.ou(cb && cb.ou || "jeu"); tire(); direct(); eveil(true); },
     async joue(i, rep) {
       if (!P || P.fini) return {}; const b = { op: "joue", code: P.code, i }; if (rep && typeof rep === "object" && Array.isArray(rep)) b.c = rep; else b.rep = rep;
       let r; try { r = await RT.api("pt", b); } catch (e) { RT.toast(e.message); return {}; }
