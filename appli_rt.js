@@ -296,7 +296,6 @@ module.exports = function (D) {
     const moi = await qui(b); if (!moi) return out(401, { error: "auth", msg: "Choisis d'abord ton pseudo (onglet Profil)." });
     const x = await retrouve(b.code); if (!x) return out(404, { error: "partie", msg: "Cette partie n'existe plus." });
     const j = x.joueurs.find(y => y.name === moi.name); if (!j) return out(403, { error: "partie", msg: "Tu ne fais pas partie de cette partie." });
-    sauve(x);   // 15/12 : recopie différée (1,5 s), donc après le coup joué
     const op = String(b.op || "etat"); j.vu = Date.now();
     if (op !== "quitte" && j.parti && !j.quitte && x.etat !== "fin") j.parti = false;   // revenu (après une actualisation de la page)
     if (op === "quitte") { j.parti = true; j.quitte = true; avance(x); pousse(x); return out(200, vuePartie(x, moi.name)); }
@@ -373,8 +372,8 @@ module.exports = function (D) {
   // 15/12 (Juvenal) : chaque partie est recopiée dans Upstash (au plus toutes les 1,5 s) ; après un redémarrage, elle est relue au premier appel
   const ASAUVER = new Set(); let tSauve = null;
   function sauve(x) { if (!REDIS || !redis) return; ASAUVER.add(x.code); if (tSauve) return;
-    tSauve = setTimeout(async () => { tSauve = null; const l = [...ASAUVER]; ASAUVER.clear();
-      for (const c of l) { const y = PARTIES.get(c); if (!y) continue; try { const { cle: _c, ...o } = y; await redis(["SET", "ptx:" + c, JSON.stringify(o), "EX", "7200"]); } catch (e) {} } }, 1500); }
+    tSauve = setTimeout(async () => {   // 15/12 : une écriture toutes les 4 s au plus, et seulement quand la partie a changé (quota gratuit d'Upstash) tSauve = null; const l = [...ASAUVER]; ASAUVER.clear();
+      for (const c of l) { const y = PARTIES.get(c); if (!y) continue; try { const { cle: _c, ...o } = y; await redis(["SET", "ptx:" + c, JSON.stringify(o), "EX", "7200"]); } catch (e) {} } }, 4000); }
   async function retrouve(code) {
     code = String(code || "").toUpperCase(); let x = PARTIES.get(code); if (x || !REDIS || !redis || !/^[A-Z]{6}$/.test(code)) return x;
     try { const s = await redis(["GET", "ptx:" + code]); if (!s) return null; x = PARTIES.get(code) || JSON.parse(s); } catch (e) { return null; }

@@ -229,7 +229,18 @@
 
   // ---------- aller dans la partie ----------
   RT.url = go => go.jeu === "vf" ? "/vraifaux#partie/" + go.code : go.jeu === "tm" ? "/tranche#partie/" + go.code : go.jeu === "ml" ? "/appli#course/" + go.code : "/appli#partie/" + go.jeu + "/" + go.code;
-  RT.va = go => { if (window.RT_ALLER && window.RT_ALLER(go)) return; const u = RT.url(go); if (location.pathname + location.hash === u) location.reload(); else location.href = u; };
+  // 15/12 (Juvenal) : sur la même page (revanche de Vrai ou faux / Tranche-mots), changer seulement le # ne recharge rien → on recharge nous-mêmes
+  // 15/12 (Juvenal) : journal des pannes — erreurs de l'appli et coupures en partie, envoyées au serveur (8 au plus par visite, sans doublon)
+  (() => { const vu = new Set(); let n = 0;
+    RT.panne = (type, msg) => { msg = String(msg || "").slice(0, 300); const k = type + msg; if (vu.has(k) || n >= 8) return; vu.add(k); n++;
+      let me = {}; try { me = JSON.parse(localStorage.getItem("fl-me") || "{}"); } catch (e) {}
+      const corps = JSON.stringify({ type, msg, page: location.pathname + location.hash.slice(0, 30), ua: navigator.userAgent, name: me.name || "" });
+      try { if (!(navigator.sendBeacon && navigator.sendBeacon("/api/p/panne", new Blob([corps], { type: "application/json" })))) fetch("/api/p/panne", { method: "POST", headers: { "content-type": "application/json" }, body: corps, keepalive: true }).catch(() => {}); } catch (e) {} };
+    addEventListener("error", e => { if (e.message) RT.panne("js", e.message + " @" + String(e.filename || "").split("/").pop() + ":" + e.lineno); });
+    addEventListener("unhandledrejection", e => { const r = e.reason; RT.panne("promesse", r && (r.message || r)); });
+  })();
+  RT.va = go => { if (window.RT_ALLER && window.RT_ALLER(go)) return; const u = RT.url(go), [chemin, diese] = u.split("#");
+    if (location.pathname === chemin) { if (location.hash !== "#" + diese) history.replaceState(null, "", u); location.reload(); } else location.href = u; };
 
   tic();
 

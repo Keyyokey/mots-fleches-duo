@@ -682,6 +682,7 @@ async function dailyBackup() {
 }
 setTimeout(dailyBackup, 90e3); setInterval(dailyBackup, 3 * 3600e3);
 const ADMIN_KEY = envClean(process.env.ADMIN_KEY);
+const PANNES = [];   // 15/12 : journal des pannes sans Redis (essais en local)
 const adminOk = k => { if (!ADMIN_KEY || ADMIN_KEY.length < 16) return false; const a = Buffer.from(String(k || "")), b = Buffer.from(ADMIN_KEY); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 // ---------- points des joueurs (classement général, progression) ----------
 const SKINS = require("./public/d/skins.js");   // catalogue des skins (partagé avec les pages)
@@ -1627,6 +1628,13 @@ async function api(req, res, route) {
   if (route === "push") { const kp = "push:" + ip; if (locked(kp)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kp, 20, 60e3);
     let nom = null; try { const n = normPseudo(b.name); if (PSEUDO_RE.test(n) && b.token && !isGuest(n)) { const p = await getPlayer(n); if (tokOk(p, b.token)) nom = n; } } catch (e) {}
     return PUSH.api(b, out, nom); }
+  if (route === "panne") {   // 15/12 (Juvenal) : journal des pannes vues par les joueurs (erreurs de l'appli, coupures en partie)
+    const kp = "panne:" + ip; if (locked(kp)) return out(200, { ok: true }); fail(kp, 12, 10 * 60e3);
+    const type = String(b.type || "").replace(/[^a-z]/g, "").slice(0, 12) || "autre"; statAdd("panne:" + type);
+    const ligne = JSON.stringify({ t: new Date().toISOString().slice(11, 19), type, msg: String(b.msg || "").slice(0, 300), page: String(b.page || "").slice(0, 60), ua: String(b.ua || "").slice(0, 120), qui: PSEUDO_RE.test(String(b.name || "")) ? String(b.name) : "" });
+    if (REDIS) { const k = "pannes:" + parisDay(); try { await redis(["LPUSH", k, ligne]); await redis(["LTRIM", k, "0", "299"]); await redis(["EXPIRE", k, "691200"]); } catch (e) {} } else { PANNES.unshift(ligne); PANNES.length = Math.min(PANNES.length, 300); }
+    return out(200, { ok: true });
+  }
   if (route === "sal") return RT.salApi(b, out);
   if (route === "pt") return RT.partieApi(b, out);
   if (route === "en") return enApi(b, out, clientIp(req));
@@ -2144,6 +2152,9 @@ async function adminRoute(req, res, url) {
     const key = url.searchParams.get("key") || req.headers["x-admin-key"];
     if (!adminOk(key)) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("Introuvable"); }
     const J = (c, o) => { res.writeHead(c, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }); res.end(JSON.stringify(o, null, 1)); };
+    if (url.pathname === "/admin/pannes") {   // 15/12 (Juvenal) : les pannes vues par les joueurs, aujourd'hui et les jours d'avant (8 jours)
+      const jours = []; for (let i = 0; i < 8; i++) { const d = parisDay(new Date(Date.now() - i * 86400e3)); let l = []; if (REDIS) { try { l = await redis(["LRANGE", "pannes:" + d, "0", "299"]) || []; } catch {} } else if (i === 0) l = PANNES; if (l.length) jours.push({ jour: d, pannes: l.map(x => { try { return JSON.parse(x); } catch { return x; } }) }); }
+      return J(200, { demarrage_du_serveur: new Date(Date.now() - process.uptime() * 1000).toISOString(), jours }); }
     if (url.pathname === "/admin/stats") { statFlush(); const days = []; for (let i = 0; i < 14; i++) { const d = parisDay(new Date(Date.now() - i * 86400e3)); let o = null; if (d === STAT.day) o = { c: STAT.c, errs: STAT.errs }; else if (REDIS) { try { o = JSON.parse(await redis(["GET", "stat:" + d]) || "null"); } catch {} } if (o) days.push({ jour: d, compteurs: o.c, erreurs: i === 0 ? o.errs : (o.errs || []).length }); } if (url.searchParams.get("format") === "json") return J(200, { aide: "accueil = visites de l'accueil ; <jeu>:ouverte-solo / -multi = parties lancées ; <jeu>:finie = parties terminées avec points ; erreurs = pages qui ont planté chez un joueur (détail du jour)", jours: days });
       const moiOff = url.searchParams.get("moi") === "0", sec = req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer", "set-cookie": moiOff ? "mp_moi=; Max-Age=0; Path=/" : "mp_moi=1; Max-Age=31536000; Path=/; SameSite=Lax" + sec });
@@ -2230,7 +2241,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj|panne)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // 06/12 : vrai visiteur = un navigateur qui exécute la page (les robots sans JavaScript ne passent pas ici), une fois par jour
   if (url.pathname === "/api/version") { let v = ""; try { v = (fs.readFileSync(path.join(__dirname, "public", "appli.html"), "utf8").match(/\/d\/appli-([0-9a-f]+)\.js/) || [])[1] || ""; } catch (e) {}
