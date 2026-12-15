@@ -306,6 +306,18 @@
     vf: { txt: "Un mot s'affiche : est-il bien écrit ? Réponds avant la fin de la barre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "vf", cle: "vraifaux", regle: 4 },
   };
   function partieGardee(cle) { try { const g = JSON.parse(LS.get(cle) || "null"); return !!(g && !g.fini); } catch (e) { return false; } }
+  // 15/12 (Juvenal) : « Comment jouer ? » en 3 étapes, directement dans la fenêtre du jeu (ouverte d'office la 1re fois)
+  const COMMENT = {
+    md: ["Devine le mot du jour (6 ou 7 lettres). La première lettre est donnée.", "Tape un mot puis Valider. Turquoise : bien placée. Orange : ailleurs dans le mot. Gris : absente.", "Tu as 6 essais. Le même mot pour tous, un nouveau chaque jour."],
+    ml: ["Monte les 6 marches : des mots de 4, puis 5… jusqu'à 9 lettres.", "La première lettre est donnée, 6 essais par mot, avec les mêmes couleurs que le Mot du jour.", "Un mot raté et le parcours s'arrête. Va le plus haut possible" + N + "!"],
+    mg: ["Lis la définition en haut.", "Touche les syllabes qui rebondissent, dans le bon ordre, pour écrire le mot.", "Méfie-toi des pièges (−5 points). Plus tu es rapide, plus tu gagnes de points."],
+    tm: ["Lis la définition.", "Tranche les bulles d'un glissement de doigt (ou touche-les) pour écrire le mot, syllabe par syllabe.", "Une mauvaise syllabe coûte une vie. Tu en as 3."],
+    vf: ["Un mot s'affiche.", "Est-il bien écrit ? Touche Juste ou Faux avant la fin de la barre.", "5 bonnes réponses d'affilée : tes points comptent double. Tu as 3 vies."],
+    fl: ["Touche une définition dans la grille : la flèche montre le sens du mot.", "Tape le mot avec le clavier, puis Valider.", "Les lettres justes restent, les fausses s'effacent. Remplis toute la grille" + N + "!"],
+    mm: ["Les mots à trouver sont écrits au-dessus de la grille.", "Fais glisser ton doigt sur les lettres d'un mot : il peut être dans tous les sens.", "Trouve-les tous, le plus vite possible."],
+    py: ["À tour de rôle, chacun ajoute une lettre.", "Les lettres doivent toujours mener au nom d'un pays (les accents ne comptent pas).", "Quand le pays est complet, celui qui a posé le plus de lettres gagne la cagnotte."],
+    bm: ["Une syllabe s'affiche sur la bombe.", "À ton tour, tape un mot qui contient cette syllabe, puis Valider, avant que la mèche ait brûlé.", "Si la bombe explose sur toi, tu perds un cœur. Le dernier debout gagne."]
+  };
   function ouvreJeu(j) {
     const c = CONF[j.id], cle = c.cle ? "mp-act-niv-" + c.cle : "mp-appli-niv-" + j.id, dernier = LS.get(cle) || "normal";
     $("#fjT").textContent = j.nom; $("#fjP").textContent = c.txt;
@@ -332,7 +344,13 @@
     $("#fjMulti").hidden = !c.multi; $("#fjMulti").onclick = () => { fermeFens(); RT.choisir(c.multi, niv || "normal"); };
     $("#fjRapide").hidden = !c.rapide; $("#fjRapideT").textContent = c.rapide || "";
     $("#fjRapide").onclick = () => { fermeFens(); if (j.act) location.href = j.url + "#rapide/" + (niv || "normal"); else lanceCourse("cquick"); };
-    $("#fjRegles").onclick = () => { fermeFens(); montre("regles"); setTimeout(() => { const r = $$("#v-regles .regle")[c.regle]; if (r) r.scrollIntoView({ block: "start" }); }, 60); };
+    const cj = $("#fjCj"), et = COMMENT[j.id];
+    const regles = () => { fermeFens(); montre("regles"); setTimeout(() => { const r = $$("#v-regles .regle")[c.regle]; if (r) r.scrollIntoView({ block: "start" }); }, 60); };
+    cj.innerHTML = et ? et.map(t => "<li>" + esc(t) + "</li>").join("") + '<li class="fj-cj-plus"><button class="lien" type="button">Toutes les règles</button></li>' : "";
+    if (et) cj.querySelector(".fj-cj-plus button").onclick = regles;
+    const montreCj = on => { cj.hidden = !on; $("#fjP").hidden = on && !!et; $("#fjRegles").textContent = on ? "Masquer les explications" : "Comment jouer ?"; $("#fjRegles").setAttribute("aria-expanded", on ? "true" : "false"); };
+    montreCj(!!et && !LS.get("mp-cj-" + j.id)); if (et) LS.set("mp-cj-" + j.id, "1");   // la 1re fois, les explications sont déjà ouvertes
+    $("#fjRegles").onclick = () => { if (!et) return regles(); montreCj(cj.hidden); };
     ouvreFen("#fenJeu");
   }
   // ---------- jeux recréés dans l'appli (jeu_mg.js, jeu_mm.js, jeu_fl.js) ----------
@@ -817,13 +835,14 @@
   // 30/11 : petit tutoriel pour les nouveaux visiteurs (une seule fois) : pseudo, salon, duel
   (() => {
     if (LS.get("mp-tuto") || ME) return;
-    const P = [["Bienvenue sur Motipop" + N + "!", "8 jeux de mots, seul ou avec tes proches. Voici comment jouer à plusieurs, en 3 étapes."],
-      ["1. Choisis ton pseudo", "Dans l'onglet Profil : un pseudo et un code secret à 4 chiffres. Tes points et ta place au classement sont gardés."],
-      ["2. Crée ton salon", "Onglet Salon → « Créer un salon », puis « Envoyer l'invitation » à ta famille ou tes amis. Tu vois qui est connecté."],
-      ["3. Lance un duel", "Touche « Défier » à côté d'un joueur, ou « Défier des joueurs du salon » dans un jeu. Le plus rapide gagne le point" + N + "!"]];
+    // 15/12 (Juvenal) : le tutoriel commence par jouer, puis les points, puis le salon
+    const P = [["Bienvenue sur Motipop" + N + "!", "9 jeux de mots gratuits et sans pub. Touche un jeu pour commencer : pas besoin de compte."],
+      ["1. Comment jouer ?", "Chaque jeu s'explique en 3 étapes avant de commencer. Tu peux les revoir avec « Comment jouer ? »."],
+      ["2. Garde tes points", "Choisis un pseudo dans l'onglet Profil : tes points et ta place au classement sont gardés."],
+      ["3. Joue avec tes proches", "Onglet Salon : crée ton salon et envoie le lien. Ils entrent d'un simple toucher, et vous pouvez vous défier."]];
     let i = 0; const fin = () => { LS.set("mp-tuto", "1"); $("#fenTuto").hidden = true; };
-    const peint = () => { $("#tuPas").textContent = i ? i + " / 3" : ""; $("#tuT").textContent = P[i][0]; $("#tuX").textContent = P[i][1]; $("#tuGo").textContent = i === P.length - 1 ? "Créer mon salon" : "Suivant"; };
-    $("#tuGo").onclick = () => { if (i < P.length - 1) { i++; peint(); } else { fin(); montre("salon"); } };
+    const peint = () => { $("#tuPas").textContent = i ? i + " / 3" : ""; $("#tuT").textContent = P[i][0]; $("#tuX").textContent = P[i][1]; $("#tuGo").textContent = i === P.length - 1 ? "C'est parti" + N + "!" : "Suivant"; };
+    $("#tuGo").onclick = () => { if (i < P.length - 1) { i++; peint(); } else fin(); };
     $("#tuNon").onclick = fin;
     setTimeout(() => { if (VUE === "accueil" && !document.querySelector(".voile:not([hidden])")) { peint(); ouvreFen("#fenTuto"); } }, 1500);
   })();

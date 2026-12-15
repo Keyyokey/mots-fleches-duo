@@ -4273,3 +4273,10 @@ body.plein #v-ml .zone {
 
 /* 14/12 (Juvenal) : salon, lien discret pour changer le lien d'invitation */
 .sl-inv .lien-bas { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--muet, #8a7fa3); font: inherit; font-size: 0.85rem; text-decoration: underline; cursor: pointer; padding: 6px; }
+
+/* 15/12 (Juvenal) : « Comment jouer ? » en 3 étapes dans la fenêtre du jeu */
+.fj-cj { list-style: none; counter-reset: cj; margin: 4px 0 12px; padding: 0; text-align: left; display: grid; gap: 8px; }
+.fj-cj > li:not(.fj-cj-plus) { counter-increment: cj; position: relative; padding: 10px 12px 10px 46px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); font-size: 1rem; line-height: 1.4; }
+.fj-cj > li:not(.fj-cj-plus)::before { content: counter(cj); position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--jaune, #ffd23f); color: #2b1450; font-weight: 900; font-size: 0.95rem; }
+.fj-cj-plus { text-align: center; }
+[data-theme="light"] .fj-cj > li:not(.fj-cj-plus) { background: rgba(43, 20, 80, 0.06); }
