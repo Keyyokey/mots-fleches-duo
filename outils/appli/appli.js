@@ -32,12 +32,14 @@
   // vrais bruitages (banque de Juvenal, sons_appli.js) choisis pour chaque jeu ; le petit son fabriqué reste en secours
   const jeuSon = () => VUE === "jeu" && JEU_ACTIF ? JEU_ACTIF.id : mode === "md" ? "md" : "ml";
   const joue = (nom, secours, v, vit) => { if (coupe()) return; if (VUE === "ml") v = (v == null ? 1 : v) * 0.8;   // 30/11 : sons adoucis dans Mot du jour et Mot libre
+    if (jeuSon() === "bm") v = (v == null ? 1 : v) * 0.55;   // 17/12 (Juvenal) : Bombe à mots, tous les sons nettement moins forts
     if (!(window.BRUIT && BRUIT.play(nom, v, vit))) secours(); };
   // 05/12 : explosion de la bulle bombe (bruit filtré qui retombe + grave qui descend), fabriquée sur place
+  // 17/12 (Juvenal) : l'explosion de Bombe à mots faisait encore un grondement grave (buzzer) : remplacée par un « pouf » léger de dessin animé, sans grave
   function boum() { if (coupe()) return; try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume();
-    const t = AC.currentTime, n = AC.sampleRate * 0.6, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
-    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; f.type = "lowpass"; f.frequency.setValueAtTime(800, t); f.frequency.exponentialRampToValueAtTime(110, t + 0.4); g.gain.value = 0.14;   /* 15/12 (Juvenal) : explosion adoucie en « pouf » étouffé */ s.connect(f); f.connect(g); g.connect(AC.destination); s.start(t);
-    const o = AC.createOscillator(), g2 = AC.createGain(); o.type = "sine"; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.4); g2.gain.setValueAtTime(0.2, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g2); g2.connect(AC.destination); o.start(t); o.stop(t + 0.52); } catch (e) {} }
+    const t = AC.currentTime, n = Math.floor(AC.sampleRate * 0.3), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; f.type = "bandpass"; f.Q.value = 0.8; f.frequency.setValueAtTime(1200, t); f.frequency.exponentialRampToValueAtTime(450, t + 0.25); g.gain.value = 0.12; s.connect(f); f.connect(g); g.connect(AC.destination); s.start(t);
+    const o = AC.createOscillator(), g2 = AC.createGain(); o.type = "sine"; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(210, t + 0.16); g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.09, t + 0.01); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.connect(g2); g2.connect(AC.destination); o.start(t); o.stop(t + 0.26); } catch (e) {} }
   // 30/11 : son propre à Magnético : la syllabe « se colle » comme un aimant (petit glissé vers l'aigu + tintement doux), plus aigu à chaque syllabe
   function aimantSynth(k) { if (coupe()) return; try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume();
     const t = AC.currentTime, base = 392 * Math.pow(1.122, k || 0), g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.063, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .42); g.connect(AC.destination);

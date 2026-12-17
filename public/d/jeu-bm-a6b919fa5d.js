@@ -93,8 +93,8 @@
     setTimeout(async () => {
       if (!C || id !== botT || phase !== "jeu" || P.tour !== 1) return;
       if (!mot || (performance.now() - t0) / 1000 >= duree) return;
-      const dit = $("#bmAdv .bm-dit"); pense("#bmAdv", false);   // il « tape » son mot lettre par lettre
-      for (let i = 1; i <= mot.length; i++) { if (!C || id !== botT || phase !== "jeu") return; bulle("#bmAdv", mot.slice(0, i)); void dit; if (C.SONS.touche) C.SONS.touche(); await new Promise(r => setTimeout(r, reduit ? 0 : 90)); }
+      const dit = $("#bmAdv .bm-dit"); pense("#bmAdv", false);   // il « tape » son mot lettre par lettre, sans bruit (17/12, Juvenal : la rafale de clics sonnait comme un buzzer)
+      for (let i = 1; i <= mot.length; i++) { if (!C || id !== botT || phase !== "jeu") return; bulle("#bmAdv", mot.slice(0, i)); void dit; await new Promise(r => setTimeout(r, reduit ? 0 : 90)); }
       if (!C || id !== botT || phase !== "jeu") return; passe(mot, 1);
     }, Math.min(delai, duree * 1000 - mot.length * 90 - 300));
   }
