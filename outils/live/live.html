@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=1920">
-<title>Motipop · overlay du live</title>
+<title>Motipop live</title>
 <style>
 @font-face { font-family: 'Nunito'; font-style: normal; font-display: swap; font-weight: 200 1000; src: url(/d/f-nunito-76388dbfe3.woff2) format('woff2'); }
 :root { --nuit: #24113d; --prune: #3b1d5c; --carte: #45265f; --vide: #55327a; --bord: #6c4691; --bois: #fff3df; --act: #ffd23f; --actI: #2a0f1a; --ok: #2ec4b6; --okB: #1a8f84; --mal: #ffa94d; }
@@ -83,9 +83,40 @@ body.fond { background: #120a20; }   /* ?fond=1 : pour régler la position hors 
 .salut b { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--ok); color: #fff; font-size: 26px; }
 @keyframes salut { 0% { transform: translateX(-120%); } 10%, 85% { transform: none; opacity: 1; } 100% { transform: translateX(-120%); opacity: 0; } }
 [hidden] { display: none !important; }
+/* 19/12 (Juvenal : premier live TikTok) — format vertical 1080×1920 : ?tiktok=pseudo (ou ?format=vertical).
+   Une seule page à capturer dans LIVE Studio : le mot du chat et le top en haut, le jeu au centre, le bandeau dessous.
+   Le bas (sous le bandeau) est laissé libre pour les commentaires et boutons de TikTok. */
+#scene { position: absolute; inset: 0; }
+.cadre { display: none; }
+html.v, body.vertical { width: 100vw; height: 100vh; }
+body.vertical { background: #0b0616; }
+.vertical #scene { inset: auto; left: 50%; top: 50%; width: 1080px; height: 1920px; transform: translate(-50%, -50%) scale(var(--k, 1)); background: linear-gradient(180deg, #2a1347 0%, #1a0f33 100%); overflow: hidden; }
+.vertical .jeu, .vertical .prop { top: 110px; left: 40px; right: auto; width: 650px; padding: 20px 24px 18px; }
+.vertical .jeu-titre { font-size: 28px; }
+.vertical .jeu-aide { font-size: 18px; }
+.vertical .jeu-def { margin-top: 10px; min-height: 0; font-size: 27px; }
+.vertical .cases { margin-top: 12px; }
+.vertical .temps { margin-top: 14px; }
+.vertical .res { margin-top: 10px; min-height: 34px; font-size: 24px; }
+.vertical .prop ol { margin-top: 8px; }
+.vertical .prop li { padding: 5px 12px; margin-top: 6px; }
+.vertical .prop li strong { font-size: 26px; }
+.vertical .top { top: 110px; right: 40px; left: auto; width: 330px; padding: 16px 20px; }
+.vertical .top h2 { font-size: 20px; }
+.vertical .top li { font-size: 21px; padding: 5px 0; gap: 9px; }
+.vertical .top li b { width: 28px; height: 28px; font-size: 15px; }
+.vertical .top p { font-size: 18px; }
+.vertical .cadre { display: block; position: absolute; left: 40px; right: 40px; top: 470px; height: 1200px; border-radius: 26px; overflow: hidden; border: 3px solid var(--bord); background: #0c0f2c; }
+.vertical .cadre iframe { display: block; border: 0; width: calc(100% / var(--z, 1.8)); height: calc(100% / var(--z, 1.8)); transform: scale(var(--z, 1.8)); transform-origin: 0 0; }
+.vertical .bandeau { left: 40px; right: 40px; width: auto; top: 1690px; bottom: auto; }
+.vertical .salut { top: 490px; left: 60px; }
+.vertical .aide { width: 960px; }
+
 </style>
 </head>
 <body>
+<div id="scene">
+  <div class="cadre" id="cadre"></div>
   <section class="prop" id="prop" hidden>
     <i class="etat" id="etat2" title="Connexion au chat"></i>
     <span class="jeu-titre">Le chat m'aide</span>
@@ -113,10 +144,12 @@ body.fond { background: #120a20; }   /* ?fond=1 : pour régler la position hors 
     <div><strong>Joue avec moi sur motipop.fr</strong><small id="sous">Jeux de mots gratuits, seul ou entre amis</small></div>
   </footer>
   <div class="aide" id="aide" hidden>
-    <h1>Overlay Motipop pour Twitch</h1>
-    <p>Ajoute le nom de ta chaîne à l'adresse :<br><code>motipop.fr/live?chaine=tonpseudo</code></p>
+    <h1>Overlay Motipop pour les lives</h1>
+    <p>Twitch : <code>motipop.fr/live?chaine=tonpseudo</code></p>
+    <p>TikTok (vertical, avec TikFinity ouvert) : <code>motipop.fr/live?tiktok=tonpseudo</code></p>
     <p>Pour l'essayer sans live : <code>motipop.fr/live?demo=1&amp;fond=1</code></p>
   </div>
+</div>
   <script src="{{DATA}}"></script>
   <script src="{{JS}}"></script>
 </body>

@@ -12,7 +12,20 @@
   "use strict";
   const $ = s => document.getElementById(s);
   const Q = new URLSearchParams(location.search);
-  const CHAINE = (Q.get("chaine") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 25);
+  // 19/12 : ?tiktok=pseudo → chat TikTok lu par TikFinity (API WebSocket locale, ws://localhost:21213), page verticale avec le jeu dedans
+  const TIKTOK = (Q.get("tiktok") || "").toLowerCase().replace(/^@/, "").replace(/[^a-z0-9._]/g, "").slice(0, 30);
+  const CHAINE = TIKTOK || (Q.get("chaine") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 25);
+  const VERT = !!TIKTOK || Q.get("format") === "vertical";
+  if (VERT) {
+    document.documentElement.classList.add("v"); document.body.classList.add("vertical");
+    const cale = () => document.body.style.setProperty("--k", Math.min(innerWidth / 1080, innerHeight / 1920).toFixed(4));
+    cale(); addEventListener("resize", cale);
+    if (Q.get("jeu") !== "0") {   // le jeu dans la page (même site) : on joue directement dedans ; &page=/appli par défaut, &zoom=1.8
+      const pg = /^\/[a-z0-9\/_-]*$/i.test(Q.get("page") || "") ? Q.get("page") : "/appli";
+      const z = Math.min(3, Math.max(1, Number(Q.get("zoom")) || 1.8)), f = document.createElement("iframe");
+      f.src = pg; f.title = "Motipop"; f.allow = "autoplay; clipboard-write"; $("cadre").style.setProperty("--z", z); $("cadre").appendChild(f);
+    }
+  }
   const DEMO = Q.get("demo") === "1", SON = Q.get("son") !== "0";
   const SALON = (Q.get("salon") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
   const PAS = Math.min(30, Math.max(5, Number(Q.get("pas")) || 12)) * 1000;
@@ -34,7 +47,7 @@
   const KS = "mp-live-sc-" + (CHAINE || "demo"); let SC = lit(KS, {});
   function ajoute(qui, p) { const o = SC[qui.l] || { n: qui.n, p: 0 }; o.n = qui.n; o.p += p; SC[qui.l] = o; ecrit(KS, SC); classement(qui.l); }
   function classement(neuf) {
-    const ol = $("liste"); ol.textContent = ""; const l = Object.entries(SC).sort((a, b) => b[1].p - a[1].p).slice(0, 5);
+    const ol = $("liste"); ol.textContent = ""; const l = Object.entries(SC).sort((a, b) => b[1].p - a[1].p).slice(0, VERT ? 4 : 5);
     if (!l.length) { const p = document.createElement("p"); p.textContent = "Personne pour l'instant. À toi de jouer !"; ol.appendChild(p); return; }
     l.forEach(([k, o], i) => { const li = document.createElement("li"), b = document.createElement("b"), s = document.createElement("span"), em = document.createElement("em");
       b.textContent = i + 1; s.textContent = o.n; em.textContent = o.p + (o.p > 1 ? " pts" : " pt"); li.append(b, s, em); if (k === neuf) li.className = "neuf"; ol.appendChild(li); });
@@ -51,7 +64,7 @@
     R = { m: w.m, def: w.def, vu: new Set(), n: 0, t0: Date.now(), fini: false, pts: 5 };
     if (w.m.length >= 8) R.vu.add(Math.floor(Math.random() * w.m.length));   // mot long : une lettre offerte au départ
     const cs = $("cases"), L = w.m.length; cs.className = "cases"; cs.innerHTML = "<span></span>".repeat(L);
-    const lg = Math.min(46, Math.floor((524 - 8 * (L - 1)) / L)); [...cs.children].forEach(s => { s.style.width = lg + "px"; });
+    const lg = Math.min(46, Math.floor(((VERT ? 596 : 524) - 8 * (L - 1)) / L)); [...cs.children].forEach(s => { s.style.width = lg + "px"; });
     $("res").textContent = ""; $("res").className = "res"; $("def").textContent = R.def; peint();
   }
   function peint() {
@@ -110,7 +123,7 @@
     return [...c.values()].sort((a, b) => b.nb - a.nb || a.t - b.t);
   }
   function peintProps(bonMot) {
-    const l = compte(), top = l.slice(0, 5), max = top.length ? top[0].nb : 1, ol = $("props");
+    const l = compte(), top = l.slice(0, VERT ? 3 : 5), max = top.length ? top[0].nb : 1, ol = $("props");
     $("filtre").hidden = !LONG; $("filtre").textContent = "Mots de " + LONG + " lettres";
     $("propVide").hidden = top.length > 0; ol.textContent = "";
     for (const o of top) { const li = document.createElement("li"), i = document.createElement("i"), st = document.createElement("strong"), sm = document.createElement("small"), em = document.createElement("em");
@@ -144,6 +157,25 @@
       }
     };
     ws.onclose = () => { etat(false); setTimeout(connecte, delai); delai = Math.min(30000, delai * 2); };
+  }
+
+
+  // ---------- chat TikTok : TikFinity (gratuit, Windows) doit être ouvert et connecté au pseudo ----------
+  // Format reçu : { event: "chat", data: { uniqueId, nickname, comment, isModerator, userBadges } } (même format que TikTok-Live-Connector).
+  const WSURL = /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(Q.get("ws") || "") ? Q.get("ws") : "ws://localhost:21213/";
+  function connecteTikTok() {
+    let ws; try { ws = new WebSocket(WSURL); } catch (e) { return setTimeout(connecteTikTok, delai); }
+    ws.onopen = () => { etat(true); delai = 2000; };
+    ws.onmessage = e => {
+      let o; try { o = JSON.parse(e.data); } catch (x) { return; }
+      const ev = String(o.event || o.type || "").toLowerCase(), d = o.data || {}, u = d.user || d;
+      if (ev !== "chat" && ev !== "comment") return;
+      const login = String(u.uniqueId || u.unique_id || "").toLowerCase(); if (!login) return;
+      const badges = JSON.stringify(u.userBadges || d.userBadges || []).toLowerCase();
+      const chef = login === TIKTOK || !!(u.isModerator || d.isModerator) || badges.indexOf("moderator") >= 0;
+      message(login, u.nickname || login, d.comment || "", chef);
+    };
+    ws.onclose = () => { etat(false); setTimeout(connecteTikTok, delai); delai = Math.min(30000, delai * 2); };
   }
 
   // ---------- démo : de faux spectateurs, pour placer l'overlay dans OBS ----------
@@ -202,6 +234,6 @@
   }
 
   classement(); if (AIDE) peintProps(); else tour();
-  if (DEMO) demo(); else connecte();
+  if (DEMO) demo(); else if (TIKTOK) connecteTikTok(); else connecte();
   window.__live = { message, commande, etat: () => R, props: () => compte() };   // pour les tests
 })();
