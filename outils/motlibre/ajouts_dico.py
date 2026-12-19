@@ -7,7 +7,7 @@
 # Les mots à deviner (pool, daily6) ne changent pas : seuls les mots ACCEPTÉS comme essai augmentent.
 # Met aussi à jour bombe_lemmes.json pour les nouveaux mots (forme conjuguée → infinitif ; pluriel / féminin → famille),
 # pour que la règle de Bombe à mots (seul l'infinitif compte, une famille par partie) reste la même.
-# Usage (après build_mots.py et lemmes.py s'ils sont relancés) :
+# Usage (après build_mots.py et lemmes.py s'ils sont relancés ; puis conj_hunspell.py) :
 #   pip install wordfreq spylls ; npm i dictionary-fr an-array-of-french-words (dans /tmp/dicofr)
 #   node -e "require('fs').writeFileSync('/tmp/dicofr/all.json',JSON.stringify(require('an-array-of-french-words')))"
 #   python3 outils/motlibre/ajouts_dico.py /tmp/dicofr
