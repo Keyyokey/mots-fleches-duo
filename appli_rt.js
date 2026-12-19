@@ -256,12 +256,20 @@ module.exports = function (D) {
     if (pourquoi === "seul") { const reste = x.joueurs.filter(j => !j.parti); if (reste.length === 1) x.gagnant = reste[0].name; }
     statAdd(CLE_JEU[x.jeu] + ":finie-multi");
     const cle = CLE_JEU[x.jeu], day = DAYKEY();
-    for (const j of x.joueurs) {   // points au classement : 1 par point gagné, +5 au vainqueur ; 80 pts par jour et par jeu à plusieurs
-      const brut = j.pts + (x.gagnant === j.name ? 5 : 0);
+    // 19/12 (Juvenal : « recadre le règlement de points » pour les parties à plusieurs) : points au classement SELON LA PLACE, même barème
+    // pour tous les jeux — 1er 20, 2e 10, 3e 6, 4e et suivants 3 — × niveau (Facile ×1, Normal ×1,5, Difficile ×2). Ex æquo = même place.
+    // Il faut avoir marqué au moins 1 point dans la partie ; qui quitte ou perd la connexion : 0. Toujours 80 pts au plus par jour et par jeu.
+    const BAREME = [20, 10, 6, 3], MULT = { facile: 1, normal: 1.5, difficile: 2 }[x.niv] || 1;
+    const val = j => x.mode === "bombe" ? [x.gagnant === j.name ? 1 : 0, x.vies[j.name] || 0, j.pts] : [j.pts];
+    const plus = (a, b) => { const va = val(a), vb = val(b); for (let i = 0; i < va.length; i++) if (va[i] !== vb[i]) return vb[i] - va[i]; return 0; };
+    const restants = x.joueurs.filter(j => !j.parti).sort(plus); x.rangs = {}; x.ajouts = {};
+    restants.forEach((j, k) => { x.rangs[j.name] = k && plus(restants[k - 1], j) === 0 ? x.rangs[restants[k - 1].name] : k + 1; });
+    for (const j of x.joueurs) {
+      const rang = x.rangs[j.name], brut = !rang || j.pts <= 0 ? 0 : Math.round(BAREME[Math.min(rang, 4) - 1] * MULT);
       // historique du profil : la partie, les adversaires et le résultat (même sans point gagné)
       const jx = { vs: x.joueurs.filter(o => o !== j).map(o => o.name), res: x.gagnant === j.name ? "g" : x.gagnant ? "p" : "e", sc: j.pts };
       try { const p = await getPlayer(j.name); if (!p) continue; p.mp = p.mp && typeof p.mp === "object" ? p.mp : {}; const m = p.mp[cle] && p.mp[cle].d === day ? p.mp[cle] : { d: day, p: 0 };
-        const add = Math.max(0, Math.min(brut, 80 - m.p)); m.p += add; p.mp[cle] = m; if (add) j.gain = await addPoints(j.name, p, cle, add, jx); else if (journal) journal(p, { ...jx, g: cle, pts: 0 }); savePlayer(j.name); } catch (e) {}
+        const add = Math.max(0, Math.min(brut, 80 - m.p)); m.p += add; x.ajouts[j.name] = add; p.mp[cle] = m; if (add) j.gain = await addPoints(j.name, p, cle, add, jx); else if (journal) journal(p, { ...jx, g: cle, pts: 0 }); savePlayer(j.name); } catch (e) {}
     }
     pousse(x);   // les points gagnés arrivent chez tout le monde
   }
@@ -288,7 +296,7 @@ module.exports = function (D) {
       if (x.rev) v.rev = { p: x.rev.p, q: x.rev.q, c: x.rev.c, cag: x.rev.cag, prets: x.rev.prets };
       else if (x.manche && !x.finie) { v.tour = x.joueurs[x.tour].name; v.reste = Math.max(0, Math.min(PY_TOUR, x.tTour + PY_TOUR - now)); v.attente = Math.max(0, x.tTour - now); }
     }
-    if (x.etat === "fin") { v.gagnant = x.gagnant; v.pourquoi = x.pourquoi; v.gains = Object.fromEntries(x.joueurs.map(j => [j.name, j.gain || 0])); }
+    if (x.etat === "fin") { v.gagnant = x.gagnant; v.pourquoi = x.pourquoi; v.gains = Object.fromEntries(x.joueurs.map(j => [j.name, j.gain || 0])); v.rangs = x.rangs || {}; v.ajouts = x.ajouts || {}; }
     return v;
   }
 

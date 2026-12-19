@@ -77,7 +77,7 @@
       (v.gagnant ? (gagne ? "Tu gagnes" + N + "!" : esc(v.gagnant) + " gagne" + N + "!") : "Égalité" + N + "!") + "</h2></div>" +
       (v.pourquoi === "seul" ? "<p>Les autres joueurs sont partis.</p>" : v.pourquoi === "temps" ? "<p>Temps écoulé.</p>" : "") +
       '<div class="cl">' + tri.map((j, k) => '<div class="' + (j.name === v.gagnant ? "g" : "") + '"><span class="r">' + (k + 1) + "</span>" + RT.av(j.name, j.skin, 36) + '<span class="nm">' + esc(j.name === m ? "Toi" : j.name) + (j.parti ? " (parti)" : "") + '</span><span class="pt">' + j.pts + "</span></div>").join("") + "</div>" +
-      '<p id="paGain">' + (v.gains && v.gains[m] ? "<b>+" + RT.nb(v.gains[m]) + N + "pts</b> au classement" : "") + "</p>" +
+      '<p id="paGain">' + gainTxt(v, m) + "</p>" +
       '<button class="rt-b j" id="paRev2" type="button">' + (v.joueurs.some(j => j.name !== m && !j.parti) ? "Revanche" : "Nouvelle partie") + '</button><button class="rt-b" id="paAcc" type="button">Accueil</button></div>';
     $("#paRev2").onclick = async () => {
       const autres = v.joueurs.filter(j => j.name !== m && !j.parti).map(j => j.name); if (!autres.length) { v2.hidden = true; return RT.choisir(v.jeu, v.niv); }
@@ -91,7 +91,7 @@
     if (!P) return; if (P.v && v.now && P.v.now && v.now < P.v.now) return;   // réponse plus ancienne que ce qu'on a déjà affiché
     P.v = v; bande(v);
     if (v.etat === "attente") { compte(4000); return; }
-    if (v.etat === "fin") { if (!P.fini) fin(v); else { const m = moi(), g = $("#paGain"); if (g && v.gains && v.gains[m]) g.innerHTML = "<b>+" + RT.nb(v.gains[m]) + N + "pts</b> au classement"; } return; }
+    if (v.etat === "fin") { if (!P.fini) fin(v); else { const m = moi(), g = $("#paGain"); if (g) g.innerHTML = gainTxt(v, m); } return; }
     compte(v.depart || 0);
     if (v.depart > 0) return;
     if (!P.lance) { P.lance = true; if (P.cb.demarre) P.cb.demarre(v); }
@@ -100,6 +100,13 @@
       if (v.item && !v.revele && P.i !== v.i) { P.i = v.i; if (P.cb.manche) P.cb.manche(v.item, v.i, v); }
     } else if (P.cb.libre) P.cb.libre(v);
   }
+  // 19/12 (Juvenal) : points au classement selon la place — « 1er · +30 pts au classement (Normal) »
+  function gainTxt(v, m) { const r = v.rangs && v.rangs[m], a = v.ajouts && m in v.ajouts ? v.ajouts[m] : null, niv = { facile: "Facile", normal: "Normal", difficile: "Difficile" }[v.niv] || "";
+    if (r == null && a == null) return v.gains && v.gains[m] ? "<b>+" + RT.nb(v.gains[m]) + N + "pts</b> au classement" : "";
+    if (!r) return "Partie quittée : 0" + N + "pt";
+    const place = r === 1 ? "1er" : r + "e", marque = ((v.joueurs.find(j => j.name === m) || {}).pts || 0) > 0;
+    if (!a) return "<b>" + place + "</b> · " + (marque ? "plafond du jour atteint pour ce jeu" : "0" + N + "pt (aucun point marqué)");
+    return "<b>" + place + " · +" + RT.nb(a) + N + "pts</b> au classement" + (niv ? " (" + niv + ")" : ""); }
   async function tire() {
     if (!P || P.fini) return; clearTimeout(P.poll);
     try { maj(await RT.api("pt", { code: P.code })); reseau(true); } catch (e) { if (e.status === 404 || e.status === 403) { RT.toast(e.message); if (P.cb.accueil) P.cb.accueil(); return; } if (!e.status) reseau(false); }
