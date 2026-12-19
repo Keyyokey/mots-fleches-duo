@@ -25,6 +25,9 @@
   function bulle(t, d) { let e = $("#toast"); if (!e) { e = document.createElement("div"); e.id = "toast"; e.setAttribute("role", "status"); document.body.appendChild(e); } e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); clearTimeout(bulle.t); bulle.t = setTimeout(() => e.classList.remove("on"), d || 2800); }
 
   // ---------- sons (comme l'appli Reddit) ----------
+  // 19/12 (Juvenal : « sur mon Redmi les sonneries ne passent toujours pas ») : le réglage « son coupé » de l'ancien site (fl-sound) était lu
+  // par l'appli mais modifiable nulle part ; il est remis à zéro une fois, et l'interrupteur « Sons des jeux » du Profil le règle désormais
+  if (!LS.get("mp-son-choix") && (LS.get("fl-sound") === "off" || LS.get("mp-act-muet") === "1")) { LS.del("fl-sound"); LS.del("mp-act-muet"); }
   let AC = null; const coupe = () => LS.get("fl-sound") === "off";
   // 30/11 : sur Android, le son ne se débloque qu'au relâché du doigt (Magnético se joue à l'appui : sans ça, aucun son)
   ["touchend", "click", "keydown"].forEach(ev => addEventListener(ev, () => { try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume(); } catch (e) {} }, { passive: true }));
@@ -962,6 +965,9 @@
     };
     attend();
   }
+  // 19/12 : interrupteur « Sons des jeux » du Profil (tous les jeux, appli et pages d'action)
+  { const sw = $("#sonSw"); if (sw) { sw.checked = !coupe(); sw.onchange = () => { LS.set("mp-son-choix", "1");
+      if (sw.checked) { LS.del("fl-sound"); LS.set("mp-act-muet", "0"); try { SONS.ok(); } catch (e) {} bulle("Sons activés."); } else { LS.set("fl-sound", "off"); LS.set("mp-act-muet", "1"); bulle("Sons coupés."); } }; } }
   // 12/12 : dans le Profil, un interrupteur pour arrêter ou reprendre la notification (jeu installé seulement)
   function regNotif() {
     const l = $("#notifReg"), sw = $("#notifSw"); if (!l || !installe() || !pushOk()) return; l.hidden = false;
