@@ -218,6 +218,10 @@ async function handle(ws, m) {
   if (!m || typeof m !== "object" || Array.isArray(m) || typeof m.t !== "string") return;   // message malformé : ignoré
   if (m.t !== "join" && /^lob/.test(m.t)) return void (await LOBBY.handle(ws, m));
   if (m.t === "ptsub") return void (await RT.wsSub(ws, m));   // 29/11 : parties à plusieurs de l'appli, poussées en direct
+  // 19/12 (Juvenal : « fluidifier le multijoueur ») : les coups d'une partie (mot, réponse, lettres tapées) passent aussi par la connexion
+  // temps réel déjà ouverte, sans nouvelle requête web à chaque coup ; même traitement que /api/p/pt, réponse « ptr » avec le même numéro
+  if (m.t === "ptop") { const id = Number(m.id) || 0, b = m.b && typeof m.b === "object" && !Array.isArray(m.b) ? m.b : {};
+    return void (await RT.partieApi(b, (s, v) => send(ws, { t: "ptr", id, s, v }))); }
   if (m.t === "join") {
     if (ws.room) { const old = salons.get(ws.room); if (old) { old.sockets.delete(ws); broadcastPeers(old); if (ws.solo) salons.delete(ws.room); } ws.room = null; }
     // partie solo (poker contre le robot…) : table privée à cette connexion, jamais partagée ni sauvegardée
@@ -342,7 +346,8 @@ const players = new Map();           // pseudo -> { h, salt, toks:[sha256], salo
 let playersLoaded = false;
 try { const o = JSON.parse(fs.readFileSync(PLAYERS_FILE, "utf8")); for (const k in o) players.set(k, o[k]); } catch {}
 const sha = t => crypto.createHash("sha256").update(t).digest("hex");
-const hashPin = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString("hex");
+// 19/12 (Juvenal : « fluidifier le multijoueur ») : calcul du code secret hors du fil principal (scryptSync figeait toutes les parties ~50 ms, bien plus sur Render)
+const hashPin = (pin, salt) => new Promise((ok, ko) => crypto.scrypt(String(pin), salt, 32, (e, k) => e ? ko(e) : ok(k.toString("hex"))));
 async function getPlayer(name) {
   if (players.has(name)) return players.get(name);
   if (REDIS) { try { const v = await redis(["GET", "pl:" + name]); if (v) { const p = JSON.parse(v); players.set(name, p); if (migratePts(p)) savePlayer(name); return p; } } catch (e) { console.error("Lecture Redis (pseudo) :", e.message); } }
@@ -1660,7 +1665,7 @@ async function api(req, res, route) {
     try {
       fail("ip:" + ip, 20, 10 * 60e3);
       const salt = crypto.randomBytes(12).toString("hex");
-      const np = { h: hashPin(b.pin, salt), salt, toks: [], salons: {}, acc: {}, migS: 1, c: Date.now() };
+      const np = { h: await hashPin(b.pin, salt), salt, toks: [], salons: {}, acc: {}, migS: 1, c: Date.now() };
       const token = newToken(np);
       // réservation atomique : si deux créations arrivent en même temps, une seule obtient le pseudo
       if (REDIS) { const r = await redis(["SET", "pl:" + name, JSON.stringify(np), "NX"]); if (r !== "OK") return taken(); }
@@ -1676,7 +1681,7 @@ async function api(req, res, route) {
     if (!pinOk) return bad("pin", PIN_DETAIL);
     const lk = locked("pl:" + name) || locked("ip:" + ip); if (lk) return tooMany(lk);
     // même calcul et même message que le pseudo existe ou non : on ne révèle pas lequel est faux
-    const h = hashPin(b.pin, p && !p.guest && p.salt ? p.salt : DUMMY_SALT);   // un compte invité n'a pas de code secret
+    const h = await hashPin(b.pin, p && !p.guest && p.salt ? p.salt : DUMMY_SALT);   // un compte invité n'a pas de code secret
     const ok = !!p && !p.guest && !!p.h && h.length === p.h.length && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.h));
     if (!ok) { fail("pl:" + name, 5, 15 * 60e3); fail("ip:" + ip, 30, 15 * 60e3); return out(401, { error: "ident", msg: "Identifiants incorrects." }); }
     fails.delete("pl:" + name); const token = newToken(p);
@@ -1688,7 +1693,7 @@ async function api(req, res, route) {
   if (route === "delme") {
     if (!pinOk) return bad("pin", PIN_DETAIL);
     const lk = locked("pl:" + name) || locked("ip:" + ip); if (lk) return tooMany(lk);
-    const h = hashPin(b.pin, p && !p.guest && p.salt ? p.salt : DUMMY_SALT);
+    const h = await hashPin(b.pin, p && !p.guest && p.salt ? p.salt : DUMMY_SALT);
     const ok = !!p && !p.guest && !!p.h && h.length === p.h.length && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.h));
     if (!ok) { fail("pl:" + name, 5, 15 * 60e3); fail("ip:" + ip, 30, 15 * 60e3); return out(401, { error: "ident", msg: "Identifiants incorrects." }); }
     try { await deleteAccount(name, p); } catch (e) { console.error("Suppression de compte :", e.message); return out(503, { error: "indispo", msg: "La suppression n'a pas pu se faire. Réessaie plus tard." }); }
@@ -1775,7 +1780,7 @@ async function api(req, res, route) {
     const brut = pts; if (pts) pts = await addPoints(name, p, game, pts);
     savePlayer(name); return out(200, { ok: true, add: Math.round(pts * 10) / 10, brut, rep, nth, f: rep ? 1 : f, pts: p.pts });
   }
-  if (route === "pin") { if (p.guest) return out(403, { error: "invite", msg: "Crée ton compte pour choisir un code secret." }); if (!pinOk) return bad("pin", PIN_DETAIL); p.salt = crypto.randomBytes(12).toString("hex"); p.h = hashPin(b.pin, p.salt); savePlayer(name); return out(200, { ok: true }); }
+  if (route === "pin") { if (p.guest) return out(403, { error: "invite", msg: "Crée ton compte pour choisir un code secret." }); if (!pinOk) return bad("pin", PIN_DETAIL); p.salt = crypto.randomBytes(12).toString("hex"); p.h = await hashPin(b.pin, p.salt); savePlayer(name); return out(200, { ok: true }); }
   if (route === "hist") {
     const game = String(b.game || ""); if (!CAT.GAMES.includes(game)) return bad("game", "Jeu inconnu.");
     const refs = Array.isArray(b.items) ? b.items.slice(0, 50) : [{ ref: b.ref, ev: b.ev }];
@@ -1799,7 +1804,9 @@ async function api(req, res, route) {
 // ---------- serveur web ----------
 const pages = {};                      // fichier -> { raw, gz, br, etag, mtime }
 function pack(raw) {
-  return { raw, gz: zlib.gzipSync(raw, { level: 9 }), br: zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }), etag: '"' + crypto.createHash("sha1").update(raw).digest("base64url").slice(0, 16) + '"' };
+  // 19/12 : brotli niveau 5 au lieu de 11 (fichier de sons : 3 ms au lieu de 245 ms, 1,7 % plus gros) ; le niveau 11 figeait le serveur
+  // à chaque premier chargement d'un fichier après une mise en ligne, donc toutes les parties en cours
+  return { raw, gz: zlib.gzipSync(raw, { level: 6 }), br: zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }), etag: '"' + crypto.createHash("sha1").update(raw).digest("base64url").slice(0, 16) + '"' };
 }
 // ---------- référencement : adresse canonique, aperçu de partage, robots.txt, sitemap.xml ----------
 const SITE = (process.env.SITE_URL || "https://mots-fleches-duo.onrender.com").replace(/\/$/, "");
@@ -2404,4 +2411,7 @@ process.on("uncaughtException", e => console.error("Erreur imprévue (le serveur
 process.on("unhandledRejection", e => console.error("Promesse rejetée (le serveur continue) :", e && e.stack || e));
 // port déjà pris ou autre erreur d'écoute : on s'arrête net (sinon le processus resterait vivant sans servir, à cause du filet uncaughtException)
 server.on("error", e => { console.error("Écoute impossible :", e.message); process.exit(1); });
+// 19/12 : tables de Bombe à mots (familles, syllabes) préparées AVANT d'ouvrir le serveur : calculées à la première partie, elles
+// figeaient toutes les parties en cours (0,6 s ici, plusieurs secondes sur Render). Render garde l'ancienne version en ligne pendant ce temps.
+try { const t = Date.now(); bmLem(); bmSyllabes(); console.log("Bombe à mots prête en " + (Date.now() - t) + " ms"); } catch (e) { console.error("Bombe à mots :", e.message); }
 Promise.all([backupReady, resetOnce()]).then(() => server.listen(PORT, () => console.log("Motipop en ligne sur http://localhost:" + PORT + (REDIS ? " (stockage Redis actif)" : ""))));

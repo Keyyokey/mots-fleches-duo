@@ -67,7 +67,7 @@
     else if (k === "Enter") return valide();
     else if (/^[A-Z]$/.test(k) && saisie.length < 20) { saisie += k; if (C.SONS.touche) C.SONS.touche(); }
     peintSaisie();
-    if (P.multi) { clearTimeout(M.tapeT); M.tapeT = setTimeout(() => RT.api("pt", { op: "tape", code: M.code, rep: saisie }).catch(() => {}), 120); }   // l'adversaire voit le mot s'écrire
+    if (P.multi) { clearTimeout(M.tapeT); M.tapeT = setTimeout(() => (PARTIE.envoie ? PARTIE.envoie({ op: "tape", code: M.code, rep: saisie }) : RT.api("pt", { op: "tape", code: M.code, rep: saisie })).catch(() => {}), 60); }   // l'adversaire voit le mot s'écrire
   }
   // ---------- déroulé ----------
   async function manche(qui) {

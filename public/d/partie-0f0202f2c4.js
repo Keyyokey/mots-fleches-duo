@@ -124,8 +124,21 @@
     if (WS && WS.readyState <= 1) { if (WS.readyState === 1) abonne(); return; }
     try { WS = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"); } catch (e) { return; }
     WS.onopen = abonne;
-    WS.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === "pt" && P && m.v && m.v.code === P.code) maj(m.v); };
-    WS.onclose = e => { if (P && !P.fini) { if (RT.panne) RT.panne("ws", "liaison directe coupée en partie, code " + (e && e.code)); setTimeout(direct, 1500); } };
+    WS.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === "ptr") { const w = ATTENTE.get(m.id); if (!w) return; clearTimeout(w.t); ATTENTE.delete(m.id);
+        if (m.s >= 400) { const e = new Error((m.v && (m.v.detail || m.v.msg || m.v.error)) || "Petit souci. Réessaie."); e.status = m.s; e.data = m.v; w.ko(e); } else w.ok(m.v || {}); return; }
+      if (m.t === "pt" && P && m.v && m.v.code === P.code) maj(m.v); };
+    WS.onclose = e => { for (const [id, w] of ATTENTE) { clearTimeout(w.t); ATTENTE.delete(id); w.ok({}); } if (P) setTimeout(tire, 300);   // coup en route perdu : on se resynchronise
+      if (P && !P.fini) { if (RT.panne) RT.panne("ws", "liaison directe coupée en partie, code " + (e && e.code)); setTimeout(direct, 1500); } };
+  }
+  // 19/12 (Juvenal : « fluidifier le multijoueur ») : un coup part par la connexion temps réel quand elle est ouverte (plus rapide qu'une
+  // requête web, surtout en 4G) ; sinon par la requête web comme avant. Jamais renvoyé deux fois : sans réponse en 5 s, on relit l'état.
+  const ATTENTE = new Map(); let NUM = 0;
+  function envoie(b) {
+    if (!(WS && WS.readyState === 1 && P && WS.abo === P.code)) return RT.api("pt", b);
+    const me = (() => { try { return JSON.parse(localStorage.getItem("fl-me") || "{}"); } catch (e) { return {}; } })();
+    return new Promise((ok, ko) => { const id = ++NUM, t = setTimeout(() => { ATTENTE.delete(id); ok({}); tire(); }, 5000); ATTENTE.set(id, { ok, ko, t });
+      try { WS.send(JSON.stringify({ t: "ptop", id, b: Object.assign({ name: me.name, token: me.token }, b) })); } catch (e) { clearTimeout(t); ATTENTE.delete(id); RT.api("pt", b).then(ok, ko); } });
   }
   window.PARTIE = {
     ouvre(code, cb) { if (P) clearTimeout(P.poll); RT.code = code;
@@ -133,11 +146,11 @@
       P = { code, cb: cb || {}, i: -1, rev: -1, pts: {} }; RT.ou(cb && cb.ou || "jeu"); tire(); direct(); eveil(true); },
     async joue(i, rep) {
       if (!P || P.fini) return {}; const b = { op: "joue", code: P.code, i }; if (rep && typeof rep === "object" && Array.isArray(rep)) b.c = rep; else b.rep = rep;
-      let r; try { r = await RT.api("pt", b); } catch (e) { RT.toast(e.message); return {}; }
+      let r; try { r = await envoie(b); } catch (e) { RT.toast(e.message); return {}; }
       maj(r); return r;
     },
     quitte() { if (!P) return; clearTimeout(P.poll); eveil(false); reseau(true); if (WS) { WS.abo = null; } if (!P.fini) RT.api("pt", { op: "quitte", code: P.code }).catch(() => {}); const e = $("#paCpt"); if (e) e.remove(); P = null; },
-    etat: () => P && P.v, actif: () => !!(P && !P.fini), couleur, COUL,
+    envoie, etat: () => P && P.v, actif: () => !!(P && !P.fini), couleur, COUL,
   };
   // (plus d'abandon automatique en quittant la page : après une actualisation, le joueur peut revenir dans la partie ;
   //  le serveur le compte parti s'il ne donne plus de nouvelles pendant 60 s)
