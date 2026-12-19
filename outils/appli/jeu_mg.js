@@ -14,6 +14,7 @@
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   let R = 40;   // 06/12 : rayon des bulles calculé selon la taille du plateau (plus grosses sur grand écran, jamais trop petites)
+  // 19/12 : prog = vitesse relative mot par mot, avec deux « respirations » (4e mot : arrivée des mots plus longs ; 7e mot : avant la finale)
   const VIT = 1;   // 13/12 (Juvenal) : retour aux valeurs de base (réglages par niveau de PHY, sans accélération globale)
   // 12/12 (Juvenal : « Normal et Difficile parfois trop faciles ») : moins de temps, plus de pièges et des bulles plus vives
   const TPS = { facile: 30, normal: 26, difficile: 22 }, VNIV = { facile: 1, normal: 1.08, difficile: 1.16 };
@@ -23,7 +24,8 @@
   const hasard = (a, b) => a + Math.random() * (b - a);
   // 05/12 : animations — la syllabe attrapée vole jusqu'à sa case (aimant), elle s'en retourne pareil ; les bulles s'écrasent
   // un peu en rebondissant et penchent selon leur élan ; bonne réponse = vague sur les cases + confettis ; mauvaise = cases rouges qui secouent.
-  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 19/12 : aussi « Mouvements réduits » du Confort de jeu (relu à chaque partie)
+  const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches || !!(window.MP_CF && MP_CF("calme"));
   let fauxK = [], aim = null, gele = 0, errMot = false, glace = null, accel = 0, dernierChoc = 0;
   // 05/12 : vibrations (Android) et étincelles
   const vibre = m => { try { if (navigator.vibrate && C && !C0v()) navigator.vibrate(m); } catch (e) {} };
@@ -40,21 +42,24 @@
   const mult = () => (P && P.serie >= 5 ? 3 : P && P.serie >= 3 ? 2 : 1);
   // 13/12 (Juvenal + ChatGPT) : bulles plus petites et plus mobiles. Mouvement réglé par niveau ; la montée sur 10 mots ne joue que sur l'horizontal
   const PHY = {
-    facile: { tol: 18, v0: [0.9, 1.45], cap: 2, plancher: 0.65, g: 0.03, reb: [0.28, 0.48], choc: 1.05, att: 150, prise: 1.15, frein: 0.45, vmax: 4, prog: [0.9, 0.92, 0.94, 0.96, 0.98, 1, 1.02, 1.04, 1.06, 1.08] },
-    normal: { tol: 16, v0: [1.25, 1.9], cap: 2.7, plancher: 0.8, g: 0.04, reb: [0.35, 0.6], choc: 1.1, att: 135, prise: 1.05, frein: 0.3, vmax: 3.5, prog: [0.9, 0.93, 0.96, 0.99, 1.02, 1.05, 1.08, 1.11, 1.14, 1.17] },
-    difficile: { tol: 13, v0: [1.6, 2.3], cap: 3.3, plancher: 1, g: 0.05, reb: [0.45, 0.68], choc: 1.15, att: 120, prise: 0.95, frein: 0.15, vmax: 3, prog: [0.95, 0.99, 1.03, 1.07, 1.11, 1.15, 1.19, 1.23, 1.27, 1.31] } };
+    facile: { tol: 18, v0: [0.9, 1.45], cap: 2, plancher: 0.65, g: 0.03, reb: [0.28, 0.48], choc: 1.05, att: 150, prise: 1.15, frein: 0.45, vmax: 4, prog: [0.88, 0.92, 0.96, 0.93, 0.98, 1.02, 0.95, 1, 1.04, 1.08] },
+    normal: { tol: 16, v0: [1.25, 1.9], cap: 2.7, plancher: 0.8, g: 0.04, reb: [0.35, 0.6], choc: 1.1, att: 135, prise: 1.05, frein: 0.3, vmax: 3.5, prog: [0.88, 0.93, 0.98, 0.95, 1.02, 1.08, 0.98, 1.06, 1.12, 1.18] },
+    difficile: { tol: 13, v0: [1.6, 2.3], cap: 3.3, plancher: 1, g: 0.05, reb: [0.45, 0.68], choc: 1.15, att: 120, prise: 0.95, frein: 0.15, vmax: 3, prog: [0.92, 0.98, 1.04, 1, 1.08, 1.15, 1.04, 1.14, 1.22, 1.3] }   /* 19/12 (ChatGPT) : 4e et 7e mots plus calmes (« respiration ») avant de remonter */ };
   const ph = () => (P && !P.multi && PHY[P.niv]) || PHY.normal;
-  const vitesse = () => (P && !P.multi ? ph().prog[Math.min(9, P.i || 0)] : 1);
+  const vitesse = () => (P && !P.multi ? ph().prog[Math.min(9, P.i || 0)] * (!P.defi && window.MP_CF && MP_CF("lent") ? 0.7 : 1) : 1);   // 19/12 : « Bulles tranquilles » (seul, hors défi du jour)
   const vx0 = () => { const v = ph().v0; return (Math.random() < 0.5 ? -1 : 1) * (v[0] + Math.random() * (v[1] - v[0])); };
   const rebond = () => { const r = ph().reb, h = Math.max(60, (H - 2 * R - 6) * (r[0] + Math.random() * (r[1] - r[0]))); return -Math.sqrt(2 * ph().g * h); };   // tolérance du toucher (px) ; freinage des bulles près de l'aimant
   let lent = 0, sauve = false;   // seconde chance : bulles ralenties jusqu'à « lent », mot sauvé (pas de bonus de temps)
   function vole(b, de, vers, fini) {
     if (reduit || !de || !vers) return fini && fini();
     const f = document.createElement("span"); f.className = b.el.className.replace(/\b(entre)\b/g, "") + " mg-vol"; f.textContent = b.t; document.body.appendChild(f);
-    const x0 = de.left + de.width / 2, y0 = de.top + de.height / 2, x1 = vers.left + vers.width / 2, y1 = vers.top + vers.height / 2, mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 60;
+    const x0 = de.left + de.width / 2, y0 = de.top + de.height / 2, x1 = vers.left + vers.width / 2, y1 = vers.top + vers.height / 2, mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 30;
     const k1 = Math.max(0.55, Math.min(1, vers.height / 72));
-    f.animate([{ transform: "translate(" + (x0 - 36) + "px," + (y0 - 36) + "px) scale(1)" }, { transform: "translate(" + (mx - 36) + "px," + (my - 36) + "px) scale(1.12) rotate(" + (x1 > x0 ? 12 : -12) + "deg)", offset: 0.45 }, { transform: "translate(" + (x1 - 36) + "px," + (y1 - 36) + "px) scale(" + k1 + ")" }],
-      { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" }).onfinish = () => { f.remove(); if (fini) fini(); };
+    // 19/12 (pistes de ChatGPT, choisies par Juvenal) : vraie aspiration magnétique — la bulle se tasse (50 ms), puis file en accélérant
+    // vers sa case (≈ 200 ms) ; la case grossit à l'arrivée (mgArrive). Avant : un vol en cloche de 420 ms, plus mou.
+    f.animate([{ transform: "translate(" + (x0 - 36) + "px," + (y0 - 36) + "px) scale(1)", easing: "ease-out" }, { transform: "translate(" + (x0 - 36) + "px," + (y0 - 36) + "px) scale(.88)", offset: 0.2, easing: "cubic-bezier(.6,0,.9,.4)" },
+      { transform: "translate(" + (mx - 36) + "px," + (my - 36) + "px) scale(1.04) rotate(" + (x1 > x0 ? 8 : -8) + "deg)", offset: 0.6, easing: "cubic-bezier(.5,0,1,.5)" }, { transform: "translate(" + (x1 - 36) + "px," + (y1 - 36) + "px) scale(" + k1 + ")" }],
+      { duration: 260 }).onfinish = () => { f.remove(); if (fini) fini(); };
   }
   function confettis(el) {
     if (reduit || !el) return; const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, cs = ["#ffd23f", "#2ec4b6", "#ff6b6b", "#8b5cf6", "#fff3df"];
@@ -95,7 +100,7 @@
     C.corps.innerHTML = '<div class="mg-barre"><i id="mgBarre"></i></div>' +
       '<div class="mg-boite" id="mgBoite"><div class="mg-def" id="mgDef">…</div><div class="mg-aide"><span id="mgNum"></span><span id="mgPieges"></span><span class="mg-serie" id="mgSerie" hidden></span><span id="mgMsg" aria-live="polite"></span></div><div class="mg-cases" id="mgCases"></div></div>' +
       '<div class="mg-champ" id="mgChamp"><i class="mg-rail h" aria-hidden="true"></i><i class="mg-rail b" aria-hidden="true"></i><i class="mg-rail g" aria-hidden="true"></i><i class="mg-rail d" aria-hidden="true"></i><i class="mg-aim" id="mgAim" hidden></i><div class="mg-res" id="mgRes" hidden></div></div>' +
-      '<div class="mg-boutons" id="mgBoutons"><button class="btn" id="mgPasse" type="button">Passer</button><button class="btn" id="mgEff" type="button">Effacer</button></div>';
+      '<div class="mg-boutons" id="mgBoutons"><button class="btn" id="mgPasse" type="button">Passer</button><button class="btn" id="mgEff" type="button" aria-label="Effacer la dernière syllabe"><svg class="mg-eff-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg>Effacer</button></div>';
     $("#mgEff").onclick = efface; $("#mgPasse").onclick = () => passe(); /* 19/12 : plus de bouton Valider, le mot se valide tout seul */
     // aimant au doigt : poser et glisser le doigt sur le plateau attire les bulles proches ; elles se collent quand elles touchent le doigt
     const ch = $("#mgChamp"), pos = e => { const r = ch.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -228,7 +233,8 @@
     if (places.every(Boolean)) { const m = mot; setTimeout(() => { if (phase === "jeu" && mot === m && places.every(Boolean)) valide(); }, reduit ? 0 : 340); }
   }
   function retire(k) { if (phase !== "jeu" || bloques[k]) return; const p = places[k]; if (!p || !p.el) return; const c = $("#mgCases").children[k], de = c && c.getBoundingClientRect(); places[k] = null; cases(); lance(p, true, de); C.SONS.retour(); }
-  function efface() { places.forEach((_, k) => retire(k)); }
+  // 19/12 (pistes de ChatGPT) : Effacer retire la dernière syllabe posée (celles bloquées après une erreur restent), comme un retour arrière
+  function efface() { for (let k = places.length - 1; k >= 0; k--) if (places[k] && !bloques[k]) return retire(k); }
   function secoue(txt) { const bo = $("#mgBoite"); bo.className = "mg-boite"; void bo.offsetWidth; bo.className = "mg-boite ko"; $("#mgMsg").textContent = txt; C.SONS.faux(); }
 
   async function valide() {
@@ -243,7 +249,7 @@
     }
     const bien = rep.map((t, k) => t === mot.s[k]);
     if (bien.every(Boolean)) {
-      const reste0 = Math.max(0, TEMPS - (performance.now() - t0) / 1000), reste = sauve ? 0 : Math.ceil(reste0), base = Math.round(mot.s.length * 10 * mot.rar);
+      const reste0 = Math.max(0, TEMPS - (performance.now() - t0) / 1000), reste = sauve ? 0 : Math.ceil(Math.min(reste0, P.tBase || TEMPS)),   /* 19/12 : avec « Plus de temps », le bonus de vitesse reste compté sur le temps normal */ base = Math.round(mot.s.length * 10 * mot.rar);
       if (sauve) P.serie = 0; else if (!errMot) P.serie = (P.serie || 0) + 1; const mu = mult(), or = places.some(p => p.or) ? 15 : 0, gain = (base + reste) * mu + or;
       // mot parfait (sans faute ; et assez de temps restant) : distinction visuelle seulement, sans points en plus
       const part = sauve || errMot ? 0 : reste0 >= TEMPS * 0.7 ? 3 : reste0 >= TEMPS * 0.5 ? 2 : 1;
@@ -354,7 +360,7 @@
 
   J.mg = {
     donnees: () => window.MG_MOTS ? Promise.resolve() : C0().chargeScript((window.APPLI_D || {}).mgmots),
-    ouvre(ctx, opts) {
+    ouvre(ctx, opts) { reduit = calme();
       C = ctx; O = opts; ecran(); addEventListener("resize", taille);
       if (opts.partie) {
         P = { multi: true, i: 0, n: 8, duree: 35000 };
@@ -373,7 +379,7 @@
         ctx.api("mgdj", { op: "start" }).then(r => { if (r.deja) { ctx.bulle("Tu as déjà joué le défi d'aujourd'hui : cette partie ne compte pas."); return; } P.dgid = r.dgid; garde(); }).catch(() => {});
         if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv: "normal" }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
       }
-      else { const niv = opts.niv || "normal"; TEMPS = TPS[niv] || 30; P = { niv, mots: tirage(niv), i: 0, score: 0, trouves: 0, bilan: [], gid: null }; if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {}); }
+      else { const niv = opts.niv || "normal"; TEMPS = (TPS[niv] || 30) * (window.MP_CF && MP_CF("temps") ? 1.25 : 1); P = { tBase: TPS[niv] || 30, niv, mots: tirage(niv), i: 0, score: 0, trouves: 0, bilan: [], gid: null }; if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {}); }
       ctx.sous(P.defi ? "Défi du jour" : { facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); majHaut(); garde();
       setTimeout(() => P.i >= P.mots.length ? fin() : prepare(P.mots[P.i]), 80);
     },

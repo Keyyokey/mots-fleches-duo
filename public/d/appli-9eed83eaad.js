@@ -29,6 +29,11 @@
   // par l'appli mais modifiable nulle part ; il est remis à zéro une fois, et l'interrupteur « Sons des jeux » du Profil le règle désormais
   if (!LS.get("mp-son-choix") && (LS.get("fl-sound") === "off" || LS.get("mp-act-muet") === "1")) { LS.del("fl-sound"); LS.del("mp-act-muet"); }
   let AC = null; const coupe = () => LS.get("fl-sound") === "off";
+  // 19/12 (pistes de ChatGPT, choisies par Juvenal) : « Confort de jeu », réglé dans le Profil, gardé sur l'appareil.
+  // lettres = textes et touches plus grands ; calme = mouvements réduits ; temps = +25 % de temps en solo ; lent = bulles de Magnético 30 % plus lentes (solo)
+  window.MP_CF = k => LS.get("mp-cf-" + k) === "1";
+  const cfClasses = () => { document.documentElement.classList.toggle("cf-lettres", MP_CF("lettres")); document.documentElement.classList.toggle("cf-calme", MP_CF("calme")); };
+  cfClasses();
   // 30/11 : sur Android, le son ne se débloque qu'au relâché du doigt (Magnético se joue à l'appui : sans ça, aucun son)
   ["touchend", "click", "keydown"].forEach(ev => addEventListener(ev, () => { try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume(); } catch (e) {} }, { passive: true }));
   function ton(f, d, type, vol, apres) { if (coupe()) return; try { AC = AC || window.__MP_AC || (window.__MP_AC = new (window.AudioContext || window.webkitAudioContext)()); if (AC.state === "suspended") AC.resume(); const t = AC.currentTime + (apres || 0), o = AC.createOscillator(), g = AC.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime((vol || .12) * .7, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + (d || .15)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (d || .15) + .03); } catch (e) {} }
@@ -383,7 +388,7 @@
     let rec = "", neuf = false;
     if (o.score != null && o.niv && !o.sansRecord) { const k = "mp-rec-" + id + "-" + o.niv + (o.bot ? "-bot" : ""), avant = Number(LS.get(k)) || 0;
       if (o.score > avant) { LS.set(k, String(o.score)); if (avant > 0) { neuf = true; rec = '<div class="fin-rec neuf">Nouveau record' + N + '! <small>Avant : ' + pts(avant) + "</small></div>"; } }
-      else rec = '<div class="fin-rec">Ton record : ' + pts(avant) + "</div>"; }
+      else rec = '<div class="fin-rec">Ton record : ' + pts(avant) + (avant > o.score ? " · <b>plus que " + pts(avant - o.score) + "</b> pour le battre" : "") + "</div>"; }   // 19/12 (ChatGPT) : un objectif clair pour la prochaine partie
     $("#finT").textContent = o.titre; $("#finS").textContent = o.score != null ? pts(o.score) : ""; $("#finN").innerHTML = o.texte || ""; $("#finM").innerHTML = rec + (o.detail || "");
     $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv, bot: !!o.bot }); if (o.bon || neuf) { confettis(neuf && !o.bon ? 50 : 80); SONS.victoire(); } else SONS.perdu();
     ouvreFen("#fin");
@@ -965,6 +970,10 @@
     };
     attend();
   }
+  { const ic = $("#confortAp"); if (ic && RT.icone) ic.innerHTML = RT.icone("reglage");
+    const resume = () => { const on = ["lettres", "calme", "temps", "lent"].filter(MP_CF), nom = { lettres: "grandes lettres", calme: "mouvements réduits", temps: "plus de temps", lent: "bulles tranquilles" };
+      const s = $("#confortS"); if (s) s.textContent = on.length ? on.map(k => nom[k]).join(", ").replace(/^./, c => c.toUpperCase()) : "Lettres, mouvements, temps"; };
+    $$("#confortBox input[data-cf]").forEach(i => { i.checked = MP_CF(i.dataset.cf); i.onchange = () => { LS.set("mp-cf-" + i.dataset.cf, i.checked ? "1" : "0"); cfClasses(); resume(); }; }); resume(); }
   // 19/12 : interrupteur « Sons des jeux » du Profil (tous les jeux, appli et pages d'action)
   { const sw = $("#sonSw"); if (sw) { sw.checked = !coupe(); sw.onchange = () => { LS.set("mp-son-choix", "1");
       if (sw.checked) { LS.del("fl-sound"); LS.set("mp-act-muet", "0"); try { SONS.ok(); } catch (e) {} bulle("Sons activés."); } else { LS.set("fl-sound", "off"); LS.set("mp-act-muet", "1"); bulle("Sons coupés."); } }; } }

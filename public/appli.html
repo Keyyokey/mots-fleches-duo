@@ -9,7 +9,7 @@
 <title>Motipop — jeux de mots en solo ou entre amis</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-8f15b012d7.css">
+<link rel="stylesheet" href="/d/appli-361c6cad0b.css">
 </head>
 <body>
 <!-- 12/12 : écran de démarrage — l'icône tombe et rebondit, le logo apparaît, une barre de chargement ; il s'efface quand l'appli est prête -->
@@ -79,6 +79,12 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
       <div class="skins" id="skins"></div>
     </details>
     <label class="carte notif-reg" id="notifReg" hidden><span class="t"><b>Notification du Mot du jour</b><span>Chaque matin quand le nouveau mot est là</span></span><input type="checkbox" id="notifSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    <details class="carte deroule" id="confortBox"><summary><span class="dr-ap" id="confortAp" aria-hidden="true"></span><span class="dr-t"><b>Confort de jeu</b><span id="confortS">Lettres, mouvements, temps</span></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <label class="notif-reg cf-l"><span class="t"><b>Grandes lettres</b><span>Textes et touches des jeux plus grands</span></span><input type="checkbox" data-cf="lettres" role="switch"><i class="sw" aria-hidden="true"></i></label>
+      <label class="notif-reg cf-l"><span class="t"><b>Mouvements réduits</b><span>Moins d'animations, de secousses et d'étincelles</span></span><input type="checkbox" data-cf="calme" role="switch"><i class="sw" aria-hidden="true"></i></label>
+      <label class="notif-reg cf-l"><span class="t"><b>Plus de temps</b><span>+25 % de temps dans les parties seul</span></span><input type="checkbox" data-cf="temps" role="switch"><i class="sw" aria-hidden="true"></i></label>
+      <label class="notif-reg cf-l"><span class="t"><b>Bulles tranquilles</b><span>Magnético seul : bulles 30 % plus lentes</span></span><input type="checkbox" data-cf="lent" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    </details>
     <label class="carte notif-reg" id="sonReg"><span class="t"><b>Sons des jeux</b><span>Bruitages pendant les parties</span></span><input type="checkbox" id="sonSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
     <div id="maFiche"></div>
     <div class="ligne-btn" style="margin-top:14px"><button class="btn" id="vaRegles" type="button" data-ic="livre">Les règles des jeux</button></div>
@@ -304,18 +310,18 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
 <script src="/d/skins.js"></script>
 <script>window.APPLI_D = {"mgmots": "/d/magnetico-3776429479.js", "fl": {"facile": "/d/gl-facile-t-3ee9adfd6d.js", "moyen": "/d/gl-moyen-t-f8ea3b17ae.js", "difficile": "/d/gl-difficile-t-1164262c15.js"}};</script>
 <script src="/d/sons-appli-721e599aff.js"></script>
-<script src="/d/rt-880b11592f.js"></script>
+<script src="/d/rt-43ccf1adc2.js"></script>
 <script src="/d/partie-4bf66fa890.js"></script>
-<script src="/d/appli-9b9330dfa0.js"></script>
-<script src="/d/fx-adfc5d7189.js"></script>
+<script src="/d/appli-9eed83eaad.js"></script>
+<script src="/d/fx-5dddec5160.js"></script>
 <script src="/d/pays-donnees-e6bab84cba.js"></script>
 <script src="/d/bt-manifeste-bed2a18243.js"></script>
 <script src="/d/meles-gen-b1b38f0bf7.js"></script>
 <script src="/d/fleches-mots-1b3eb60da3.js"></script>
-<script src="/d/jeu-mg-782918684e.js"></script>
+<script src="/d/jeu-mg-bedd76f79e.js"></script>
 <script src="/d/jeu-mm-345248951f.js"></script>
 <script src="/d/jeu-fl-417f4d478b.js"></script>
-<script src="/d/jeu-bm-da80c7b1e2.js"></script>
-<script src="/d/jeu-py-308368abac.js"></script>
+<script src="/d/jeu-bm-432981f834.js"></script>
+<script src="/d/jeu-py-90a228b6e3.js"></script>
 </body>
 </html>

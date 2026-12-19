@@ -79,6 +79,12 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
       <div class="skins" id="skins"></div>
     </details>
     <label class="carte notif-reg" id="notifReg" hidden><span class="t"><b>Notification du Mot du jour</b><span>Chaque matin quand le nouveau mot est là</span></span><input type="checkbox" id="notifSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    <details class="carte deroule" id="confortBox"><summary><span class="dr-ap" id="confortAp" aria-hidden="true"></span><span class="dr-t"><b>Confort de jeu</b><span id="confortS">Lettres, mouvements, temps</span></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <label class="notif-reg cf-l"><span class="t"><b>Grandes lettres</b><span>Textes et touches des jeux plus grands</span></span><input type="checkbox" data-cf="lettres" role="switch"><i class="sw" aria-hidden="true"></i></label>
+      <label class="notif-reg cf-l"><span class="t"><b>Mouvements réduits</b><span>Moins d'animations, de secousses et d'étincelles</span></span><input type="checkbox" data-cf="calme" role="switch"><i class="sw" aria-hidden="true"></i></label>
+      <label class="notif-reg cf-l"><span class="t"><b>Plus de temps</b><span>+25 % de temps dans les parties seul</span></span><input type="checkbox" data-cf="temps" role="switch"><i class="sw" aria-hidden="true"></i></label>
+      <label class="notif-reg cf-l"><span class="t"><b>Bulles tranquilles</b><span>Magnético seul : bulles 30 % plus lentes</span></span><input type="checkbox" data-cf="lent" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    </details>
     <label class="carte notif-reg" id="sonReg"><span class="t"><b>Sons des jeux</b><span>Bruitages pendant les parties</span></span><input type="checkbox" id="sonSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
     <div id="maFiche"></div>
     <div class="ligne-btn" style="margin-top:14px"><button class="btn" id="vaRegles" type="button" data-ic="livre">Les règles des jeux</button></div>

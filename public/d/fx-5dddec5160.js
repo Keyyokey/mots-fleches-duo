@@ -8,7 +8,7 @@
    Rien ne s'affiche si le téléphone demande moins d'animations. */
 (() => {
   "use strict";
-  const reduit = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+  const reduit = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches || !!(window.MP_CF && MP_CF("calme")); } catch (e) { return false; } };
   const COUL = ["#ffd23f", "#ff6b6b", "#2ec4b6", "#8b5cf6", "#ff9f43", "#5ad1ff", "#ff7ad9", "#7cf5c4"];
   const MAX = 520;
   let cv = null, ctx = null, W = 0, H = 0, dpr = 1, P = [], raf = 0, last = 0, doigt = null;

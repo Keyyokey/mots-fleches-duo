@@ -26,6 +26,7 @@
   }
   // ---------- icônes au trait (même dessin que la barre d'onglets : trait 2, bouts arrondis, couleur du texte) ----------
   const ICP = {
+    reglage: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',   // 19/12 : Confort de jeu (curseurs)
     groupe: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
     eclair: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
     bombe: '<circle cx="11" cy="14" r="7"/><path d="m15.5 9.5 2-2"/><path d="M17.5 7.5c.5-2 2-3 3.5-2.5"/><path d="M8 12a3 3 0 0 1 2-2"/>',   // 05/12 : Magnético

@@ -12,7 +12,8 @@
   // les 21 lettres utilisées (sans K, W, X, Y, Z) = +1 cœur (jusqu'à 3), sinon +10 points ; puis l'alphabet repart de zéro
   const ALPHA = "ABCDEFGHIJLMNOPQRSTUV";
   const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.08, t: [1.6, 4] }, difficile: { rate: 0.03, t: [1, 2.8] } };
-  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 19/12 : aussi « Mouvements réduits » du Confort de jeu (relu à chaque partie)
+  const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches || !!(window.MP_CF && MP_CF("calme"));
   let chute = null, C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
   const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
   const vibre = m => { try { if (navigator.vibrate) navigator.vibrate(m); } catch (e) {} };
@@ -51,7 +52,11 @@
       '<div class="bm-joues" id="bmJoues" aria-label="Mots déjà joués sur cette syllabe"></div></div>' +
       '<p class="bm-msg" id="bmMsg" aria-live="polite"></p><div class="bm-saisie" id="bmSaisie"></div>' +
       '<div class="bm-clavier" id="bmClavier">' + LIGNES.map(li => "<div>" + [...li].map(k => k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : '<button class="k" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("") + "</div>";
-    $$(".bm-clavier .k").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); touche(b.dataset.k); }));
+    // 19/12 (pistes de ChatGPT) : la touche grossit un instant au toucher ; Effacer gardé appuyé efface en continu (après 400 ms, toutes les 90 ms)
+    let rep = 0; const stop = () => { clearTimeout(rep); clearInterval(rep); rep = 0; };
+    $$(".bm-clavier .k").forEach(b => { b.addEventListener("pointerdown", e => { e.preventDefault(); touche(b.dataset.k); b.classList.remove("presse"); void b.offsetWidth; b.classList.add("presse");
+      if (b.dataset.k === "Backspace") { stop(); rep = setTimeout(() => { rep = setInterval(() => { if (!saisie) return stop(); touche("Backspace"); }, 90); }, 400); } });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(ev => b.addEventListener(ev, stop)); });
   }
   function clavierPhysique(e) { if (!C || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.length === 1 ? e.key.toUpperCase() : e.key; if (/^[A-Z]$/.test(k) || k === "Backspace" || k === "Enter") { e.preventDefault(); touche(k); } }
   function peintVies() { [["#bmMoi", P.vies[0]], ["#bmAdv", P.vies[1]]].forEach(([s, n]) => { $(s + " .bm-vies").innerHTML = Array.from({ length: VIES }, (_, i) => '<i class="' + (i < n ? "" : "perdu") + '">' + RT.icone("coeur") + "</i>").join(""); }); }
@@ -60,7 +65,8 @@
   function peintSaisie() { $("#bmSaisie").style.setProperty("--n", Math.max(8, saisie.length)); $("#bmSaisie").innerHTML = saisie ? marque(saisie) : '<span class="vide">' + (P && P.tour === 0 && phase === "jeu" ? "À toi" + C.N + "!" : "…") + "</span>"; }
   // 05/12 : les mots déjà joués sur la syllabe restent affichés (et ne peuvent plus servir) ; couleur de celui qui l'a joué
   function peintJoues() { const e = $("#bmJoues"); e.innerHTML = P.joues.length ? '<small>Déjà joués</small>' + P.joues.slice(-6).map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + marque(x.m) + "</span>").join("") : ""; e.scrollLeft = e.scrollWidth; }
-  function peintAlpha() { const a = (P && P.alpha && P.alpha[0]) || ""; $$(".bm-clavier .k").forEach(b => { const k = b.dataset.k; if (k.length === 1) b.classList.toggle("al", a.includes(k)); }); }
+  function peintAlpha() { const a = (P && P.alpha && P.alpha[0]) || "", fin = a.length >= ALPHA.length - 3;   // 19/12 : à 18 lettres et plus, les lettres qui manquent sont entourées
+    $$(".bm-clavier .k").forEach(b => { const k = b.dataset.k; if (k.length === 1) { b.classList.toggle("al", a.includes(k)); b.classList.toggle("reste", fin && ALPHA.includes(k) && !a.includes(k)); } }); }
   const alphaTxt = () => { const n = ((P && P.alpha && P.alpha[0]) || "").length; return n ? '<span class="bm-alpha">Alphabet ' + n + "/" + ALPHA.length + "</span>" : ""; };
   // ajoute les lettres d'un mot ; alphabet complet → renvoie vrai et repart de zéro
   function alphaAjoute(qui, m) { let a = P.alpha[qui]; for (const l of m) if (ALPHA.includes(l) && !a.includes(l)) a += l; if (a.length >= ALPHA.length) { P.alpha[qui] = ""; return true; } P.alpha[qui] = a; return false; }
@@ -91,7 +97,7 @@
   }
   function tour(qui) {
     P.tour = qui; saisie = ""; peintSaisie(); peintTour(); bombeVisible();
-    chute = null; duree = BASE[P.niv] || 20;   // 06/12 (Juvenal) : même temps pour chacun, à chaque tour ; 12/12 : 20 s en Facile, 17 en Normal, 14 en Difficile
+    chute = null; duree = (BASE[P.niv] || 20) * (window.MP_CF && MP_CF("temps") ? 1.25 : 1);   // 19/12 : « Plus de temps » (solo contre l'ordinateur)   // 06/12 (Juvenal) : même temps pour chacun, à chaque tour ; 12/12 : 20 s en Facile, 17 en Normal, 14 en Difficile
     t0 = performance.now(); ticProchain = 0; phase = "jeu";
     $("#bmMsg").innerHTML = qui === 0 ? "À toi" + C.N + "!" + alphaTxt() : "L'ordinateur cherche…";   // 19/12 : la syllabe est déjà sur la pancarte, plus répétée ici
     pense("#bmAdv", qui === 1); if (qui === 1) botJoue();
@@ -112,8 +118,8 @@
   async function valide() {
     const m = saisie; if (!m) return;
     if (m.length < 3) return refus("3 lettres au moins");
-    if (!m.includes(syl)) return refus("Le mot doit contenir « " + syl + " »");
-    if (P.utilises.includes(m)) return refus("Déjà joué dans cette partie");
+    if (!m.includes(syl)) return refus("Il manque " + syl);
+    if (P.utilises.includes(m)) return refus("Déjà joué");
     if (P.multi) { envoi = true; const r = await PARTIE.joue(0, m); envoi = false; if (C && r.faux) refus(r.raison || "Pas dans le dictionnaire"); return; }
     envoi = true; let r; try { r = await C.api("bombe", { op: "mot", mot: m, syl, deja: P.utilises }); } catch (e) { r = { ok: false, raison: e.message }; } envoi = false;
     if (!C || phase !== "jeu" || P.tour !== 0) return;
@@ -122,7 +128,7 @@
   }
   function passe(m, qui) {
     P.utilises.push(m); P.echanges++; P.joues.push({ m, qui }); peintJoues();
-    if (qui === 0) { P.mots++; const g = m.length + (m.length >= 8 ? 3 : 0); P.score += g; C.score(P.score); flotte(longTxt(m) + "+" + g, "moi"); C.SONS.ok(); vibre(20); }
+    if (qui === 0) { (P.mesMots || (P.mesMots = [])).push(m); P.mots++; const g = m.length + (m.length >= 8 ? 3 : 0); P.score += g; C.score(P.score); flotte(longTxt(m) + "+" + g, "moi"); C.SONS.ok(); vibre(20); }
     else { if (C.SONS.pop) C.SONS.pop(2); }
     if (alphaAjoute(qui, m)) { const coeur = P.vies[qui] < VIES; if (coeur) { P.vies[qui]++; peintVies(); } else if (qui === 0) { P.score += 10; C.score(P.score); } setTimeout(() => C && bonusAlpha(qui, coeur), 450); }
     peintAlpha();
@@ -238,7 +244,11 @@
     phase = "fini"; P.fini = true; const gagne = P.vies[0] > 0; if (gagne) P.score += 20; C.score(P.score);
     let txt = (gagne ? "Tu as eu le dernier mot" + C.N + "!" : "L'ordinateur a gagné cette fois.") + "<br>" + P.mots + " mot" + (P.mots > 1 ? "s" : "") + " trouvé" + (P.mots > 1 ? "s" : "") + (gagne ? " · +20 de victoire" : "");
     try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "bombe", gid: P.gid, score: P.score }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
-    const best = P.utilises.filter((_, i) => true).sort((a, b) => b.length - a.length)[0];
+    const best = (P.mesMots || []).slice().sort((a, b) => b.length - a.length)[0] || "";   // 19/12 : seulement TES mots (avant, ceux de l'ordinateur comptaient aussi)
+    // 19/12 (pistes de ChatGPT) : objectif de longueur pour la prochaine partie — « Ton plus long mot : 9 lettres. Arriveras-tu à 10 ? »
+    if (best) { const k = "mp-bm-long", av = Number((() => { try { return localStorage.getItem(k); } catch (e) { return 0; } })()) || 0;
+      if (best.length > av) { try { localStorage.setItem(k, String(best.length)); } catch (e) {} if (av) txt += "<br><b>Ton plus long mot jamais joué" + C.N + "!</b> " + best.length + " lettres"; }
+      else txt += "<br>Ton plus long mot : " + av + " lettres. Arriveras-tu à " + (av + 1) + C.N + "?"; }
     C.fin({ titre: gagne ? "Victoire" + C.N + "!" : "Perdu", score: P.score, texte: txt, bon: gagne, niv: P.niv, detail: best ? '<div class="mg-bilan"><span class="ok">' + C.esc(best) + "</span></div>" : "" });
   }
   function boucle(now) {
@@ -278,7 +288,7 @@
     }
   }
   J.bm = {
-    ouvre(ctx, opts) {
+    ouvre(ctx, opts) { reduit = calme();
       C = ctx; ecran(); addEventListener("keydown", clavierPhysique);
       if (opts.partie) {
         P = { multi: true, niv: "normal", vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], tour: -1, echanges: 0, joues: [], alpha: ["", ""] }; M = { code: opts.partie, adv: null, nMots: 0, nExplo: 0, nBonus: 0 };

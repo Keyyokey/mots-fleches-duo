@@ -4297,3 +4297,37 @@ body.plein #v-ml .zone {
 .fin-rec.neuf small { font-weight: 800; opacity: .75; margin-left: 4px; font-size: .8em; }
 @media (prefers-reduced-motion: reduce) { .fin-rec.neuf { animation: none; } }
 .jeu-bm .bm-flotte { z-index: 6; }
+/* 19/12 (pistes de ChatGPT, choisies par Juvenal) : clavier de Bombe à mots plus confortable — touches plus hautes et plus serrées,
+   Valider deux fois plus large qu'Effacer, touche qui grossit au toucher, lettres manquantes de l'alphabet entourées à la fin */
+.jeu-bm .bm-clavier div { gap: 3px; }
+.jeu-bm .bm-clavier { gap: 5px; padding-left: 3px; padding-right: 3px; }
+.jeu-bm .k { max-width: 46px; height: 54px; font-size: 1.3rem; }
+.jeu-bm .k.large { max-width: 70px; flex: 1.4; }
+.jeu-bm .k.large.ok-k { max-width: 116px; flex: 2.3; font-size: 1.05rem; }
+.jeu-bm .k.presse { animation: bmPresse .12s ease-out; }
+@keyframes bmPresse { 0% { transform: scale(1.14); filter: brightness(1.25); } 100% { transform: scale(1); } }
+.jeu-bm .bm-clavier .k.reste { outline: 2px dashed #ffd23f; outline-offset: -4px; }
+@media (max-height: 760px) { .jeu-bm .k { height: 48px; } }
+@media (max-height: 660px) { .jeu-bm .k { height: 45px; } }
+@media (prefers-reduced-motion: reduce) { .jeu-bm .k.presse { animation: none; } }
+/* 19/12 : Magnético — icône « retour arrière » sur Effacer ; arrivée dans la case un peu plus nette (112 %) */
+.jeu-mg #mgEff { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.jeu-mg .mg-eff-ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+.jeu-mg .mg-case.arrive { animation: mgCaseArrive .26s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes mgCaseArrive { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .jeu-mg .mg-case.arrive { animation: none; } }
+/* 19/12 : Confort de jeu (Profil) — lignes d'interrupteurs dans la carte dépliante */
+#confortBox .cf-l { padding: 12px 4px; border-top: 1px solid rgba(255, 255, 255, .08); }
+#confortBox .cf-l input { right: 4px; }
+#confortBox .dr-ap .ic { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* Grandes lettres : textes et touches des jeux ~ +15 % */
+.cf-lettres .jeu-bm .k, .cf-lettres .jeu-py .k, .cf-lettres .jeu-fl .k, .cf-lettres #v-ml .clavier button { font-size: 1.5rem; }
+.cf-lettres .jeu-bm .k.large.ok-k, .cf-lettres .jeu-py .k.ok-k { font-size: 1.15rem; }
+.cf-lettres .jeu-bm .bm-msg, .cf-lettres .jeu-mg .mg-msg { font-size: 1.15em; }
+.cf-lettres .jeu-bm .bm-saisie span { font-size: 1.15em; }
+.cf-lettres .jeu-mg .mg-def { font-size: 1.55rem; }
+.cf-lettres .jeu-mg .mg-b { font-size: 1.45rem; } .cf-lettres .jeu-mg .mg-b.l4 { font-size: 1.22rem; } .cf-lettres .jeu-mg .mg-b.l5 { font-size: 1.05rem; }
+.cf-lettres .jeu-mg .mg-case { font-size: 1.2em; }
+.cf-lettres .fen p, .cf-lettres .fen li { font-size: 1.08em; }
+/* Mouvements réduits : animations et transitions presque coupées (les jeux coupent aussi leurs effets) */
+.cf-calme *, .cf-calme *::before, .cf-calme *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

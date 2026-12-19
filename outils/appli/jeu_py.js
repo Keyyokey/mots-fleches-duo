@@ -14,7 +14,8 @@
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN'-", " "], MANCHES = 5, TOUR = 20;
   const BOT = { facile: { sait: 1, fin: 0.7, ruse: 0, t: [2, 4.5] }, normal: { sait: 3, fin: 0.95, ruse: 0.75, t: [1.3, 3] }, difficile: { sait: 3, fin: 1, ruse: 1, t: [1, 2.2] } };
-  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 19/12 : aussi « Mouvements réduits » du Confort de jeu (relu à chaque partie)
+  const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches || !!(window.MP_CF && MP_CF("calme"));
   const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[’‘]/g, "'").replace(/[^A-Z '-]/g, "");   // 05/12 : orthographe exacte, espaces, traits d'union et apostrophes compris (SIERRA LEONE)
   let C = null, P = null, raf = 0, phase = "attente", t0 = 0, ticProchain = 0, botT = 0, envoi = false;
   const $ = s => C.corps.querySelector(s), $$ = s => [...C.corps.querySelectorAll(s)];
@@ -326,7 +327,7 @@
   }
 
   J.py = {
-    ouvre(ctx, opts) {
+    ouvre(ctx, opts) { reduit = calme();
       C = ctx; ecran(); addEventListener("keydown", clavierPhysique);
       if (opts.partie) {
         P = { multi: true, niv: "normal", manche: 1, mot: [], pts: [0, 0], unique: -1, bilan: [], tour: -1 }; M = { code: opts.partie, adv: null, manche: 0, n: 0, nFaux: 0, rev: false };

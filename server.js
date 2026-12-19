@@ -1243,10 +1243,11 @@ let BM_LEM = null;
 const bmLem = () => BM_LEM || (BM_LEM = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "bombe_lemmes.json"), "utf8")); } catch (e) { console.error("Bombe à mots : table des familles illisible :", e.message); return { c: {}, f: {} }; } })());
 const bmFam = m => bmLem().f[m] || m, bmConj = m => !!bmLem().c[m];
 function bmMot(mot, syl, deja) {
-  const m = ML.strip(mot), y = ML.strip(syl).slice(0, 3); if (m.length < 3 || m.length > 25) return { ok: false, raison: "3 lettres au moins" }; if (!y || !m.includes(y)) return { ok: false, raison: "Le mot doit contenir « " + y + " »" };
-  if (!ML.valid.has(m)) return { ok: false, raison: "« " + m + " » n'est pas dans le dictionnaire" };
-  const c = bmLem().c[m]; if (c) { const [inf, k] = c.split("|"); return { ok: false, raison: m + (k === "pp" ? " est un participe passé de " : k === "ppr" ? " est un participe présent de " : " est une forme conjuguée de ") + inf + " : seul l'infinitif compte" }; }
-  if (Array.isArray(deja)) { const f = bmFam(m), d = deja.map(x => ML.strip(x)).find(x => x === m || bmFam(x) === f); if (d) return { ok: false, raison: d === m ? "Déjà joué dans cette partie" : m + " : même famille que " + d + ", déjà joué" }; }
+  const m = ML.strip(mot), y = ML.strip(syl).slice(0, 3);   // 19/12 (pistes de ChatGPT, choisies par Juvenal) : raisons de refus courtes, lisibles d'un coup d'œil sous la pression du chrono
+  if (m.length < 3 || m.length > 25) return { ok: false, raison: "3 lettres au moins" }; if (!y || !m.includes(y)) return { ok: false, raison: "Il manque " + y };
+  if (!ML.valid.has(m)) return { ok: false, raison: "Pas dans le dictionnaire" };
+  const c = bmLem().c[m]; if (c) { const [inf] = c.split("|"); return { ok: false, raison: "Verbe conjugué : essaie l'infinitif " + inf }; }
+  if (Array.isArray(deja)) { const f = bmFam(m), d = deja.map(x => ML.strip(x)).find(x => x === m || bmFam(x) === f); if (d) return { ok: false, raison: d === m ? "Déjà joué" : "Même famille que " + d }; }
   return { ok: true, m };
 }
 function bmEx(syl, deja) { const y = ML.strip(syl).slice(0, 3), d = new Set((deja || []).map(bmFam)), l = []; if (!y) return ""; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(y) && !bmConj(w) && !d.has(bmFam(w)) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 60) break; } } return l.length ? l[crypto.randomInt(l.length)] : ""; }
