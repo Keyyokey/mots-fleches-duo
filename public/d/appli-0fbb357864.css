@@ -4282,7 +4282,6 @@ body.plein #v-ml .zone {
 [data-theme="light"] .fj-cj > li:not(.fj-cj-plus) { background: rgba(43, 20, 80, 0.06); }
 /* 19/12 (Juvenal : « ergonomie et gaming ») : bonus alphabet de Bombe à mots — lettre déjà utilisée = trait turquoise sous la touche
    (la lettre reste bien lisible) ; progression dans la ligne de message ; fête quand l'alphabet est complet */
-.jeu-bm .bm-clavier .k.al { box-shadow: inset 0 -5px 0 #2ec4b6, 0 2px 0 rgba(0, 0, 0, .25); }
 .jeu-bm .bm-alpha { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 99px; background: rgba(46, 196, 182, .18); color: #7ee8dc; font-size: .82em; font-weight: 900; vertical-align: 1px; }
 .jeu-bm .bm-flotte { white-space: nowrap; text-align: center; line-height: 1; }
 .jeu-bm .bm-flotte small { display: block; font-size: .5em; margin-bottom: 2px; }
@@ -4306,7 +4305,6 @@ body.plein #v-ml .zone {
 .jeu-bm .k.large.ok-k { max-width: 116px; flex: 2.3; font-size: 1.05rem; }
 .jeu-bm .k.presse { animation: bmPresse .12s ease-out; }
 @keyframes bmPresse { 0% { transform: scale(1.14); filter: brightness(1.25); } 100% { transform: scale(1); } }
-.jeu-bm .bm-clavier .k.reste { outline: 2px dashed #ffd23f; outline-offset: -4px; }
 @media (max-height: 760px) { .jeu-bm .k { height: 48px; } }
 @media (max-height: 660px) { .jeu-bm .k { height: 45px; } }
 @media (prefers-reduced-motion: reduce) { .jeu-bm .k.presse { animation: none; } }

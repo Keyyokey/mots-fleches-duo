@@ -325,7 +325,7 @@
     fl: ["Touche une définition dans la grille : la flèche montre le sens du mot.", "Tape le mot avec le clavier, puis Valider.", "Les lettres justes restent, les fausses s'effacent. Remplis toute la grille" + N + "!"],
     mm: ["Les mots à trouver sont écrits au-dessus de la grille.", "Fais glisser ton doigt sur les lettres d'un mot : il peut être dans tous les sens.", "Trouve-les tous, le plus vite possible."],
     py: ["À tour de rôle, chacun ajoute une lettre.", "Les lettres doivent toujours mener au nom d'un pays (les accents ne comptent pas).", "Quand le pays est complet, celui qui a posé le plus de lettres gagne la cagnotte."],
-    bm: ["Une syllabe s'affiche sur la bombe.", "À ton tour, tape un mot qui contient cette syllabe, puis Valider, avant que la mèche ait brûlé.", "Si la bombe explose sur toi, tu perds un cœur. Le dernier debout gagne.", "Bonus : les lettres de tes mots se colorent sur le clavier. Utilise tout l'alphabet pour gagner un cœur."]
+    bm: ["Une syllabe s'affiche sur la bombe.", "À ton tour, tape un mot qui contient cette syllabe, puis Valider, avant que la mèche ait brûlé.", "Si la bombe explose sur toi, tu perds un cœur. Le dernier debout gagne.", "Bonus : utilise toutes les lettres de l'alphabet dans tes mots pour gagner un cœur (compteur à côté de « À toi ! »)."]
   };
   function ouvreJeu(j) {
     const c = CONF[j.id], cle = c.cle ? "mp-act-niv-" + c.cle : "mp-appli-niv-" + j.id, dernier = LS.get(cle) || "normal";

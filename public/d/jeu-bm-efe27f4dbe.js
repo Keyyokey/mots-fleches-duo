@@ -65,8 +65,9 @@
   function peintSaisie() { $("#bmSaisie").style.setProperty("--n", Math.max(8, saisie.length)); $("#bmSaisie").innerHTML = saisie ? marque(saisie) : '<span class="vide">' + (P && P.tour === 0 && phase === "jeu" ? "À toi" + C.N + "!" : "…") + "</span>"; }
   // 05/12 : les mots déjà joués sur la syllabe restent affichés (et ne peuvent plus servir) ; couleur de celui qui l'a joué
   function peintJoues() { const e = $("#bmJoues"); e.innerHTML = P.joues.length ? '<small>Déjà joués</small>' + P.joues.slice(-6).map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + marque(x.m) + "</span>").join("") : ""; e.scrollLeft = e.scrollWidth; }
-  function peintAlpha() { const a = (P && P.alpha && P.alpha[0]) || "", fin = a.length >= ALPHA.length - 3;   // 19/12 : à 18 lettres et plus, les lettres qui manquent sont entourées
-    $$(".bm-clavier .k").forEach(b => { const k = b.dataset.k; if (k.length === 1) { b.classList.toggle("al", a.includes(k)); b.classList.toggle("reste", fin && ALPHA.includes(k) && !a.includes(k)); } }); }
+  // 19/12 soir (Juvenal : « j'aime pas les surlignages sur les lettres, ça n'a rien de fonctionnel ») : plus aucune marque sur les touches ;
+  // la progression du bonus alphabet reste dans la ligne de message (« Alphabet 10/21 »)
+  function peintAlpha() {}
   const alphaTxt = () => { const n = ((P && P.alpha && P.alpha[0]) || "").length; return n ? '<span class="bm-alpha">Alphabet ' + n + "/" + ALPHA.length + "</span>" : ""; };
   // ajoute les lettres d'un mot ; alphabet complet → renvoie vrai et repart de zéro
   function alphaAjoute(qui, m) { let a = P.alpha[qui]; for (const l of m) if (ALPHA.includes(l) && !a.includes(l)) a += l; if (a.length >= ALPHA.length) { P.alpha[qui] = ""; return true; } P.alpha[qui] = a; return false; }
