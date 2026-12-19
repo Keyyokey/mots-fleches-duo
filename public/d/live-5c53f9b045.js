@@ -18,6 +18,7 @@
   const VERT = !!TIKTOK || Q.get("format") === "vertical";
   if (VERT) {
     document.documentElement.classList.add("v"); document.body.classList.add("vertical");
+    if (TIKTOK && Q.get("bandeau") !== "1") document.body.classList.add("sansbandeau");   // TikTok : aucune mention du site à l'écran
     const cale = () => document.body.style.setProperty("--k", Math.min(innerWidth / 1080, innerHeight / 1920).toFixed(4));
     cale(); addEventListener("resize", cale);
     if (Q.get("jeu") !== "0") {   // le jeu dans la page (même site) : on joue directement dedans ; &page=/appli par défaut, &zoom=1.8
