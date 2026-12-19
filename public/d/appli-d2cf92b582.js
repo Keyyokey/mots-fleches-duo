@@ -311,13 +311,13 @@
   const COMMENT = {
     md: ["Devine le mot du jour (6 ou 7 lettres). La première lettre est donnée.", "Tape un mot puis Valider. Turquoise : bien placée. Orange : ailleurs dans le mot. Gris : absente.", "Tu as 6 essais. Le même mot pour tous, un nouveau chaque jour."],
     ml: ["Monte les 6 marches : des mots de 4, puis 5… jusqu'à 9 lettres.", "La première lettre est donnée, 6 essais par mot, avec les mêmes couleurs que le Mot du jour.", "Un mot raté et le parcours s'arrête. Va le plus haut possible" + N + "!"],
-    mg: ["Lis la définition en haut.", "Touche les syllabes qui rebondissent, dans le bon ordre, pour écrire le mot.", "Méfie-toi des pièges (−5 points). Plus tu es rapide, plus tu gagnes de points."],
+    mg: ["Lis la définition en haut.", "Touche les syllabes qui rebondissent, dans le bon ordre : le mot se valide tout seul.", "Méfie-toi des pièges (−5 points). Plus tu es rapide, plus tu gagnes de points."],
     tm: ["Lis la définition.", "Tranche les bulles d'un glissement de doigt (ou touche-les) pour écrire le mot, syllabe par syllabe.", "Une mauvaise syllabe coûte une vie. Tu en as 3."],
     vf: ["Un mot s'affiche.", "Est-il bien écrit ? Touche Juste ou Faux avant la fin de la barre.", "5 bonnes réponses d'affilée : tes points comptent double. Tu as 3 vies."],
     fl: ["Touche une définition dans la grille : la flèche montre le sens du mot.", "Tape le mot avec le clavier, puis Valider.", "Les lettres justes restent, les fausses s'effacent. Remplis toute la grille" + N + "!"],
     mm: ["Les mots à trouver sont écrits au-dessus de la grille.", "Fais glisser ton doigt sur les lettres d'un mot : il peut être dans tous les sens.", "Trouve-les tous, le plus vite possible."],
     py: ["À tour de rôle, chacun ajoute une lettre.", "Les lettres doivent toujours mener au nom d'un pays (les accents ne comptent pas).", "Quand le pays est complet, celui qui a posé le plus de lettres gagne la cagnotte."],
-    bm: ["Une syllabe s'affiche sur la bombe.", "À ton tour, tape un mot qui contient cette syllabe, puis Valider, avant que la mèche ait brûlé.", "Si la bombe explose sur toi, tu perds un cœur. Le dernier debout gagne."]
+    bm: ["Une syllabe s'affiche sur la bombe.", "À ton tour, tape un mot qui contient cette syllabe, puis Valider, avant que la mèche ait brûlé.", "Si la bombe explose sur toi, tu perds un cœur. Le dernier debout gagne.", "Bonus : les lettres de tes mots se colorent sur le clavier. Utilise tout l'alphabet pour gagner un cœur."]
   };
   function ouvreJeu(j) {
     const c = CONF[j.id], cle = c.cle ? "mp-act-niv-" + c.cle : "mp-appli-niv-" + j.id, dernier = LS.get(cle) || "normal";
@@ -376,8 +376,13 @@
   function finNatif(id, o) {
     SS.set("mp-jeu-encours", "");
     $("#finPop").src = o.bon ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp";
-    $("#finT").textContent = o.titre; $("#finS").textContent = o.score != null ? pts(o.score) : ""; $("#finN").innerHTML = o.texte || ""; $("#finM").innerHTML = o.detail || "";
-    $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv, bot: !!o.bot }); if (o.bon) { confettis(80); SONS.victoire(); } else SONS.perdu();
+    // 19/12 (Juvenal : « ergonomie et gaming ») : record personnel par jeu et par niveau (parties seul) — « Nouveau record ! » ou « Record : X »
+    let rec = "", neuf = false;
+    if (o.score != null && o.niv && !o.sansRecord) { const k = "mp-rec-" + id + "-" + o.niv + (o.bot ? "-bot" : ""), avant = Number(LS.get(k)) || 0;
+      if (o.score > avant) { LS.set(k, String(o.score)); if (avant > 0) { neuf = true; rec = '<div class="fin-rec neuf">Nouveau record' + N + '! <small>Avant : ' + pts(avant) + "</small></div>"; } }
+      else rec = '<div class="fin-rec">Ton record : ' + pts(avant) + "</div>"; }
+    $("#finT").textContent = o.titre; $("#finS").textContent = o.score != null ? pts(o.score) : ""; $("#finN").innerHTML = o.texte || ""; $("#finM").innerHTML = rec + (o.detail || "");
+    $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv, bot: !!o.bot }); if (o.bon || neuf) { confettis(neuf && !o.bon ? 50 : 80); SONS.victoire(); } else SONS.perdu();
     ouvreFen("#fin");
   }
   let FIN_REJOUER = null;

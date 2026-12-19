@@ -1,5 +1,5 @@
 /* Magnético dans l'appli (29/11, recréé d'après l'écran de l'appli Reddit) : la définition s'affiche, les syllabes rebondissent,
-   on les touche dans l'ordre pour remplir les cases, puis Valider.
+   on les touche dans l'ordre pour remplir les cases ; la dernière case remplie valide le mot (19/12).
    Seul : 10 mots, 30 s par mot (26 en Normal, 22 en Difficile), 1 piège puis 2 (plus en Normal et Difficile). Points du mot = syllabes × 10 + secondes restantes ; une erreur coûte 5 points.
    05/12 (plus ludique) : séries ×2 / ×3 (mots enchaînés sans erreur), aimant au doigt (glisser attire les bulles), bulles spéciales
    (dorée : +15 ; glacée : temps arrêté 3 s ; les pièges clignotent puis disparaissent), bulles un peu plus rapides à chaque mot,
@@ -95,8 +95,8 @@
     C.corps.innerHTML = '<div class="mg-barre"><i id="mgBarre"></i></div>' +
       '<div class="mg-boite" id="mgBoite"><div class="mg-def" id="mgDef">…</div><div class="mg-aide"><span id="mgNum"></span><span id="mgPieges"></span><span class="mg-serie" id="mgSerie" hidden></span><span id="mgMsg" aria-live="polite"></span></div><div class="mg-cases" id="mgCases"></div></div>' +
       '<div class="mg-champ" id="mgChamp"><i class="mg-rail h" aria-hidden="true"></i><i class="mg-rail b" aria-hidden="true"></i><i class="mg-rail g" aria-hidden="true"></i><i class="mg-rail d" aria-hidden="true"></i><i class="mg-aim" id="mgAim" hidden></i><div class="mg-res" id="mgRes" hidden></div></div>' +
-      '<div class="mg-boutons" id="mgBoutons"><button class="btn jaune" id="mgVal" type="button">Valider</button><button class="btn" id="mgPasse" type="button">Passer</button><button class="btn" id="mgEff" type="button">Effacer</button></div>';
-    $("#mgEff").onclick = efface; $("#mgPasse").onclick = () => passe(); $("#mgVal").onclick = valide;
+      '<div class="mg-boutons" id="mgBoutons"><button class="btn" id="mgPasse" type="button">Passer</button><button class="btn" id="mgEff" type="button">Effacer</button></div>';
+    $("#mgEff").onclick = efface; $("#mgPasse").onclick = () => passe(); /* 19/12 : plus de bouton Valider, le mot se valide tout seul */
     // aimant au doigt : poser et glisser le doigt sur le plateau attire les bulles proches ; elles se collent quand elles touchent le doigt
     const ch = $("#mgChamp"), pos = e => { const r = ch.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     ch.addEventListener("pointerdown", e => { if (e.target.closest(".mg-b, .mg-res")) return;
@@ -133,7 +133,6 @@
       if (!p) { el.className = "mg-case"; el.setAttribute("aria-label", "Case " + (k + 1) + " vide"); el.tabIndex = -1; }
       else { el.className = "mg-case pleine" + (bloques[k] ? " bloque" : "") + (fauxK.includes(k) ? " faux" : ""); el.textContent = p.t; el.style.setProperty("--i", k); el.onclick = () => retire(k); }
       box.appendChild(el); });
-    $("#mgVal").style.opacity = places.some(p => !p) ? ".55" : "1";
   }
   function lance(b, haut, depuis) {
     b.x = R + Math.random() * Math.max(1, W - 2 * R); b.y = haut ? R : R + Math.random() * Math.max(1, (H - 2 * R) * 0.6);
@@ -218,13 +217,15 @@
     }
     if (b.glace) { const gr = b.el.getBoundingClientRect(); etincelles(gr.left + 36, gr.top + 36, "#bfeaff", 18); vibre([30, 50, 30]); b.on = false; b.el.hidden = true; gele = performance.now() + 3000; t0 += 3000; $("#mgChamp").classList.add("gel"); setTimeout(() => { const c = $("#mgChamp"); if (c) c.classList.remove("gel"); }, 3000); if (C.SONS.ok) C.SONS.ok(); C.bulle("Temps arrêté 3 s", 1500); return; }
     const k = places.indexOf(null);
-    if (k < 0) { C.bulle("Toutes les cases sont pleines : valide ou retire une syllabe."); return; }
+    if (k < 0) return;
     places[k] = b; b.on = false; const de = b.el.getBoundingClientRect(); b.el.hidden = true; if (b.fam) famille(b);
     vibre(b.or ? [18, 40, 18] : 14); etincelles(de.left + de.width / 2, de.top + de.height / 2, getComputedStyle(b.el).getPropertyValue("--g") || "#ffd23f", b.or ? 16 : 9);
     const a = document.createElement("span"); a.className = "mg-anneau"; $("#mgChamp").appendChild(a);
     a.animate([{ transform: "translate(" + (b.x - R) + "px," + (b.y - R) + "px) scale(.8)", opacity: 1 }, { transform: "translate(" + (b.x - R) + "px," + (b.y - R) + "px) scale(1.9)", opacity: 0 }], { duration: 380, easing: "ease-out" }).onfinish = () => a.remove();
     (C.SONS.aimant || C.SONS.pop)(k); $("#mgMsg").textContent = ""; cases();
     const c = $("#mgCases").children[k]; if (c && !reduit) { c.classList.add("attend"); vole(b, de, c.getBoundingClientRect(), () => { c.classList.remove("attend"); c.classList.add("arrive"); }); }
+    // 19/12 (Juvenal : « ergonomie et gaming ») : la dernière case remplie valide le mot toute seule, juste après l'arrivée de la syllabe
+    if (places.every(Boolean)) { const m = mot; setTimeout(() => { if (phase === "jeu" && mot === m && places.every(Boolean)) valide(); }, reduit ? 0 : 340); }
   }
   function retire(k) { if (phase !== "jeu" || bloques[k]) return; const p = places[k]; if (!p || !p.el) return; const c = $("#mgCases").children[k], de = c && c.getBoundingClientRect(); places[k] = null; cases(); lance(p, true, de); C.SONS.retour(); }
   function efface() { places.forEach((_, k) => retire(k)); }
@@ -300,7 +301,7 @@
         '<button class="btn mgdj-part" id="mgdjPart" type="button">Partager mon résultat</button></div>' + det;
       setTimeout(() => { const b = document.getElementById("mgdjPart"); if (b) b.onclick = partageDefi; }, 50);
     }
-    C.fin({ titre: parfaite ? "Partie parfaite" + C.N + "!" : P.trouves >= 5 ? "Bravo" + C.N + "!" : "Partie terminée", score: P.score, texte: txt, bon: P.trouves >= 5, niv: P.niv,
+    C.fin({ titre: parfaite ? "Partie parfaite" + C.N + "!" : P.trouves >= 5 ? "Bravo" + C.N + "!" : "Partie terminée", score: P.score, texte: txt, bon: P.trouves >= 5, niv: P.niv, sansRecord: !!P.defi,
       detail: det });
   }
 

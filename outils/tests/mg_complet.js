@@ -42,12 +42,12 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
   await b.click("#mgEff"); await sleep(700);
   // mauvaise réponse : syllabes dans le désordre
   { const inv = rep.slice().reverse(); for (const t of inv) { await tapB(b, '.mg-b:not([hidden]):text-is("' + t + '")'); await sleep(150); await sleep(350); }
-    await b.click("#mgVal"); await sleep(400);
+    await sleep(400);   // 19/12 : validation automatique
     ok(/Raté/.test(await b.textContent("#mgMsg")) && await b.locator(".mg-case.pleine").count() === 0, "multi : mauvaise réponse → « Raté : 1,5 s de pause », syllabes renvoyées"); }
   await sleep(1700);
   // bonne réponse, avec le vol aimanté vers la case
   { let enVol = 0; for (const t of rep) { await b.locator('.mg-b:not([hidden]):text-is("' + t + '")').first().dispatchEvent("pointerdown"); if (0) await tapB(b, '.mg-b:not([hidden]):text-is("' + t + '")'); await sleep(120); enVol += await b.locator(".mg-vol").count(); await sleep(420); }
-    ok(enVol >= 1, "multi : la syllabe vole jusqu'à sa case"); await b.click("#mgVal"); await sleep(1500);
+    ok(enVol >= 1, "multi : la syllabe vole jusqu'à sa case"); await sleep(1500);
     const rb = await b.textContent("#mgRes"), ra = await a.textContent("#mgRes"), cb = await b.$$eval(".mg-case", l => l.map(e => e.textContent).join("-")); ok(/gagnes le point/.test(rb) && /a trouvé/.test(ra), "multi : B gagne le point, A voit « B a trouvé » [B: " + rb.slice(0, 40) + " / A: " + ra.slice(0, 40) + " / cases " + cb + " / msg " + await b.textContent("#mgMsg") + "]"); }
   await a.context().close(); await b.context().close();
   // ---------- SEUL ----------
@@ -63,7 +63,7 @@ async function api(route, body) { const r = await fetch(U + "/api/p/" + route, {
     if (await s1.locator(".mg-b.glace:not([hidden])").count()) { await tapB(s1, ".mg-b.glace:not([hidden])"); await sleep(200); vus.glace++; vus.gel += await s1.locator("#mgChamp.gel").count(); }
     if (await s1.locator(".mg-b.bombe:not([hidden])").count()) { await tapB(s1, ".mg-b.bombe:not([hidden])"); await sleep(200); vus.bombe++; vus.affole += await s1.locator("#mgChamp.affole").count(); await sleep(400); }
     for (const t of it) { await tapB(s1, '.mg-b:not([hidden]):text-is("' + t + '")'); await sleep(520); }
-    await s1.click("#mgVal"); await sleep(300);
+    await sleep(400);
     if (!(await s1.locator(".mg-res:not([hidden])").count())) { ok(false, "seul : mot " + (mot + 1) + " non validé"); break; }
     trouves++; vus.serie = Math.max(vus.serie, Number(((await s1.textContent(".mg-res .lignes")).match(/Série×(\d)/) || [0, 0])[1]));
     await s1.click("#mgSuite"); await sleep(mot === 9 ? 1500 : 2300);

@@ -274,6 +274,8 @@
     const scan = () => {
       if (!B.parentNode && document.body) document.body.appendChild(B);
       document.querySelectorAll(".voile > .fen, .rt-voile > .rt-f, #entre").forEach(f => { if (f.querySelector(":scope > .fen-x")) return;
+        // 19/12 (règle de Juvenal du 26/11) : pas de croix quand la fenêtre a déjà un bouton « Fermer » (un seul bouton par action)
+        if ([...f.querySelectorAll("button")].some(b => /^\s*Fermer\s*$/.test(b.textContent))) return;
         const x = document.createElement("button"); x.type = "button"; x.className = "fen-x"; x.setAttribute("aria-label", "Fermer la fenêtre"); x.textContent = "×";
         x.onclick = e => { e.stopPropagation(); ferme(f); }; f.prepend(x); });
       const z = zone();

@@ -2811,7 +2811,7 @@ body.plein #v-ml .zone {
 .barre-h .moi { min-width: 0; max-width: 46vw; flex: 0 1 auto; }
 #moiNom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 29/11 : les trois boutons de Magnético tiennent sur un écran de 320 px */
-.jeu-mg .mg-boutons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.jeu-mg .mg-boutons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .jeu-mg .mg-boutons .btn { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: clamp(.85rem, 4.2vw, 1.05rem); }
 /* 29/11 : sur les petits écrans (hauteur < 700 px), les fenêtres tiennent sans défiler : mascotte et marges réduites */
 @media (max-height: 700px) {
@@ -3518,7 +3518,7 @@ body.plein #v-ml .zone {
 .jeu-mg .mg-boutons .btn { min-height: 52px; font-size: 1.05rem; }
 @media (max-height: 700px) { .jeu-mg .mg-case { min-width: 66px; height: 54px; font-size: 1.35rem; } .jeu-mg .mg-def { font-size: 1.2rem; } }
 .jeu-mg .mg-boutons { padding-bottom: calc(var(--clavier-bas, 18px) + env(safe-area-inset-bottom)); }
-.jeu-mg .mg-boutons { grid-template-columns: 1.3fr 1fr 1fr; }
+.jeu-mg .mg-boutons { grid-template-columns: 1fr 1fr; }   /* 19/12 : Passer + Effacer (validation automatique) */
 /* 06/12 (Juvenal) : boutons remontés de 10 % de la hauteur de l'écran ; le plateau des bulles rétrécit d'autant */
 .jeu-mg .mg-boutons { padding-bottom: calc(var(--hv, 100dvh) * 0.1 + env(safe-area-inset-bottom)); }
 /* ===== 06/12 : Magnético — barrières autour du plateau et effets de choc ===== */
@@ -4280,3 +4280,20 @@ body.plein #v-ml .zone {
 .fj-cj > li:not(.fj-cj-plus)::before { content: counter(cj); position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--jaune, #ffd23f); color: #2b1450; font-weight: 900; font-size: 0.95rem; }
 .fj-cj-plus { text-align: center; }
 [data-theme="light"] .fj-cj > li:not(.fj-cj-plus) { background: rgba(43, 20, 80, 0.06); }
+/* 19/12 (Juvenal : « ergonomie et gaming ») : bonus alphabet de Bombe à mots — lettre déjà utilisée = trait turquoise sous la touche
+   (la lettre reste bien lisible) ; progression dans la ligne de message ; fête quand l'alphabet est complet */
+.jeu-bm .bm-clavier .k.al { box-shadow: inset 0 -5px 0 #2ec4b6, 0 2px 0 rgba(0, 0, 0, .25); }
+.jeu-bm .bm-alpha { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 99px; background: rgba(46, 196, 182, .18); color: #7ee8dc; font-size: .82em; font-weight: 900; vertical-align: 1px; }
+.jeu-bm .bm-flotte { white-space: nowrap; text-align: center; line-height: 1; }
+.jeu-bm .bm-flotte small { display: block; font-size: .5em; margin-bottom: 2px; }
+.jeu-bm .bm-flotte.bonus { color: #ff8fa3; top: 22%; }
+.jeu-bm .bm-flotte.adv.bonus { color: #cdb8ef; }
+.jeu-bm .bm-vies.gagne i:not(.perdu):last-of-type, .jeu-bm .bm-vies.gagne { animation: bmCoeur .9s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes bmCoeur { 0% { transform: scale(1); } 35% { transform: scale(1.45); filter: drop-shadow(0 0 8px #ff6b6b); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .jeu-bm .bm-vies.gagne { animation: none; } }
+/* 19/12 : record personnel en fin de partie */
+.fin-rec { margin: 2px auto 8px; font-weight: 900; color: var(--doux); font-size: .95rem; }
+.fin-rec.neuf { display: inline-block; padding: 4px 14px; border-radius: 99px; background: linear-gradient(90deg, #ffd23f, #ffb347); color: #2b1442; font-size: 1.05rem; box-shadow: 0 3px 0 #c99a00; animation: mgArrive .6s cubic-bezier(.2, 1.6, .4, 1); }
+.fin-rec.neuf small { font-weight: 800; opacity: .75; margin-left: 4px; font-size: .8em; }
+@media (prefers-reduced-motion: reduce) { .fin-rec.neuf { animation: none; } }
+.jeu-bm .bm-flotte { z-index: 6; }

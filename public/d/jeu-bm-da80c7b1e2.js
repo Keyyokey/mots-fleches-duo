@@ -8,6 +8,9 @@
   "use strict";
   const J = (window.JEUX_APPLI = window.JEUX_APPLI || {});
   const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"], BASE = { facile: 20, normal: 17, difficile: 14 }, VIES = 3;
+  // 19/12 (Juvenal : « ergonomie et gaming ») : bonus alphabet, comme dans BombParty — chaque lettre de tes mots se colore sur le clavier ;
+  // les 21 lettres utilisées (sans K, W, X, Y, Z) = +1 cœur (jusqu'à 3), sinon +10 points ; puis l'alphabet repart de zéro
+  const ALPHA = "ABCDEFGHIJLMNOPQRSTUV";
   const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.08, t: [1.6, 4] }, difficile: { rate: 0.03, t: [1, 2.8] } };
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let chute = null, C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
@@ -57,6 +60,14 @@
   function peintSaisie() { $("#bmSaisie").style.setProperty("--n", Math.max(8, saisie.length)); $("#bmSaisie").innerHTML = saisie ? marque(saisie) : '<span class="vide">' + (P && P.tour === 0 && phase === "jeu" ? "À toi" + C.N + "!" : "…") + "</span>"; }
   // 05/12 : les mots déjà joués sur la syllabe restent affichés (et ne peuvent plus servir) ; couleur de celui qui l'a joué
   function peintJoues() { const e = $("#bmJoues"); e.innerHTML = P.joues.length ? '<small>Déjà joués</small>' + P.joues.slice(-6).map(x => '<span class="' + (x.qui === 0 ? "moi" : "adv") + '">' + marque(x.m) + "</span>").join("") : ""; e.scrollLeft = e.scrollWidth; }
+  function peintAlpha() { const a = (P && P.alpha && P.alpha[0]) || ""; $$(".bm-clavier .k").forEach(b => { const k = b.dataset.k; if (k.length === 1) b.classList.toggle("al", a.includes(k)); }); }
+  const alphaTxt = () => { const n = ((P && P.alpha && P.alpha[0]) || "").length; return n ? '<span class="bm-alpha">Alphabet ' + n + "/" + ALPHA.length + "</span>" : ""; };
+  // ajoute les lettres d'un mot ; alphabet complet → renvoie vrai et repart de zéro
+  function alphaAjoute(qui, m) { let a = P.alpha[qui]; for (const l of m) if (ALPHA.includes(l) && !a.includes(l)) a += l; if (a.length >= ALPHA.length) { P.alpha[qui] = ""; return true; } P.alpha[qui] = a; return false; }
+  function bonusAlpha(qui, coeur) {   // fête : cœur qui apparaît (ou points), message
+    flotte(coeur ? "Alphabet complet" + C.N + "! +1 cœur" : "Alphabet complet" + C.N + "! +10", qui === 0 ? "moi bonus" : "adv bonus"); if (C.SONS.victoire && qui === 0) C.SONS.ding ? C.SONS.ding() : 0; vibre(qui === 0 ? [30, 40, 30] : 0);
+    const e = $((qui === 0 ? "#bmMoi" : "#bmAdv") + " .bm-vies"); if (e) { e.classList.remove("gagne"); void e.offsetWidth; e.classList.add("gagne"); }
+  }
   function peintTour() {
     const a = $("#bmArene"); a.classList.toggle("tour-moi", P.tour === 0); a.classList.toggle("tour-adv", P.tour === 1);
     $("#bmClavier").classList.toggle("off", P.tour !== 0);
@@ -82,7 +93,7 @@
     P.tour = qui; saisie = ""; peintSaisie(); peintTour(); bombeVisible();
     chute = null; duree = BASE[P.niv] || 20;   // 06/12 (Juvenal) : même temps pour chacun, à chaque tour ; 12/12 : 20 s en Facile, 17 en Normal, 14 en Difficile
     t0 = performance.now(); ticProchain = 0; phase = "jeu";
-    $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : "L'ordinateur cherche…";
+    $("#bmMsg").innerHTML = qui === 0 ? "À toi" + C.N + "!" + alphaTxt() : "L'ordinateur cherche…";   // 19/12 : la syllabe est déjà sur la pancarte, plus répétée ici
     pense("#bmAdv", qui === 1); if (qui === 1) botJoue();
   }
   async function botJoue() {
@@ -111,13 +122,17 @@
   }
   function passe(m, qui) {
     P.utilises.push(m); P.echanges++; P.joues.push({ m, qui }); peintJoues();
-    if (qui === 0) { P.mots++; const g = m.length + (m.length >= 8 ? 3 : 0); P.score += g; C.score(P.score); flotte("+" + g, "moi"); C.SONS.ok(); vibre(20); }
+    if (qui === 0) { P.mots++; const g = m.length + (m.length >= 8 ? 3 : 0); P.score += g; C.score(P.score); flotte(longTxt(m) + "+" + g, "moi"); C.SONS.ok(); vibre(20); }
     else { if (C.SONS.pop) C.SONS.pop(2); }
-    phase = "passe"; lancer(qui); serie();
+    if (alphaAjoute(qui, m)) { const coeur = P.vies[qui] < VIES; if (coeur) { P.vies[qui]++; peintVies(); } else if (qui === 0) { P.score += 10; C.score(P.score); } setTimeout(() => C && bonusAlpha(qui, coeur), 450); }
+    peintAlpha();
+    phase = "passe"; $("#bmMsg").innerHTML = ""; lancer(qui); serie();   // 19/12 : plus de « À toi ! » pendant que la bombe part
     setTimeout(() => C && tour(1 - qui), reduit ? 100 : 560);
   }
+  // 19/12 : un mot long est fêté (8 lettres et plus : « Mot long ! », 11 et plus : « Énorme ! »)
+  const longTxt = m => m.length >= 11 ? "Énorme" + C.N + "! " : m.length >= 8 ? "Mot long" + C.N + "! " : "";
   function refus(t) { $("#bmMsg").textContent = t; const s = $("#bmSaisie"); s.classList.remove("ko"); void s.offsetWidth; s.classList.add("ko"); if (C.SONS.faux) C.SONS.faux(); vibre(40); }
-  function flotte(t, ou) { if (reduit) return; const e = document.createElement("b"); e.className = "bm-flotte " + ou; e.textContent = t; $("#bmScene").appendChild(e); e.animate([{ transform: "translate(-50%,0) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-30px) scale(1.2)", opacity: 1, offset: 0.3 }, { transform: "translate(-50%,-70px)", opacity: 0 }], { duration: 900 }).onfinish = () => e.remove(); }
+  function flotte(t, ou) { if (reduit) return; const e = document.createElement("b"); e.className = "bm-flotte " + ou; const i = t.lastIndexOf("! "); if (i > 0) { const s = document.createElement("small"); s.textContent = t.slice(0, i + 1); e.append(s, t.slice(i + 2)); } else e.textContent = t; $("#bmScene").appendChild(e);   /* 19/12 : « Mot long ! » en petite ligne au-dessus des points */ e.animate([{ transform: "translate(-50%,0) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-30px) scale(1.2)", opacity: 1, offset: 0.3 }, { transform: "translate(-50%,-70px)", opacity: 0 }], { duration: 900 }).onfinish = () => e.remove(); }
 
   // ---------- 05/12 (v6) : effets — passe en cloche avec traînée d'étincelles, mèche qui crépite, explosion en couches
   // (éclair, onde de choc, boule de feu, éclats, étincelles, fumée, « BOUM », cœur qui s'envole). Canvas + Web Animations, sans bibliothèque.
@@ -250,13 +265,15 @@
     if (v.nMots > M.nMots) {   // un mot vient d'être joué : bulle, bombe passée à l'autre
       const d = P.joues[P.joues.length - 1]; M.nMots = v.nMots;
       if (d) { P.utilises.push(d.m); P.echanges = P.joues.length; bulle(d.qui === 0 ? "#bmMoi" : "#bmAdv", d.m); lancer(d.qui); serie();
-        if (d.qui === 0) { P.mots++; C.score(P.mots); flotte("+1", "moi"); C.SONS.ok(); vibre(20); } else if (C.SONS.pop) C.SONS.pop(2); }
+        if (d.qui === 0) { P.mots++; C.score(P.mots); flotte(longTxt(d.m) + "+1", "moi"); C.SONS.ok(); vibre(20); } else if (C.SONS.pop) C.SONS.pop(2); }
     }
+    if (typeof v.alpha === "string") { P.alpha[0] = v.alpha; peintAlpha(); }
+    if ((v.nBonus || 0) > M.nBonus) { M.nBonus = v.nBonus; if (v.bonusQ) setTimeout(() => C && bonusAlpha(v.bonusQ === me ? 0 : 1, true), 450); }
     peintJoues();
     if (v.nExplo > M.nExplo) { M.nExplo = v.nExplo; if (v.explo) { const q = v.explo.qui === me ? 0 : 1; boum(q); $("#bmMsg").innerHTML = q === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (v.explo.ex ? " Il y avait par exemple <b>" + C.esc(v.explo.ex) + "</b>." : "") : "Boum" + C.N + "! " + C.esc(adv.name) + " perd un cœur."; } }
     if (v.tour) {
       const qui = v.tour === me ? 0 : 1, neuf = P.tour !== qui || phase !== "jeu"; P.tour = qui; duree = v.duree / 1000; t0 = performance.now() - (v.duree - v.reste);
-      if (neuf) { phase = "jeu"; ticProchain = 0; saisie = ""; peintSaisie(); peintTour(); bombeVisible(); $("#bmMsg").innerHTML = qui === 0 ? "À toi : un mot avec <b>" + syl + "</b>" : C.esc(adv.name) + " cherche…"; }
+      if (neuf) { phase = "jeu"; ticProchain = 0; saisie = ""; peintSaisie(); peintTour(); bombeVisible(); $("#bmMsg").innerHTML = qui === 0 ? "À toi" + C.N + "!" + alphaTxt() : C.esc(adv.name) + " cherche…"; }
       if (qui === 1 && v.tape && v.tape.n === adv.name && v.tape.t) bulle("#bmAdv", v.tape.t); else pense("#bmAdv", qui === 1);
     }
   }
@@ -264,13 +281,13 @@
     ouvre(ctx, opts) {
       C = ctx; ecran(); addEventListener("keydown", clavierPhysique);
       if (opts.partie) {
-        P = { multi: true, niv: "normal", vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], tour: -1, echanges: 0, joues: [] }; M = { code: opts.partie, adv: null, nMots: 0, nExplo: 0 };
+        P = { multi: true, niv: "normal", vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], tour: -1, echanges: 0, joues: [], alpha: ["", ""] }; M = { code: opts.partie, adv: null, nMots: 0, nExplo: 0, nBonus: 0 };
         $("#bmAdv .bm-nom").textContent = ""; ctx.sous("contre un joueur du salon"); peintVies(); peintSaisie(); $("#bmClavier").classList.add("off");
         cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
         PARTIE.ouvre(opts.partie, { ou: "bm", libre: multi, demarre: multi, fin() { phase = "fini"; if (P) P.fini = true; }, accueil: () => ctx.accueil() });
         return;
       }
-      const niv = opts.niv || "normal"; P = { niv, vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], gid: null, tour: 0, echanges: 0, joues: [] };
+      const niv = opts.niv || "normal"; P = { niv, vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], gid: null, tour: 0, echanges: 0, joues: [], alpha: ["", ""] };
       if (ctx.moi()) ctx.api("act", { op: "start", jeu: "bombe", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
       ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[niv] || "") + " · contre l'ordinateur"); peintVies(); peintSaisie();
       cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);

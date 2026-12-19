@@ -232,7 +232,7 @@ module.exports = function (D) {
     x.finie = true; x.bilan.push({ i: fini.i, n: fini.n, q }); x.rev = { p: { i: fini.i, n: fini.n, h: fini.h }, q, c: tete.length > 1 ? "egal" : "plus", cag, prets: [], jusqua: now + PY_REV };
   }
   // ---------- Bombe à mots : manche (nouvelle syllabe), tour suivant, explosion
-  const BM_TOUR = 20e3, BM_VIES = 3, BM_BOUM = 3200;
+  const BM_TOUR = 20e3, BM_VIES = 3, BM_BOUM = 3200, BM_ALPHA = "ABCDEFGHIJLMNOPQRSTUV";   // 19/12 : bonus alphabet (21 lettres utilisées = +1 cœur, jusqu'à 3)
   const bmVivant = (x, j) => !j.parti && x.vies[j.name] > 0;
   function bmSuivant(x) { for (let k = 1; k <= x.joueurs.length; k++) { const t = (x.tour + k) % x.joueurs.length; if (bmVivant(x, x.joueurs[t])) return t; } return x.tour; }
   function bmManche(x, qui) {
@@ -280,7 +280,7 @@ module.exports = function (D) {
       if (x.jeu === "fl") v.rempli = x.rempli;
       if (x.etat === "jeu") v.reste = Math.max(0, x.debut + LIBRE[x.jeu] - now);
     } else if (x.mode === "bombe") {
-      v.syl = x.syl; v.vies = x.vies; v.joues = x.joues; v.nMots = x.utilises.length; v.tape = x.tape; v.nExplo = x.nExplo; v.duree = BM_TOUR;
+      v.syl = x.syl; v.vies = x.vies; v.joues = x.joues; v.nMots = x.utilises.length; v.tape = x.tape; v.nExplo = x.nExplo; v.duree = BM_TOUR; v.alpha = (x.alpha && x.alpha[moi]) || ""; v.nBonus = x.nBonus || 0; v.bonusQ = x.bonusQ || "";
       if (x.syl && !x.explo) { v.tour = x.joueurs[x.tour].name; v.reste = Math.max(0, Math.min(BM_TOUR, x.tTour + BM_TOUR - now)); }
       if (x.explo) v.explo = { qui: x.explo.qui, ex: x.explo.qui === moi ? x.explo.ex : "", reste: Math.max(0, x.explo.jusqua - now) };
     } else if (x.mode === "pays") {
@@ -324,6 +324,9 @@ module.exports = function (D) {
         const r = bombe.mot(b.rep, x.syl, x.utilises);   // refuse aussi les verbes conjugués et un 2e mot de la même famille
         if (!r.ok) return out(200, { faux: true, raison: r.raison, ...vuePartie(x, moi.name) });
         x.utilises.push(r.m); x.joues.push({ m: r.m, q: moi.name }); j.pts++; x.tape = null; x.tour = bmSuivant(x); x.tTour = Date.now();
+        x.alpha = x.alpha || {}; let a = x.alpha[moi.name] || ""; for (const l of r.m) if (BM_ALPHA.includes(l) && !a.includes(l)) a += l;
+        if (a.length >= BM_ALPHA.length) { a = ""; if (x.vies[moi.name] < BM_VIES) x.vies[moi.name]++; else j.pts += 2; x.nBonus = (x.nBonus || 0) + 1; x.bonusQ = moi.name; }
+        x.alpha[moi.name] = a;
         pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
       }
       if (x.mode === "pays") {
