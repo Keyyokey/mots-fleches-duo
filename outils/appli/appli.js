@@ -111,7 +111,7 @@
     $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
     $("#nav").hidden = PLEIN.includes(v); $(".barre-h").hidden = PLEIN.includes(v); document.body.classList.toggle("plein", PLEIN.includes(v));
     if (!PLEIN.includes(v)) { if (history.state && history.state.jeu) history.replaceState(null, "", "#" + v); else if (push !== false && location.hash !== "#" + v) history.pushState(null, "", "#" + v); }
-    scrollTo(0, 0); if (window.RT && !PLEIN.includes(v)) RT.ou(v);
+    scrollTo(0, 0); if (window.RT && !PLEIN.includes(v)) RT.ou(v); if (window.plusJeux) plusJeux(v === "accueil");
     if (v === "accueil") chargeAccueil(); if (v === "classement") chargeClassement(); if (v === "profil") chargeProfil(); if (v === "salon") chargeSalon();
 
     if (!PLEIN.includes(v)) verifVer();
@@ -213,17 +213,64 @@
     mm: () => '<div class="an an-mm"><div class="g">' + ["RANOTUB", "KMÊLÉST", "OPLIVEA"].map(r => [...r].map(l => "<i>" + l + "</i>").join("")).join("") + '<b class="pi"></b><b class="dg"></b></div></div>',
   };
   const JEUX = [
+    // 21/12 (Juvenal) : ordre des jeux — Mot du jour en tête, puis Mot libre, Magnético, Tranche-mots, Vrai ou faux, Cascade, Bombe à mots, Mots fléchés, Mots mêlés
     { id: "md", nom: "Mot du jour", c: "#ff6b6b", txt: "Un nouveau mot chaque jour, le même pour tous", badge: "Chaque jour", large: true, scene: SC.md },
-    { id: "cs", nom: "Cascade", c: "#e84393", txt: "Échange deux lettres et fais tomber les mots en cascade", url: "/cascade", act: true, badge: "Nouveau", scene: SC.cs },
     { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres : jusqu'où iras-tu" + N + "?", badge: "Solo · Défi", scene: SC.ml },
     { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes dans l'ordre", badge: "Solo · Défi", scene: SC.mg },
     { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes au vol pour écrire le mot", url: "/tranche", act: true, badge: "Action · Défi", scene: SC.tm },
     { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas ? Réponds vite !", url: "/vraifaux", act: true, badge: "Action · Défi", scene: SC.vf },
-    { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", badge: "Solo · Défi", scene: SC.fl },
-    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", badge: "Solo · Défi", scene: SC.mm },
+    { id: "cs", nom: "Cascade", c: "#e84393", txt: "Échange deux lettres et fais tomber les mots en cascade", url: "/cascade", act: true, badge: "Nouveau", scene: SC.cs },
     { id: "bm", nom: "Bombe à mots", c: "#ff8a3d", txt: "À tour de rôle, un mot avant que ça saute" + N + "!", badge: "", scene: SC.bm },
+    { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", badge: "Solo · Défi", scene: SC.fl },
+    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", badge: "Solo · Défi", scene: SC.mm }
   ];
   $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + (j.id === "md" ? '<span class="badge">' + esc(j.badge) + "</span>" : "") + j.scene() + '</div><div class="tx"><b>'  + esc(j.nom) + "</b><span>" + esc(j.txt) + '</span><span class="cta" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>Jouer</span></div></button>').join("");
+  // 21/12 (Juvenal) : inciter à faire défiler pour voir tous les jeux. Une pastille « ↓ 6 autres jeux » au-dessus de la barre du bas
+  // (elle sautille doucement, disparaît dès qu'on fait défiler), et une fois par jour un aperçu : la page descend doucement d'une rangée
+  // de jeux puis remonte, seulement si le joueur n'a encore rien touché (jamais avec « animations réduites »).
+  (() => {
+    const btn = $("#plusJeux"), txt = $("#plusJeuxT"); if (!btn) return;
+    let bouge = false, auto = false, stop = false;
+    const cachees = () => { const bas = innerHeight - 90; return $$("#jeux .jeu").filter(j => j.getBoundingClientRect().top + 70 > bas); };
+    const fenetre = () => !!document.querySelector(".voile:not([hidden])");
+    const maj = () => {
+      if (VUE !== "accueil") { btn.hidden = true; return; }
+      if (scrollY > 60 && !auto) bouge = true;
+      const n = cachees().length, inst = $("#installe");
+      btn.hidden = !n || bouge || (inst && !inst.hidden) || fenetre();
+      if (!btn.hidden) txt.textContent = n === 1 ? "1 autre jeu" : n + " autres jeux";
+    };
+    const glisse = (vers, ms) => new Promise(fin => {
+      const de = scrollY, t0 = performance.now();
+      const pas = t => { if (stop) return fin(); const k = Math.min(1, (t - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        scrollTo(0, de + (vers - de) * e); if (k < 1) requestAnimationFrame(pas); else fin(); };
+      requestAnimationFrame(pas);
+    });
+    const touche = e => { if (!(e.target && e.target.closest && e.target.closest(".voile"))) stop = true; };   // toucher le tutoriel n'annule pas l'aperçu
+    ["pointerdown", "wheel", "touchstart", "keydown"].forEach(ev => addEventListener(ev, touche, { passive: true }));
+    const apercu = () => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const auj = new Date().toDateString(); if (LS.get("mp-apercu") === auj) return;
+      let essais = 0;
+      const tente = async () => {
+        if (VUE !== "accueil" || stop || bouge || scrollY > 10) return;
+        if (fenetre()) { if (++essais < 40) setTimeout(tente, 1000); return; }   // le tutoriel est ouvert : on attend qu'il se ferme
+        const j = cachees()[0]; if (!j) return;
+        LS.set("mp-apercu", auj); auto = true;
+        await glisse(Math.min(Math.max(140, j.getBoundingClientRect().top - innerHeight * .45), innerHeight * .5), 1100);
+        if (!stop) await new Promise(r => setTimeout(r, 900));
+        if (!stop) await glisse(0, 1000);
+        auto = false; maj();
+      };
+      setTimeout(tente, 2500);
+    };
+    btn.onclick = () => { const j = cachees()[0]; bouge = true; btn.hidden = true;
+      scrollTo({ top: j ? scrollY + j.getBoundingClientRect().top - innerHeight * .3 : scrollY + innerHeight * .6, behavior: "smooth" }); };
+    addEventListener("scroll", maj, { passive: true }); addEventListener("resize", maj);
+    if (window.ResizeObserver) new ResizeObserver(maj).observe($("#v-accueil"));
+    window.plusJeux = accueil => { if (accueil) { bouge = false; stop = false; } maj(); };
+    setTimeout(maj, 300); apercu();
+  })();
   $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.id === "md") return jouerMd(); ouvreJeu(j); });
   setTimeout(() => peintMedJeux(), 0);
 

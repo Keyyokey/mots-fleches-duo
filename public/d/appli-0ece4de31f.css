@@ -4125,3 +4125,11 @@ body.plein #v-ml .zone {
 @keyframes anCsBrille { 0%, 42% { scale: 1; translate: 0 0; opacity: 1; filter: none; } 50% { scale: 1.18; filter: brightness(1.35) drop-shadow(0 0 8px #ffd23f); } 60% { scale: 0.2; opacity: 0; translate: 0 0; } 74% { scale: 1; opacity: 0; translate: 0 -46px; } 88%, 100% { scale: 1; opacity: 1; translate: 0 0; filter: none; } }
 @keyframes anCsEclat { 0%, 50% { opacity: 0; transform: scale(0.3); } 56% { opacity: 1; } 70%, 100% { opacity: 0; transform: scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .an-cs .ct, .an-cs .eclat { animation: none; } }
+
+/* 21/12 (Juvenal) : pastille « ↓ 6 autres jeux » qui invite à faire défiler l'accueil */
+.plus-jeux { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 29; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px 11px 15px; border: 0; border-radius: 999px; background: var(--act); color: var(--actI); font: 900 1rem Nunito, sans-serif; white-space: nowrap; box-shadow: 0 5px 0 var(--actB), 0 12px 26px rgba(10, 2, 20, 0.5); cursor: pointer; animation: plusJeux 2.6s ease-in-out 1s infinite; }
+.plus-jeux[hidden] { display: none; }
+.plus-jeux svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.plus-jeux:active { transform: translate(-50%, 3px); box-shadow: 0 2px 0 var(--actB), 0 8px 18px rgba(10, 2, 20, 0.5); }
+@keyframes plusJeux { 0%, 55%, 100% { transform: translate(-50%, 0); } 66% { transform: translate(-50%, -8px); } 76% { transform: translate(-50%, 0); } 84% { transform: translate(-50%, -3px); } 92% { transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .plus-jeux { animation: none; } }
