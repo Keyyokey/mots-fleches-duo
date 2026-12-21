@@ -30,7 +30,6 @@ const JEUX = {
   // 12/12 (Juvenal : « 4 mots par ligne ») : la liste des mots de Mots mêlés compte comme texte d'interface (≥ 12 px), plus comme lettres de jeu ;
   // la grille reste collée sous la liste (« la grille est trop bas »), d'où un peu de vide en bas des grands écrans (36 % admis)
   mm: { nom: "Mots mêlés", zone: "#v-jeu", lettres: ".mm-c", vide: 0.36, importants: ".mm-c, .mm-mots span, .ico, .score" },
-  py: { nom: "Pays mystère", zone: "#v-jeu", lettres: "#pyMot span", importants: ".k, .ico, .score, .py-av, #pyCadre, #pyMot span:not(.neuf)" },   // .neuf : lettre qui vole depuis l'avatar de son auteur (animation),
   bm: { nom: "Bombe à mots", zone: "#v-jeu", lettres: "#bmSyl, .bm-saisie span:not(.vide)", importants: ".k, .ico, .score, .bm-av, .bm-nom, .bm-chrono, .bm-pancarte, .bm-bulle, .bm-vies" },
 };
 

@@ -9,7 +9,7 @@
   const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const SS = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
   const moi = () => { try { const m = JSON.parse(LS.get("fl-me") || "null"); return m && m.name && m.token ? m : null; } catch (e) { return null; } };
-  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", bm: "Bombe à mots", py: "Pays mystère" };
+  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", bm: "Bombe à mots" };
   const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, bm: 2, py: 2 };
   const NIVN = { facile: "Facile", normal: "Normal", difficile: "Difficile" };
   const OU = { accueil: "sur l'accueil", salon: "dans le salon", classement: "au classement", profil: "dans son profil", regles: "dans les règles" };
@@ -61,7 +61,6 @@
     md: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   };
   ICP.bm = ICP.bombe;   // 05/12 : Bombe à mots
-  ICP.py = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18M5 7.5h14M5 16.5h14"/>';   // 06/12 : Pays mystère (même globe que sur l'écran du jeu)
   const icone = (n, cls) => '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICP[n] || ICP.etoile) + "</svg>";
   const peintIcones = () => document.querySelectorAll("[data-ic]:not([data-ic-ok])").forEach(e => { e.setAttribute("data-ic-ok", ""); e.insertAdjacentHTML("afterbegin", icone(e.dataset.ic)); });
   // 29/11 : nombres à la française (virgule, arrondi au dixième) pour les points gagnés : « +4 pts », « +31,3 pts »

@@ -42,9 +42,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const SHOT = process.en
   }
   // tailles : tablette et ordinateur
   for (const [w, h, n] of [[820, 1180, 'tablette'], [1440, 900, 'ordinateur']]) {
-    const q = await page(w, h, n === 'tablette'); await q.goto(U + '/appli'); await sleep(1200); await q.click('#jeux [data-j=py]'); await sleep(400);
+    const q = await page(w, h, n === 'tablette'); await q.goto(U + '/appli'); await sleep(1200); await q.click('#jeux [data-j=bm]'); await sleep(400);
     const d = await q.evaluate(() => { const f = document.querySelector('#fenJeu .fen').getBoundingClientRect(), b = [...document.querySelectorAll('#fenJeu .fen button')].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()); return { inside: b.every(r => r.left >= f.left - 1 && r.right <= f.right + 1), fh: f.bottom <= innerHeight + 1 }; });
-    ok(d.inside && d.fh, n + ' : fenêtre et boutons dans l\'écran'); await q.screenshot({ path: SHOT + '/' + n + '_py.png' });
+    ok(d.inside && d.fh, n + ' : fenêtre et boutons dans l\'écran'); await q.screenshot({ path: SHOT + '/' + n + '_bm.png' });
   }
   ok(!errs.length, 'aucune erreur JavaScript ' + errs.slice(0, 3).join(' | '));
   console.log(res.join('\n')); await br.close(); process.exit(res.some(r => r.startsWith('❌')) ? 1 : 0);

@@ -31,7 +31,7 @@ function scan() {
   const tape = async mot => { for (const l of mot) { await p.keyboard.press(l); await sleep(60); } await p.keyboard.press("Enter"); await sleep(1500); };
   await p.goto(U + "/appli"); await sleep(1800); await note("accueil");
   for (const v of ["salon", "classement", "profil"]) { await p.click("#nav [data-v=" + v + "]").catch(() => {}); await sleep(1500); await note(v); for (let y = 0; y < 3; y++) { await p.mouse.wheel(0, 600); await sleep(400); await note(v); } }
-  for (const j of ["ml", "mg", "fl", "mm", "py", "bm"]) {
+  for (const j of ["ml", "mg", "fl", "mm", "bm"]) {
     await p.goto(U + "/appli"); await sleep(1300); if (await p.isVisible("#fenQuit")) { await p.click(await p.isVisible("#fqAnnuler") ? "#fqAnnuler" : "#fqAccueil"); await sleep(400); }
     await p.click("#jeux [data-j=" + j + "]", { timeout: 4000 }).catch(() => {}); await sleep(700); await note("fenêtre " + j);
     if (await p.isVisible("#fjSeul")) await p.click("#fjSeul").catch(() => {}); await sleep(2500); await note("jeu " + j);

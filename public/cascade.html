@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#24113d">
+<meta name="robots" content="noindex">
+<title>Cascade — Motipop</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<script>window.CASCADE_FICHIERS={"tuiles":{"a":"/d/cascade-t-a-ac7fa9dc9b.webp","b":"/d/cascade-t-b-bc40e7c1dd.webp","bombe":"/d/cascade-t-bombe-d760426500.webp","c":"/d/cascade-t-c-12f0ba7933.webp","d":"/d/cascade-t-d-3eea8c5e3e.webp","dictionnaire":"/d/cascade-t-dictionnaire-faab8cb7ff.webp","e":"/d/cascade-t-e-9fd26f443d.webp","f":"/d/cascade-t-f-c37443ee5f.webp","g":"/d/cascade-t-g-4989730f63.webp","glace_c":"/d/cascade-t-glace-c-a9fa524ed5.webp","glace_r":"/d/cascade-t-glace-r-fce9bb10d9.webp","glace_v":"/d/cascade-t-glace-v-759be952fe.webp","h":"/d/cascade-t-h-71d67f4bb5.webp","i":"/d/cascade-t-i-a928fa694d.webp","j":"/d/cascade-t-j-eb5f3e3138.webp","k":"/d/cascade-t-k-385c68c87f.webp","l":"/d/cascade-t-l-2329fe4a42.webp","m":"/d/cascade-t-m-d5b71701d7.webp","n":"/d/cascade-t-n-658aaa8642.webp","o":"/d/cascade-t-o-ac40b67360.webp","p":"/d/cascade-t-p-fc4a661bef.webp","pierre":"/d/cascade-t-pierre-e137f7cfe2.webp","q":"/d/cascade-t-q-e455414578.webp","r":"/d/cascade-t-r-d18cc6270f.webp","s":"/d/cascade-t-s-b7a76a1ac2.webp","t":"/d/cascade-t-t-af7e818a4a.webp","u":"/d/cascade-t-u-5e4050c6f5.webp","v":"/d/cascade-t-v-7e2b79dccc.webp","w":"/d/cascade-t-w-31ed08633c.webp","x":"/d/cascade-t-x-5f76d9e2e9.webp","y":"/d/cascade-t-y-8d7693013a.webp","z":"/d/cascade-t-z-980920bd42.webp"},"decor":{"jeu":"/d/cascade-decor-jeu-479ba258c3.svg","carte":"/d/cascade-decor-carte-da48947736.svg"},"mots":"/d/cascade-mots-6269af1c3d.json"};</script>
+<style>@font-face{font-family:'Baloo 2';font-style:normal;font-display:swap;font-weight:400 800;src:url(/d/f-baloo-2-ae196042c8.woff2) format('woff2')}@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:200 1000;src:url(/d/f-nunito-76388dbfe3.woff2) format('woff2')}</style>
+<style>
+:root{--tuile:96%;--gapH:24px;--gapB:24px;--zHud:1;--zCpt:1;--zCit:1;--zPop:1;--zBonus:1;--citF:14.5px;color-scheme:dark;--nuit:#24113d;--prune:#3b1d5c;--carteC:#45265f;--btn:#4a2a6e;--relief:#2b1442;--bord:#6c4691;--ink:#fff3df;--doux:#e2d3f2;--or:#ffd23f;--turq:#2ec4b6;--corail:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3b1d5c 0%,#24113d 62%) fixed #24113d;color:var(--ink);font:16px/1.35 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.fond{display:none;position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.decor{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(70% 45% at 50% 52%,rgba(36,17,61,.82) 0,rgba(36,17,61,.45) 60%,rgba(36,17,61,.15) 100%),url(/d/cascade-decor-jeu-479ba258c3.svg) center/cover no-repeat}
+.decor::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(36,17,61,.55) 0,transparent 22%,transparent 78%,rgba(36,17,61,.7) 100%)}
+.decor i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff3a8;box-shadow:0 0 8px 2px rgba(255,210,63,.7);opacity:0;animation:luciole 7s ease-in-out infinite}
+@keyframes luciole{0%{opacity:0;transform:translate(0,0)}25%{opacity:.9}70%{opacity:.7}100%{opacity:0;transform:translate(var(--dx),-120px)}}
+.fond i{position:absolute;border-radius:50%;filter:blur(40px);opacity:.45;animation:flotte 18s ease-in-out infinite alternate}
+@keyframes flotte{to{transform:translate(40px,-60px) scale(1.15)}}
+#app{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom))}
+.haut{position:relative;z-index:5;zoom:var(--zHud);width:calc(var(--L) / var(--zHud));height:66px;margin-bottom:26px;display:grid;grid-template-columns:minmax(0,1fr) calc(84px * var(--zCpt)) minmax(0,1fr);gap:8px;align-items:center;padding:0 10px;border-radius:22px;background:var(--carteC);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 0 var(--relief),0 8px 20px rgba(16,4,30,.28)}
+.ligne2{width:var(--L);height:36px;display:flex;align-items:center;gap:16px}
+.obj{position:relative;z-index:1;display:flex;align-items:center;gap:8px;height:54px;padding:5px 12px 5px 5px;border-radius:999px;background:var(--prune);box-shadow:inset 0 2px 4px rgba(16,4,30,.45),inset 0 -1px 0 rgba(255,255,255,.08);color:var(--ink);overflow:hidden}
+@property --p{syntax:"<number>";inherits:false;initial-value:0}
+.anneauObj{--p:0;flex:none;width:44px;height:44px;border-radius:50%;padding:4px;background:conic-gradient(var(--turq) calc(var(--p) * 1%),var(--relief) 0);transition:--p .5s}
+.obj .ico{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:var(--or);box-shadow:inset 0 -3px 0 #c79a00;font:800 17px/1 "Baloo 2",sans-serif;color:#2a0f1a}
+.obj div{min-width:0;line-height:1.05}
+.obj span#objTxt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:1000;color:var(--doux);text-transform:uppercase;letter-spacing:.04em}
+.obj b{display:block;white-space:nowrap;font:800 20px/1.05 "Baloo 2",Nunito,sans-serif;color:var(--ink)}
+.obj.fait{background:#1d6f66}.obj.fait .ico{background:var(--turq);box-shadow:inset 0 -3px 0 #148f84;color:#08302c}.obj.fait .anneauObj{background:#9ff5ea}
+.niv{position:absolute;left:18px;top:-9px;z-index:3;padding:2px 9px;border-radius:999px;background:var(--or);color:#2a0f1a;font:900 10px/1.3 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.05em;box-shadow:0 2px 0 #c79a00}
+.compteur{position:relative;z-index:2;zoom:var(--zCpt);justify-self:center;align-self:start;margin-top:4px;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 32%,#fffaf0 0,#fff3df 60%,#f3dcb6 100%);border:3px solid #e2b97a;box-shadow:0 5px 0 #c99a52,0 10px 16px rgba(16,4,30,.45)}
+.compteur::before,.compteur::after{content:"";position:absolute;top:-10px;width:4px;height:12px;border-radius:2px;background:var(--bord)}
+.compteur::before{left:22px}.compteur::after{right:22px}
+.compteur b{display:block;width:100%;text-align:center;font:800 40px/1 "Baloo 2",Nunito,sans-serif;font-variant-numeric:tabular-nums;color:#5b2a91;transform:translateY(2px)}
+.compteur b.long{font-size:28px;letter-spacing:-.02em}
+.compteur small{display:none}
+.compteur.peu{animation:pulse .8s infinite}
+.compteur.dore{border-color:#ffd23f;box-shadow:0 5px 0 #c79a00,0 0 18px rgba(255,210,63,.6)}
+.compteur.peu b{color:#e0313a}
+.score{position:relative;z-index:1;height:52px}
+.sBar{position:absolute;left:0;right:0;bottom:5px;height:24px;border-radius:999px;background:var(--relief);box-shadow:inset 0 3px 5px rgba(0,0,0,.5),0 0 0 2px var(--bord)}
+.sBar i{position:absolute;left:3px;top:3px;bottom:3px;width:0;max-width:calc(100% - 6px);border-radius:999px;background:linear-gradient(90deg,var(--turq),#8fd68a 55%,var(--or));box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.15);transition:width .6s cubic-bezier(.3,1.2,.5,1)}
+.sBar i::after{content:"";position:absolute;right:2px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px rgba(255,255,255,.7);opacity:.9}
+.sBar i[style="width: 0%;"]::after{display:none}
+.sBar u{position:absolute;top:3px;bottom:3px;width:2px;margin-left:-1px;background:rgba(255,243,223,.35);border-radius:1px}
+.score b::after{content:attr(data-obj);font-size:11px;opacity:.8}
+.score b{position:absolute;left:0;right:0;bottom:5px;text-align:center;font:800 14px/24px "Baloo 2",Nunito,sans-serif;color:var(--ink);text-shadow:0 1px 0 var(--relief),0 0 4px var(--relief),0 0 2px var(--relief)}
+.sEt{position:absolute;left:0;right:0;top:0;height:26px}
+.sEt svg{position:absolute;top:0;width:26px;height:26px;transform:translateX(-50%);filter:drop-shadow(0 2px 0 var(--relief))}
+.sEt svg path{fill:#55327a;stroke:var(--bord);stroke-width:1.6}
+.sEt svg.on path{fill:var(--or);stroke:#c79a00}
+.sEt svg.on{animation:etoileLuit 2.4s ease-in-out infinite}
+.sEt svg.tombe{animation:etoileTombe .8s ease-in forwards}
+@keyframes etoileTombe{30%{transform:translateX(-50%) translateY(-8px) rotate(-25deg) scale(1.25)}100%{transform:translateX(-50%) rotate(0) scale(.85)}}
+.sEt svg.tombe path{fill:#4a3a66;stroke:#8d7fa6}
+.sBar.alerte i{background:linear-gradient(90deg,#ff6b6b,#ffb347);animation:pulse .7s infinite}
+@keyframes etoileB{0%{transform:translateX(-50%) scale(.3) rotate(-40deg)}60%{transform:translateX(-50%) scale(1.35) rotate(8deg)}100%{transform:translateX(-50%) scale(1)}}
+.sEt svg.brille{animation:etoileB .7s cubic-bezier(.2,1.6,.4,1),etoileLuit 2.4s .7s ease-in-out infinite}
+@keyframes etoileLuit{50%{filter:drop-shadow(0 2px 0 var(--relief)) drop-shadow(0 0 6px rgba(255,210,63,.9))}}
+.anneau{position:fixed;z-index:9;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid var(--or);pointer-events:none;animation:anneau .7s ease-out forwards}
+@keyframes anneau{to{transform:scale(4.5);opacity:0;border-width:1px}}
+.rayon{position:fixed;z-index:9;width:3px;height:14px;margin:-7px 0 0 -1.5px;border-radius:2px;background:linear-gradient(#fff,var(--or));pointer-events:none;transform:rotate(var(--a)) translateY(-8px);animation:rayon .6s ease-out forwards}
+@keyframes rayon{to{transform:rotate(var(--a)) translateY(-34px) scaleY(.4);opacity:0}}
+.obj.gagne{animation:objGagne .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes objGagne{40%{transform:scale(1.12) rotate(-2deg)}70%{transform:scale(.97)}}
+.obj.gagne .ico{animation:icoTourne .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes icoTourne{50%{transform:scale(1.35) rotate(200deg)}100%{transform:rotate(360deg)}}
+.obj.gagne b{animation:chiffre .45s}
+@keyframes chiffre{0%{transform:translateY(8px);opacity:0}60%{transform:translateY(-3px);color:var(--or)}}
+.obj{overflow:hidden}
+.obj::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+.obj.fini::after{animation:balaye 1s .2s ease-out}
+@keyframes balaye{to{transform:translateX(120%)}}
+.obj.fini .ico{animation:tampon .55s cubic-bezier(.2,1.8,.4,1)}
+@keyframes tampon{0%{transform:scale(2.6) rotate(-25deg);opacity:0}60%{transform:scale(.85) rotate(6deg);opacity:1}}
+.obj.fait.rappel{animation:objRappel 2.6s ease-in-out infinite}
+@keyframes objRappel{50%{box-shadow:inset 0 2px 4px rgba(16,4,30,.45),0 0 14px rgba(46,196,182,.75)}}
+.objPlus{position:fixed;z-index:9;pointer-events:none;font:800 22px/1 "Baloo 2",Nunito,sans-serif;color:var(--or);text-shadow:0 2px 0 var(--relief),0 0 3px var(--relief);transform:translate(-50%,-50%)}
+.score.pulse .sBar{animation:pulse .35s}
+@keyframes pulse{40%{transform:scale(1.06)}}
+.combo{position:absolute;right:-6px;top:-4px;padding:1px 7px;border-radius:999px;background:var(--or);color:#5a3200;font:800 13px/1.2 "Baloo 2",sans-serif;opacity:0;transform:scale(.5);transition:opacity .2s,transform .2s;z-index:2}
+.combo.on{opacity:1;transform:scale(1.1)}
+.popBox{position:relative;flex:none;width:48px;height:48px;z-index:6;zoom:var(--zPop)}
+#pop{width:48px;height:48px;overflow:visible;animation:popRespire 3.2s ease-in-out infinite}
+@keyframes popRespire{50%{transform:translateY(-2px) scale(1.02,.98)}}
+#yeux{transform-origin:36px 31px;transition:transform .18s}
+#yeux.cligne{animation:cligne .16s}
+@keyframes cligne{50%{transform:scaleY(.1)}}
+#sourcils path,#bouche{transition:d .2s}
+#brasG,#brasD{transform-box:fill-box}
+#pop.saute #brasG{animation:brasG .5s 2}#pop.saute #brasD{animation:brasD .5s 2}
+@keyframes brasG{50%{d:path("M10 40q-9-6-8-14")}}@keyframes brasD{50%{d:path("M62 40q9-6 8-14")}}
+#pop.peur #goutte{opacity:1;animation:goutte 1s infinite}
+@keyframes goutte{to{transform:translateY(6px);opacity:0}}
+.bulle{position:absolute;left:-4px;top:calc(100% + 10px);width:max-content;max-width:min(260px,calc(var(--L) - 40px));padding:7px 12px;border-radius:14px;background:#fff;color:#2b1442;font:900 13px/1.25 Nunito,sans-serif;box-shadow:0 4px 0 #d9c4a0,0 8px 18px rgba(16,4,30,.4);animation:bulle .35s cubic-bezier(.2,1.5,.4,1)}
+.bulle::before{content:"";position:absolute;left:20px;top:-7px;border:7px solid transparent;border-bottom-color:#fff;border-top:0}
+.bulle.part{animation:bulleOut .25s forwards}
+@keyframes bulle{from{transform:scale(.3);opacity:0}}
+@keyframes bulleOut{to{transform:scale(.6);opacity:0}}
+.bulle{transform-origin:24px 0;z-index:7}
+.ligne2{position:relative;z-index:4}
+.auteur p .trou{border-bottom-color:rgba(255,243,223,.65)}
+.ligne2.cit{height:auto;min-height:36px;align-items:center}
+.citBox{position:relative;flex:1;min-width:0;padding:8px 16px 7px;border-radius:6px 6px 6px 6px;background:radial-gradient(120% 140% at 50% 0%,#fffaf0 0,#fff3df 55%,#f1dcb4 100%);box-shadow:0 4px 0 #c99a52,0 8px 18px rgba(16,4,30,.45);color:#2b1442;text-align:center}
+.citBox::before,.citBox::after{content:"";position:absolute;top:-3px;bottom:-3px;width:12px;border-radius:6px;background:linear-gradient(90deg,#c99a52,#f3dcb6 45%,#b5843d);box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.citBox::before{left:-6px}.citBox::after{right:-6px}
+.citBox p{margin:0;font:italic 600 var(--citF)/1.45 Georgia,"Times New Roman",serif;color:#3a1f55}
+.citBox small{display:block;margin-top:2px;font:900 10.5px/1.2 Nunito,sans-serif;color:#9b2f5c;letter-spacing:.06em;text-transform:uppercase}
+.trou{display:inline-block;min-width:calc(var(--n) * .62em);height:1.15em;vertical-align:-.2em;border-bottom:2px dashed rgba(91,42,145,.45);margin:0 4px}
+.trou.ok{min-width:0;border:0;padding:0 4px;border-radius:6px;background:linear-gradient(180deg,#ffe27a,#ffc93a);box-shadow:0 2px 0 #c79a00;color:#2a0f1a;font-style:normal;font-weight:700;animation:trouOk .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes trouOk{0%{transform:scale(2.2);opacity:0}60%{transform:scale(.9);opacity:1}}
+.citBox.vibre{animation:pulse .5s}
+.trouves{flex:1;height:36px;display:flex;gap:5px;overflow:hidden;align-items:center;mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.bas{width:var(--W);display:flex;flex-direction:column;gap:4px;margin-top:8px}
+#suite{display:grid;grid-template-columns:repeat(7,var(--cs));justify-items:center}
+#suite span{width:calc(var(--cs)*.66);height:calc(var(--cs)*.66);background:var(--img) center/contain no-repeat;opacity:.6;filter:saturate(.75);font-size:0}
+
+.jauge{width:100%;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.jauge i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#2ec4b6,#ffd23f)}
+.boosts{zoom:var(--zBonus);display:flex;justify-content:center;gap:22px;padding:9px 22px;border-radius:999px;background:var(--carteC);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 0 var(--relief),0 8px 20px rgba(16,4,30,.28)}
+.bwrap{display:flex}
+.boost{position:relative;width:56px;height:56px;flex:none;border-radius:50%;background:var(--btn);border:2px solid var(--bord);box-shadow:0 4px 0 var(--relief);display:grid;place-items:center;transition:transform .15s}
+.boost svg{width:32px;height:32px}
+.boost b{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--corail);color:#fff;font-size:12px;font-weight:1000;display:grid;place-items:center;box-shadow:0 0 0 2px var(--carteC)}
+.zone{position:relative;width:100%;min-height:0}
+.zoneIn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:10px 0 2%}
+.zoneIn .ligne2{margin-bottom:var(--gapH)}
+.zoneIn .basZone{margin-top:var(--gapB)}
+.zoneIn #basSuite{margin-top:4px}
+.basZone{width:var(--L);display:flex;justify-content:center;padding-bottom:6px}
+@keyframes pulse{40%{transform:scale(1.12)}}
+.rond{width:40px;height:40px;border-radius:50%;background:var(--btn);display:grid;place-items:center;box-shadow:0 3px 0 var(--relief)}
+.rond:active{transform:translateY(3px);box-shadow:none}
+.rond svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rond:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* objectif du niveau + coups */
+#pop.saute{animation:saute .6s}
+#pop.tremble{animation:tremble .5s infinite}
+@keyframes saute{30%{transform:translateY(-12px) rotate(-8deg) scale(1.08)}60%{transform:translateY(0) rotate(5deg)}}
+@keyframes tremble{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+/* mots trouvés, comme dans Bombe à mots */
+.trouves .vide{font-size:12px;font-weight:800;color:var(--doux);opacity:.7}
+.chip{flex:none;display:flex;align-items:center;gap:4px;padding:3px 9px 3px 4px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:1000;font-size:13px;animation:chip .45s cubic-bezier(.2,1.5,.4,1)}
+.chip i{font-style:normal;padding:1px 6px;border-radius:999px;background:var(--c);color:#fff;font-size:11px}
+@keyframes chip{from{transform:scale(.2) translateY(10px);opacity:0}}
+</style>
+<div class="decor" aria-hidden="true" id="decor"></div>
+<div class="fond" aria-hidden="true"><i style="width:260px;height:260px;left:-60px;top:8%;background:#ff4f9a"></i><i style="width:220px;height:220px;right:-50px;top:40%;background:#2ee6d0;animation-delay:-6s"></i><i style="width:300px;height:300px;left:20%;bottom:-120px;background:#8f6bff;animation-delay:-11s"></i></div>
+<div id="app">
+  <div class="haut">
+    <div class="score" id="scoreBox"><div class="sEt" id="sEt"></div><div class="sBar" id="sBar"><i id="sFill"></i></div><b id="score">0</b><span class="combo" id="combo">×1</span></div>
+    <div class="compteur" id="compteur"><b id="cptVal">15</b><small id="cptNom">Coups</small></div>
+    <div class="obj" id="obj"><span class="anneauObj" id="objAnneau"><span class="ico" id="objIco">M</span></span><div><span id="objTxt">Objectif</span><b id="objVal">0 / 3</b></div></div>
+    <small class="niv" id="nomNiv">Niveau 1</small>
+    
+  </div>
+  <div class="ligne2">
+    <div class="popBox" id="popBox"><svg id="pop" viewBox="0 0 72 72" aria-hidden="true"><defs><linearGradient id="gp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f1d6a0"/></linearGradient></defs>
+<g id="popCorps"><ellipse cx="36" cy="69" rx="20" ry="3" fill="#000" opacity=".25"/>
+<path id="brasG" d="M10 40q-7 2-6 9" fill="none" stroke="#c99a52" stroke-width="5" stroke-linecap="round"/><path id="brasD" d="M62 40q7 2 6 9" fill="none" stroke="#c99a52" stroke-width="5" stroke-linecap="round"/>
+<rect x="8" y="13" width="56" height="53" rx="17" fill="#c99a52"/><rect x="8" y="8" width="56" height="53" rx="17" fill="url(#gp)"/>
+<path d="M14 54h44" stroke="#e2b97a" stroke-width="2" opacity=".6"/><ellipse cx="24" cy="16" rx="10" ry="4" fill="#fff" opacity=".8"/>
+<g id="sourcils" stroke="#3a1650" stroke-width="3" stroke-linecap="round"><path id="sourcilG" d="M20 21q6-4 11 0"/><path id="sourcilD" d="M41 21q5-4 11 0"/></g>
+<g id="yeux"><ellipse cx="26" cy="31" rx="5.4" ry="6.2" fill="#3a1650"/><ellipse cx="46" cy="31" rx="5.4" ry="6.2" fill="#3a1650"/><g id="reflets"><circle cx="27.8" cy="28.8" r="1.9" fill="#fff"/><circle cx="47.8" cy="28.8" r="1.9" fill="#fff"/></g></g>
+<path id="bouche" d="M28 43q8 7 16 0" fill="#7a1d3a" stroke="#3a1650" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="17" cy="40" r="4.2" fill="#ff8fb0" opacity=".7"/><circle cx="55" cy="40" r="4.2" fill="#ff8fb0" opacity=".7"/>
+<path id="goutte" d="M60 18q3 5 0 7q-3-2 0-7z" fill="#7fd4ff" opacity="0"/></g></svg><div class="bulle" id="bulle" hidden></div></div>
+    <div class="citBox" id="citBox" hidden></div>
+    <div class="trouves" id="trouves"><span class="vide regle">Mots de <b>3 lettres et +</b>, lus <b>→</b> ou <b>↓</b></span></div>
+    <button class="rond" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+  </div>
+
+<style>
+.rail{position:relative;width:var(--W);height:calc(var(--cs)*1.05)}
+.fente{position:absolute;top:0;height:100%;width:var(--cs);display:grid;place-items:end center;padding-bottom:5px;cursor:pointer}
+.fente i{width:16px;height:16px;border-right:3px solid rgba(255,255,255,.1);border-bottom:3px solid rgba(255,255,255,.1);transform:rotate(45deg) scale(.6)}
+.rail.actif .fente i{border-color:var(--or);animation:fleche .8s infinite alternate}
+@keyframes fleche{to{transform:rotate(45deg) translate(3px,3px) scale(.6)}}
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 14px;border-radius:999px;background:#fff;color:#4a1a5e;font-weight:900;font-size:14px;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.2);pointer-events:none;animation:toast 2.4s forwards;z-index:3}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}10%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}
+#cadre{position:relative;padding:6px}
+#cadre.secoue{animation:secoue .35s}
+#cadre.secoue2{animation:secoue2 .5s}
+@keyframes secoue{20%{transform:translate(-3px,2px)}40%{transform:translate(3px,-2px)}60%{transform:translate(-2px,-1px)}80%{transform:translate(2px,1px)}}
+@keyframes secoue2{15%{transform:translate(-6px,3px) rotate(-.6deg)}30%{transform:translate(6px,-3px) rotate(.6deg)}45%{transform:translate(-4px,-2px)}60%{transform:translate(4px,2px)}80%{transform:translate(-2px,1px)}}
+#plateau{position:relative;width:var(--W);height:calc(var(--cs)*var(--hv,10));touch-action:none}
+#forme{position:absolute;left:-12px;top:-12px;width:calc(100% + 24px);height:calc(100% + 24px);filter:drop-shadow(0 12px 20px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,210,63,.25));pointer-events:none}
+#forme #rimG{transition:fill .3s}
+#plateau.danger #forme #rimG{fill:#ff5c7a;animation:rouge .8s infinite alternate}
+@keyframes rouge{to{opacity:.6}}
+#plateau.entre #forme{animation:entreP .6s cubic-bezier(.2,1.5,.4,1)}
+@keyframes entreP{from{transform:scale(.85);opacity:0}}
+@keyframes voisin{to{transform:scale(1.05)}}
+.t.tire{transition:none}
+@media (hover:hover){.t:hover span{filter:brightness(1.1)}}
+#plateau::after{content:"";position:absolute;inset:0 0 auto;height:calc(var(--cs)*2);background:linear-gradient(rgba(255,92,122,.55),rgba(255,92,122,0));opacity:0;transition:opacity .3s;pointer-events:none}
+#plateau.danger::after{opacity:1;animation:alerte .9s infinite alternate}
+@keyframes alerte{to{opacity:.35}}
+.t{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs);padding:2px;transition:transform .26s cubic-bezier(.3,1.3,.5,1);will-change:transform}
+/* tuiles dessinées par ChatGPT (20/12) : une image par lettre, bombe, joker, pierre ; glaçon posé par-dessus */
+.t span{position:relative;display:grid;place-items:center;width:100%;height:100%;background:var(--img) center/var(--tuile) no-repeat;filter:drop-shadow(0 3px 3px rgba(16,4,30,.45));transition:transform .16s,filter .16s}
+.t span b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.t.voisin span{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 3px 3px rgba(16,4,30,.45));animation:voisin .9s infinite alternate}
+.t.sel span{transform:translateY(-3px) scale(1.12);filter:brightness(1.1) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--c1))}
+.t.mot span{transform:scale(1.2);filter:brightness(1.3) saturate(1.15) drop-shadow(0 0 3px #fff) drop-shadow(0 0 14px var(--c1))}
+.t.reflet span::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);background-size:250% 100%;-webkit-mask:var(--img) center/var(--tuile) no-repeat;mask:var(--img) center/var(--tuile) no-repeat;animation:reflet .8s forwards;pointer-events:none}
+.t.bombe span,.t.dico span{background-size:calc(var(--tuile) * .875)}
+.t.bombe span{animation:tic 1.1s ease-in-out infinite}
+.t.bombe.urgent span{animation:tic .45s ease-in-out infinite;filter:drop-shadow(0 0 6px #ff6b6b) drop-shadow(0 3px 3px rgba(16,4,30,.45))}
+@keyframes tic{50%{transform:scale(1.06) rotate(-3deg)}}
+.t span em.cpt{position:absolute;right:2%;bottom:2%;min-width:42%;height:42%;border-radius:999px;display:grid;place-items:center;background:#fff3df;color:#2b1442;font:900 calc(var(--cs)*.26)/1 Nunito,sans-serif;font-style:normal;box-shadow:0 0 0 2px #2b1442}
+.t.bombe.urgent span em.cpt{background:#ff6b6b;color:#fff}
+.t.dico span{animation:dico 2.2s ease-in-out infinite}
+@keyframes dico{50%{transform:translateY(-2px) rotate(-2deg);filter:drop-shadow(0 0 8px rgba(255,210,63,.85)) drop-shadow(0 3px 3px rgba(16,4,30,.45))}}
+.boost .frag{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);display:flex;gap:3px}
+.boost .frag i{width:7px;height:7px;border-radius:50%;background:var(--relief);box-shadow:0 0 0 1.5px var(--bord)}
+.boost .frag i.on{background:var(--or);box-shadow:0 0 0 1.5px #c79a00,0 0 6px rgba(255,210,63,.8)}
+.boost.recu{animation:pulse .5s}
+.fragvol{position:fixed;z-index:9;pointer-events:none;font-size:26px;color:var(--or);text-shadow:0 0 10px rgba(255,210,63,.9)}
+.t.zone span{filter:drop-shadow(0 0 3px #fff3a8) drop-shadow(0 0 8px #ffd23f) drop-shadow(0 3px 3px rgba(16,4,30,.45));animation:zone 1s ease-in-out infinite alternate}
+@keyframes zone{to{transform:scale(1.06)}}
+.choix{display:flex;flex-direction:column;gap:9px;margin:4px 0}
+.choixB{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#fff;box-shadow:0 3px 0 #d9c4a0;text-align:left;color:#2b1442;animation:dmot .35s backwards cubic-bezier(.2,1.5,.4,1)}
+.choixB em{flex:none;width:34px;display:grid;place-items:center;font:800 26px/1 "Baloo 2",Nunito,sans-serif;font-style:normal;color:#9b2f5c}.choixB em svg{width:30px;height:30px}.choixB em .piece{width:26px;height:26px;margin:0}
+.choixB b{display:block;font:800 16px/1.1 "Baloo 2",Nunito,sans-serif}
+.choixB small{display:block;font-size:12px;font-weight:800;color:#8a5a3a}
+.choixB:disabled{opacity:.45}
+.choixB:active{transform:translateY(3px);box-shadow:none}
+.trou.part{min-width:0;border-bottom-style:solid;letter-spacing:.12em;font-style:normal;color:#9b2f5c;font-weight:800}
+.t.ouvre span{animation:ouvre .38s ease-in forwards}
+@keyframes ouvre{40%{transform:scale(1.4) rotateY(40deg)}100%{transform:scale(.2) rotateY(90deg);opacity:0}}
+.t.bomb_ancien span b{position:relative;width:auto;height:auto;overflow:visible;clip:auto;margin-top:24%;font:800 calc(var(--cs)*.4)/1 "Baloo 2",Nunito,sans-serif;color:#fff;text-shadow:1.5px 0 0 var(--c3),-1.5px 0 0 var(--c3),0 1.5px 0 var(--c3),0 -1.5px 0 var(--c3),1px 1px 0 var(--c3),-1px 1px 0 var(--c3),1px -1px 0 var(--c3),-1px -1px 0 var(--c3),0 3px 2px rgba(0,0,0,.35)}
+.t.dore span{animation:dore 1s ease-in-out infinite alternate}
+@keyframes dore{to{filter:drop-shadow(0 0 4px #fff3a8) drop-shadow(0 0 10px #ffd23f)}}
+.t.gel span{background-size:calc(var(--tuile) * .77)}
+.t.gel span::before{content:"";position:absolute;inset:4%;background:url(/d/cascade-t-glace-c-a9fa524ed5.webp) center/100% no-repeat;pointer-events:none;z-index:1}
+.t.gel[data-f=v] span::before{background-image:url(/d/cascade-t-glace-v-759be952fe.webp)}
+.t.gel[data-f=r] span::before{background-image:url(/d/cascade-t-glace-r-fce9bb10d9.webp)}
+#vDico{perspective:1200px}
+.livre{position:relative;width:min(400px,100%);max-height:100%;display:flex;transform-origin:var(--ox) var(--oy);animation:livreVient .45s cubic-bezier(.2,1.3,.4,1)}
+@keyframes livreVient{from{transform:scale(.15);opacity:0}}
+.livreCouv{position:absolute;inset:0;border-radius:22px;background:linear-gradient(135deg,#9b2f5c,#5e1838);display:grid;place-items:center;transform-origin:left center;animation:couv .7s .25s cubic-bezier(.5,0,.3,1) forwards;z-index:2;box-shadow:inset 0 0 0 3px #ffd23f,inset 0 0 0 7px #5e1838,inset 0 0 0 8px #ffd23f}
+.livreCouv b{font:800 54px/1 "Baloo 2",Nunito,sans-serif;color:#ffd23f;text-shadow:0 3px 0 #4a0f2a}
+@keyframes couv{to{transform:rotateY(-120deg);opacity:0;visibility:hidden}}
+.livrePage{flex:1;padding:18px 18px 16px;border-radius:22px;background:linear-gradient(90deg,#efdfc0 0,#fff3df 6%,#fff8ea 100%);color:#2b1442;text-align:center;box-shadow:0 8px 0 #c9b38a,0 24px 50px rgba(0,0,0,.5);overflow:hidden;display:flex;flex-direction:column;max-height:min(80vh,620px)}
+.livrePage h2{margin:0;font:800 32px/1 "Baloo 2",Nunito,sans-serif;color:#5e1838}
+.livrePage p{margin:4px 0 10px;font-weight:900;color:#8a5a3a}
+.livrePage small{display:block;margin:8px 0 2px;font-weight:800;color:#8a5a3a}
+.livrePage .sec{color:#fff3df}
+.dicoListe{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;overflow:auto;padding:4px}
+.dmot{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;border-radius:999px;background:#fff;box-shadow:0 3px 0 #d9c4a0;font:800 17px/1 "Baloo 2",Nunito,sans-serif;color:#2b1442;letter-spacing:.04em;animation:dmot .35s backwards cubic-bezier(.2,1.5,.4,1)}
+.dmot i{font:900 11px/1 Nunito,sans-serif;font-style:normal;padding:3px 6px;border-radius:999px;background:#ffd23f;color:#2a0f1a}
+.dmot:active{transform:translateY(3px);box-shadow:none}
+@keyframes dmot{from{transform:scale(.3);opacity:0}}
+.t.jelly span{animation:jelly .55s}
+@keyframes jelly{25%{transform:scale(1.1,.9)}50%{transform:scale(.94,1.06)}75%{transform:scale(1.03,.97)}}
+.t.boum span{animation:boum .3s forwards}
+@keyframes boum{30%{transform:scale(1.35);filter:brightness(2)}100%{transform:scale(.1);opacity:0}}
+.t.pose span{animation:pose .32s}
+@keyframes pose{30%{transform:scale(1.14,.82) translateY(8%)}65%{transform:scale(.95,1.06)}}
+.t.non span{animation:non .32s}
+@keyframes non{20%{transform:translateX(-5px) rotate(-6deg)}60%{transform:translateX(5px) rotate(6deg)}}
+.t.indice span{animation:indice 1.1s infinite}
+@keyframes indice{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg) scale(1.06)}40%{transform:rotate(8deg) scale(1.06)}60%{transform:rotate(0)}}
+@keyframes reflet{from{background-position:120% 0}to{background-position:-60% 0}}
+.t.nait span{animation:nait .5s}
+@keyframes nait{0%{transform:scale(.3) rotate(-30deg)}60%{transform:scale(1.25) rotate(8deg)}}
+/* obstacles des niveaux */
+</style>
+  <div class="zone" id="zone"><div class="zoneIn">
+  <div class="rail" id="rail"></div>
+  <div id="cadre"><div id="plateau"><svg id="forme" aria-hidden="true"></svg></div></div>
+  <div class="bas" id="basSuite"><div id="suite" aria-label="Prochaine ligne"></div><div class="jauge" id="jaugeBox"><i id="jauge"></i></div></div>
+  </div></div>
+
+<style>
+.bas small{font-size:12px;font-weight:900;color:var(--doux);white-space:nowrap}
+.boost:disabled{opacity:.35;cursor:default}
+.boost.vise{transform:scale(1.15);background:linear-gradient(180deg,#4fe9d6,#16b3a2);box-shadow:0 0 0 3px #fff,0 0 18px rgba(46,230,208,.7)}
+.boost:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.regle b{color:var(--ink)}
+#plateau.visee .t span{animation:visee 1s infinite}
+@keyframes visee{50%{filter:brightness(1.25)}}
+.main{position:absolute;left:0;top:0;width:calc(var(--cs)*.9);height:calc(var(--cs)*.9);pointer-events:none;z-index:6;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4))}
+.regle b{color:var(--ink)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:8}
+.annonce{position:fixed;left:50%;top:44%;z-index:9;pointer-events:none;font:800 46px/1 "Baloo 2",Nunito,sans-serif;white-space:nowrap;background:linear-gradient(180deg,#fff 10%,#ffe36b 45%,#ff9a2f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #9b2a63) drop-shadow(0 0 14px rgba(255,120,180,.6));animation:annonce 1.25s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes annonce{0%{transform:translate(-50%,-50%) scale(.2) rotate(-8deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.12) rotate(2deg);opacity:1}45%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-80%) scale(1.05);opacity:0}}
+.ptsvol{position:fixed;z-index:9;pointer-events:none;font:800 44px/1 "Baloo 2",Nunito,sans-serif;white-space:nowrap;background:linear-gradient(180deg,var(--a) 0,var(--b) 75%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 1px var(--o)) drop-shadow(0 0 1px var(--o)) drop-shadow(0 3px 0 var(--o)) drop-shadow(0 6px 8px rgba(0,0,0,.4))}
+.bravo{position:fixed;inset:0;z-index:7;background:radial-gradient(circle at 50% 45%,rgba(40,10,70,.35),rgba(10,0,25,.82));display:grid;place-items:center;animation:voile .3s}
+@keyframes voile{from{opacity:0}}
+.bravo b{font:800 64px/1 "Baloo 2",Nunito,sans-serif;background:linear-gradient(180deg,#fff 15%,#ffe36b 50%,#ff8a2f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #8a2a00) drop-shadow(0 0 18px rgba(255,200,80,.7));animation:bravo 1.7s forwards}
+@keyframes bravo{0%{transform:scale(.2) rotate(-8deg);opacity:0}22%{transform:scale(1.15) rotate(2deg);opacity:1}40%{transform:scale(1)}85%{opacity:1}100%{transform:scale(1.05) translateY(-20px);opacity:0}}
+.motvol{position:fixed;z-index:9;pointer-events:none;font:800 22px/1 "Baloo 2",Nunito,sans-serif;color:#fff;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.4),0 0 10px var(--c);transform:translate(-50%,-50%)}
+</style>
+  <div class="basZone">
+  <div class="boosts" id="boosts">
+    <div class="bwrap"><button class="boost" data-b="marteau" aria-label="Marteau : casse une lettre"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-3 3-6-6z" fill="#ffd23f" stroke="#7a4a00"/><path d="M11.5 9.5L3.5 17.5a1.8 1.8 0 0 0 2.5 2.5l8-8" fill="#c98a4a" stroke="#6b3a10"/></svg><b>1</b></button></div>
+    <div class="bwrap"><button class="boost" data-b="dico" aria-label="Loupe : 3 aides au choix"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.2" fill="#bfeaff" fill-opacity=".55" stroke="#ffd23f" stroke-width="2.6"/><path d="M8 7.6a3 3 0 0 1 2.6-1.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M14.6 14.6l5.6 5.6" stroke="#c98a4a" stroke-width="3.6" stroke-linecap="round"/><path d="M14.6 14.6l5.6 5.6" stroke="#6b3a10" stroke-width="1" stroke-linecap="round" opacity=".5"/></svg><b>1</b></button></div>
+    <div class="bwrap"><button class="boost" data-b="melange" aria-label="Mélange : mélange les lettres"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l10 10h4M17 21l4-4-4-4M3 17h4l3-3M14 10l3-3h4M17 3l4 4-4 4"/></svg><b>1</b></button></div>
+  </div>
+  </div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<style>
+.voile{position:fixed;inset:0;display:grid;place-items:center;background:rgba(24,10,40,.78);z-index:10;padding:14px}
+.voile[hidden]{display:none}
+.noeud .nomA{position:absolute;left:50%;top:100%;margin-top:12px;transform:translateX(-50%);white-space:nowrap;padding:3px 9px;border-radius:999px;background:rgba(36,17,61,.88);box-shadow:0 0 0 1.5px rgba(255,210,63,.6);font:900 11px/1 Nunito,sans-serif;color:var(--ink);text-shadow:none;pointer-events:none}
+.noeud.ferme .nomA{opacity:.5}
+.objGrand{display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:10px 14px;border-radius:18px;background:var(--prune);text-align:left}
+.objGrand .ico{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--or);box-shadow:inset 0 -3px 0 #c79a00;color:#2a0f1a;font:800 22px/1 "Baloo 2",sans-serif}
+.objGrand b{display:block;font:800 17px/1.15 "Baloo 2",Nunito,sans-serif;color:var(--ink)}
+.objGrand small{display:block;font-weight:800;font-size:13px;color:var(--doux)}
+.ico.guil{font-size:0!important;padding-top:0;background:var(--or) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%232a0f1a' d='M10.6 6.8c-3 .8-5 3.3-5 6.8V17h4.6v-4.5H7.7c.1-1.9 1.3-3.2 3.4-3.8zM18.6 6.8c-3 .8-5 3.3-5 6.8V17h4.6v-4.5h-2.5c.1-1.9 1.3-3.2 3.4-3.8z'/%3E%3C/svg%3E") center/64% no-repeat}
+.obj.fait .ico{font:900 20px/1 Nunito,sans-serif!important;padding-top:0!important;line-height:1}
+.regleEt small{display:block;font-size:11px;color:var(--doux);font-weight:800}
+.regleEt{text-align:center;display:block;margin:0 auto 8px;width:max-content;padding:4px 12px;border-radius:999px;background:rgba(255,210,63,.15);color:var(--or);font-weight:900}
+#introAstuce{font-weight:700;color:var(--doux);font-size:14px;line-height:1.4}
+.mission{display:flex;gap:6px;margin:10px 0 6px}
+.mission>div{flex:1}
+.mission>div{padding:8px 4px 6px;border-radius:14px;background:var(--prune)}
+.mission b{display:block;font:800 22px/1 "Baloo 2",Nunito,sans-serif;color:var(--ink)}
+.mission small{display:block;margin-top:2px;font-size:11px;font-weight:900;color:var(--doux);text-transform:uppercase;letter-spacing:.05em}
+.et3{display:flex;justify-content:space-around;padding:7px 6px;border-radius:14px;background:rgba(255,210,63,.13)}
+.et3 span{font:800 15px/1 "Baloo 2",Nunito,sans-serif;color:var(--or)}
+.pictos{display:flex;justify-content:center;gap:14px;margin:4px 0 12px}
+.pictos[hidden]{display:none}
+.pictos span{display:flex;align-items:center;gap:4px}
+.pictos em{font:900 14px/1 Nunito,sans-serif;font-style:normal;color:var(--doux)}
+.pt{position:relative;display:block;width:40px;height:40px;background:center/contain no-repeat}
+.pt.gele::after{content:"";position:absolute;inset:-3px;background:url(/d/cascade-t-glace-v-759be952fe.webp) center/contain no-repeat}
+.swap .pt:first-child{animation:swapG 1.6s ease-in-out infinite}.swap .pt:last-child{animation:swapD 1.6s ease-in-out infinite}
+@keyframes swapG{40%,60%{transform:translateX(62px)}}@keyframes swapD{40%,60%{transform:translateX(-62px)}}
+.swap em{width:14px;text-align:center}
+.chrono{font-size:30px}
+.auteur{margin:2px 0 4px}
+.reglages{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:20;width:min(420px,calc(100% - 20px));max-height:48vh;overflow:auto;padding:12px 14px;border-radius:20px;background:rgba(36,17,61,.94);box-shadow:0 0 0 2px var(--or),0 12px 30px rgba(0,0,0,.55);color:var(--ink)}
+.reglages.enHaut{bottom:auto;top:10px}
+.reglages[hidden]{display:none}
+.regTete{display:flex;align-items:center;gap:8px}
+.regTete b{flex:1;font:800 17px/1.1 "Baloo 2",Nunito,sans-serif;color:var(--or)}
+.regTete button,.regPied button{padding:7px 12px;border-radius:999px;background:var(--btn);box-shadow:0 3px 0 var(--relief);font-weight:900}
+#regFin{background:var(--or);color:#2a0f1a;box-shadow:0 3px 0 #c79a00}
+.regAide{margin:6px 0 8px;font-size:12px;font-weight:800;color:var(--doux)}
+.regLigne{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:6px 8px;border-radius:12px;margin-bottom:4px}
+.regLigne.vise{background:rgba(255,210,63,.15)}
+.regLigne label{font-weight:900;font-size:13px}
+.regLigne output{font:800 13px/1 Nunito,sans-serif;color:var(--or)}
+.regLigne input{grid-column:1/-1;width:100%;accent-color:var(--or)}
+.regPied{display:flex;gap:8px;justify-content:space-between;margin-top:8px}
+#regCopie{background:var(--turq);color:#08302c;box-shadow:0 3px 0 #148f84}
+#regTexte{width:100%;height:90px;margin-top:8px;border-radius:10px;font:12px/1.3 monospace;background:#fff3df;color:#2b1442}
+.regCible{outline:3px dashed var(--or)!important;outline-offset:5px;border-radius:12px}
+.auteur b{display:block;font:800 22px/1.1 "Baloo 2",Nunito,sans-serif;color:var(--or)}
+.medaille{position:relative;width:86px;height:86px;margin:2px auto 8px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 30%,#6a3a96,#3b1d5c 70%);box-shadow:0 0 0 4px #ffd23f,0 0 0 7px #c79a00,0 8px 18px rgba(0,0,0,.45);font:italic 700 34px/1 Georgia,serif;color:#ffe27a;text-shadow:0 2px 0 #2b1442;animation:medaille .6s cubic-bezier(.2,1.5,.4,1)}
+.medaille em{position:absolute;bottom:-8px;right:-6px;font-style:normal;font-size:24px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.medaille::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 20deg,rgba(255,210,63,.35) 20deg 25deg,transparent 25deg 50deg,rgba(255,210,63,.35) 50deg 55deg,transparent 55deg);animation:rayons 12s linear infinite;z-index:-1}
+@keyframes rayons{to{transform:rotate(360deg)}}
+@keyframes medaille{from{transform:scale(.2) rotate(-30deg);opacity:0}}
+.auteur small{display:block;margin-top:2px;font-weight:800;font-size:12px;color:var(--doux)}
+.auteur p{margin:8px 0 0;padding:8px 12px;border-radius:14px;background:var(--prune);font:italic 600 16px/1.5 Georgia,serif;color:var(--ink)}
+.auteur.fin p{background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.35);margin:0 0 8px}
+.auteur.fin p b{display:inline;font:inherit;font-style:normal;font-weight:800;color:var(--or)}
+.carte{width:min(420px,100%);max-height:100%;overflow:auto;padding:22px 20px;border-radius:28px;background:var(--carteC);text-align:center;box-shadow:0 8px 20px rgba(16,4,30,.28),0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);animation:entre .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes entre{from{transform:scale(.7);opacity:0}}
+.carte h2{margin:0 0 4px;font:800 42px/1 "Baloo 2",Nunito,sans-serif;color:var(--ink);text-shadow:0 3px 0 var(--relief)}
+.carte p{margin:6px 0 12px;color:var(--doux);font-weight:800}
+.go{width:100%;padding:14px;border-radius:999px;background:var(--or);color:#2a0f1a;font-size:19px;font-weight:1000;box-shadow:0 4px 0 #c79a00}
+.go:active,.sec:active{transform:translateY(4px);box-shadow:none}
+.go:disabled{opacity:.5}
+.sec{width:100%;margin-top:10px;padding:12px;border-radius:999px;background:var(--btn);font-weight:900;box-shadow:0 4px 0 var(--relief)}
+.go:focus-visible,.sec:focus-visible,.noeud:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.famille{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin:8px 0;font-size:13px;font-weight:800;color:var(--doux)}
+.famille span{display:inline-flex;align-items:center;gap:5px}
+.famille i{width:14px;height:14px;border-radius:30%;background:linear-gradient(165deg,var(--c1),var(--c2))}
+/* carte des niveaux */
+#vCarte{padding:0;background:linear-gradient(180deg,rgba(36,17,61,.55),rgba(36,17,61,.15) 30%,rgba(36,17,61,.35)),url(/d/cascade-decor-carte-da48947736.svg) center top/cover no-repeat #24113d}
+#vCarte .carte{background:transparent;box-shadow:none;width:min(440px,100%);max-height:100%;overflow:auto;padding:18px 16px 26px}
+#vCarte h2{font-size:46px;color:#ffe27a;text-shadow:0 4px 0 #8a2a00,0 0 24px rgba(255,210,63,.55)}
+#vCarte h2::after{content:"La bibliothèque des auteurs";display:block;margin-top:2px;font:900 12px/1 Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#vCarte .famille,#vCarte #chargement{background:rgba(36,17,61,.7);border-radius:999px;padding:5px 12px;display:inline-flex}
+#vCarte #chargement{font-size:12px;font-weight:800}
+.boutique{display:flex;align-items:center;gap:8px;margin:10px 0 12px;padding:8px;border-radius:20px;background:rgba(36,17,61,.85);box-shadow:0 0 0 1.5px rgba(255,210,63,.45)}
+.bTitre{flex:none;display:flex;flex-direction:column;align-items:center;padding:0 6px;line-height:1}
+.bTitre b{font:800 22px/1 "Baloo 2",Nunito,sans-serif;color:var(--or)}
+.bTitre span{font-size:9px;font-weight:900;color:var(--doux);text-transform:uppercase;max-width:60px;text-align:center}
+.article{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:14px;background:var(--btn);box-shadow:0 3px 0 var(--relief)}
+.article svg{width:26px;height:26px}
+.article span{font-size:11px;font-weight:900}
+.article i{font-style:normal;font-size:11px;font-weight:1000;color:var(--or)}
+.article em{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--turq);color:#08302c;font:1000 12px/20px Nunito,sans-serif;font-style:normal;box-shadow:0 0 0 2px var(--carteC)}
+.article:disabled{opacity:.45}
+.article:active{transform:translateY(3px);box-shadow:none}
+.chemin{position:relative;display:grid;gap:18px;margin:10px 0 12px;padding:6px 8px}
+.chemin #route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ligneN{position:relative}
+.ligneN{display:flex;justify-content:var(--j)}
+.noeud{position:relative;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffb0b0,#e8505a 70%);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 0 0 4px #ffd23f,0 0 0 6px #8a5a00,0 6px 12px rgba(0,0,0,.45);font:800 26px/1 "Baloo 2",Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 #9b1d4f}
+.noeud.fait{background:radial-gradient(circle at 40% 30%,#9ff5ea,#14b38f 70%);text-shadow:0 2px 0 #0b6f58}
+.noeud.ferme{background:#4a3a66;color:#8d7fa6;text-shadow:none;cursor:not-allowed;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 0 0 4px #6c4691,0 6px 12px rgba(0,0,0,.45)}
+.noeud.ici{animation:sautille 1.4s ease-in-out infinite;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 0 0 4px #fff,0 0 20px rgba(255,255,255,.5)}
+@keyframes sautille{50%{transform:translateY(-6px)}}
+.noeud small{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);font-size:12px;letter-spacing:-1px;color:var(--or);text-shadow:0 1px 0 #6b3a00;white-space:nowrap}
+.etoiles{display:flex;justify-content:center;gap:6px;margin:6px 0 10px}
+.etoiles svg{width:48px;height:48px}
+.etoiles svg.on path{fill:#ffd23f;stroke:#c77d00}
+.etoiles svg path{fill:rgba(255,255,255,.12);stroke:rgba(255,255,255,.2);stroke-width:1.2}
+.etoiles svg.on{animation:etoile .5s cubic-bezier(.2,1.6,.4,1) backwards}
+@keyframes etoile{from{transform:scale(0) rotate(-90deg)}}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+.stats div{padding:9px;border-radius:16px;background:rgba(0,0,0,.22)}
+.stats small{display:block;font-size:12px;color:var(--doux);font-weight:800}
+.stats b{font:800 22px/1.1 "Baloo 2",Nunito,sans-serif}
+#chargement{font-size:13px}
+/* ---------- mot caché, dictionnaire du joueur, carte en chapitres (nouvelle direction, 21/12) ---------- */
+.ico.livreI{font-size:0!important;background:var(--or) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 5.5C4 4.1 5.1 3 6.5 3H19v15H6.5C5.1 18 4 19.1 4 20.5z' fill='%239b2f5c' stroke='%232a0f1a' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M4 20.5C4 19.1 5.1 18 6.5 18H19v3H6.5C5.1 21 4 20.5 4 20.5z' fill='%23fff3df' stroke='%232a0f1a' stroke-width='1.4' stroke-linejoin='round'/%3E%3Cpath d='M15 3v8l-1.7-1.3L11.6 11V3' fill='%23ffd23f'/%3E%3C/svg%3E") center/62% no-repeat}
+.citBox{padding:7px 12px 6px}
+.mcCases{display:flex;justify-content:center;gap:4px}
+.case{--w:min(30px,calc((100% - (var(--L) - 1) * 4px) / var(--L)));display:grid;place-items:center;width:var(--w);height:32px;border-radius:7px;background:rgba(91,42,145,.1);box-shadow:inset 0 2px 3px rgba(91,42,145,.25);border-bottom:3px solid rgba(91,42,145,.35);font:800 21px/1 "Baloo 2",Nunito,sans-serif;font-style:normal;color:#5b2a91}
+.case.vu{background:#fff;color:#9b2f5c;border-bottom-color:#9b2f5c;animation:caseVu .5s cubic-bezier(.2,1.6,.4,1)}
+.case.connu{background:rgba(255,255,255,.55);color:rgba(91,42,145,.55);border-bottom-color:rgba(91,42,145,.25)}
+.case.ok{background:linear-gradient(180deg,#ffe27a,#ffc93a);color:#2a0f1a;border-bottom-color:#c79a00;box-shadow:0 2px 0 #c79a00;animation:caseOk .6s calc(var(--k) * 70ms) backwards cubic-bezier(.2,1.6,.4,1)}
+@keyframes caseOk{0%{transform:scale(.2) rotate(-25deg);opacity:0}60%{transform:scale(1.25) rotate(6deg);opacity:1}}
+@keyframes caseVu{0%{transform:scale(1.6)}}
+.mcDef{margin:4px 0 0;font:italic 600 13px/1.3 Georgia,"Times New Roman",serif;color:#3a1f55}
+.mcDef em{display:block;margin-top:3px;font:900 10px/1 Nunito,sans-serif;font-style:normal;color:#9b2f5c;text-transform:uppercase;letter-spacing:.04em}
+.sEt svg.verrou path{fill:#6c4691;stroke:var(--or);stroke-dasharray:3 2}
+.sEt svg.verrou{animation:verrou 1.4s ease-in-out infinite}
+@keyframes verrou{50%{transform:translateX(-50%) scale(1.12) rotate(-6deg)}}
+.chapTag{display:inline-block;margin:2px 0 8px;padding:3px 12px;border-radius:999px;background:rgba(255,210,63,.15);color:var(--or);font:900 11px/1.4 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.mc.intro{padding:12px 12px 10px;border-radius:16px;background:radial-gradient(120% 140% at 50% 0%,#fffaf0 0,#fff3df 55%,#f1dcb4 100%);box-shadow:0 4px 0 #c99a52}
+.mc.intro .case{--w:min(38px,calc((100% - (var(--L) - 1) * 4px) / var(--L)));height:42px;font-size:26px}
+.mc.intro .mcDef{margin-top:8px;padding:0;background:none;font-size:16px;color:#3a1f55}
+.mission>div b{white-space:nowrap}
+.plusMot{font-style:normal;display:inline-flex;align-items:center;gap:2px}.plusMot svg{width:16px;height:16px;vertical-align:-3px}
+.et3 span{display:inline-flex;align-items:center;gap:4px}
+#vCarte h2::after{content:"100 mots à découvrir"}
+.compteurs{display:flex;gap:8px;justify-content:center;margin:8px 0 2px}
+.cEt,.cLivre{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:18px;background:rgba(36,17,61,.85);box-shadow:0 0 0 1.5px rgba(255,210,63,.45);text-align:left;line-height:1}
+.cEt b{font:800 22px/1 "Baloo 2",Nunito,sans-serif;color:var(--or)}
+.cEt small,.cLivre small{display:block;font-size:10px;font-weight:900;color:var(--doux);text-transform:uppercase;letter-spacing:.04em}
+.cLivre{background:linear-gradient(180deg,#5a2a72,#3b1d5c);box-shadow:0 0 0 1.5px var(--or),0 4px 0 var(--relief)}
+.cLivre:active{transform:translateY(3px);box-shadow:0 0 0 1.5px var(--or)}
+.cLivre .ico svg{width:32px;height:32px;display:block}
+.cLivre b{font:800 20px/1 "Baloo 2",Nunito,sans-serif;color:var(--ink)}
+.piece{display:inline-block;width:.9em;height:.9em;margin-right:3px;border-radius:50%;vertical-align:-.08em;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffd23f 45%,#c79a00);box-shadow:inset 0 0 0 1.5px #a87800}
+.chapitre{position:relative;z-index:2;justify-self:center;display:flex;flex-direction:column;align-items:center;gap:2px;margin:10px 0 4px;padding:8px 18px;border-radius:16px;background:rgba(36,17,61,.92);box-shadow:0 0 0 2px var(--or),0 6px 14px rgba(0,0,0,.4)}
+.chapitre b{font:900 10px/1 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--doux)}
+.chapitre span{font:800 22px/1.05 "Baloo 2",Nunito,sans-serif;color:var(--or)}
+.chapitre em{display:flex;align-items:center;gap:4px;font:900 12px/1 Nunito,sans-serif;font-style:normal;color:var(--ink)}
+.chapitre em svg{width:16px;height:16px}
+.noeud>svg{width:26px;height:26px;color:#b9a8d6;vertical-align:middle}
+.noeud .motOk{position:absolute;right:-8px;top:-8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fff3df;box-shadow:0 0 0 2px var(--or),0 2px 4px rgba(0,0,0,.4)}
+.noeud .motOk svg{width:17px;height:17px}
+.noeud.ferme .nomA{opacity:1;color:var(--or);box-shadow:0 0 0 1.5px var(--or)}
+.toastC{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:12;width:min(360px,calc(100% - 28px));padding:10px 14px;border-radius:16px;background:#fff3df;color:#2b1442;font-weight:800;font-size:14px;line-height:1.35;text-align:center;box-shadow:0 4px 0 #c99a52,0 10px 24px rgba(0,0,0,.45)}
+.toastC b{color:#9b2f5c}
+.toastC.vient{animation:bulle2 .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes bulle2{from{transform:translateX(-50%) scale(.6);opacity:0}}
+.finMotBox{margin:4px 0 10px}
+.finMot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 12px 10px;border-radius:18px;background:radial-gradient(120% 140% at 50% 0%,#fffaf0 0,#fff3df 55%,#f1dcb4 100%);box-shadow:0 4px 0 #c99a52;color:#2b1442}
+.finMot>svg{width:34px;height:34px}
+.finMot b{font:800 30px/1.05 "Baloo 2",Nunito,sans-serif;letter-spacing:.06em;color:#5e1838}
+.finMot small{font:italic 600 14px/1.3 Georgia,serif;color:#3a1f55}
+.finMot em{margin-top:4px;font:900 11px/1.2 Nunito,sans-serif;font-style:normal;color:#9b2f5c;text-transform:uppercase;letter-spacing:.05em}
+.finMot.neuf{animation:finNeuf .8s .3s backwards cubic-bezier(.2,1.5,.4,1)}
+@keyframes finNeuf{0%{transform:scale(.3) rotate(-8deg);opacity:0}70%{transform:scale(1.05) rotate(1deg);opacity:1}}
+.finMot.cache{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.15);color:var(--ink)}
+.finMot.cache b{color:var(--doux);letter-spacing:.15em}.finMot.cache small{color:var(--doux)}
+.ruban{position:absolute;top:-11px;left:50%;transform:translateX(-50%) rotate(-2deg);padding:3px 12px;border-radius:6px;background:var(--corail);color:#fff;font:900 11px/1.3 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.08em;box-shadow:0 2px 0 #b8404a;white-space:nowrap}
+.finVerrou{display:flex;align-items:center;gap:8px;margin:0 0 10px!important;padding:8px 12px;border-radius:14px;background:rgba(255,210,63,.12);color:var(--ink)!important;font-size:13px;text-align:left}
+.finVerrou[hidden]{display:none}
+.finVerrou svg{flex:none;width:22px;height:22px;color:var(--or)}
+.finVerrou b{color:var(--or)}
+.loupeCouv{width:96px;height:96px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='10' r='6.2' fill='%23bfeaff' fill-opacity='.5' stroke='%23ffd23f' stroke-width='2.4'/%3E%3Cpath d='M14.6 14.6l5.6 5.6' stroke='%23ffd23f' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.noeud.dur{box-shadow:0 0 0 4px #ff9f43,0 6px 0 var(--relief),0 0 16px rgba(255,159,67,.55)}
+.noeud.tresdur{box-shadow:0 0 0 4px #ff4d6d,0 0 0 7px rgba(255,77,109,.35),0 6px 0 var(--relief),0 0 22px rgba(255,77,109,.65)}
+.noeud.ferme.dur,.noeud.ferme.tresdur{box-shadow:0 0 0 3px rgba(255,159,67,.45),0 6px 0 var(--relief)}
+.noeud .nomA.diffA{opacity:1;background:#ff9f43;color:#2a0f1a;box-shadow:none}
+.noeud.tresdur .nomA.diffA{background:#ff4d6d;color:#fff}
+.diffB{display:inline-block;margin:0 0 6px;padding:4px 14px;border-radius:999px;background:#ff9f43;color:#2a0f1a;font:900 12px/1.3 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.08em;box-shadow:0 3px 0 #b8661c;animation:diffB 1.6s ease-in-out infinite}
+.diffB.s{background:#ff4d6d;color:#fff;box-shadow:0 3px 0 #a3243b}
+.diffB[hidden]{display:none}
+@keyframes diffB{50%{transform:scale(1.06)}}
+.pictos>span{position:relative}
+.neuf{position:absolute;top:-12px;left:50%;transform:translateX(-50%) rotate(-4deg);padding:1px 7px;border-radius:6px;background:var(--turq);color:#08302c;font:900 9px/1.4 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;z-index:2}
+#vCarte .carte{position:relative}
+.maison{position:absolute;left:16px;top:20px;z-index:5;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--prune);box-shadow:0 4px 0 var(--relief),0 0 0 1.5px rgba(255,210,63,.35)}
+.maison svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.maison:active{transform:translateY(3px);box-shadow:0 1px 0 var(--relief)}
+.maison[hidden]{display:none}
+/* le livre du joueur */
+#vLivre{perspective:1400px}
+.livreD{width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px;padding:16px 16px 14px;border-radius:24px;background:linear-gradient(135deg,#9b2f5c,#5e1838);box-shadow:inset 0 0 0 3px #ffd23f,inset 0 0 0 7px #5e1838,inset 0 0 0 8px #ffd23f,0 24px 60px rgba(0,0,0,.55);animation:livreVient .45s cubic-bezier(.2,1.3,.4,1)}
+.ldTete{text-align:center}
+.ldTete h2{margin:2px 0 0;font:800 30px/1 "Baloo 2",Nunito,sans-serif;color:#ffe27a;text-shadow:0 3px 0 #4a0f2a}
+.ldTete b{display:block;margin:4px 0 6px;font:900 14px/1 Nunito,sans-serif;color:var(--ink)}
+.ldBarre{height:10px;margin:0 14px;border-radius:999px;background:rgba(0,0,0,.35);overflow:hidden}
+.ldBarre i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--turq),var(--or));transition:width .6s}
+.ldOnglets{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.ldOnglets button{width:26px;height:26px;border-radius:7px;background:rgba(255,243,223,.95);color:#5e1838;font:900 13px/1 Nunito,sans-serif;box-shadow:0 2px 0 #c9b38a}
+.ldOnglets button:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.3);box-shadow:none}
+.ldOnglets button.on{background:var(--or);color:#2a0f1a;box-shadow:0 2px 0 #c79a00;transform:translateY(-2px)}
+.ldLivre{perspective:1000px}
+.ldPage{min-height:220px;display:grid;place-items:center;padding:18px 16px;border-radius:16px;background:linear-gradient(90deg,#efdfc0 0,#fff3df 7%,#fff8ea 100%);box-shadow:0 6px 0 #c9b38a,inset 6px 0 10px rgba(120,80,30,.15);color:#2b1442;text-align:center;touch-action:pan-y;transform-origin:left center}
+.ldPage.tourneG{animation:tourneG .45s cubic-bezier(.3,.7,.3,1)}
+.ldPage.tourneD{animation:tourneD .45s cubic-bezier(.3,.7,.3,1)}
+@keyframes tourneG{0%{transform:rotateY(-80deg);opacity:.3}100%{transform:rotateY(0)}}
+@keyframes tourneD{0%{transform:rotateY(60deg);opacity:.3}100%{transform:rotateY(0)}}
+.ldMot small{display:block;font:900 11px/1.2 Nunito,sans-serif;color:#9b2f5c;text-transform:uppercase;letter-spacing:.08em}
+.ldMot h3{margin:10px 0 8px;font:800 44px/1 "Baloo 2",Nunito,sans-serif;letter-spacing:.05em;color:#5e1838}
+.ldMot p{margin:0;font:italic 600 18px/1.35 Georgia,serif;color:#3a1f55}
+.ldMot em{display:block;margin-top:12px;font:800 12px/1.2 Nunito,sans-serif;font-style:normal;color:#8a5a3a}
+.ldMot.vide h3{display:flex;justify-content:center;gap:5px}
+.ldMot.vide h3 i{width:26px;height:34px;border-radius:6px;background:rgba(91,42,145,.12);border-bottom:3px solid rgba(91,42,145,.3)}
+.ldMot.vide p,.ldMot.vide small{color:#8d7fa6}
+.ldPied{display:flex;align-items:center;justify-content:space-between}
+.ldPied span{font:900 14px/1 Nunito,sans-serif;color:var(--ink)}
+.ldPied .rond:disabled{opacity:.35}
+.livreD .sec{margin-top:0}
+</style>
+<div class="voile" id="vCarte">
+  <div class="carte">
+    <a class="maison" id="bMaison" href="/appli" aria-label="Retour à l'accueil de Motipop" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></a>
+    <h2>Cascade</h2>
+    <div class="compteurs"><span class="cEt"><b>★</b><b id="tEt">0</b><small>étoiles</small></span><button class="cLivre" id="bLivre" aria-label="Ouvrir mon dictionnaire"><span class="ico">LIVRE</span><span><b id="tMots">0 / 100</b><small>Mon dictionnaire</small></span></button></div>
+    <div class="famille" id="famille"></div>
+    <div class="boutique" id="boutique"></div>
+    <button class="go" id="bInfini" disabled>Marée infinie</button>
+    <div class="chemin" id="chemin"></div>
+    <p id="chargement">Chargement du dictionnaire…</p>
+  </div>
+  <div class="toastC" id="toastC" hidden></div>
+</div>
+<div class="voile" id="vIntro" hidden>
+  <div class="carte">
+    <div class="diffB" id="introDiff" hidden></div><h2 id="introTitre">Niveau 1</h2>
+    <div class="auteur" id="introAuteur"></div>
+    <div class="mission" id="mission"></div>
+    <div class="et3" id="et3"></div>
+    <div class="pictos" id="pictos"></div>
+    <span id="introIco" hidden></span><b id="introBut" hidden></b><small id="introDet" hidden></small><p id="introAstuce" hidden></p>
+    <button class="go" id="bGo">Jouer</button>
+    <button class="sec" id="bRetourIntro">Carte</button>
+  </div>
+</div>
+<div class="reglages" id="reglages" hidden>
+  <div class="regTete"><b>Réglages de l'affichage</b><button id="regPos" aria-label="Déplacer le panneau">⇅</button><button id="regFin">Terminé</button></div>
+  <p class="regAide">Touche un objet du jeu ou bouge un curseur.</p>
+  <div id="regListe"></div>
+  <div class="regPied"><button id="regRaz">Réinitialiser</button><button id="regCopie">Copier pour Claude</button></div>
+  <textarea id="regTexte" readonly hidden></textarea>
+</div>
+<div class="voile" id="vDico" hidden>
+  <div class="livre" role="dialog" aria-label="Loupe">
+    <div class="livreCouv"><b class="loupeCouv"></b></div>
+    <div class="livrePage">
+      <h2>Loupe</h2>
+      <p id="dicoNb">0 mot</p>
+      <div class="dicoListe" id="dicoListe"></div>
+      <small>La loupe se range après ton choix.</small>
+      <button class="sec" id="dicoFermer">Fermer</button>
+    </div>
+  </div>
+</div>
+<div class="voile" id="vLivre" hidden>
+  <div class="livreD" role="dialog" aria-label="Mon dictionnaire">
+    <div class="ldTete"><h2>Mon dictionnaire</h2><b id="ldCompte">0 / 100 mots</b><div class="ldBarre"><i id="ldBarre"></i></div></div>
+    <div class="ldOnglets" id="ldOnglets"></div>
+    <div class="ldLivre"><div class="ldPage" id="ldPage"></div></div>
+    <div class="ldPied"><button class="rond" id="ldPrec" aria-label="Page précédente"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="ldNum">1 / 100</span><button class="rond" id="ldSuiv" aria-label="Page suivante"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <button class="sec" id="ldFermer">Fermer</button>
+  </div>
+</div>
+<div class="voile" id="vPause" hidden>
+  <div class="carte"><h2>Pause</h2><p>Les lettres t'attendent.</p><button class="go" id="bReprendre">Reprendre</button><button class="sec" id="bSon">Son : activé</button><button class="sec" id="bRegler">Régler l'affichage</button><button class="sec" id="bQuitter">Quitter le niveau</button></div>
+</div>
+<div class="voile" id="vFin" hidden>
+  <div class="carte">
+    <h2 id="finTitre">Bravo !</h2>
+    <div class="etoiles" id="finEtoiles"></div>
+    <p id="finMsg">Niveau réussi.</p>
+    <div class="finMotBox" id="finAuteur" hidden></div>
+    <div class="stats">
+      <div><small>Score</small><b id="fScore">0</b></div>
+      <div><small>Record</small><b id="fRecord">0</b></div>
+      <div><small>Coups joués</small><b id="fCascade">0</b></div>
+      <div><small>Mot le plus long</small><b id="fMot">—</b></div>
+    </div>
+    <p class="finVerrou" id="finVerrou" hidden></p>
+    <button class="go" id="bSuite">Niveau suivant</button>
+    <button class="sec" id="bRejouer">Rejouer</button>
+    <button class="sec" id="bLivreFin">Mon dictionnaire</button>
+    <button class="sec" id="bCarte">Carte</button>
+  </div>
+</div>
+
+<script>
+{
+const COLS = 7, ROWS = 10;
+const FREQ = { E: 15, A: 9, I: 8, S: 7, O: 6, U: 6, N: 6, R: 6, T: 6, L: 5, D: 4, C: 4, M: 3, P: 3, B: 2, F: 2, G: 2, V: 2, H: 1, J: .7, Q: .7, X: .5, Y: .5, Z: .3, K: .2, W: .1 };
+const VOY = "AEIOU", DUR = "JQXYZKW";
+// trois familles de pastilles
+const FAM = [
+  { nom: "Voyelles", l: "AEIOU", c1: "#ff8fbb", c2: "#e2306f", c3: "#9b1d4f", tint: "#ffe3ee" },
+  { nom: "Consonnes", l: "BCDFGHJKLMNPQRSTVW", c1: "#6fd0ff", c2: "#2a6fe0", c3: "#123f8f", tint: "#e2f3ff" },
+  { nom: "X, Y, Z (bonus)", l: "XYZ", c1: "#ffe07a", c2: "#ec930c", c3: "#8a4f00", tint: "#fff3cf" }
+];
+const PIERRE = { c1: "#9c93a8", c2: "#5d5568", c3: "#333" };
+const famDe = ch => FAM.find(f => f.l.includes(ch)) || (ch === "#" ? PIERRE : FAM[0]);
+const PTS = [0, 0, 0, 50, 100, 180, 300, 500, 750];
+const MULT = [1, 1, 1.5, 2, 3, 4, 5];   // multiplicateur selon la vague de la cascade
+const BONUS = { X: 25, Y: 25, Z: 25 };
+const MSG = ["", "Bien joué !", "Cascade !", "Super !", "Incroyable !", "Avalanche !", "Légendaire !"];
+const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+const ETOILE = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" stroke-linejoin="round"/></svg>';
+// les niveaux : un objectif, une limite (coups ou temps), parfois la marée et des obstacles
+const BUTS = {
+  mots: { ico: "M", txt: n => "Fais " + n + " mots", court: "Mots" },
+  points: { ico: "★", txt: n => "Marque " + n.toLocaleString("fr-FR") + " points", court: "Points" },
+  cascade: { ico: "×", txt: n => "Fais une cascade ×" + n, court: "Cascade" },
+  long: { ico: "↔", txt: n => "Forme un mot de " + n + " lettres", court: "Mot long" },
+  gel: { ico: "❄", txt: n => "Libère " + n + " lettres gelées", court: "Gelées" },
+  pierre: { ico: "●", txt: n => "Casse " + n + " pierres", court: "Pierres" },
+  bombe: { ico: "✸", txt: n => "Désamorce " + n + " bombes", court: "Bombes" },
+  survie: { ico: "⏱", txt: n => "Tiens " + Math.round(n / 60) + " minutes", court: "Survie" },
+  cache: { ico: "", txt: n => "Marque des points et trouve le mot caché", court: "Mot caché" }
+};
+// ---------- les 100 mots cachés : un par niveau, 10 chapitres de 10 (thème par chapitre) ----------
+const CHAPITRES = ["La maison", "La cuisine", "La nature", "Les animaux", "Les métiers", "Le voyage", "Musique et arts", "Le temps", "La ville", "Les sentiments"];
+const MOTS_CACHES = [
+  ["TOIT", "Il protège la maison de la pluie"], ["CAVE", "Pièce fraîche sous la maison"], ["PORTE", "On l'ouvre pour entrer"], ["LAMPE", "Elle éclaire le soir"], ["TABLE", "On y mange, on y écrit"],
+  ["SALON", "Pièce où l'on reçoit ses invités"], ["TAPIS", "Il couvre le sol"], ["VITRE", "Le verre d'une fenêtre"], ["BALAI", "Il sert à nettoyer le sol"], ["FOYER", "Là où brûle le feu de la cheminée"],
+  ["PAIN", "On l'achète chez le boulanger"], ["MIEL", "Les abeilles le fabriquent"], ["FOUR", "On y fait cuire les gâteaux"], ["SOUPE", "Plat chaud de légumes, à la cuillère"], ["SUCRE", "Il rend le café plus doux"],
+  ["POIRE", "Fruit en forme de goutte"], ["CRÊPE", "Galette fine de la Chandeleur"], ["TARTE", "Pâte garnie de fruits, cuite au four"], ["OLIVE", "Petit fruit vert ou noir qui donne de l'huile"], ["PÊCHE", "Fruit à la peau douce et au gros noyau"],
+  ["FLEUR", "Les abeilles la butinent"], ["ARBRE", "Il a un tronc, des branches et des feuilles"], ["SAPIN", "L'arbre de Noël"], ["NUAGE", "Il flotte dans le ciel et apporte la pluie"], ["FORÊT", "Grand espace couvert d'arbres"],
+  ["ÉTANG", "Petite étendue d'eau calme"], ["ROCHER", "Très grosse pierre"], ["SOURCE", "Là où naît une rivière"], ["JARDIN", "On y fait pousser fleurs et légumes"], ["VALLÉE", "Creux entre deux montagnes"],
+  ["LAPIN", "Il a de grandes oreilles et aime les carottes"], ["TIGRE", "Grand félin au pelage rayé"], ["HIBOU", "Oiseau de nuit aux grands yeux"], ["ZÈBRE", "Cheval d'Afrique rayé noir et blanc"], ["CHEVAL", "On le monte au galop"],
+  ["RENARD", "Animal roux et rusé des fables"], ["CANARD", "Oiseau qui fait coin-coin"], ["CASTOR", "Il construit des barrages sur les rivières"], ["GIRAFE", "Animal au très long cou"], ["LOUTRE", "Elle nage dans les rivières et joue avec les galets"],
+  ["MAÇON", "Il construit les murs"], ["MARIN", "Il travaille sur un bateau"], ["BERGER", "Il garde les moutons"], ["PILOTE", "Il conduit un avion"], ["FACTEUR", "Il apporte le courrier"],
+  ["MÉDECIN", "On le consulte quand on est malade"], ["BOUCHER", "Il vend de la viande"], ["PEINTRE", "Il travaille avec des pinceaux"], ["POMPIER", "Il éteint les incendies"], ["NOTAIRE", "Il signe avec vous l'achat d'une maison"],
+  ["TRAIN", "Il roule sur des rails"], ["AVION", "Il vole avec des ailes et des moteurs"], ["PLAGE", "Bord de mer couvert de sable"], ["HÔTEL", "On y dort en voyage"], ["VALISE", "On y range ses affaires pour partir"],
+  ["BATEAU", "Il flotte et traverse la mer"], ["BILLET", "On le montre au contrôleur"], ["ESCALE", "Arrêt pendant un long voyage"], ["VOYAGE", "On le prépare avant de partir loin"], ["CAMPING", "Des vacances sous la tente"],
+  ["VIOLON", "Instrument à cordes joué avec un archet"], ["CINÉMA", "On y regarde des films sur grand écran"], ["STATUE", "Sculpture qui représente une personne"], ["GUITARE", "Instrument à six cordes"], ["TAMBOUR", "On le frappe en rythme"],
+  ["REFRAIN", "Partie d'une chanson qui revient"], ["MÉLODIE", "Suite de notes agréable à l'oreille"], ["FANFARE", "Orchestre de cuivres qui défile"], ["ARTISTE", "Il crée des œuvres d'art"], ["CONCERT", "On y écoute des musiciens en direct"],
+  ["SOLEIL", "Il brille le jour"], ["ÉCLAIR", "Lumière soudaine pendant l'orage"], ["SAISON", "Il y en a quatre dans l'année"], ["MINUIT", "Le milieu de la nuit"], ["AUTOMNE", "Saison où tombent les feuilles"],
+  ["TEMPÊTE", "Vent très violent"], ["SEMAINE", "Sept jours à la suite"], ["JANVIER", "Premier mois de l'année"], ["OCTOBRE", "Dixième mois de l'année"], ["HORLOGE", "Elle donne l'heure"],
+  ["ÉGLISE", "Son clocher domine le village"], ["MARCHÉ", "Fruits et légumes y sont vendus en plein air"], ["AVENUE", "Grande rue bordée d'arbres"], ["PALAIS", "Grande demeure d'un roi"], ["VOITURE", "Elle a quatre roues et un volant"],
+  ["STATION", "Arrêt du métro ou du bus"], ["MAGASIN", "On y fait ses achats"], ["CLOCHER", "Tour de l'église où sonnent les cloches"], ["TRAMWAY", "Il roule sur des rails en ville"], ["PARKING", "On y gare sa voiture"],
+  ["ESPOIR", "Croire que tout ira mieux"], ["AMITIÉ", "Ce qui lie deux amis"], ["COLÈRE", "Elle monte quand on est fâché"], ["FIERTÉ", "Ce qu'on ressent après une belle réussite"], ["PLAISIR", "Ce qu'on ressent quand on aime quelque chose"],
+  ["ÉMOTION", "Ce qu'on ressent quand le cœur s'emballe"], ["PASSION", "Un amour très fort pour quelque chose"], ["SAGESSE", "Qualité de qui réfléchit avant d'agir"], ["SOURIRE", "Il illumine le visage"], ["BONHEUR", "L'état de qui est heureux"]
+];
+const norme = w => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/gi, "oe").toUpperCase();
+const SABLIER = ["##...##", "##...##", ".......", ".......", ".......", ".......", "##...##", "##...##"];
+const COEUR = ["#..#..#", ".......", ".......", ".......", ".......", "#.....#", "##...##", "###.###"];
+const CROIX = [".......", ".......", "#.....#", "##...##", "##...##", "#.....#", ".......", "......."];
+const ARCHE = [".......", ".......", ".......", ".......", ".......", "...#...", "..###..", "..###.."];
+const PYRAM = ["###.###", "##...##", "#.....#", ".......", ".......", ".......", ".......", "......."];
+const TROUEE = [".......", ".#...#.", ".......", "...#...", ".......", ".#...#.", ".......", "......."];
+const ASTUCES = { base: "" };
+const DIAMANT = ["###.###", "##...##", "#.....#", ".......", ".......", "#.....#", "##...##", "###.###"];
+const VAGUE = ["#.....#", ".......", ".......", "#.....#", "#.....#", ".......", ".......", "#.....#"];
+const COLONNES = [".......", ".#.#.#.", ".......", ".......", ".......", ".......", ".#.#.#.", "......."];
+const TUNNEL = ["##...##", "#.....#", ".......", ".......", ".......", ".......", "#.....#", "##...##"];
+const ESCALIER = [".......", ".......", "##.....", "##.....", ".....##", ".....##", ".......", "......."];
+const FLEUR = ["##.#.##", "#.....#", ".......", "...#...", ".......", "#.....#", "##.#.##", "###.###"];
+const CHATEAU = [".#.#.#.", ".......", ".......", ".......", ".......", ".......", "..###..", "..###.."];
+// ---------- les 100 niveaux, sur le modèle de Candy Crush ----------
+// 1) dents de scie : un niveau difficile est suivi d'un niveau plus léger (jamais une montée régulière) ;
+// 2) « escalier de complexité » : chaque chapitre apporte un obstacle ou des formes, présentés d'abord dans un niveau facile ;
+// 3) niveaux annoncés « Difficile » et « Super difficile » (bordure orange / rouge sur la carte), plus courts mais plus exigeants ;
+// 4) en fin de parcours, la difficulté vient des formes et des combinaisons plutôt que d'obstacles en plus.
+const F_FORME = new Map([[COEUR, .9], [ARCHE, .9], [SABLIER, .8], [PYRAM, .85], [CROIX, .8], [TROUEE, .85], [DIAMANT, .78], [VAGUE, .85], [COLONNES, .85], [TUNNEL, .85], [ESCALIER, .85], [FLEUR, .78], [CHATEAU, .9]]);
+const FORMES_CH = [[COEUR, ARCHE], [PYRAM, SABLIER], [CROIX], [TROUEE, DIAMANT], [VAGUE, COLONNES], [TUNNEL, ESCALIER], [FLEUR, CHATEAU], [], [], []];   // formes apportées par chaque chapitre
+const PROFIL = ["FFNFNNFNND", "FNNDFNNNND", "FNNDFNNDNS", "FNNDFNNDNS", "FNNDFNNDNS", "FNNDFNNDNS", "FNNDFNNDNS", "NNDNFNDNDS", "NNDNFNDNDS", "NDNDFNDNDS"];   // F facile, N normal, D difficile, S super difficile
+const TYPE = { F: { c: 2, k: [.35, .55, .9], o: .6, d: -1 }, N: { c: 0, k: [.4, .65, 1], o: 1, d: 0 }, D: { c: -2, k: [.6, .85, 1.15], o: 1.4, d: 1 }, S: { c: -3, k: [.7, .95, 1.25], o: 1.8, d: 1 } };
+// simulation (100 parties d'un robot, 21/12) : ★ obtenu dans 95 % des niveaux faciles et normaux, 87 % des difficiles, 63 % des super difficiles ; le mot caché est posé et trouvé dans tous les niveaux
+const NOUVEAU = { 7: "gel", 11: "pierre", 21: "bombe", 31: "temps" };   // le niveau où chaque obstacle apparaît pour la première fois
+const TEMPS = { 31: 180, 47: 150, 56: 150, 67: 150, 76: 150, 87: 150, 96: 150 };   // niveaux contre la montre (secondes)
+const r50 = x => Math.max(50, Math.round(x / 50) * 50);
+const runMax = f => { if (!f) return 7; let m = 0; for (const row of f) { let k = 0; for (const ch of row) { k = ch === "." ? k + 1 : 0; m = Math.max(m, k); } } for (let c = 0; c < 7; c++) { let k = 0; for (const row of f) { k = row[c] === "." ? k + 1 : 0; m = Math.max(m, k); } } return m; };
+function genNiveau(n) {
+  const c = Math.ceil(n / 10), i = (n - 1) % 10, ty = PROFIL[c - 1][i], T = TYPE[ty], [w, d] = MOTS_CACHES[n - 1];
+  const lv = { num: n, chap: c, diff: ty, but: "cache", n: 1, mot: norme(w), motAff: w, def: d };
+  if (NOUVEAU[n]) lv.nouveau = NOUVEAU[n];
+  lv.coups = 17 + c + (i >= 5 ? 1 : 0) + T.c + (n <= 3 ? 1 : 0);
+  // formes : celles du chapitre et des précédents ; les niveaux durs prennent les plus récentes (les plus complexes)
+  const dispo = FORMES_CH.slice(0, c).flat(), recentes = FORMES_CH.slice(Math.max(0, c - 2), c).flat();
+  const veutForme = n >= 4 && (ty === "D" || ty === "S" || (ty === "N" && (n * 7) % 10 < 6) || (ty === "F" && i === 3));
+  if (veutForme && dispo.length) { const l = (ty === "D" || ty === "S") && recentes.length ? recentes : dispo; let f = l[(n * 3) % l.length]; if (runMax(f) < lv.mot.length) f = dispo.find(x => runMax(x) >= lv.mot.length); if (f) lv.forme = f; }
+  // obstacles : ceux déjà présentés ; dosés par le type du niveau
+  const obs = ["gel", "pierre", "bombe"].filter(o => { const k = +Object.keys(NOUVEAU).find(x => NOUVEAU[x] === o); return n >= k; });
+  const nb = { F: lv.nouveau && lv.nouveau !== "temps" ? 1 : 0, N: 1, D: 2, S: 3 }[ty];
+  const choix = lv.nouveau && lv.nouveau !== "temps" ? [lv.nouveau] : obs.slice().sort((a, b) => ((n * 13 + a.length * 7) % 5) - ((n * 13 + b.length * 7) % 5)).slice(0, nb);
+  for (const o of choix.slice(0, nb)) {
+    const q = lv.nouveau === o ? .5 : T.o;
+    if (o === "gel") lv.gel = Math.min(6, Math.max(1, Math.round((2 + c / 2) * q)));
+    if (o === "pierre") lv.pierre = Math.min(6, Math.max(1, Math.round((2 + c / 3) * q)));
+    if (o === "bombe") lv.bombes = { debut: lv.nouveau === o ? 1 : ty === "S" || (ty === "D" && c >= 7) ? 2 : 1, n: Math.max(5, (lv.nouveau === o ? 9 : 8) - Math.floor(c / 3) - (ty === "S" ? 1 : 0)), p: .02 + .002 * c, perte: lv.nouveau === o ? 100 : 100 + 30 * c };
+  }
+  if (TEMPS[n]) { lv.temps = TEMPS[n]; delete lv.coups; }
+  // jalons calés par simulation : score attendu = 700 points par coup sur une grille pleine, ~530 avec des trous ;
+  // ★ / ★★ / ★★★ = 40 / 65 / 100 % de ce score pour un niveau normal, plus exigeants pour les niveaux durs (★★★ demande aussi le mot caché)
+  let ppc = lv.forme ? 530 * F_FORME.get(lv.forme) / .85 : 700; if (lv.bombes) ppc *= .95; if (n <= 3) ppc *= .85;
+  const base = (lv.coups || lv.temps / 6) * ppc;
+  lv.obj = r50(base * T.k[0]); lv.e = [r50(base * T.k[1]), r50(base * T.k[2])];
+  lv.delai = n <= 3 ? 0 : Math.max(2, (c === 1 ? 3 : c <= 4 ? 4 : 5) + T.d);   // coups sans le mot avant que le jeu l'aide
+  return lv;
+}
+const NIVEAUX = Array.from({ length: 100 }, (_, i) => genNiveau(i + 1));
+const FICH = window.CASCADE_FICHIERS || null;   // sur motipop.fr : noms des fichiers à empreinte
+const TUILE = n => FICH ? FICH.tuiles[n] : "tuiles/" + n + ".webp";
+const SEUIL = n => n <= 1 ? 0 : n === 2 ? 1 : Math.round(1.8 * (n - 2));   // étoiles demandées pour ouvrir un niveau (1,8 par niveau joué en moyenne)
+const INFINI = { infini: true, but: "survie", n: 0, maree: [15, 6], bombes: { debut: 0, n: 8, p: .025 } };
+
+const $ = id => document.getElementById(id);
+const plateau = $("plateau"), rail = $("rail"), cadre = $("cadre");
+const lit = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const ecrit = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const dort = ms => new Promise(r => setTimeout(r, ms));
+const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fx = $("fx"), ctx = fx.getContext("2d");
+
+let DICT = new Set(), cs = 48, son = lit("cascade-son", true), idn = 0, S = null, parts = [];
+let PROG = lit("cascade2-niveaux", {});   // { "1": 3, "2": 1 } : meilleures étoiles par niveau
+let DICO = lit("cascade2-dico", {});      // { "FORET": { n: 25, d: "21/12/2026" } } : le dictionnaire du joueur
+const totalEt = () => Object.values(PROG).reduce((a, b) => a + b, 0);
+const nbMots = () => Object.keys(DICO).length;
+const ouvert = n => n === 1 || (PROG[n - 1] > 0 && totalEt() >= SEUIL(n));
+const pieces = () => lit("cascade2-pieces", 0);
+const gagnePieces = k => ecrit("cascade2-pieces", pieces() + k);
+const els = new Map();
+
+$("famille").innerHTML = FAM.map(f => '<span><i style="--c1:' + f.c1 + ';--c2:' + f.c2 + '"></i>' + f.nom + "</span>").join("");
+
+// ---------- carte des niveaux ----------
+// ---------- boutique : les pièces gagnées s'échangent contre des bonus gardés pour les prochains niveaux ----------
+// les étoiles ne se dépensent pas : elles ouvrent les niveaux. Pièces : +2 par mot ajouté au dictionnaire, +1 par niveau parfait.
+const PRIX = { melange: 1, marteau: 2, dico: 3 };
+const NOMS_B = { melange: "Mélange", marteau: "Marteau", dico: "Loupe" };
+const ICO_B = k => document.querySelector('.boost[data-b="' + k + '"] svg').outerHTML;
+const SACB = () => lit("cascade2-sac", { melange: 0, marteau: 0, dico: 0 });
+const PIECE = '<i class="piece"></i>';
+const LIVRE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.1 5.1 3 6.5 3H19v15H6.5C5.1 18 4 19.1 4 20.5z" fill="#9b2f5c" stroke="#4a0f2a" stroke-width="1.3" stroke-linejoin="round"/><path d="M4 20.5C4 19.1 5.1 18 6.5 18H19v3H6.5C5.1 21 4 20.5 4 20.5z" fill="#fff3df" stroke="#4a0f2a" stroke-width="1.3" stroke-linejoin="round"/><path d="M15 3v8l-1.7-1.3L11.6 11V3" fill="#ffd23f"/><path d="M8 7.5h3M8 10.5h2" stroke="#ffd23f" stroke-width="1.4" stroke-linecap="round"/></svg>';
+const VERROU = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+function boutique() {
+  const sac = SACB(), dispo = pieces();
+  $("boutique").innerHTML = '<div class="bTitre"><b>' + PIECE + dispo + "</b><span>pièces</span></div>" + Object.keys(PRIX).map(k =>
+    '<button class="article" data-k="' + k + '"' + (dispo < PRIX[k] ? " disabled" : "") + ">" + ICO_B(k) + "<span>" + NOMS_B[k] + "</span><i>" + PRIX[k] + " " + PIECE + "</i>" + (sac[k] ? "<em>" + sac[k] + "</em>" : "") + "</button>").join("");
+}
+$("boutique").addEventListener("click", e => {
+  const b = e.target.closest(".article"); if (!b || b.disabled) return;
+  const k = b.dataset.k; if (pieces() < PRIX[k]) return;
+  gagnePieces(-PRIX[k]); const sac = SACB(); sac[k]++; ecrit("cascade2-sac", sac);
+  sBrille(); const r = b.getBoundingClientRect(); eclat(r.left + r.width / 2, r.top + r.height / 2, { c1: "#fff3a8", c2: "#ffd23f" }, 16, 1); boutique();
+});
+// ---------- carte des niveaux : 10 chapitres de 10, un cadenas d'étoiles sur chaque niveau ----------
+function carte() {
+  boutique();
+  const fait = n => PROG[n] > 0;
+  let ici = NIVEAUX.findIndex((_, i) => !fait(i + 1)) + 1 || NIVEAUX.length;
+  $("tEt").textContent = totalEt(); $("tMots").textContent = nbMots() + " / " + NIVEAUX.length;
+  const lignes = [];
+  NIVEAUX.forEach((lv, i) => {
+    const n = i + 1, et = PROG[n] || 0, pos = ["center", "flex-end", "center", "flex-start"][i % 4], ouv = ouvert(n), motOk = !!DICO[lv.mot];
+    if (i % 10 === 0) { const c = lv.chap, nm = NIVEAUX.slice(i, i + 10).filter(x => DICO[x.mot]).length;
+      lignes.push('<div class="chapitre"><b>Chapitre ' + c + "</b><span>" + CHAPITRES[c - 1] + "</span><em>" + LIVRE_SVG + nm + " / 10</em></div>"); }
+    const bloque = !ouv && fait(n - 1);   // niveau précédent réussi, mais pas assez d'étoiles
+    const dur = lv.diff === "D" ? " dur" : lv.diff === "S" ? " tresdur" : "";
+    lignes.push('<div class="ligneN" style="--j:' + pos + '"><button class="noeud' + dur + (fait(n) ? " fait" : "") + (!ouv ? " ferme" : "") + (n === ici && ouv ? " ici" : "") + '" data-n="' + n + '" aria-label="Niveau ' + n + (dur ? (lv.diff === "D" ? ", difficile" : ", super difficile") : "") + (!ouv ? ", fermé" : "") + '">' + (bloque ? VERROU : n) +
+      (et ? "<small>" + "★".repeat(et) + "</small>" : "") + (motOk ? '<span class="motOk" title="Mot caché trouvé">' + LIVRE_SVG + "</span>" : "") +
+      (bloque ? '<span class="nomA">★ ' + SEUIL(n) + "</span>" : dur ? '<span class="nomA diffA">' + (lv.diff === "D" ? "Difficile" : "Super difficile") + "</span>" : "") + "</button></div>");
+  });
+  $("chemin").innerHTML = '<svg id="route" aria-hidden="true"></svg>' + lignes.join("");
+  requestAnimationFrame(() => { route(); const b = $("chemin").querySelector(".ici") || $("chemin").querySelector(".noeud.ferme"); if (b && !carte.vu) { if (b.getBoundingClientRect().bottom > innerHeight - 40) b.scrollIntoView({ block: "center" }); carte.vu = true; } });
+  $("bInfini").textContent = "Marée infinie · record " + lit("cascade-record", 0).toLocaleString("fr-FR");
+}
+function route() {
+  const ch = $("chemin"), svg = $("route"); if (!svg || $("vCarte").hidden) return;
+  const b = ch.getBoundingClientRect(), pts = [...ch.querySelectorAll(".noeud")].map(n => { const r = n.getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2, n.classList.contains("fait")]; });
+  if (pts.length < 2) return;
+  let d = "M" + pts[0][0] + " " + pts[0][1], dOk = d;
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x, y] = pts[i], my = (y0 + y) / 2, seg = " C" + x0 + " " + my + " " + x + " " + my + " " + x + " " + y; d += seg; if (pts[i - 1][2]) dOk += seg; }
+  svg.setAttribute("viewBox", "0 0 " + b.width + " " + b.height);
+  svg.innerHTML = '<path d="' + d + '" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="16" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/><path d="' + dOk + '" fill="none" stroke="#ffd23f" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>';
+}
+let toastT = 0;
+function toastCarte(txt) { const t = $("toastC"); t.innerHTML = txt; t.hidden = false; t.classList.remove("vient"); t.offsetWidth; t.classList.add("vient"); clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+$("chemin").addEventListener("click", e => {
+  const b = e.target.closest(".noeud"); if (!b || !DICT.size) return;
+  const n = +b.dataset.n;
+  if (b.classList.contains("ferme")) {
+    sNon();
+    if (PROG[n - 1] > 0) toastCarte("Il faut <b>★ " + SEUIL(n) + "</b> pour ouvrir ce niveau. Tu en as <b>" + totalEt() + "</b> : rejoue des niveaux pour en gagner !");
+    else toastCarte("Réussis d'abord le niveau " + (n - 1) + ".");
+    return;
+  }
+  sToc(); intro(n);
+});
+// le mot caché : une case par lettre et une définition en indice
+function motCacheHtml(lv, etat) {
+  // etat : { trouve, connu, revele }
+  const L = lv.mot.length, cases = [];
+  for (let k = 0; k < L; k++) {
+    const vu = etat.trouve || etat.connu || k < (etat.revele || 0);
+    cases.push('<i class="case' + (etat.trouve ? " ok" : vu ? (etat.connu ? " connu" : " vu") : "") + '" style="--k:' + k + '">' + (vu ? lv.mot[k] : "") + "</i>");
+  }
+  return '<div class="mcCases" style="--L:' + L + '">' + cases.join("") + '</div><p class="mcDef">' + lv.def + (etat.connu && !etat.trouve ? ' <em>Déjà dans ton dictionnaire</em>' : "") + "</p>";
+}
+function intro(n) {
+  const lv = NIVEAUX[n - 1], f = x => x.toLocaleString("fr-FR"), connu = !!DICO[lv.mot];
+  $("introTitre").textContent = "Niveau " + n;
+  $("introDiff").hidden = !(lv.diff === "D" || lv.diff === "S"); $("introDiff").className = "diffB" + (lv.diff === "S" ? " s" : "");
+  $("introDiff").textContent = lv.diff === "S" ? "Niveau super difficile" : "Niveau difficile";
+  $("introAuteur").innerHTML = '<span class="chapTag">Chapitre ' + lv.chap + " · " + CHAPITRES[lv.chap - 1] + '</span><div class="mc intro">' + motCacheHtml(lv, { connu, revele: 0 }) + "</div>";
+  $("mission").innerHTML = "<div><b>" + (lv.coups || Math.round(lv.temps / 60) + " min") + "</b><small>" + (lv.coups ? "coups" : "temps") + "</small></div><div><b>" + lv.mot.length + "</b><small>lettres à trouver</small></div><div><b>★ " + (PROG[n] || 0) + "</b><small>ton record</small></div>";
+  $("et3").innerHTML = "<span>★ " + f(lv.obj) + "</span><span>★★ " + f(lv.e[0]) + "</span><span>★★★ " + f(lv.e[1]) + ' <i class="plusMot">+ ' + LIVRE_SVG + "</i></span>";
+  const tuile = (l, cl) => '<i class="pt' + (cl ? " " + cl : "") + '" style="background-image:url(' + TUILE(l) + ')"></i>';
+  const p = [];
+  if (n === 1) p.push('<span class="swap">' + tuile("c") + "<em>⇄</em>" + tuile("a") + "</span>");
+  const neuf = k => lv.nouveau === k ? '<b class="neuf">Nouveau</b>' : "";
+  if (lv.gel) p.push('<span>' + neuf("gel") + tuile("e", "gele") + "<em>×" + lv.gel + "</em></span>");
+  if (lv.pierre) p.push('<span>' + neuf("pierre") + tuile("pierre") + "<em>×" + lv.pierre + "</em></span>");
+  if (lv.bombes) p.push('<span>' + neuf("bombe") + tuile("bombe") + "<em>−" + lv.bombes.perte + "</em></span>");
+  if (lv.temps) p.push('<span>' + neuf("temps") + '<b class="chrono">⏱</b></span>');
+  $("pictos").innerHTML = p.join(""); $("pictos").hidden = !p.length;
+  $("vCarte").hidden = true; $("vIntro").hidden = false; $("vIntro").dataset.n = n;
+}
+$("bGo").addEventListener("click", () => { $("vIntro").hidden = true; demarrer(+$("vIntro").dataset.n); });
+$("bRetourIntro").addEventListener("click", () => { $("vIntro").hidden = true; $("vCarte").hidden = false; carte(); });
+$("bInfini").addEventListener("click", () => { $("vCarte").hidden = true; demarrer(0); });
+
+// ---------- tirage des lettres ----------
+const SAC = Object.entries(FREQ), TOT = SAC.reduce((s, x) => s + x[1], 0);
+function lettre() { let r = Math.random() * TOT; for (const [l, f] of SAC) { if ((r -= f) < 0) return l; } return "E"; }
+const tuile = ch => ({ id: ++idn, ch, k: "n" });
+function ligne() {
+  for (let n = 0; n < 200; n++) {
+    const l = Array.from({ length: COLS }, lettre), cpt = {};
+    l.forEach(x => cpt[x] = (cpt[x] || 0) + 1);
+    const v = l.filter(x => VOY.includes(x)).length, r = l.filter(x => DUR.includes(x)).length;
+    if (v < 2 || v > 4 || r > 1 || Object.values(cpt).some(c => c > 2)) continue;
+    if (l.includes("Q") && !l.includes("U")) continue;
+    return l.map(tuile);
+  }
+  return "ESTRANE".split("").map(tuile);
+}
+function lettreSeule(col) {
+  if (S.mc && !S.mc.trouve && !S.fin && (S.sec || 0) >= Math.ceil(S.lv.delai / 2) && Math.random() < .3) { const r = S.lv.mot; return r[Math.floor(Math.random() * r.length)]; }
+  // lettre qui tombe pour remplir : une voyelle si la colonne en manque
+  const g = S.grille[col], v = g.slice(-3).filter(t => VOY.includes(t.ch)).length;
+  if (v === 0 && Math.random() < .7) return "AEIOUE"[Math.floor(Math.random() * 6)];
+  let l; do l = lettre(); while (DUR.includes(l) && Math.random() < .6); return l;
+}
+
+// ---------- mots ----------
+function lire(ts) {
+  const s = ts.map(t => t.ch).join(""), j = s.split("*").length - 1;
+  if (!j) return DICT.has(s) ? s : null;
+  if (j > 1) return null;
+  for (let c = 65; c < 91; c++) { const w = s.replace("*", String.fromCharCode(c)); if (DICT.has(w)) return w; }
+  return null;
+}
+function scan(seg, out) {
+  let i = 0;
+  while (i <= seg.length - 3) {
+    let pris = 0;
+    for (let L = Math.min(10, seg.length - i); L >= 3; L--) { const ts = seg.slice(i, i + L), w = lire(ts); if (w) { out.push({ ts, w }); pris = L; break; } }
+    i += pris || 1;
+  }
+}
+function mots() {
+  const out = [], g = S.grille;
+  const coupe = (liste) => { let seg = []; for (const t of liste) { if (t && !"#%@".includes(t.ch)) seg.push(t); else { scan(seg, out); seg = []; } } scan(seg, out); };
+  for (let r = 0; r < ROWS; r++) coupe(Array.from({ length: COLS }, (_, c) => cell(c, r)));
+  for (let c = 0; c < COLS; c++) coupe(Array.from({ length: ROWS }, (_, k) => cell(c, ROWS - 1 - k)));
+  return out;
+}
+// la forme du plateau : VALID[c] = rangées utilisables de la colonne c, du bas vers le haut (les trous en sont exclus)
+let VALID = [], HV = 10, MAREE = true;
+const cap = c => VALID[c] ? VALID[c].length : 0;
+const rangDe = (c, r) => VALID[c] ? VALID[c].indexOf(r) : -1;
+function cell(c, r) { if (c < 0 || c >= COLS) return null; const i = rangDe(c, r); return i < 0 ? null : (S.grille[c][i] || null); }
+function pos(id) { for (let c = 0; c < COLS; c++) { const i = S.grille[c].findIndex(t => t.id === id); if (i >= 0) return { c, r: VALID[c][i], i }; } return null; }
+function echange(a, b) { const g = S.grille, x = g[a.c][a.i]; g[a.c][a.i] = g[b.c][b.i]; g[b.c][b.i] = x; }
+const bouge = t => t && t.ch !== "#" && !t.gel;
+function coupsPossibles(max) {
+  const res = [], g = S.grille;
+  for (let c = 0; c < COLS; c++) for (let i = 0; i < g[c].length; i++) {
+    const r = VALID[c][i];
+    for (const [dc, dr] of [[1, 0], [0, 1]]) {
+      const tb = cell(c + dc, r + dr), ta = g[c][i];
+      if (!bouge(tb) || !bouge(ta)) continue;
+      const a = { c, i }, b = { c: c + dc, i: rangDe(c + dc, r + dr) }; echange(a, b); const ok = mots().length > 0; echange(a, b);
+      if (ok) { res.push([ta.id, tb.id]); if (res.length >= max) return res; }
+    }
+  }
+  return res;
+}
+
+// ---------- affichage ----------
+(() => { const zi = document.querySelector(".zoneIn"); zi.prepend(document.querySelector(".ligne2")); zi.append(document.querySelector(".basZone")); })();
+// ---------- réglages de l'affichage : le joueur dimensionne lui-même les objets ----------
+const REG_DEF = [
+  { k: "tuile", nom: "Taille des bonbons", min: 70, max: 115, pas: 1, u: "%", d: 96, cible: "#plateau" },
+  { k: "grille", nom: "Taille de la grille (case max.)", min: 36, max: 76, pas: 1, u: " px", d: 60, cible: "#cadre" },
+  { k: "gapH", nom: "Espace citation ↕ grille", min: 8, max: 70, pas: 1, u: " px", d: 24, cible: ".ligne2" },
+  { k: "gapB", nom: "Espace grille ↕ bonus", min: 8, max: 70, pas: 1, u: " px", d: 24, cible: ".boosts" },
+  { k: "zHud", nom: "Bandeau du haut", min: .7, max: 1.3, pas: .05, u: "×", d: 1, cible: ".haut" },
+  { k: "zCpt", nom: "Pastille des coups", min: .7, max: 1.4, pas: .05, u: "×", d: 1, cible: "#compteur" },
+  { k: "citF", nom: "Texte de la citation", min: 11, max: 20, pas: .5, u: " px", d: 14.5, cible: "#citBox" },
+  { k: "zPop", nom: "Pop", min: .6, max: 1.6, pas: .05, u: "×", d: 1, cible: ".popBox" },
+  { k: "zBonus", nom: "Bonus du bas", min: .7, max: 1.4, pas: .05, u: "×", d: 1, cible: ".boosts" }
+];
+const REG = Object.assign(Object.fromEntries(REG_DEF.map(r => [r.k, r.d])), lit("cascade-reglages", {}));
+function appliqueReg() {
+  const R = document.documentElement.style;
+  REG_DEF.forEach(r => { if (r.k === "grille") return; R.setProperty("--" + r.k, REG[r.k] + (r.u === "%" ? "%" : r.u === " px" ? "px" : "")); });
+}
+appliqueReg();
+let regT = 0;
+function regChange(k, v) {
+  REG[k] = +v; appliqueReg(); ecrit("cascade-reglages", REG);
+  cancelAnimationFrame(regT); regT = requestAnimationFrame(() => { taille(); route && route(); });
+  const r = REG_DEF.find(x => x.k === k), o = document.querySelector('.regLigne[data-k="' + k + '"] output'); if (o) o.textContent = (+v).toLocaleString("fr-FR") + r.u;
+  regCible(r.cible);
+}
+function regCible(sel) {
+  document.querySelectorAll(".regCible").forEach(e => e.classList.remove("regCible"));
+  const e = document.querySelector(sel); if (!e) return; e.classList.add("regCible"); clearTimeout(e._rt); e._rt = setTimeout(() => e.classList.remove("regCible"), 1400);
+}
+function ouvrirReglages() {
+  $("regListe").innerHTML = REG_DEF.map(r => '<div class="regLigne" data-k="' + r.k + '"><label for="reg-' + r.k + '">' + r.nom + "</label><output>" + REG[r.k].toLocaleString("fr-FR") + r.u + '</output><input type="range" id="reg-' + r.k + '" min="' + r.min + '" max="' + r.max + '" step="' + r.pas + '" value="' + REG[r.k] + '"></div>').join("");
+  $("regTexte").hidden = true; $("reglages").hidden = false; $("vPause").hidden = true; if (S) S.pause = true;
+}
+$("regListe").addEventListener("input", e => { const l = e.target.closest(".regLigne"); if (l) regChange(l.dataset.k, e.target.value); });
+$("regListe").addEventListener("focusin", e => { const l = e.target.closest(".regLigne"); if (l) regCible(REG_DEF.find(r => r.k === l.dataset.k).cible); });
+// toucher un objet du jeu montre son curseur
+document.addEventListener("pointerdown", e => {
+  if ($("reglages").hidden || e.target.closest("#reglages")) return;
+  const prof = el => { let d = 0; while (el) { d++; el = el.parentElement; } return d; };
+  const r = REG_DEF.map(x => [x, e.target.closest(x.cible)]).filter(x => x[1]).sort((a, b) => prof(b[1]) - prof(a[1]))[0]?.[0]; e.stopPropagation(); e.preventDefault();
+  if (!r) return;
+  document.querySelectorAll(".regLigne").forEach(l => l.classList.toggle("vise", l.dataset.k === r.k || (r.cible === "#cadre" && l.dataset.k === "tuile") || (r.cible === "#plateau" && l.dataset.k === "grille")));
+  const l = document.querySelector('.regLigne[data-k="' + r.k + '"]'); if (l) l.scrollIntoView({ block: "nearest", behavior: "smooth" }); regCible(r.cible);
+}, true);
+$("regFin").addEventListener("click", () => { $("reglages").hidden = true; document.querySelectorAll(".regCible").forEach(e => e.classList.remove("regCible")); if (S && !S.fin) S.pause = false; });
+$("regPos").addEventListener("click", () => $("reglages").classList.toggle("enHaut"));
+$("regRaz").addEventListener("click", () => { REG_DEF.forEach(r => REG[r.k] = r.d); ecrit("cascade-reglages", REG); appliqueReg(); taille(); ouvrirReglages(); });
+$("regCopie").addEventListener("click", async () => {
+  const txt = "Réglages Cascade : " + REG_DEF.map(r => r.nom + " = " + REG[r.k].toLocaleString("fr-FR") + r.u).join(" ; ") + " — " + JSON.stringify(REG);
+  const t = $("regTexte"); t.value = txt; t.hidden = false; t.select();
+  try { await navigator.clipboard.writeText(txt); $("regCopie").textContent = "Copié ✓"; } catch (_) { try { document.execCommand("copy"); $("regCopie").textContent = "Copié ✓"; } catch (__) { $("regCopie").textContent = "Copie le texte ci-dessous"; } }
+  setTimeout(() => $("regCopie").textContent = "Copier pour Claude", 2500);
+});
+function taille(sansTuiles) {
+  const L = Math.min(innerWidth - 28, 560), w = Math.min(innerWidth - 36, 470);
+  document.documentElement.style.setProperty("--L", L + "px");
+  for (let pass = 0; pass < 2; pass++) {
+    const hh = q => document.querySelector(q).getBoundingClientRect().height;
+    const h = $("zone").clientHeight - 30 - hh(".ligne2") - hh(".basZone") - REG.gapH - REG.gapB - (MAREE ? 0 : 0);
+    cs = Math.max(26, Math.min(REG.grille, Math.floor(Math.min(w / COLS, (h - (MAREE ? 16 : 0)) / (HV + (MAREE ? 1.1 + .62 : 0))))));
+    document.documentElement.style.setProperty("--cs", cs + "px");
+  }
+  document.documentElement.style.setProperty("--hv", HV); $("rail").style.display = MAREE ? "" : "none";
+  const R = document.documentElement.style;
+  R.setProperty("--cs", cs + "px"); R.setProperty("--W", cs * COLS + "px");
+  rail.innerHTML = Array.from({ length: COLS }, (_, c) => '<div class="fente" data-c="' + c + '" style="left:' + c * cs + 'px"><i></i></div>').join("");
+  if (S) { dessinePlateau(); if (!sansTuiles) { peindre(); peindreBonus(); } }
+  const d = devicePixelRatio || 1; fx.width = innerWidth * d; fx.height = innerHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+function dessinePlateau() {
+  const svg = $("forme"); if (!S) return;
+  let f = "", n = "", a = "", b = "", w = "";
+  const R = (x, y, d, rx) => '<rect x="' + (x - d) + '" y="' + (y - d) + '" width="' + (cs + 2 * d) + '" height="' + (cs + 2 * d) + '" rx="' + rx + '"/>';
+  VALID.forEach((rs, c) => rs.forEach(r => {
+    const x = c * cs, y = (HV - 1 - r) * cs;
+    f += R(x, y, 9, cs * .42); n += R(x, y, 4, cs * .32);
+    if ((c + r) % 2) a += R(x, y, .5, cs * .08); else b += R(x, y, .5, cs * .08);
+    w += R(x, y, -3, cs * .3);
+  }));
+  svg.setAttribute("viewBox", "-12 -12 " + (COLS * cs + 24) + " " + (HV * cs + 24));
+  svg.innerHTML = '<defs><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset=".5" stop-color="#ff6b6b"/><stop offset="1" stop-color="#2ec4b6"/></linearGradient>' +
+    '<linearGradient id="lueur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
+    '<g id="rimG" fill="url(#rim)">' + f + '</g><g fill="#2b1442">' + n + '</g><g fill="#45265f">' + a + '</g><g fill="#3b1d5c">' + b + '</g><g fill="rgba(0,0,0,.2)">' + w + '</g><g fill="url(#lueur)">' + n + "</g>";
+}
+const xy = (c, r) => "translate(" + c * cs + "px," + (HV - 1 - r) * cs + "px)";
+const imgDe = t => "url(" + TUILE(t.ch === "#" ? "pierre" : t.ch === "%" ? "bombe" : t.ch === "@" || t.ch === "*" ? "dictionnaire" : t.ch.toLowerCase()) + ")";
+function habille(sp, t) {
+  const f = famDe(t.ch);
+  sp.style.setProperty("--c1", f.c1); sp.style.setProperty("--c2", f.c2); sp.style.setProperty("--c3", f.c3); sp.style.setProperty("--tint", f.tint || "#fff");
+  sp.style.setProperty("--img", imgDe(t));
+  sp.innerHTML = t.ch === "%" ? '<em class="cpt">' + t.n + "</em>" : "#@*".includes(t.ch) ? "" : "<b>" + t.ch + "</b>";
+}
+function elDe(t, depuis, delai) {
+  let e = els.get(t.id);
+  if (!e) {
+    e = document.createElement("div"); e.className = "t"; e.dataset.id = t.id;
+    e.innerHTML = "<span></span>"; plateau.appendChild(e); els.set(t.id, e);
+    if (depuis) { e.style.transition = "none"; e.style.transform = depuis; e.offsetWidth; e.style.transition = ""; }
+    if (delai) e.style.transitionDelay = delai + "ms";
+  }
+  const cle = t.ch + (t.k || "") + (t.n || ""); if (e._ch !== cle) { habille(e.firstChild, t); e._ch = cle; }
+  e.classList.toggle("bombe", t.ch === "%"); e.classList.toggle("urgent", t.ch === "%" && t.n <= 2); e.classList.toggle("dico", t.ch === "@");
+  e.classList.toggle("gel", !!t.gel); e.classList.toggle("pierre", t.ch === "#");
+  e.dataset.f = t.ch === "#" ? "p" : t.ch === "%" ? "b" : t.ch === "@" ? "d" : VOY.includes(t.ch) ? "v" : "XYZ".includes(t.ch) ? "r" : "c";
+  return e;
+}
+function peindre(depuisBas, intro) {
+  const vus = new Set(), voisins = new Set(), ps = S.sel && pos(S.sel);
+  if (ps) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = cell(ps.c + dc, ps.r + dr); if (bouge(n)) voisins.add(n.id); }
+  S.grille.forEach((col, c) => col.forEach((t, i) => {
+    const r = VALID[c][i]; vus.add(t.id);
+    const depuis = intro ? "translate(" + c * cs + "px," + (-(r + 2) * cs) + "px)" : depuisBas ? "translate(" + c * cs + "px," + HV * cs + "px)" : null;
+    const e = elDe(t, depuis, intro ? (c * 35 + r * 70) : 0);
+    if (e._r !== undefined && r < e._r && !intro) { const el = e; setTimeout(() => { el.classList.remove("pose"); el.offsetWidth; el.classList.add("pose"); }, 230); }
+    e._r = r; e.style.transform = xy(c, r); e.classList.toggle("sel", S.sel === t.id); e.classList.toggle("voisin", !!S.sel && voisins.has(t.id));
+    if (intro) setTimeout(() => { e.style.transitionDelay = ""; e.classList.add("pose"); }, c * 35 + r * 70 + 260);
+  }));
+  for (const [id, e] of els) if (!vus.has(id) && !e.classList.contains("boum")) { e.remove(); els.delete(id); }
+  const haut = Math.max(...S.grille.map((col, c) => col.length ? VALID[c][col.length - 1] + 1 : 0));
+  plateau.classList.toggle("danger", !!S.lv.maree && haut >= ROWS - 2);
+  $("pop").classList.toggle("tremble", !!S.lv.maree && haut >= ROWS - 1);
+  $("suite").innerHTML = S.suite.map(t => { const f = famDe(t.ch); return '<span style="--img:' + imgDe(t) + '">' + t.ch + "</span>"; }).join("");
+}
+let affiche = 0, tScore = 0;
+function hud() {
+
+  $("combo").textContent = "×" + Math.max(1, S.vague); $("combo").classList.toggle("on", S.vague >= 2);
+  cancelAnimationFrame(tScore); const de = affiche, a = S.score, t0 = performance.now();
+  const pas = now => { const k = Math.min(1, (now - t0) / 450); affiche = Math.round(de + (a - de) * (1 - (1 - k) ** 3)); $("score").textContent = affiche.toLocaleString("fr-FR"); if (k < 1) tScore = requestAnimationFrame(pas); };
+  tScore = requestAnimationFrame(pas);
+  etoilesBarre();
+  if (a > de) { const b = $("scoreBox"); b.classList.remove("pulse"); b.offsetWidth; b.classList.add("pulse"); }
+  // objectif
+  const lv = S.lv, B = BUTS[lv.but];
+  const mmss = x => Math.floor(x / 60) + ":" + String(Math.floor(x % 60)).padStart(2, "0");
+  if (lv.infini) { $("objIco").textContent = "≈"; $("objTxt").textContent = "Record"; $("objVal").textContent = lit("cascade-record", 0).toLocaleString("fr-FR"); $("objAnneau").style.setProperty("--p", Math.min(100, S.score / Math.max(1, lit("cascade-record", 0)) * 100)); }
+  else {
+    $("objIco").textContent = B.ico; $("objIco").classList.toggle("livreI", lv.but === "cache");
+    $("objTxt").textContent = { mots: "Mots", points: "Points", cascade: "Cascade ×" + lv.n, long: "Mot de " + lv.n, gel: "Gelées", pierre: "Pierres", bombe: "Bombes", survie: "Survie", cache: "Mot" }[lv.but];
+    $("objVal").textContent = lv.but === "survie" ? mmss(Math.max(0, lv.n - S.t)) : lv.but === "long" ? Math.min(S.long.length, lv.n) + " / " + lv.n + " lettres" : Math.min(progres(), lv.n).toLocaleString("fr-FR") + " / " + lv.n.toLocaleString("fr-FR");
+    $("objAnneau").style.setProperty("--p", Math.min(100, progres() / lv.n * 100));
+  }
+  objAnime(lv);
+  // coups ou temps
+  const cp = $("compteur");
+  $("cptVal").classList.toggle("long", !lv.coups);
+  if (lv.coups) { $("cptNom").textContent = "Coups"; $("cptVal").textContent = S.coupsRest; cp.classList.toggle("peu", S.coupsRest <= 2); cp.classList.toggle("dore", S.coupsRest <= 5 && S.coupsRest > 2); cp.hidden = false; }
+  else if (lv.temps) { const r = Math.max(0, Math.ceil(lv.temps - S.t)); $("cptNom").textContent = "Temps"; $("cptVal").textContent = Math.floor(r / 60) + ":" + String(r % 60).padStart(2, "0"); cp.classList.toggle("peu", r <= 10); cp.hidden = false; }
+  else { $("cptNom").textContent = "Coups"; $("cptVal").textContent = "∞"; cp.classList.remove("peu"); cp.hidden = false; }
+}
+let objAvant = null, objFini = false;
+function objAnime(lv) {
+  const o = $("obj");
+  if (lv.infini) { o.classList.remove("fait", "rappel"); return; }
+  const v = Math.min(progres(), lv.n), ok = progres() >= lv.n;
+  if (objAvant === null || S.lv !== objLv) { objAvant = v; objFini = ok; objLv = S.lv; o.classList.toggle("fait", ok); o.classList.toggle("rappel", ok); return; }
+  const lent = lv.but === "survie" || lv.but === "points";
+  if (v > objAvant && !ok && !lent) {
+    o.classList.remove("gagne"); o.offsetWidth; o.classList.add("gagne");
+    const r = o.getBoundingClientRect(), p = document.createElement("div"); p.className = "objPlus"; p.textContent = "+" + (v - objAvant);
+    p.style.left = (r.right - 22) + "px"; p.style.top = (r.top + 6) + "px"; document.body.appendChild(p);
+    p.animate([{ transform: "translate(-50%,-10%) scale(.5)", opacity: 0 }, { transform: "translate(-50%,-80%) scale(1.2)", opacity: 1, offset: .3 }, { transform: "translate(-50%,-160%) scale(1)", opacity: 0 }], { duration: 900, easing: "ease-out" }).onfinish = () => p.remove();
+    note(NOTES[Math.min(5, v % 6)] * 2, .12, .035, "triangle");
+  }
+  if (ok && !objFini) {
+    objFini = true; o.classList.add("fait"); o.classList.remove("gagne", "fini"); o.offsetWidth; o.classList.add("fini", "rappel");
+    $("objIco").textContent = "✓"; $("objIco").classList.remove("livreI");
+    const r = o.getBoundingClientRect(); eclat(r.left + 22, r.top + r.height / 2, { c1: "#9ff5ea", c2: "#2ec4b6" }, 22, 1.2); eclat(r.left + r.width / 2, r.top + r.height / 2, { c1: "#fff3a8", c2: "#ffd23f" }, 14, 1);
+    [0, 2, 4, 5].forEach((n, k) => note(NOTES[n] * 2, .2, .05, "triangle", null, k * .08)); vibre([20, 40, 20]);
+  }
+  if (objFini) { $("objIco").textContent = "✓"; $("objIco").classList.remove("livreI"); }
+  objAvant = v;
+}
+let objLv = null;
+function progres() { const o = S.o, b = S.lv.but; return b === "mots" ? o.mots : b === "points" ? S.score : b === "cascade" ? S.meilleure : b === "long" ? S.long.length : b === "gel" ? o.gel : b === "pierre" ? o.pierre : b === "bombe" ? o.bombe : b === "cache" ? (S.mc && S.mc.trouve ? 1 : 0) : S.t; }
+// ---------- le mot caché : affiché en haut de la grille, il entre dans le dictionnaire du joueur ----------
+function mcAffiche() { $("citBox").innerHTML = motCacheHtml(S.lv, S.mc); }
+const aujourdhui = () => new Date().toLocaleDateString("fr-FR");
+function mcCompte(w) {
+  if (!S.mc || S.mc.trouve) return 0;
+  const c = S.lv.mot; if (!(w === c || (w.length > c.length && w.includes(c)))) return 0;
+  S.mc.trouve = true; S.sec = 0; mcAffiche();
+  if (!DICO[c]) { DICO[c] = { n: S.lv.num, d: aujourdhui() }; ecrit("cascade2-dico", DICO); S.nouveau = true; gagnePieces(2); }
+  const box = $("citBox"); box.classList.remove("vibre"); box.offsetWidth; box.classList.add("vibre");
+  box.querySelectorAll(".case").forEach((t, k) => setTimeout(() => { const r = t.getBoundingClientRect(); eclat(r.left + r.width / 2, r.top + r.height / 2, { c1: "#fff3a8", c2: "#ffd23f" }, 8, .9); }, k * 70));
+  [0, 2, 4, 5].forEach((n, k) => note(NOTES[n] * 2, .2, .05, "triangle", null, k * .08)); vibre([20, 40, 20]);
+  dire(S.nouveau ? "« " + S.lv.motAff + " » entre dans ton dictionnaire ! +150" : "Mot caché retrouvé ! +150", "wow");
+  return 1;
+}
+// glisse le mot caché dans la grille, à un échange près d'être formé
+function planter(force) {
+  if (!S.mc || S.mc.trouve || S.fin) return;
+  const w = S.lv.mot, L = w.length;
+  // le jeu n'aide qu'après quelques coups sans le mot, ou quand il reste peu de coups (ou de temps)
+  const urgent = S.lv.coups ? S.coupsRest <= 3 : (S.lv.temps - S.t) <= 25;
+  if (!force && (S.sec || 0) < S.lv.delai && !urgent) return;
+  if (motsJouables().some(m => m.w === w || m.w.includes(w))) return;
+  const libre = t => t && bouge(t) && !"#%@*".includes(t.ch) && !t.gel;
+  for (let essai = 0; essai < 400; essai++) {
+    const hor = L <= COLS && (L > HV || Math.random() < .5);
+    const c0 = Math.floor(Math.random() * (hor ? COLS - L + 1 : COLS)), r0 = Math.floor(Math.random() * (hor ? HV : HV - L + 1));
+    if (c0 < 0 || r0 < 0) continue;
+    const seg = []; for (let k = 0; k < L; k++) seg.push(cell(hor ? c0 + k : c0, hor ? r0 : r0 + L - 1 - k));
+    if (!seg.every(libre)) continue;
+    // deux façons : une lettre sortie sur le côté (échange avec la voisine), ou deux lettres du mot inversées
+    const inverse = Math.random() < .5, k = Math.floor(Math.random() * (inverse ? L - 1 : L));
+    if (inverse && w[k] === w[k + 1]) continue;
+    let nb = null;
+    if (!inverse) { const d = Math.random() < .5 ? 1 : -1, pk = pos(seg[k].id); nb = hor ? cell(pk.c, pk.r + d) : cell(pk.c + d, pk.r); if (!libre(nb) || seg.includes(nb)) continue; }
+    const avant = seg.map(t => t.ch), avantN = nb && nb.ch;
+    seg.forEach((t, i) => t.ch = w[i]);
+    if (inverse) { seg[k].ch = w[k + 1]; seg[k + 1].ch = w[k]; }
+    else { let x = lettre(); while (x === w[k]) x = lettre(); seg[k].ch = x; nb.ch = w[k]; }
+    const fixes = new Set([...seg, nb].filter(Boolean).map(t => t.id)), changes = [];
+    for (let r = 0; r < 40; r++) {
+      const ms = mots(); if (!ms.length) break;
+      const t = ms[0].ts.find(t => !fixes.has(t.id) && libre(t)); if (!t) break;
+      changes.push([t, t.ch]); t.ch = lettre();
+    }
+    let ok = !mots().length;
+    if (ok) { const a = pos(seg[k].id), b = pos(inverse ? seg[k + 1].id : nb.id); echange(a, b); ok = mots().some(m => m.w === w || m.w.includes(w)); echange(a, b); }
+    if (ok) { peindre(); return; }
+    seg.forEach((t, i) => t.ch = avant[i]); if (nb) nb.ch = avantN; changes.reverse().forEach(([t, ch]) => t.ch = ch);
+  }
+}
+function ajouteMot(w, f) {
+  const box = $("trouves"), v = box.querySelector(".vide"); if (v) v.remove();
+  const d = document.createElement("span"); d.className = "chip"; d.style.setProperty("--c", f.c2);
+  d.innerHTML = "<i>" + w.length + "</i>"; d.append(w); box.prepend(d);
+  while (box.children.length > 14) box.lastChild.remove();
+}
+const VISAGES = {
+  joie: { bouche: "M28 43q8 7 16 0", sg: "M20 21q6-4 11 0", sd: "M41 21q5-4 11 0" },
+  wow: { bouche: "M31 44a5 5 0 1 0 10 0a5 5 0 1 0-10 0", sg: "M19 18q6-5 12-1", sd: "M41 17q6-4 12 1" },
+  peur: { bouche: "M27 47q3-4 6 0t6 0t6 0", sg: "M21 24q5-6 10-3", sd: "M41 21q5-3 10 3" },
+  triste: { bouche: "M28 47q8-7 16 0", sg: "M20 24q6-1 11-5", sd: "M41 19q5 4 11 5" }
+};
+let bulleT = 0, humeurT = 0;
+function visage(h) {
+  const v = VISAGES[h] || VISAGES.joie, p = $("pop");
+  $("bouche").setAttribute("d", v.bouche); $("sourcilG").setAttribute("d", v.sg); $("sourcilD").setAttribute("d", v.sd);
+  p.classList.toggle("peur", h === "peur");
+}
+function dire(txt, humeur) {
+  const p = $("pop"); visage(humeur);
+  clearTimeout(humeurT); humeurT = setTimeout(() => visage("joie"), 2600);
+  if (humeur === "joie" || humeur === "wow") { p.classList.remove("saute"); p.offsetWidth; p.classList.add("saute"); }
+  if (!txt) return;
+  const bl = $("bulle"); bl.textContent = txt; bl.hidden = false; bl.classList.remove("part"); bl.style.animation = "none"; bl.offsetWidth; bl.style.animation = "";
+  clearTimeout(bulleT); bulleT = setTimeout(() => { bl.classList.add("part"); setTimeout(() => { bl.hidden = true; bl.classList.remove("part"); }, 260); }, 2600);
+}
+// Pop cligne des yeux et regarde la lettre choisie
+setInterval(() => { const y = $("yeux"); if (!y) return; y.classList.remove("cligne"); y.offsetWidth; y.classList.add("cligne"); }, 3800);
+function popRegarde(x, y) {
+  const r = $("pop").getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1;
+  $("yeux").style.transform = "translate(" + (dx / d * 2.2).toFixed(1) + "px," + (dy / d * 2.2).toFixed(1) + "px)";
+}
+
+// ---------- effets : particules sur toile ----------
+const centre = (c, r) => { const b = plateau.getBoundingClientRect(); return [b.left + (c + .5) * cs, b.top + (HV - .5 - r) * cs]; };
+function eclat(x, y, f, n, force) {
+  if (calme) return;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, v = (1.5 + Math.random() * 4.5) * force;
+    parts.push({ k: Math.random() < .55 ? "bout" : "rond", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, g: .22, vie: 1, dv: .018 + Math.random() * .02, s: 3 + Math.random() * 5 * force, rot: Math.random() * 6, vr: (Math.random() - .5) * .4, c: Math.random() < .3 ? "#fff" : Math.random() < .5 ? f.c1 : f.c2 });
+  }
+  for (let i = 0; i < 3; i++) parts.push({ k: "etoile", x: x + (Math.random() - .5) * cs * .6, y: y + (Math.random() - .5) * cs * .6, vx: 0, vy: -.4, g: 0, vie: 1, dv: .03, s: 5 + Math.random() * 5, rot: 0, vr: .05, c: "#fff" });
+}
+function onde(x, y, c, r) { if (!calme) parts.push({ k: "onde", x, y, vie: 1, dv: .04, max: r, c }); }
+function pluie(n) {
+  if (calme) return;
+  const coul = ["#ff4f9a", "#ffd23f", "#2ee6d0", "#62c8ff", "#fff", "#ff9f43"];
+  for (let i = 0; i < n; i++) parts.push({ k: "bout", x: Math.random() * innerWidth, y: -20 - Math.random() * 200, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, g: .05, vie: 1, dv: .006, s: 5 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - .5) * .3, c: coul[i % 6] });
+}
+function traine(x, y) { if (!calme) parts.push({ k: "rond", x: x + (Math.random() - .5) * 10, y, vx: 0, vy: -.6, g: 0, vie: 1, dv: .05, s: 3 + Math.random() * 3, rot: 0, vr: 0, c: Math.random() < .5 ? "#ffd23f" : "#fff" }); }
+function etoileForme(s) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? s * .4 : s, a = i * Math.PI / 4; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); }
+function dessiner() {
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  parts = parts.filter(p => p.vie > 0);
+  for (const p of parts) {
+    p.vie -= p.dv; ctx.globalAlpha = Math.max(0, Math.min(1, p.vie * 1.4));
+    if (p.k === "trait") { const k = Math.min(1, (1 - p.vie) * 4); ctx.lineCap = "round"; ctx.strokeStyle = p.c; ctx.lineWidth = cs * .42; ctx.globalAlpha *= .35; ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x1 + (p.x2 - p.x1) * k, p.y1 + (p.y2 - p.y1) * k); ctx.stroke(); ctx.globalAlpha = Math.min(1, p.vie * 1.4); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.stroke(); continue; }
+    if (p.k === "onde") { ctx.strokeStyle = p.c; ctx.lineWidth = 5 * p.vie; ctx.beginPath(); ctx.arc(p.x, p.y, p.max * (1 - p.vie), 0, 6.283); ctx.stroke(); continue; }
+    p.vx *= .98; p.vy += p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
+    if (p.k === "bout") ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+    else if (p.k === "etoile") etoileForme(p.s * (.6 + (1 - p.vie)));
+    else { ctx.beginPath(); ctx.arc(0, 0, p.s / 2, 0, 6.283); ctx.fill(); }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+function secouer(fort) { if (calme) return; cadre.classList.remove("secoue", "secoue2"); cadre.offsetWidth; cadre.classList.add(fort ? "secoue2" : "secoue"); }
+function annonce(txt) { const d = document.createElement("div"); d.className = "annonce"; d.textContent = txt; document.body.appendChild(d); setTimeout(() => d.remove(), 1300); }
+function ptsVolants(p, x, y, f) {
+  if (calme) return;
+  const d = document.createElement("div"); d.className = "ptsvol"; d.textContent = p; d.style.left = x + "px"; d.style.top = y + "px";
+  d.style.setProperty("--a", f.c1); d.style.setProperty("--b", f.c2); d.style.setProperty("--o", f.c3 || "#3a0b40");
+  document.body.appendChild(d);
+  d.animate([{ transform: "translate(-50%,-30%) scale(.3)", opacity: 0 }, { transform: "translate(-50%,-60%) scale(1.25)", opacity: 1, offset: .18 }, { transform: "translate(-50%,-70%) scale(1)", opacity: 1, offset: .6 }, { transform: "translate(-50%,-140%) scale(.9)", opacity: 0 }], { duration: 1100, easing: "ease-out" }).onfinish = () => d.remove();
+}
+// barre du score : les 3 étoiles se gagnent en montant (objectif, 115 %, 140 %)
+function etoilesBarre() {
+  const lv = S.lv, box = $("sEt");
+  if (!lv || !lv.obj) { box.innerHTML = ""; $("sFill").style.width = Math.min(100, S.score / Math.max(1, lit("cascade-record", 0)) * 100) + "%"; $("score").textContent = S.score.toLocaleString("fr-FR"); return; }
+  const seuils = [lv.obj, lv.e[0], lv.e[1]], max = lv.e[1] * 1.04;
+  if (box.children.length !== 3) box.innerHTML = seuils.map(x => ETOILE.replace("<svg", '<svg style="left:' + Math.min(93, x / max * 100) + '%"')).join("");
+  $("sFill").style.width = Math.min(100, S.score / max * 100) + "%";
+  [...box.children].forEach((e, i) => {
+    const atteint = S.score >= seuils[i], verrou = i === 2 && atteint && S.mc && !S.mc.trouve, on = atteint && !verrou;
+    e.classList.toggle("verrou", !!verrou);
+    if (verrou && !S.verrouDit) { S.verrouDit = true; setTimeout(() => dire("3e étoile : il faut trouver le mot caché !", "wow"), 400); }
+    if (on && !e.classList.contains("on")) setTimeout(() => etoileAtteinte(e, i), i * 120); else if (!on) e.classList.remove("on", "brille");
+  });
+}
+function etoileAtteinte(e, i) {
+  if (e.classList.contains("on")) return;
+  e.classList.add("on"); e.classList.remove("brille"); e.offsetWidth; e.classList.add("brille");
+  const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const o = document.createElement("div"); o.className = "anneau"; o.style.left = x + "px"; o.style.top = y + "px"; document.body.appendChild(o); setTimeout(() => o.remove(), 800);
+  for (let k = 0; k < 8; k++) { const ry = document.createElement("i"); ry.className = "rayon"; ry.style.left = x + "px"; ry.style.top = y + "px"; ry.style.setProperty("--a", (k * 45) + "deg"); document.body.appendChild(ry); setTimeout(() => ry.remove(), 700); }
+  eclat(x, y, { c1: "#fff3a8", c2: "#ffd23f" }, 16, 1.1);
+  [0, 1, 2].slice(0, i + 1).forEach((_, k) => note(NOTES[3 + k] || 1046.5, .22, .05, "triangle", null, k * .09));
+  vibre(20);
+  dire(["1re étoile !", "2e étoile !", "3 étoiles !"][i], "joie");
+}
+function motVolant(txt, x, y, f) {
+  const d = document.createElement("div"); d.className = "motvol"; d.textContent = txt; d.style.left = x + "px"; d.style.top = y + "px"; d.style.setProperty("--c", f.c1);
+  document.body.appendChild(d);
+  const b = $("trouves").getBoundingClientRect();
+  const anim = d.animate([
+    { transform: "translate(-50%,-50%) scale(.6)", opacity: 0 },
+    { transform: "translate(-50%,-110%) scale(1.15)", opacity: 1, offset: .25 },
+    { transform: "translate(-50%,-120%) scale(1)", opacity: 1, offset: .55 },
+    { transform: "translate(" + (b.left + 40 - x) + "px," + (b.top + b.height / 2 - y) + "px) scale(.45)", opacity: .1 }
+  ], { duration: calme ? 10 : 1000, easing: "cubic-bezier(.4,0,.2,1)" });
+  anim.onfinish = () => d.remove();
+}
+
+// ---------- sons doux ----------
+let AC = null, BRUIT = null;
+function audio() { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (!BRUIT) { BRUIT = AC.createBuffer(1, AC.sampleRate * .2, AC.sampleRate); const d = BRUIT.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; } return AC; }
+function note(f, d = .18, v = .06, type = "sine", f2, dl = 0) {
+  if (!son) return;
+  try {
+    const A = audio(), t = A.currentTime + dl, o = A.createOscillator(), g = A.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+    o.connect(g).connect(A.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+function pop(f = 1400, v = .12, dl = 0) {
+  if (!son) return;
+  try {
+    const A = audio(), t = A.currentTime + dl, s = A.createBufferSource(), bp = A.createBiquadFilter(), g = A.createGain();
+    s.buffer = BRUIT; bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = 2.5; g.gain.value = v;
+    s.connect(bp).connect(g).connect(A.destination); s.start(t); s.stop(t + .12);
+  } catch (e) {}
+}
+const sToc = () => { note(1100, .06, .04, "triangle"); pop(2200, .05); };
+const sNon = () => { note(392, .14, .04); note(330, .18, .035, "sine", null, .09); };
+const sVague = n => { const f = NOTES[Math.min(n, 6) - 1]; note(f, .35, .07); note(f * 1.5, .3, .03, "triangle", null, .06); note(f * 2, .4, .02, "sine", null, .12); };
+const sMonte = () => { note(147, .25, .05, "sine", 196); pop(300, .06); };
+const sPose = () => { note(659, .1, .05, "triangle", 440); pop(600, .08); };
+const sRecord = () => [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, .35, .06, "triangle", null, i * .11));
+const sBrille = () => [1568, 2093, 2637].forEach((f, i) => note(f, .25, .025, "sine", null, i * .05));
+const sGlace = () => { [2637, 3136].forEach((f, i) => note(f, .18, .03, "triangle", null, i * .04)); pop(4000, .06); };
+
+// ---------- résolution des mots ----------
+async function resoudre(echanges, cadeau) {
+  S.occupe = true;
+  let vague = 0;
+  while (true) {
+    const ms = mots();
+    if (!ms.length) break;
+    vague++; S.vague = vague; S.meilleure = Math.max(S.meilleure, vague);
+    const retire = new Set(), gardes = new Set(), compte = new Map(), neufs = [];
+    ms.forEach(m => m.ts.forEach(t => compte.set(t.id, (compte.get(t.id) || 0) + 1)));
+    let gain = 0;
+    for (const m of ms) {
+      const L = m.w.length, p = Math.round((PTS[Math.min(L, 8)] + m.ts.reduce((s, t) => s + (BONUS[t.ch] || 0), 0)) * MULT[Math.min(vague, 6)]);
+      gain += p; S.o.mots++; if (L > S.long.length) S.long = m.w;
+      m.cit = true;
+      m.ts.forEach(t => { if (!gardes.has(t.id)) retire.add(t.id); });
+      const a = pos(m.ts[0].id), z = pos(m.ts[m.ts.length - 1].id);
+      if (a && z) { const [x1, y1] = centre(a.c, a.r), [x2, y2] = centre(z.c, z.r); m.x = (x1 + x2) / 2; m.y = (y1 + y2) / 2; m.p = p; m.f = famDe(m.ts[0].ch); }
+      if (L >= 5 && !S.lv.infini) fragments(L >= 7 ? 3 : L === 6 ? 2 : 1, m);
+    }
+    for (const [, n] of compte) if (n > 1) gain += 100;
+    for (const m of ms) gain += 150 * mcCompte(m.w);
+    // pierres voisines d'une lettre qui éclate
+    for (const id of [...retire]) {
+      const p = pos(id); if (!p) continue;
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = cell(p.c + dc, p.r + dr); if (n && (n.ch === "#" || n.ch === "%")) retire.add(n.id); }
+    }
+    sVague(vague); vibre(vague >= 3 ? [15, 30, 15] : 12);
+    for (const id of retire) { const e = els.get(id); if (e) e.classList.add("mot"); }
+    for (const m of ms) { const a = pos(m.ts[0].id), z = pos(m.ts[m.ts.length - 1].id); if (a && z && !calme) { const [x1, y1] = centre(a.c, a.r), [x2, y2] = centre(z.c, z.r); parts.push({ k: "trait", x1, y1, x2, y2, vie: 1, dv: .028, c: famDe(m.ts[0].ch).c1 }); } }
+    await dort(calme ? 60 : 260);
+    let i = 0;
+    for (const id of retire) {
+      const e = els.get(id), p = pos(id); if (!e || !p) continue;
+      const t = S.grille[p.c][p.i], [x, y] = centre(p.c, p.r);
+      if (t.gel) { S.o.gel++; gain += 20; sGlace(); eclat(x, y, { c1: "#e6f8ff", c2: "#9fd8ff" }, 10, 1); }
+      if (t.ch === "#") { S.o.pierre++; gain += 30; eclat(x, y, PIERRE, 10, .9); pop(250, .12); }
+      if (t.ch === "%") { S.o.bombe++; gain += 100; eclat(x, y, { c1: "#d9d4e0", c2: "#6c6478" }, 14, 1); onde(x, y, "#fff", cs * 1.3); note(880, .12, .04, "triangle", 1320); dire("Bombe désamorcée ! +100", "joie"); }
+      e.classList.remove("mot"); e.classList.add("boum");
+      eclat(x, y, famDe(t.ch), vague >= 3 ? 16 : 11, 1 + Math.min(vague, 5) * .12);
+      pop(900 + Math.random() * 900, .1, i++ * .025);
+    }
+    for (const m of ms) if (m.x) { onde(m.x, m.y, m.f.c1, cs * 1.4); motVolant(m.w, m.x, m.y, m.f); ptsVolants(m.p, m.x, m.y, m.f); ajouteMot(m.w, m.f); }
+    for (const k of neufs) { const e = els.get(k.id); if (e) { e._ch = null; elDe(k); e.classList.remove("nait"); e.offsetWidth; e.classList.add("nait"); sBrille(); } }
+    S.score += gain; hud();
+    if (vague >= 3) secouer(vague >= 4);
+    if (vague >= 2) { annonce(MSG[Math.min(vague, 6)]); dire(null, vague >= 4 ? "wow" : "joie"); if (vague >= 5) pluie(70); }
+    else dire(cadeau ? "Mot cadeau !" : ms.length > 1 ? "Double !" : null, "joie");
+    if (neufs.length) dire("Un dictionnaire ! Touche-le pour voir tous les mots jouables.", "wow");
+    await dort(300);
+    for (const id of retire) { const e = els.get(id); if (e) { e.remove(); els.delete(id); } }
+    S.grille = S.grille.map(col => col.filter(t => !retire.has(t.id)));
+    peindre(); await dort(calme ? 120 : 300);
+    // de nouvelles lettres tombent d'en haut pour garder la grille pleine (niveaux)
+    if (remplir()) await dort(calme ? 120 : 380);
+    echanges = null; cadeau = false;
+  }
+  S.vague = 0; hud(); S.occupe = false; S.repos = 0; S.indice = false;
+  verifier();
+  if (!S.fin) { planter(); hud(); }
+  if (!S.fin && !coupsPossibles(1).length && S.grille.flat().length > 2) await melanger();
+}
+const nbBombes = () => S.grille.flat().filter(t => t.ch === "%").length;
+function bombe() { const t = tuile("%"); t.n = S.lv.bombes.n; return t; }
+const bombeOk = () => S.lv.bombes && nbBombes() < 2 && Math.random() < S.lv.bombes.p;
+async function tictac() {
+  if (S.fin || !nbBombes()) return;
+  const boum = [];
+  S.grille.flat().forEach(t => { if (t.ch === "%") { t.n--; if (t.n <= 0) boum.push(t); } });
+  peindre();
+  if (!boum.length) { if (S.grille.flat().some(t => t.ch === "%" && t.n === 2)) { note(220, .12, .05, "square"); dire("Attention, une bombe va exploser !", "peur"); } return; }
+  S.occupe = true;
+  for (const t of boum) {
+    const p = pos(t.id), [x, y] = centre(p.c, p.r), e = els.get(t.id);
+    onde(x, y, "#ff6b6b", cs * 2.6); onde(x, y, "#2b1442", cs * 1.6); eclat(x, y, { c1: "#ffb347", c2: "#3a3340" }, 24, 1.4); secouer(true); vibre([40, 30, 60]);
+    note(90, .5, .1, "sine", 45); pop(200, .2);
+    if (e) { e.classList.add("boum"); await dort(280); e.remove(); els.delete(t.id); }
+    S.grille[p.c].splice(p.i, 1);
+    if (S.lv.maree) { dire("Boum ! La bombe fait monter la grille.", "peur"); }
+    else {
+      const perte = Math.min(S.score, S.lv.bombes.perte || 300); S.score -= perte; hud();
+      ptsVolants("−" + perte, x, y, { c1: "#ff9a9a", c2: "#e0313a", c3: "#4a0a12" }); dire("Boum ! Tu perds " + perte + " points.", "peur");
+    }
+  }
+  peindre(); await dort(320);
+  if (S.lv.maree) { S.monte = 0; S.occupe = false; await monter(); return; }
+  remplir(); await dort(320); await resoudre(null, true);
+}
+function remplir() {
+  const base = S.lv.base || 0; if (!base) return false;
+  let ajout = false;
+  for (let c = 0; c < COLS; c++) {
+    let k = 0;
+    while (S.grille[c].length < Math.min(base, cap(c))) {
+      const t = bombeOk() ? bombe() : tuile(lettreSeule(c)); S.grille[c].push(t);
+      elDe(t, "translate(" + c * cs + "px," + (-(k + 1) * cs) + "px)"); k++; ajout = true;
+    }
+  }
+  if (ajout) peindre();
+  return ajout;
+}
+async function melanger(bonus) {
+  for (let n = 0; n < 40; n++) {
+    const ts = S.grille.flat().filter(t => !"#*%@".includes(t.ch) && !t.gel), ls = ts.map(t => t.ch).sort(() => Math.random() - .5);
+    ts.forEach((t, i) => t.ch = ls[i]);
+    if (!mots().length && coupsPossibles(1).length) break;
+  }
+  dire(bonus ? "Mélange !" : "Plus de coup possible : je mélange !", "wow"); note(660, .2, .05, "triangle", 990); els.forEach(e => e._ch = null); peindre();
+  els.forEach(e => { e.classList.remove("nait"); e.offsetWidth; e.classList.add("nait"); });
+}
+
+// ---------- bonus du joueur (comme les boosters d'un match-3) ----------
+function consomme(k) { S.boost[k]--; if (S.gratuit[k] > 0) S.gratuit[k]--; else { const sac = SACB(); sac[k] = Math.max(0, (sac[k] || 0) - 1); ecrit("cascade2-sac", sac); } }
+function majBoosts() {
+  document.querySelectorAll(".boost").forEach(b => { const n = S.boost[b.dataset.b]; b.querySelector("b").textContent = n; b.disabled = !n || S.fin; b.classList.toggle("vise", S.vise === b.dataset.b); });
+  plateau.classList.toggle("visee", !!S.vise);
+}
+$("boosts").addEventListener("click", async e => {
+  const b = e.target.closest(".boost"); if (!b || !S || S.fin || S.pause || S.occupe) return;
+  const k = b.dataset.b; if (!S.boost[k]) return;
+  nettoieIndice(); sToc();
+  if (k === "melange") { consomme("melange"); S.vise = null; majBoosts(); S.occupe = true; await melanger(true); S.occupe = false; return; }
+  if (k === "dico") { S.vise = null; majBoosts(); ouvrirDico(null, b); return; }
+  S.vise = S.vise === k ? null : k; majBoosts();
+  if (S.vise) dire("Touche la lettre à casser.", "joie");
+});
+async function utiliser(id) {
+  const k = S.vise, p = pos(id); if (!p) return;
+  const t = S.grille[p.c][p.i]; S.vise = null;
+  consomme(k); majBoosts(); S.occupe = true;
+  const [x, y] = centre(p.c, p.r), e = els.get(id);
+  if (k === "marteau") {
+    note(180, .25, .08, "sine", 90); pop(500, .15); secouer(true); onde(x, y, "#fff", cs * 1.6); vibre(30);
+    if (t.gel) S.o.gel++; if (t.ch === "#") S.o.pierre++;
+    eclat(x, y, famDe(t.ch), 20, 1.3);
+    if (e) { e.classList.add("boum"); await dort(300); e.remove(); els.delete(id); }
+    S.grille[p.c].splice(p.i, 1); peindre(); await dort(300); remplir(); await dort(300);
+  } else {
+    t.ch = "*"; t.k = "joker"; t.gel = 0; sBrille(); eclat(x, y, { c1: "#ffd23f", c2: "#ff86b3" }, 16, 1);
+    if (e) { e._ch = null; elDe(t); e.classList.remove("nait"); e.offsetWidth; e.classList.add("nait"); }
+    await dort(450);
+  }
+  hud(); await resoudre(null);
+}
+// ---------- le dictionnaire : montre tous les mots jouables à cet instant ----------
+function motsJouables() {
+  const vus = new Map(), g = S.grille;
+  for (let c = 0; c < COLS; c++) for (let i = 0; i < g[c].length; i++) {
+    const r = VALID[c][i];
+    for (const [dc, dr] of [[1, 0], [0, 1]]) {
+      const tb = cell(c + dc, r + dr), ta = g[c][i];
+      if (!bouge(tb) || !bouge(ta)) continue;
+      const a = { c, i }, b = { c: c + dc, i: rangDe(c + dc, r + dr) }; echange(a, b); const ms = mots(); echange(a, b);
+      for (const m of ms) if (!vus.has(m.w)) vus.set(m.w, { w: m.w, a: ta.id, b: tb.id, p: PTS[Math.min(m.w.length, 8)] + m.w.split("").reduce((s, ch) => s + (BONUS[ch] || 0), 0) });
+    }
+  }
+  return [...vus.values()].sort((x, y) => y.w.length - x.w.length || y.p - x.p);
+}
+async function ouvrirDico(id, depuis) {
+  if (!S || S.fin || S.occupe) return;
+  S.occupe = true; S.sel = null; nettoieIndice(); peindre();
+  let x = innerWidth / 2, y = innerHeight / 2;
+  if (id) {
+    const p = pos(id); [x, y] = centre(p.c, p.r); const e = els.get(id);
+    sBrille(); eclat(x, y, { c1: "#fff3a8", c2: "#ffd23f" }, 22, 1.2); onde(x, y, "#ffd23f", cs * 1.8);
+    if (e) { e.classList.add("ouvre"); await dort(380); e.remove(); els.delete(id); }
+    S.grille[p.c].splice(p.i, 1); peindre(); await dort(200);
+    if (remplir()) await dort(360);
+    await resoudre(null); if (S.fin) return; S.occupe = true;
+  } else if (depuis) { const r = depuis.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; sBrille(); }
+  const reste = S.mc && !S.mc.trouve ? [S.lv.mot] : [];
+  const cible = w => reste.some(c => w === c || w.includes(c));
+  const l = motsJouables().filter(m => !cible(m.w));
+  const meilleur = [...l].sort((x, y) => y.p - x.p)[0], long = [...l].sort((x, y) => y.w.length - x.w.length || y.p - x.p)[0];
+  $("dicoNb").textContent = "Choisis une aide";
+  const choix = [
+    meilleur && { k: "pts", ico: '<i class="piece"></i>', t: "Le plus de points", d: "Un mot à " + meilleur.p + " points", m: meilleur },
+    long && long !== meilleur && { k: "long", ico: "↔", t: "Le mot le plus long", d: long.w.length + " lettres", m: long },
+    reste.length && { k: "cit", ico: LIVRE_SVG, t: "Un indice sur le mot caché", d: S.mc.connu ? "La zone où le former" : "Une lettre dévoilée et la zone où chercher" }
+  ].filter(Boolean);
+  const box = $("dicoListe");
+  box.innerHTML = '<div class="choix">' + choix.map((c, k) => '<button class="choixB" data-k="' + c.k + '" style="animation-delay:' + (.35 + k * .08) + 's"><em>' + c.ico + "</em><span><b>" + c.t + "</b><small>" + c.d + "</small></span></button>").join("") + "</div>";
+  box.onclick = async ev => {
+    const bt = ev.target.closest(".choixB"); if (!bt) return;
+    const c = choix.find(x => x.k === bt.dataset.k);
+    if (!id) consomme("dico"); majBoosts(); fermerDico(); S.occupe = false;
+    if (c.k === "cit") return indiceMot();
+    // on montre l'échange, le joueur le fait lui-même
+    nettoieIndice(); S.indice = true; [c.m.a, c.m.b].forEach(x => { const e = els.get(x); if (e) e.classList.add("indice"); });
+    dire(c.k === "pts" ? "Échange les deux lettres qui brillent : " + c.m.p + " points !" : "Échange les deux lettres qui brillent pour un mot de " + c.m.w.length + " lettres !", "joie");
+  };
+  const v = $("vDico"); v.style.setProperty("--ox", x + "px"); v.style.setProperty("--oy", y + "px"); v.hidden = false; S.pause = true;
+  $("dicoFermer").onclick = () => { fermerDico(); S.occupe = false; };
+}
+function indiceMot() {
+  const w = S.lv.mot; if (!S.mc.connu) { S.mc.revele = Math.min(w.length - 1, (S.mc.revele || 0) + 1); mcAffiche(); }
+  planter(true);
+  const m = motsJouables().find(x => x.w === w || x.w.includes(w));
+  if (m) {
+    const p = pos(m.a), autour = [];
+    for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) { const t = cell(p.c + dc, p.r + dr); if (t) autour.push(t.id); }
+    autour.forEach(x => { const e = els.get(x); if (e) e.classList.add("zone"); });
+    setTimeout(() => autour.forEach(x => { const e = els.get(x); if (e) e.classList.remove("zone"); }), 7000);
+  }
+  dire(S.mc.connu ? "Le mot caché se forme dans la zone qui brille !" : "Une lettre du mot caché est dévoilée. Cherche dans la zone qui brille !", "wow");
+}
+function fermerDico() { $("vDico").hidden = true; S.pause = false; }
+function majFrag() {
+  const b = document.querySelector('.boost[data-b="dico"]'); if (!b) return;
+  let f = b.querySelector(".frag"); if (!f) { f = document.createElement("span"); f.className = "frag"; b.appendChild(f); }
+  f.innerHTML = [0, 1, 2].map(i => "<i" + (i < (S.frag || 0) ? ' class="on"' : "") + "></i>").join("");
+}
+function fragments(n, m) {
+  S.frag = (S.frag || 0) + n; let gagne = false;
+  while (S.frag >= 3) { S.frag -= 3; S.boost.dico++; S.gratuit.dico++; gagne = true; }
+  majFrag();
+  const b = document.querySelector('.boost[data-b="dico"]'), r = b.getBoundingClientRect();
+  if (m && m.x) { const d = document.createElement("div"); d.className = "fragvol"; d.textContent = "✦"; d.style.left = m.x + "px"; d.style.top = m.y + "px"; document.body.appendChild(d);
+    d.animate([{ transform: "translate(-50%,-50%) scale(.5)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.4)", opacity: 1, offset: .25 }, { transform: "translate(" + (r.left + r.width / 2 - m.x) + "px," + (r.top + r.height / 2 - m.y) + "px) scale(.7)", opacity: .9 }], { duration: calme ? 10 : 900, easing: "cubic-bezier(.4,0,.2,1)" }).onfinish = () => { d.remove(); b.classList.remove("recu"); b.offsetWidth; b.classList.add("recu"); }; }
+  if (gagne) { majBoosts(); dire("Une loupe ! Garde-la pour un moment difficile.", "wow"); sBrille(); }
+  else dire("Fragment de loupe " + S.frag + "/3", "joie");
+}
+function vibre(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+// ---------- main qui montre le premier coup (niveau 1) ----------
+let mainAnim = null;
+function montrerMain(ids) {
+  cacherMain(); const a = pos(ids[0]), b = pos(ids[1]); if (!a || !b) return;
+  const m = document.createElement("div"); m.className = "main"; m.id = "main";
+  m.innerHTML = '<svg viewBox="0 0 48 48"><path d="M18 44c-4-3-9-9-11-13-1-2 1-4 3-3l5 4V8a3 3 0 0 1 6 0v12l1-1a3 3 0 0 1 5 1 3 3 0 0 1 5 1 3 3 0 0 1 5 2v9c0 5-2 9-4 12z" fill="#fff" stroke="#3a1650" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+  plateau.appendChild(m);
+  const p = (q) => "translate(" + (q.c * cs + cs * .35) + "px," + ((HV - 1 - q.r) * cs + cs * .4) + "px)";
+  mainAnim = m.animate([{ transform: p(a) + " scale(1)", opacity: 0 }, { transform: p(a) + " scale(.9)", opacity: 1, offset: .2 }, { transform: p(b) + " scale(.9)", opacity: 1, offset: .65 }, { transform: p(b) + " scale(1)", opacity: 0 }], { duration: 1600, iterations: Infinity, easing: "ease-in-out" });
+}
+function cacherMain() { const m = $("main"); if (m) m.remove(); mainAnim = null; }
+
+// ---------- actions du joueur ----------
+async function tenter(idA, idB) {
+  const a = pos(idA), b = pos(idB);
+  if (!a || !b || Math.abs(a.c - b.c) + Math.abs(a.r - b.r) !== 1) return;
+  const ta = S.grille[a.c][a.i], tb = S.grille[b.c][b.i];
+  if (!bouge(ta) || !bouge(tb)) {
+    sNon(); dire(ta.gel || tb.gel ? "Une lettre gelée ne bouge pas." : "Une pierre ne bouge pas.", "peur");
+    [idA, idB].forEach(id => { const e = els.get(id); if (e) { e.classList.remove("non"); e.offsetWidth; e.classList.add("non"); } });
+    return;
+  }
+  S.occupe = true; S.sel = null; S.coups++; nettoieIndice(); cacherMain(); sToc();
+  echange(a, b); peindre(); await dort(230);
+  if (!mots().length) {
+    echange(a, b); peindre(); sNon();
+    [idA, idB].forEach(id => { const e = els.get(id); if (e) { e.classList.remove("non"); e.offsetWidth; e.classList.add("non"); } });
+    await dort(260); S.occupe = false; return;
+  }
+  S.sec = (S.sec || 0) + 1;
+  if (S.lv.coups) { S.coupsRest--; if (S.coupsRest === 5) dire("Plus que 5 coups !", "joie"); else if (S.coupsRest === 3) dire("Plus que 3 coups… concentre-toi !", "peur"); else if (S.coupsRest === 1) { dire("Dernier coup !", "peur"); annonce("Dernière chance !"); } }
+  await resoudre([idA, idB]);
+  if (!S.fin) await tictac();
+}
+function nettoieIndice() { S.repos = 0; S.indice = false; els.forEach(e => e.classList.remove("indice")); }
+let appui = null;
+plateau.addEventListener("pointerdown", e => {
+  if (!S || S.fin || S.pause || S.occupe) return;
+  const t = e.target.closest(".t"); if (!t) return;
+  appui = { id: +t.dataset.id, x: e.clientX, y: e.clientY, fait: !!S.vise && false };
+  plateau.setPointerCapture(e.pointerId);
+});
+plateau.addEventListener("pointermove", e => {
+  if (!appui || appui.fait || S.vise) return;
+  const dx = e.clientX - appui.x, dy = e.clientY - appui.y, el = els.get(appui.id), p0 = pos(appui.id);
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < cs * .35) {
+    if (el && p0 && Math.max(Math.abs(dx), Math.abs(dy)) > 4) { const h = Math.abs(dx) > Math.abs(dy), k = .45; el.classList.add("tire"); el.style.transform = xy(p0.c, p0.r) + " translate(" + (h ? dx * k : 0) + "px," + (h ? 0 : dy * k) + "px)"; }
+    return;
+  }
+  if (el) el.classList.remove("tire");
+  appui.fait = true; const p = pos(appui.id); if (!p) return;
+  const q = Math.abs(dx) > Math.abs(dy) ? { c: p.c + Math.sign(dx), r: p.r } : { c: p.c, r: p.r - Math.sign(dy) };
+  const n = cell(q.c, q.r);
+  if (n) tenter(appui.id, n.id);
+});
+plateau.addEventListener("pointerup", () => {
+  if (!appui) return; const a = appui; appui = null;
+  const el = els.get(a.id); if (el && el.classList.contains("tire")) { el.classList.remove("tire"); const p = pos(a.id); if (p) el.style.transform = xy(p.c, p.r); }
+  if (a.fait || S.occupe) return;
+  nettoieIndice();
+  if (S.vise) { utiliser(a.id); return; }
+  { const p = pos(a.id); if (p && S.grille[p.c][p.i].ch === "@") { ouvrirDico(a.id); return; } }
+  if (S.sel && S.sel !== a.id) {
+    const p = pos(S.sel), q = pos(a.id);
+    if (p && q && Math.abs(p.c - q.c) + Math.abs(p.r - q.r) === 1) { tenter(S.sel, a.id); return; }
+  }
+  S.sel = S.sel === a.id ? null : a.id; sToc(); peindre();
+  if (S.sel) { const q = pos(S.sel); if (q) { const [x, y] = centre(q.c, q.r); popRegarde(x, y); } } else $("yeux").style.transform = "";
+});
+
+// ---------- la lettre dorée qui tombe ----------
+function peindreBonus() {
+  let e = rail.querySelector(".t");
+  if (!S || !S.bonus) { if (e) e.remove(); rail.classList.remove("actif"); return; }
+  rail.classList.add("actif");
+  if (!e) { e = document.createElement("div"); e.className = "t nait"; e.innerHTML = "<span></span>"; rail.appendChild(e); }
+  const t = { ch: S.bonus.ch }; habille(e.firstChild, t);
+  e.classList.toggle("dico", t.ch === "@"); e.classList.toggle("dore", t.ch !== "@");
+  if (t.ch !== "@") { e.firstChild.style.setProperty("--c1", "#ffe27a"); e.firstChild.style.setProperty("--c2", "#f0a000"); e.firstChild.style.setProperty("--c3", "#8a4f00"); }
+  e.style.transform = "translate(" + S.bonus.c * cs + "px,0)";
+}
+function nouveauBonus() {
+  const ch = Math.random() < 0 ? "@" : "EAISRNTOLU"[Math.floor(Math.random() * 10)];
+  S.bonus = { ch, c: 3, t: 0 }; peindreBonus(); sBrille();
+  dire(ch === "@" ? "Un dictionnaire tombe ! Touche une colonne." : "Une lettre dorée ! Touche une colonne.", "joie");
+}
+async function poser(c) {
+  if (!S.bonus || S.occupe) return;
+  const libres = [...Array(COLS).keys()].filter(x => S.grille[x].length < cap(x));
+  if (!libres.length) { S.bonus = null; peindreBonus(); return; }
+  if (!libres.includes(c)) c = libres.sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0];
+  const t = tuile(S.bonus.ch); if (t.ch === "@") t.k = "dico";
+  S.bonus = null; peindreBonus(); S.occupe = true; nettoieIndice();
+  S.grille[c].push(t); const e = elDe(t, "translate(" + c * cs + "px," + (-cs) + "px)"); e._r = ROWS; peindre(); sPose();
+  const b = plateau.getBoundingClientRect(), x = b.left + (c + .5) * cs, y1 = b.top, y2 = b.top + (HV - .5 - VALID[c][S.grille[c].length - 1]) * cs;
+  for (let k = 0; k < 10; k++) setTimeout(() => traine(x, y1 + (y2 - y1) * k / 10), k * 22);
+  await dort(340); await resoudre(null, true);
+}
+rail.addEventListener("click", e => {
+  const f = e.target.closest(".fente"); if (!f || !S || !S.bonus) return;
+  const c = +f.dataset.c; S.bonus.c = c; peindreBonus(); poser(c);
+});
+
+// ---------- la marée ----------
+const intervalle = () => { const [a, b] = S.lv.maree; return Math.max(b, a - (a - b) * S.t / 240); };
+async function monter() {
+  if (S.grille.some((col, c) => cap(c) && col.length >= cap(c))) return perdre("Débordement !", "Les lettres ont atteint le haut.");
+  S.occupe = true; S.sel = null; nettoieIndice();
+  S.suite.forEach((t, c) => { if (cap(c)) S.grille[c].unshift(t); });
+  S.suite = ligne(); if (S.lv.bombes && nbBombes() < 2 && Math.random() < S.lv.bombes.p * 6) { const k = Math.floor(Math.random() * COLS); S.suite[k] = bombe(); }
+  peindre(true); sMonte(); secouer(false);
+  await dort(320); await resoudre(null, true);
+  if (S.grille.some((col, c) => cap(c) && col.length >= cap(c) - 1)) dire("Attention, ça déborde !", "peur");
+}
+let avant = 0, tReflet = 0, tHud = 0;
+function boucle(now) {
+  const dt = Math.min(.1, (now - (avant || now)) / 1000); avant = now;
+  if (S && !S.fin && !S.pause && S.parti) {
+    if (!S.occupe) {
+      S.t += dt; S.repos += dt;
+      if (S.lv.maree) S.monte += dt;
+      if (S.bonus) { S.bonus.t += dt; if (S.bonus.t > 8) poser(S.bonus.c); }
+      else if (S.lv.maree && (S.bonusT += dt) >= 24) { S.bonusT = 0; nouveauBonus(); }
+      if (S.lv.maree && S.monte >= intervalle()) { S.monte = 0; monter(); }
+      if (S.repos > 9 && !S.indice) { const c = coupsPossibles(1)[0]; S.indice = true; if (c) c.forEach(id => { const e = els.get(id); if (e) e.classList.add("indice"); }); }
+      if (!S.lv.coups && S.lv.bombes && (S.tic = (S.tic || 0) + dt) >= 4) { S.tic = 0; tictac(); }
+      if ((S.lv.temps || S.lv.but === "survie") && (tHud -= dt) <= 0) { tHud = .25; hud(); verifier(); }
+    }
+    if (S.lv.maree) { const k = S.monte / intervalle(); $("jauge").style.width = Math.min(100, 100 * k) + "%"; $("jaugeBox").classList.toggle("vite", k > .8); }
+    if (!calme && (tReflet -= dt) <= 0) { tReflet = .35; const l = [...els.values()]; const e = l[Math.floor(Math.random() * l.length)]; if (e) { const k = Math.random() < .35 ? "jelly" : "reflet"; e.classList.remove("reflet", "jelly"); e.offsetWidth; e.classList.add(k); } }
+    if (S.bonus && Math.random() < .3) { const r = rail.getBoundingClientRect(); traine(r.left + (S.bonus.c + .5) * cs, r.top + cs * .2); }
+  }
+  dessiner();
+  requestAnimationFrame(boucle);
+}
+
+// ---------- partie ----------
+for (const n of "abcdefghijklmnopqrstuvwxyz".split("").concat(["bombe", "dictionnaire", "pierre", "glace_v", "glace_c", "glace_r"])) { const im = new Image(); im.src = TUILE(n); }
+(() => { const d = $("decor"); for (let i = 0; i < 14; i++) { const l = document.createElement("i"); l.style.left = (5 + Math.random() * 90) + "%"; l.style.top = (30 + Math.random() * 65) + "%"; l.style.setProperty("--dx", (Math.random() * 60 - 30) + "px"); l.style.animationDelay = (-Math.random() * 7) + "s"; l.style.animationDuration = (6 + Math.random() * 5) + "s"; d.appendChild(l); } })();
+function demarrer(n) {
+  $("sEt").innerHTML = "";
+  els.forEach(e => e.remove()); els.clear(); affiche = 0; parts = [];
+  const lv = n ? Object.assign({}, NIVEAUX[n - 1], { num: n }) : Object.assign({}, INFINI, { num: 0 });
+  lv.base = lv.maree ? 0 : 99;   // sans marée, la grille reste pleine : les lettres retombent d'en haut comme dans un match-3
+  const h = lv.forme ? lv.forme.length : lv.maree ? ROWS : 8;
+  HV = h; MAREE = !!lv.maree;
+  VALID = Array.from({ length: COLS }, (_, c) => [...Array(ROWS).keys()].filter(r => r < h && (!lv.forme || lv.forme[h - 1 - r][c] === ".")));
+  S = { lv, grille: [], suite: [], score: 0, vague: 0, meilleure: 1, long: "", sel: null, occupe: true, pause: false, fin: false, parti: false, t: 0, monte: 0, repos: 0, indice: false, bonus: null, bonusT: 0, coups: 0, coupsRest: lv.coups || 0, o: { mots: 0, gel: 0, pierre: 0, bombe: 0 }, boost: { marteau: n === 1 ? 0 : 1, dico: n === 1 ? 0 : 1, melange: 1 }, vise: null };
+  S.gratuit = Object.assign({}, S.boost); { const sac = SACB(); for (const k in S.boost) S.boost[k] += sac[k] || 0; }
+  const lignes = lv.maree ? 5 : 99;
+  for (let essai = 0; essai < 300; essai++) {
+    S.grille = Array.from({ length: COLS }, () => []);
+    for (let r = 0; r < ROWS; r++) ligne().forEach((t, c) => { if (S.grille[c].length < Math.min(lignes, cap(c))) S.grille[c].push(t); });
+    const tous = S.grille.flat().sort(() => Math.random() - .5);
+    for (let i = 0; i < (lv.pierre || 0); i++) tous[i].ch = "#";
+    for (let i = lv.pierre || 0; i < (lv.pierre || 0) + (lv.gel || 0); i++) tous[i].gel = 1;
+    if (lv.bombes) for (let i = 0, j = (lv.pierre || 0) + (lv.gel || 0); i < lv.bombes.debut; i++, j++) { tous[j].ch = "%"; tous[j].n = lv.bombes.n + i * 2; }
+    // réparation : on change une lettre des mots déjà formés jusqu'à une grille calme
+    for (let k = 0; k < 400 && mots().length; k++) { const m = mots()[0], t = m.ts.find(x => !"#%@".includes(x.ch) && !x.gel) || m.ts[0]; if (!"#%@".includes(t.ch)) t.ch = lettre(); }
+    if (!mots().length && coupsPossibles(4).length >= 4) break;
+  }
+  $("basSuite").style.display = $("jaugeBox").style.display = lv.maree ? "" : "none";
+  S.suite = ligne(); taille(true);
+  $("nomNiv").textContent = n ? "Niveau " + n : "Marée infinie";
+  S.mc = n ? { trouve: false, revele: 0, connu: !!DICO[lv.mot] } : null; S.nouveau = false; S.verrouDit = false; S.piecesGagnees = 0;
+  document.querySelector(".ligne2").classList.toggle("cit", !!S.mc); $("citBox").hidden = !S.mc; $("trouves").hidden = !!S.mc;
+  S.sec = 0; S.frag = 0; majFrag();
+  if (S.mc) { mcAffiche(); if (n <= 3) planter(true); }
+  taille(true);
+  $("trouves").innerHTML = '<span class="vide regle">Mots de <b>3 lettres et +</b>, lus <b>→</b> ou <b>↓</b></span>';
+  peindreBonus(); peindre(false, true); hud();
+  plateau.classList.remove("entre"); plateau.offsetWidth; plateau.classList.add("entre");
+  for (let k = 0; k < 7; k++) pop(500 + k * 120, .05, .2 + k * .07);
+  setTimeout(() => {
+    S.occupe = false; S.parti = true;
+    const c = coupsPossibles(1)[0];
+    if (c && !S.coups) { S.indice = true; c.forEach(id => { const e = els.get(id); if (e) e.classList.add("indice"); }); if (n === 1) montrerMain(c); }
+  }, 900);
+  majBoosts();
+  dire(!n ? "Échange deux lettres pour former un mot !" : lv.diff === "S" ? "Niveau super difficile : courage !" : lv.diff === "D" ? "Niveau difficile : bonne chance !" : S.mc.connu ? "Retrouve « " + lv.motAff + " » pour viser ★★★ !" : n === 1 ? "Échange deux lettres pour former un mot !" : "Des points… et le mot caché pour ★★★ !", "joie");
+}
+function verifier() {
+  if (!S || S.fin || S.lv.infini) return;
+  const lv = S.lv, f = x => x.toLocaleString("fr-FR");
+  if (lv.but === "survie") { if (S.t >= lv.n) gagner(); return; }
+  // niveau parfait : 3e jalon et mot caché trouvé, la partie s'arrête et les coups restants rapportent
+  if (S.mc && S.mc.trouve && S.score >= lv.e[1]) return gagner(true);
+  const fini = (lv.coups && S.coupsRest <= 0) || (lv.temps && S.t >= lv.temps);
+  if (!fini) return;
+  if (S.score >= lv.obj) return gagner(false);
+  const pts = lv.obj - S.score;
+  perdre(lv.coups ? "Plus de coups !" : "Temps écoulé !", "Il te manquait " + (pts <= lv.obj * .15 ? "seulement " : "") + f(pts) + " points pour la 1re étoile.");
+}
+async function gagner(parfait) {
+  S.fin = true; S.bonus = null; peindreBonus(); await dort(calme ? 0 : 750);
+  dire(parfait ? "Niveau parfait !" : "Niveau réussi !", "wow"); annonce(parfait ? "Niveau parfait !" : "Délice de lettres !"); sRecord(); pluie(90);
+  // niveau parfait : les coups restants se transforment en points, une pastille après l'autre
+  const reste = !parfait ? 0 : S.lv.coups ? S.coupsRest : S.lv.temps ? Math.floor((S.lv.temps - S.t) / 5) : 0;
+  await dort(900);
+  const l = [...els.values()];
+  for (let i = 0; i < reste && l.length; i++) {
+    const e = l[Math.floor(Math.random() * l.length)], r = e.getBoundingClientRect();
+    eclat(r.left + r.width / 2, r.top + r.height / 2, { c1: "#ffd23f", c2: "#ff86b3" }, 12, 1.1); note(NOTES[i % 6] * 2, .15, .03, "triangle");
+    S.score += 100; if (S.lv.coups) S.coupsRest--; hud(); await dort(calme ? 20 : 140);
+  }
+  const lv = S.lv, et = S.mc && S.mc.trouve && S.score >= lv.e[1] ? 3 : S.score >= lv.e[0] ? 2 : 1;
+  const v = document.createElement("div"); v.className = "bravo"; v.innerHTML = "<b>" + ["Bien joué !", "Génial !", "Divin !"][et - 1] + "</b>"; document.body.appendChild(v);
+  pluie(120); sRecord(); await dort(calme ? 300 : 1700); v.remove();
+  S.etAvant = PROG[lv.num] || 0; PROG[lv.num] = Math.max(PROG[lv.num] || 0, et); ecrit("cascade2-niveaux", PROG);
+  S.piecesGagnees = (S.nouveau ? 2 : 0) + (et === 3 && S.etAvant < 3 ? 1 : 0); if (et === 3 && S.etAvant < 3) gagnePieces(1);
+  let msg = "Niveau " + lv.num + " réussi" + (parfait ? " en " + S.coups + " coups." : ".");
+  if (et < 3) msg += S.score >= lv.e[1] ? " La 3e étoile demande le mot caché." : " Encore " + (lv.e[et - 1] - S.score).toLocaleString("fr-FR") + " points pour " + "★".repeat(et + 1) + ".";
+  finCarte(true, parfait ? "Parfait !" : "Bravo !", msg, et);
+}
+async function perdre(titre, msg) {
+  if (S.fin) return;
+  S.fin = true; S.bonus = null; peindreBonus();
+  dire(S.lv.infini ? "Oh non, ça a débordé…" : "Presque ! On recommence ?", "triste"); secouer(true); note(330, .5, .05, "sine", 165);
+  const b = plateau.getBoundingClientRect();
+  [...els.values()].forEach((e, i) => {
+    const x = parseFloat(e.style.transform.split("(")[1]) || 0;
+    setTimeout(() => { e.style.transition = "transform .7s cubic-bezier(.5,0,.8,.4),opacity .7s"; e.style.transform = "translate(" + (x + (Math.random() - .5) * 80) + "px," + (b.height + cs) + "px) rotate(" + (Math.random() * 120 - 60) + "deg)"; e.style.opacity = 0; }, i * 12);
+  });
+  await dort(1000);
+  if (S.lv.infini) {
+    const rec = lit("cascade-record", 0), nouveau = S.score > rec; if (nouveau) { ecrit("cascade-record", S.score); sRecord(); pluie(120); }
+    finCarte(false, nouveau ? "Record !" : titre, nouveau ? "Tu as battu ton record. Bravo !" : S.o.mots + " mots éclatés.", 0);
+  } else { S.piecesGagnees = S.nouveau ? 2 : 0; finCarte(false, titre, msg, 0); }
+}
+function finCarte(ok, titre, msg, et) {
+  cacherMain(); majBoosts();
+  if (S.piecesGagnees) msg += " +" + S.piecesGagnees + (S.piecesGagnees > 1 ? " pièces" : " pièce") + " pour la boutique.";
+  $("finTitre").textContent = titre; $("finMsg").textContent = msg;
+  // le mot caché : nouveau dans le dictionnaire, retrouvé, ou encore à découvrir
+  const fm = $("finAuteur"), lv = S.lv; fm.hidden = !S.mc;
+  if (S.mc) fm.innerHTML = S.mc.trouve
+    ? '<div class="finMot' + (S.nouveau ? " neuf" : "") + '">' + (S.nouveau ? '<span class="ruban">Nouveau mot</span>' : "") + LIVRE_SVG + "<b>" + lv.motAff + "</b><small>" + lv.def + "</small><em>" + (S.nouveau ? "Ajouté à ton dictionnaire · " : "Dans ton dictionnaire · ") + nbMots() + " / " + NIVEAUX.length + " mots</em></div>"
+    : '<div class="finMot cache">' + LIVRE_SVG + "<b>" + "? ".repeat(lv.mot.length).trim() + "</b><small>Le mot caché t'attend : rejoue pour le trouver.</small></div>";
+  $("finEtoiles").innerHTML = S.lv.infini ? "" : [1, 2, 3].map(i => ETOILE.replace("<svg", '<svg class="' + (i <= et ? "on" : "") + '" style="animation-delay:' + (i * .25) + 's"')).join("");
+  const rec = S.lv.infini ? lit("cascade-record", 0) : Math.max(lit("cascade2-rec-" + S.lv.num, 0), S.score);
+  if (!S.lv.infini) ecrit("cascade2-rec-" + S.lv.num, rec);
+  $("fScore").textContent = S.score.toLocaleString("fr-FR"); $("fRecord").textContent = rec.toLocaleString("fr-FR");
+  $("fCascade").textContent = S.coups; $("fMot").textContent = S.long || "—";
+  const n1 = S.lv.num + 1, suiv = ok && S.lv.num && n1 <= NIVEAUX.length;
+  $("bSuite").hidden = !(suiv && ouvert(n1));
+  $("finVerrou").hidden = !(suiv && !ouvert(n1));
+  if (suiv && !ouvert(n1)) $("finVerrou").innerHTML = VERROU + "<span>Niveau " + n1 + " : il faut <b>★ " + SEUIL(n1) + "</b>, tu en as <b>" + totalEt() + "</b>. Rejoue des niveaux pour gagner des étoiles.</span>";
+  $("bLivreFin").hidden = S.lv.infini;
+  $("vFin").hidden = false;
+  if (ok) [1, 2, 3].forEach(i => { if (i <= et) setTimeout(() => note(NOTES[i + 1], .3, .06, "triangle"), 250 * i + 200); });
+}
+// ---------- Mon dictionnaire : un livre, une page par mot, onglets de A à Z ----------
+let LIV = { pages: [], i: 0 };
+function pagesLivre() {
+  const trouves = NIVEAUX.filter(lv => DICO[lv.mot]).sort((a, b) => a.mot.localeCompare(b.mot));
+  const manquent = NIVEAUX.filter(lv => !DICO[lv.mot]);
+  return trouves.concat(manquent);
+}
+function ouvrirLivre(mot) {
+  LIV.pages = pagesLivre(); LIV.i = Math.max(0, LIV.pages.findIndex(lv => lv.mot === mot));
+  const n = nbMots(), T = NIVEAUX.length;
+  $("ldCompte").textContent = n + " / " + T + " mots"; $("ldBarre").style.width = (n / T * 100) + "%";
+  const lettres = new Set(LIV.pages.filter(lv => DICO[lv.mot]).map(lv => lv.mot[0]));
+  $("ldOnglets").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(l => '<button data-l="' + l + '"' + (lettres.has(l) ? "" : " disabled") + ">" + l + "</button>").join("") + '<button data-l="?" class="ldQ"' + (n < T ? "" : " disabled") + ' aria-label="Mots à découvrir">?</button>';
+  pageLivre(0); $("vLivre").hidden = false; sBrille();
+}
+function pageLivre(dir) {
+  const P = LIV.pages, lv = P[LIV.i], ok = !!DICO[lv.mot], e = DICO[lv.mot];
+  const pg = $("ldPage");
+  pg.innerHTML = '<div class="ldMot' + (ok ? "" : " vide") + '"><small>Chapitre ' + lv.chap + " · " + CHAPITRES[lv.chap - 1] + "</small>" +
+    (ok ? "<h3>" + lv.motAff + "</h3><p>" + lv.def + "</p><em>Trouvé au niveau " + e.n + " · le " + e.d + "</em>"
+        : '<h3 class="trous">' + "<i></i>".repeat(lv.mot.length) + "</h3><p>Mot caché du niveau " + lv.num + "</p><em>" + lv.mot.length + " lettres · à découvrir</em>") + "</div>";
+  pg.classList.remove("tourneG", "tourneD"); pg.offsetWidth; if (dir) pg.classList.add(dir > 0 ? "tourneG" : "tourneD");
+  $("ldNum").textContent = (LIV.i + 1) + " / " + P.length;
+  $("ldPrec").disabled = LIV.i === 0; $("ldSuiv").disabled = LIV.i === P.length - 1;
+  const l = ok ? lv.mot[0] : "?";
+  $("ldOnglets").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+}
+const tourne = d => { const j = LIV.i + d; if (j < 0 || j >= LIV.pages.length) return; LIV.i = j; sToc(); pageLivre(d); };
+$("ldPrec").addEventListener("click", () => tourne(-1));
+$("ldSuiv").addEventListener("click", () => tourne(1));
+$("ldOnglets").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  const l = b.dataset.l, j = LIV.pages.findIndex(lv => l === "?" ? !DICO[lv.mot] : DICO[lv.mot] && lv.mot[0] === l);
+  if (j >= 0) { const d = j > LIV.i ? 1 : -1; LIV.i = j; sToc(); pageLivre(d); }
+});
+{ let x0 = null; const pg = $("ldPage");
+  pg.addEventListener("pointerdown", e => x0 = e.clientX);
+  pg.addEventListener("pointerup", e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) tourne(e.clientX < x0 ? 1 : -1); x0 = null; }); }
+addEventListener("keydown", e => { if ($("vLivre").hidden) return; if (e.key === "ArrowRight") tourne(1); else if (e.key === "ArrowLeft") tourne(-1); else if (e.key === "Escape") $("vLivre").hidden = true; });
+$("ldFermer").addEventListener("click", () => { $("vLivre").hidden = true; });
+$("bLivre").addEventListener("click", () => { sToc(); ouvrirLivre(); });
+$("bLivreFin").addEventListener("click", () => { ouvrirLivre(S && S.mc && S.mc.trouve ? S.lv.mot : undefined); });
+$("bSuite").addEventListener("click", () => { $("vFin").hidden = true; intro(S.lv.num + 1); });
+$("bRejouer").addEventListener("click", () => { $("vFin").hidden = true; if (S.lv.infini) demarrer(0); else intro(S.lv.num); });
+$("bCarte").addEventListener("click", () => { $("vFin").hidden = true; $("vCarte").hidden = false; carte(); });
+$("bPause").addEventListener("click", () => { if (!S || S.fin) return; S.pause = true; $("vPause").hidden = false; });
+$("bReprendre").addEventListener("click", () => { S.pause = false; $("vPause").hidden = true; });
+$("bRegler").addEventListener("click", ouvrirReglages);
+$("bQuitter").addEventListener("click", () => { $("vPause").hidden = true; S.fin = true; $("vCarte").hidden = false; carte(); });
+const majSon = () => { $("bSon").textContent = son ? "Son : activé" : "Son : coupé"; };
+$("bSon").addEventListener("click", () => { son = !son; ecrit("cascade-son", son); majSon(); });
+addEventListener("resize", () => { taille(); route(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && S && !S.fin && S.parti) { S.pause = true; $("vPause").hidden = false; } });
+
+$("bLivre").querySelector(".ico").innerHTML = LIVRE_SVG; $("bMaison").hidden = !FICH;
+majSon(); taille(); carte(); requestAnimationFrame(boucle);
+fetch(FICH ? FICH.mots : "mots.json").then(r => r.json()).then(d => {
+  // mots rangés par longueur et collés bout à bout : { "3": "ACEADOAGE…", "4": "…" }
+  DICT = new Set(); for (const L in d) { const s = d[L], n = +L; for (let i = 0; i < s.length; i += n) DICT.add(s.substr(i, n)); }
+  $("chargement").textContent = DICT.size.toLocaleString("fr-FR") + " mots dans le dictionnaire, verbes conjugués compris.";
+  $("bInfini").disabled = false;
+}).catch(() => { $("chargement").textContent = "Dictionnaire introuvable : recharge la page."; });
+}
+</script>
+</body>
+</html>

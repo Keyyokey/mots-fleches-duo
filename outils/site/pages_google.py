@@ -105,7 +105,7 @@ PAGES = [
     {
         "slug": "jeux-de-mots-gratuits", "jeu": "", "img": "pop", "court": "Jeux de mots",
         "title": "Jeux de mots gratuits en ligne, seul ou entre amis — Motipop",
-        "desc": "9 jeux de mots gratuits : Mot du jour, mots fléchés, mots mêlés, Magnético, Bombe à mots, Pays mystère et d'autres. Seul ou entre amis, sans inscription.",
+        "desc": "9 jeux de mots gratuits : Mot du jour, Cascade, mots fléchés, mots mêlés, Magnético, Bombe à mots et d'autres. Seul ou entre amis, sans inscription.",
         "h1": "Jeux de mots gratuits en ligne",
         "chapo": "Neuf jeux de lettres et de vocabulaire, gratuits et en français. À jouer seul pour se détendre, ou entre amis pour se lancer des défis.",
         "etapes": [("Ouvre Motipop", "Le site s'ouvre directement dans le navigateur, sans téléchargement."),
@@ -114,17 +114,17 @@ PAGES = [
         "blocs": [("Des jeux pour tous les goûts", "Des jeux calmes comme les mots fléchés et les mots mêlés, des jeux rapides comme Tranche-mots et Vrai ou faux, et des jeux à plusieurs comme la Bombe à mots."),
                   ("Entre amis, en direct", "Ouvre un salon, envoie le lien par WhatsApp, et jouez ensemble en direct, chacun sur son téléphone."),
                   ("Une couronne à gagner", "Chaque jour, chaque semaine et chaque mois, le meilleur joueur est couronné Roi ou Reine, et sa médaille reste sur son profil.")],
-        "faq": [("Combien de jeux y a-t-il ?", "Neuf : Mot du jour, Mot libre, Magnético, Tranche-mots, Vrai ou faux, mots fléchés, mots mêlés, Pays mystère et Bombe à mots."),
+        "faq": [("Combien de jeux y a-t-il ?", "Neuf : Mot du jour, Cascade, Mot libre, Magnético, Tranche-mots, Vrai ou faux, mots fléchés, mots mêlés et Bombe à mots."),
                 ("Est-ce gratuit ?", "Oui, tous les jeux sont gratuits et se jouent sans inscription."),
                 ("Peut-on jouer à plusieurs ?", "Oui, la plupart des jeux se jouent à plusieurs, en direct, dans un salon.")],
         "liste": True,
     },
 ]
 
-JEUX = [("md", "Mot du jour", "Un mot à deviner en 6 essais, le même pour tous."), ("fl", "Mots fléchés", "Près de 2 000 grilles, du Facile au Difficile."),
+JEUX = [("md", "Mot du jour", "Un mot à deviner en 6 essais, le même pour tous."), ("cs", "Cascade", "Échange deux lettres, fais tomber les mots en cascade et remplis ton dictionnaire."), ("fl", "Mots fléchés", "Près de 2 000 grilles, du Facile au Difficile."),
         ("mm", "Mots mêlés", "Des mots cachés dans tous les sens, par thèmes."), ("mg", "Magnético", "Attrape les syllabes dans l'ordre pour former le mot."),
         ("ml", "Mot libre", "Des mots de 4 à 9 lettres, de plus en plus longs."), ("tm", "Tranche-mots", "Tranche les syllabes au vol pour écrire le mot."),
-        ("vf", "Vrai ou faux", "Bien écrit ou pas ? Réponds vite."), ("py", "Pays mystère", "Devine le pays lettre après lettre."),
+        ("vf", "Vrai ou faux", "Bien écrit ou pas ? Réponds vite."),
         ("bm", "Bombe à mots", "Un mot avant que ça saute, à tour de rôle.")]
 
 e = lambda s: html.escape(s, quote=True)

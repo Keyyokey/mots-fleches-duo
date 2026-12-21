@@ -21,14 +21,14 @@ const nom = p => ("R" + Math.floor(Math.random() * 90000 + 10000) + p).slice(0, 
   const c = await br.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); p.on("pageerror", e => errs.push(e.message));
   await p.goto(U + "/appli"); await p.evaluate(([m, sc]) => { localStorage.setItem("fl-me", JSON.stringify(m)); localStorage.setItem("mp-appli-salon", sc); localStorage.setItem("mp-tuto", "1"); }, [J.B, S.code]); await p.goto(U + "/mentions-legales"); await p.goto(U + "/appli"); await sleep(1500);
   await p.evaluate(() => { const v = document.createElement("div"); v.id = "paFin"; v.className = "rt-voile"; v.innerHTML = '<div class="rt-f">fin</div>'; document.body.appendChild(v); });
-  await api("sal", { ...J.A, op: "defie", salon: S.code, a: [J.B.name], jeu: "py", niv: "normal", rev: true });
+  await api("sal", { ...J.A, op: "defie", salon: S.code, a: [J.B.name], jeu: "bm", niv: "normal", rev: true });
   await p.waitForSelector("#rtVoile:not([hidden]) #rtOui", { timeout: 9000 }).catch(() => {});
-  ok((await p.textContent("#rtVoile").catch(() => "")).includes("veut sa revanche"), "B voit « … veut sa revanche à Pays mystère »");
+  ok((await p.textContent("#rtVoile").catch(() => "")).includes("veut sa revanche"), "B voit « … veut sa revanche à Bombe à mots »");
   const dessus = await p.evaluate(() => { const r = document.querySelector("#rtOui").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && e.closest("#rtVoile")); });
   ok(dessus, "la fenêtre de revanche est au-dessus de l'écran de fin (bouton touchable)");
   ok((await p.textContent("#rtOui")).includes("On rejoue"), "bouton « On rejoue ! »");
   await p.click("#rtNon"); await sleep(400);
-  const pa = await api("sal", { ...J.A, op: "pres", salon: S.code }); const dd = pa.defis.find(x => x.jeu === "py");
+  const pa = await api("sal", { ...J.A, op: "pres", salon: S.code }); const dd = pa.defis.find(x => x.jeu === "bm");
   ok(dd && dd.rep[J.B.name] === false, "A voit que B a refusé la revanche");
   // côté de celui qui propose : suivi des réponses, puis retour à l'écran de fin si refus
   const pA = await (await br.newContext({ viewport: { width: 390, height: 844 } })).newPage(); pA.on("pageerror", e => errs.push(e.message));
@@ -39,7 +39,7 @@ const nom = p => ("R" + Math.floor(Math.random() * 90000 + 10000) + p).slice(0, 
   const pb2 = await api("sal", { ...J.B, op: "pres", salon: S.code }); const inv = pb2.invits.find(x => x.jeu === "mm");
   await api("sal", { ...J.B, op: "repond", id: inv.id, ok: false }); await sleep(3500);
   ok(await pA.isVisible("#paFin") && !(await pA.isVisible("#rtVoile")), "refus de B → A revient à son écran de fin");
-  // 15/12 : dans l'appli, revanche acceptée → l'écran de fin d'avant disparaît et la nouvelle partie s'affiche (Magnético, Mots mêlés, Mots fléchés, Bombe, Pays)
+  // 15/12 : dans l'appli, revanche acceptée → l'écran de fin d'avant disparaît et la nouvelle partie s'affiche (Magnético, Mots mêlés, Mots fléchés, Bombe)
   for (const jeu of ["mm", "bm"]) {
     const dx = await api("sal", { ...J.A, op: "defie", salon: S.code, a: [J.B.name], jeu, niv: "normal", rev: true });
     const ib = (await api("sal", { ...J.B, op: "pres", salon: S.code })).invits.find(x => x.id === dx.defi.id); await api("sal", { ...J.B, op: "repond", id: ib.id, ok: true });

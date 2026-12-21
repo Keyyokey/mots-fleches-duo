@@ -17,9 +17,6 @@ module.exports = function (D) {
   const fichier = prefixe => { const f = fs.readdirSync(DIR).filter(x => x.startsWith(prefixe) && /-[0-9a-f]{10}\.js$/.test(x)).sort(); return f.length ? path.join(DIR, f[f.length - 1]) : null; };
   const charge = (f, cle) => { const sb = { window: {} }; vm.runInNewContext(fs.readFileSync(f, "utf8"), sb); return sb.window[cle]; };
   let MG = null; const mg = () => MG || (MG = charge(fichier("magnetico-"), "MG_MOTS") || {});
-  // 06/12 : Pays mystère à deux — la liste des pays (nom, code du drapeau, niveau, petite histoire), comme dans l'appli
-  let PY = null; const normPy = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[’‘]/g, "'").replace(/[^A-Z '-]/g, "");
-  const pays = () => PY || (PY = (charge(fichier("pays-donnees-"), "PAYS") || []).map(p => ({ n: p.n, i: p.i, h: p.h || "", k: normPy(p.n) })));
   let VF = null, VFIMG = null;
   const vf = () => VF || (VF = JSON.parse(fs.readFileSync(path.join(__dirname, "outils", "appli", "vraifaux_mots.json"), "utf8")));
   const vfImg = () => { if (VFIMG) return VFIMG; try { VFIMG = JSON.parse(fs.readFileSync(path.join(__dirname, "outils", "appli", "vf_dessins.json"), "utf8")); } catch (e) { VFIMG = {}; } return VFIMG; };
@@ -38,9 +35,9 @@ module.exports = function (D) {
   const PRES = new Map();          // pseudo → { t, salon, ou, skin }
   const EN_LIGNE = 25e3;
   const enLigne = n => { const x = PRES.get(n); return !!(x && Date.now() - x.t < EN_LIGNE); };
-  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", bm: "Bombe à mots", py: "Pays mystère", md: "Mot du jour" };
-  const MOTEUR = { vf: 1, tm: 1, mg: 1, mm: 1, fl: 1, bm: 1, py: 1 };     // jeux joués avec le moteur commun (les autres ont leur propre course / duel)
-  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, bm: 2, py: 2 };
+  const JEUX = { vf: "Vrai ou faux", tm: "Tranche-mots", mg: "Magnético", mm: "Mots mêlés", fl: "Mots fléchés", ml: "Mot libre", bm: "Bombe à mots", md: "Mot du jour" };
+  const MOTEUR = { vf: 1, tm: 1, mg: 1, mm: 1, fl: 1, bm: 1 };     // jeux joués avec le moteur commun (les autres ont leur propre course / duel)
+  const MAXJ = { vf: 6, tm: 6, mg: 6, mm: 6, fl: 6, ml: 2, bm: 2 };
 
   // ---------------------------------------------------------------- défis
   const DEFIS = new Map();         // id → { id, de, a:[…], jeu, niv, salon, t, rep:{pseudo: true|false}, etat, go }
@@ -142,7 +139,7 @@ module.exports = function (D) {
   const PARTIES = new Map();
   const COMPTE = 3500, REVELE = 2200;
   const DUREE = { vf: 7e3, tm: 30e3, mg: 35e3 }, LIBRE = { mm: 8 * 60e3, fl: 12 * 60e3 }, NB = { vf: 12, tm: 8, mg: 8 };
-  const CLE_JEU = { vf: "vraifaux", tm: "tranche", mg: "magnetico", mm: "meles", fl: "fleches", bm: "bombe", py: "pays" };
+  const CLE_JEU = { vf: "vraifaux", tm: "tranche", mg: "magnetico", mm: "meles", fl: "fleches", bm: "bombe" };
   const nouveauCode = () => { for (;;) { const c = Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[crypto.randomInt(24)]).join(""); if (!PARTIES.has(c)) return c; } };
 
   function contenu(jeu, niv, R) {
@@ -180,8 +177,6 @@ module.exports = function (D) {
       x.mode = "libre"; x.pub = { id: def.id, lvl }; x.F = F; x.rempli = {}; x.gagnes = {};
     } else if (jeu === "bm") {   // 05/12 : Bombe à mots à deux, au tour par tour (20 s chacun depuis le 06/12, 3 cœurs)
       x.mode = "bombe"; x.vies = Object.fromEntries(noms.map(n => [n, BM_VIES])); x.tour = Math.floor(R() * noms.length); x.syl = ""; x.syls = []; x.utilises = []; x.joues = []; x.nExplo = 0; x.gagnes = {};
-    } else if (jeu === "py") {   // 06/12 : Pays mystère à deux, au tour par tour (20 s par lettre, 5 pays)
-      x.mode = "pays"; x.premier = Math.floor(R() * noms.length); x.manche = 0; x.mot = []; x.bilan = []; x.nFaux = 0; x.faux = null; x.rev = null; x.gagnes = {};
     }
     PARTIES.set(x.code, x); sauve(x); statAdd(CLE_JEU[jeu] + ":ouverte-multi");
     return x;
@@ -204,32 +199,7 @@ module.exports = function (D) {
       if (x.explo) { if (now < x.explo.jusqua) return; x.explo = null; if (x.joueurs.filter(j => !j.parti && x.vies[j.name] > 0).length < 2) return termine(x); return bmManche(x, x.perdant); }
       if (!x.syl) return bmManche(x, x.joueurs[x.tour].name);
       if (now - x.tTour > BM_TOUR) bmExplose(x);
-    } else if (x.mode === "pays") {
-      if (x.rev) { const actifs = x.joueurs.filter(j => !j.parti); if (now < x.rev.jusqua && !actifs.every(j => x.rev.prets.includes(j.name))) return; x.rev = null; if (x.manche >= PY_MANCHES) return termine(x); }
-      if (!x.manche || (!x.rev && x.finie)) return pyManche(x);
-      if (now - x.tTour > PY_TOUR) pyPasse(x, "temps");
     } else if (now - x.debut > LIBRE[x.jeu]) termine(x, "temps");
-  }
-  // ---------- Pays mystère : nouvelle manche, main qui passe, manche gagnée
-  const PY_TOUR = 20e3, PY_MANCHES = 5, PY_REV = 25e3;
-  const pyMot = x => x.mot.map(m => m.l).join("");
-  function pyManche(x) { x.manche++; x.finie = false; x.mot = []; x.rates = {}; x.faux = null; x.tour = (x.premier + x.manche - 1) % x.joueurs.length; if (x.joueurs[x.tour].parti) x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = Date.now() + 1100; }
-  // 12/12 (Juvenal) : deux ratés de suite = -1 pt ; un joueur à 0 pt qui rate encore : le jeu pose la bonne lettre à sa place
-  // (personne ne peut bloquer la partie en ratant exprès) ; la cagnotte va à celui qui a posé le plus de lettres
-  function pyPasse(x, pourquoi, l) {
-    const j = x.joueurs[x.tour], n = ((x.rates || (x.rates = {}))[j.name] || 0) + 1; x.rates[j.name] = n; let pen = 0, auto = "";
-    if (n >= 2) { if (j.pts > 0) { j.pts--; pen = 1; } else { auto = pySuite(pyMot(x)); x.rates[j.name] = 0; } }
-    x.nFaux++; x.faux = { n: x.nFaux, q: j.name, pourquoi, l: l || "", m: pyMot(x) + (l || ""), pen, auto };
-    if (auto) { x.mot.push({ l: auto, q: j.name, a: 1 }); const m = pyMot(x), fini = pays().find(p => p.k === m); if (fini) return pyFin(x, fini, Date.now()); }
-    x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = Date.now() + (auto ? 2200 : 1300);
-  }
-  function pySuite(m) { const n = {}; for (const p of pays()) if (p.k.startsWith(m) && p.k.length > m.length) { const l = p.k[m.length]; n[l] = (n[l] || 0) + 1; } return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ""; }
-  function pyFin(x, fini, now) {
-    const cag = Math.ceil(x.mot.length / 2), vrais = x.mot.filter(m => !m.a), cpt = {}; for (const m of vrais) cpt[m.q] = (cpt[m.q] || 0) + 1;
-    const noms = x.joueurs.map(j => j.name), max = Math.max(0, ...noms.map(n => cpt[n] || 0)), tete = noms.filter(n => (cpt[n] || 0) === max);
-    const der = (vrais[vrais.length - 1] || {}).q, q = tete.length === 1 ? tete[0] : (tete.includes(der) ? der : tete[0]);
-    const g = x.joueurs.find(j => j.name === q); if (g) g.pts += cag;
-    x.finie = true; x.bilan.push({ i: fini.i, n: fini.n, q }); x.rev = { p: { i: fini.i, n: fini.n, h: fini.h }, q, c: tete.length > 1 ? "egal" : "plus", cag, prets: [], jusqua: now + PY_REV };
   }
   // ---------- Bombe à mots : manche (nouvelle syllabe), tour suivant, explosion
   const BM_TOUR = 20e3, BM_VIES = 3, BM_BOUM = 3200, BM_ALPHA = "ABCDEFGHIJLMNOPQRSTUV";   // 19/12 : bonus alphabet (21 lettres utilisées = +1 cœur, jusqu'à 3)
@@ -291,10 +261,6 @@ module.exports = function (D) {
       v.syl = x.syl; v.vies = x.vies; v.joues = x.joues; v.nMots = x.utilises.length; v.tape = x.tape; v.nExplo = x.nExplo; v.duree = BM_TOUR; v.alpha = (x.alpha && x.alpha[moi]) || ""; v.nBonus = x.nBonus || 0; v.bonusQ = x.bonusQ || "";
       if (x.syl && !x.explo) { v.tour = x.joueurs[x.tour].name; v.reste = Math.max(0, Math.min(BM_TOUR, x.tTour + BM_TOUR - now)); }
       if (x.explo) v.explo = { qui: x.explo.qui, ex: x.explo.qui === moi ? x.explo.ex : "", reste: Math.max(0, x.explo.jusqua - now) };
-    } else if (x.mode === "pays") {
-      v.manche = x.manche; v.manches = PY_MANCHES; v.mot = x.mot; v.bilan = x.bilan; v.faux = x.faux; v.duree = PY_TOUR;
-      if (x.rev) v.rev = { p: x.rev.p, q: x.rev.q, c: x.rev.c, cag: x.rev.cag, prets: x.rev.prets };
-      else if (x.manche && !x.finie) { v.tour = x.joueurs[x.tour].name; v.reste = Math.max(0, Math.min(PY_TOUR, x.tTour + PY_TOUR - now)); v.attente = Math.max(0, x.tTour - now); }
     }
     if (x.etat === "fin") { v.gagnant = x.gagnant; v.pourquoi = x.pourquoi; v.gains = Object.fromEntries(x.joueurs.map(j => [j.name, j.gain || 0])); v.rangs = x.rangs || {}; v.ajouts = x.ajouts || {}; }
     return v;
@@ -308,7 +274,6 @@ module.exports = function (D) {
     if (op !== "quitte" && j.parti && !j.quitte && x.etat !== "fin") j.parti = false;   // revenu (après une actualisation de la page)
     if (op === "quitte") { j.parti = true; j.quitte = true; avance(x); pousse(x); return out(200, vuePartie(x, moi.name)); }
     if (op === "seul") { avance(x); return out(200, vuePartie(x, moi.name)); }
-    if (op === "suite") { if (x.rev && !x.rev.prets.includes(moi.name)) { x.rev.prets.push(moi.name); avance(x); pousse(x); } return out(200, vuePartie(x, moi.name)); }   // Pays mystère : « Pays suivant »
     if (op === "joue" || op === "tape") {
       if (j.quitte) return out(200, { refus: "parti", ...vuePartie(x, moi.name) });   // 12/12 : après « Quitter », un onglet resté ouvert ne joue plus
       avance(x); const now = Date.now();
@@ -335,19 +300,6 @@ module.exports = function (D) {
         x.alpha = x.alpha || {}; let a = x.alpha[moi.name] || ""; for (const l of r.m) if (BM_ALPHA.includes(l) && !a.includes(l)) a += l;
         if (a.length >= BM_ALPHA.length) { a = ""; if (x.vies[moi.name] < BM_VIES) x.vies[moi.name]++; else j.pts += 2; x.nBonus = (x.nBonus || 0) + 1; x.bonusQ = moi.name; }
         x.alpha[moi.name] = a;
-        pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
-      }
-      if (x.mode === "pays") {
-        if (op === "tape") return out(400, { error: "op" });
-        if (!x.manche || x.rev || x.finie || now < x.tTour - 1300) return out(200, { tard: true, ...vuePartie(x, moi.name) });
-        if (x.joueurs[x.tour].name !== moi.name) return out(200, { faux: true, raison: "Ce n'est pas ton tour", ...vuePartie(x, moi.name) });
-        const l = normPy(b.rep); if (l.length !== 1) return out(400, { error: "lettre" });
-        const m = pyMot(x) + l, c = pays().filter(p => p.k.startsWith(m));
-        if (!c.length) { pyPasse(x, "lettre", l); pousse(x); return out(200, { faux: true, ...vuePartie(x, moi.name) }); }
-        x.mot.push({ l, q: moi.name }); j.pts++; x.faux = null; (x.rates || (x.rates = {}))[moi.name] = 0;
-        const fini = c.find(p => p.k === m);
-        if (fini) pyFin(x, fini, now);
-        else { x.tour = (x.tour + 1) % x.joueurs.length; x.tTour = now + 600; }
         pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
       }
       if (x.jeu === "mm") {
