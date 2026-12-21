@@ -209,6 +209,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 #plateau::after{content:"";position:absolute;inset:0 0 auto;height:calc(var(--cs)*2);background:linear-gradient(rgba(255,92,122,.55),rgba(255,92,122,0));opacity:0;transition:opacity .3s;pointer-events:none}
 #plateau.danger::after{opacity:1;animation:alerte .9s infinite alternate}
 @keyframes alerte{to{opacity:.35}}
+#tuiles{position:absolute;inset:0;clip-path:inset(-18px -60px -60px -60px)}
 .t{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs);padding:2px;transition:transform .26s cubic-bezier(.3,1.3,.5,1);will-change:transform}
 /* tuiles dessinées par ChatGPT (20/12) : une image par lettre, bombe, joker, pierre ; glaçon posé par-dessus */
 .t span{position:relative;display:grid;place-items:center;width:100%;height:100%;background:var(--img) center/var(--tuile) no-repeat;filter:drop-shadow(0 3px 3px rgba(16,4,30,.45));transition:transform .16s,filter .16s}
@@ -267,7 +268,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 @keyframes dmot{from{transform:scale(.3);opacity:0}}
 .t.jelly span{animation:jelly .55s}
 @keyframes jelly{25%{transform:scale(1.1,.9)}50%{transform:scale(.94,1.06)}75%{transform:scale(1.03,.97)}}
-.t.boum span{animation:boum .3s forwards}
+.t.boum span{animation:boum .24s forwards}
 @keyframes boum{30%{transform:scale(1.35);filter:brightness(2)}100%{transform:scale(.1);opacity:0}}
 .t.pose span{animation:pose .32s}
 @keyframes pose{30%{transform:scale(1.14,.82) translateY(8%)}65%{transform:scale(.95,1.06)}}
@@ -277,12 +278,14 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 @keyframes indice{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg) scale(1.06)}40%{transform:rotate(8deg) scale(1.06)}60%{transform:rotate(0)}}
 @keyframes reflet{from{background-position:120% 0}to{background-position:-60% 0}}
 .t.nait span{animation:nait .5s}
+.t.mue span{animation:mue .5s var(--d,0ms) both}
+@keyframes mue{0%{transform:scale(1)}35%{transform:scale(.15) rotate(-25deg);opacity:.4}75%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1)}}
 @keyframes nait{0%{transform:scale(.3) rotate(-30deg)}60%{transform:scale(1.25) rotate(8deg)}}
 /* obstacles des niveaux */
 </style>
   <div class="zone" id="zone"><div class="zoneIn">
   <div class="rail" id="rail"></div>
-  <div id="cadre"><div id="plateau"><svg id="forme" aria-hidden="true"></svg></div></div>
+  <div id="cadre"><div id="plateau"><svg id="forme" aria-hidden="true"></svg><div id="tuiles"></div></div></div>
   <div class="bas" id="basSuite"><div id="suite" aria-label="Prochaine ligne"></div><div class="jauge" id="jaugeBox"><i id="jauge"></i></div></div>
   </div></div>
 
@@ -743,7 +746,7 @@ const nbMots = () => Object.keys(DICO).length;
 const ouvert = n => n === 1 || (PROG[n - 1] > 0 && totalEt() >= SEUIL(n));
 const pieces = () => lit("cascade2-pieces", 0);
 const gagnePieces = k => ecrit("cascade2-pieces", pieces() + k);
-const els = new Map();
+const els = new Map(), couche = document.getElementById("tuiles");
 
 $("famille").innerHTML = FAM.map(f => '<span><i style="--c1:' + f.c1 + ';--c2:' + f.c2 + '"></i>' + f.nom + "</span>").join("");
 
@@ -1010,7 +1013,7 @@ function elDe(t, depuis, delai) {
   let e = els.get(t.id);
   if (!e) {
     e = document.createElement("div"); e.className = "t"; e.dataset.id = t.id;
-    e.innerHTML = "<span></span>"; plateau.appendChild(e); els.set(t.id, e);
+    e.innerHTML = "<span></span>"; couche.appendChild(e); els.set(t.id, e);
     if (depuis) { e.style.transition = "none"; e.style.transform = depuis; e.offsetWidth; e.style.transition = ""; }
     if (delai) e.style.transitionDelay = delai + "ms";
   }
@@ -1021,13 +1024,20 @@ function elDe(t, depuis, delai) {
   return e;
 }
 function peindre(depuisBas, intro) {
+  let fin = 0;
   const vus = new Set(), voisins = new Set(), ps = S.sel && pos(S.sel);
   if (ps) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = cell(ps.c + dc, ps.r + dr); if (bouge(n)) voisins.add(n.id); }
   S.grille.forEach((col, c) => col.forEach((t, i) => {
     const r = VALID[c][i]; vus.add(t.id);
     const depuis = intro ? "translate(" + c * cs + "px," + (-(r + 2) * cs) + "px)" : depuisBas ? "translate(" + c * cs + "px," + HV * cs + "px)" : null;
     const e = elDe(t, depuis, intro ? (c * 35 + r * 70) : 0);
-    if (e._r !== undefined && r < e._r && !intro) { const el = e; setTimeout(() => { el.classList.remove("pose"); el.offsetWidth; el.classList.add("pose"); }, 230); }
+    const chute = !intro && !depuisBas && e._r !== undefined && r < e._r ? e._r - r : 0;
+    if (chute >= 2) {
+      // plus la lettre tombe de haut, plus elle met de temps, comme une vraie chute
+      const d = Math.min(.42, .17 + .065 * Math.sqrt(chute)); fin = Math.max(fin, d);
+      e.style.transitionDuration = d + "s"; e.style.transitionTimingFunction = "cubic-bezier(.5,.05,.8,.55)";
+    } else if (e.style.transitionDuration) { e.style.transitionDuration = ""; e.style.transitionTimingFunction = ""; }
+    if (chute) { fin = Math.max(fin, .26); const el = e, d = chute >= 2 ? parseFloat(e.style.transitionDuration) : .23; clearTimeout(el._pose); el._pose = setTimeout(() => { el.classList.remove("pose"); el.offsetWidth; el.classList.add("pose"); }, d * 1000 - 10); }
     e._r = r; e.style.transform = xy(c, r); e.classList.toggle("sel", S.sel === t.id); e.classList.toggle("voisin", !!S.sel && voisins.has(t.id));
     if (intro) setTimeout(() => { e.style.transitionDelay = ""; e.classList.add("pose"); }, c * 35 + r * 70 + 260);
   }));
@@ -1036,6 +1046,7 @@ function peindre(depuisBas, intro) {
   plateau.classList.toggle("danger", !!S.lv.maree && haut >= ROWS - 2);
   $("pop").classList.toggle("tremble", !!S.lv.maree && haut >= ROWS - 1);
   $("suite").innerHTML = S.suite.map(t => { const f = famDe(t.ch); return '<span style="--img:' + imgDe(t) + '">' + t.ch + "</span>"; }).join("");
+  return Math.round(fin * 1000);
 }
 let affiche = 0, tScore = 0;
 function hud() {
@@ -1135,9 +1146,26 @@ function planter(force) {
     }
     let ok = !mots().length;
     if (ok) { const a = pos(seg[k].id), b = pos(inverse ? seg[k + 1].id : nb.id); echange(a, b); ok = mots().some(m => m.w === w || m.w.includes(w)); echange(a, b); }
-    if (ok) { peindre(); return; }
+    if (ok) {
+      // les lettres changées se transforment sous les yeux du joueur (petite étincelle) au lieu de changer d'un coup
+      const mues = new Set(); seg.forEach((t, i) => { if (t.ch !== avant[i]) mues.add(t); }); if (nb && nb.ch !== avantN) mues.add(nb); changes.forEach(([t]) => mues.add(t));
+      if (!els.size) return;   // début de niveau : la grille n'est pas encore affichée, l'intro la dessinera
+      peindre(); muer([...mues]);
+      if (mues.size && !S.aideDite) { S.aideDite = true; setTimeout(() => { if (S && !S.fin && !S.mc.trouve) dire("Psst… le mot caché est à un échange près !", "wow"); }, 450); }
+      return;
+    }
     seg.forEach((t, i) => t.ch = avant[i]); if (nb) nb.ch = avantN; changes.reverse().forEach(([t, ch]) => t.ch = ch);
   }
+}
+function muer(ts) {
+  if (!ts.length || !els.size) return;
+  ts.forEach((t, i) => {
+    const e = els.get(t.id), p = pos(t.id); if (!e || !p) return;
+    e.classList.remove("mue"); e.offsetWidth; e.style.setProperty("--d", (i * 45) + "ms"); e.classList.add("mue");
+    clearTimeout(e._mue); e._mue = setTimeout(() => e.classList.remove("mue"), 700 + i * 45);
+    if (!calme) { const [x, y] = centre(p.c, p.r); setTimeout(() => eclat(x, y, { c1: "#fff", c2: "#ffe680" }, 2, .45), i * 45); }
+  });
+  sBrille();
 }
 function ajouteMot(w, f) {
   const box = $("trouves"), v = box.querySelector(".vide"); if (v) v.remove();
@@ -1312,7 +1340,7 @@ async function resoudre(echanges, cadeau) {
     sVague(vague); vibre(vague >= 3 ? [15, 30, 15] : 12);
     for (const id of retire) { const e = els.get(id); if (e) e.classList.add("mot"); }
     for (const m of ms) { const a = pos(m.ts[0].id), z = pos(m.ts[m.ts.length - 1].id); if (a && z && !calme) { const [x1, y1] = centre(a.c, a.r), [x2, y2] = centre(z.c, z.r); parts.push({ k: "trait", x1, y1, x2, y2, vie: 1, dv: .028, c: famDe(m.ts[0].ch).c1 }); } }
-    await dort(calme ? 60 : 260);
+    await dort(calme ? 60 : vague === 1 ? 230 : 170);
     let i = 0;
     for (const id of retire) {
       const e = els.get(id), p = pos(id); if (!e || !p) continue;
@@ -1331,12 +1359,12 @@ async function resoudre(echanges, cadeau) {
     if (vague >= 2) { annonce(MSG[Math.min(vague, 6)]); dire(null, vague >= 4 ? "wow" : "joie"); if (vague >= 5) pluie(70); }
     else dire(cadeau ? "Mot cadeau !" : ms.length > 1 ? "Double !" : null, "joie");
     if (neufs.length) dire("Un dictionnaire ! Touche-le pour voir tous les mots jouables.", "wow");
-    await dort(300);
+    await dort(calme ? 60 : 230);
     for (const id of retire) { const e = els.get(id); if (e) { e.remove(); els.delete(id); } }
     S.grille = S.grille.map(col => col.filter(t => !retire.has(t.id)));
-    peindre(); await dort(calme ? 120 : 300);
-    // de nouvelles lettres tombent d'en haut pour garder la grille pleine (niveaux)
-    if (remplir()) await dort(calme ? 120 : 380);
+    // les lettres du dessus tombent et les nouvelles arrivent d'en haut en même temps (niveaux)
+    remplir(vague >= 6);
+    const chute = peindre(); await dort(calme ? 120 : Math.max(200, chute + 70));
     echanges = null; cadeau = false;
   }
   S.vague = 0; hud(); S.occupe = false; S.repos = 0; S.indice = false;
@@ -1368,20 +1396,30 @@ async function tictac() {
   }
   peindre(); await dort(320);
   if (S.lv.maree) { S.monte = 0; S.occupe = false; await monter(); return; }
-  remplir(); await dort(320); await resoudre(null, true);
+  remplir(); await dort(Math.max(200, peindre() + 60)); await resoudre(null, true);
 }
-function remplir() {
+function remplir(sansMot) {
   const base = S.lv.base || 0; if (!base) return false;
-  let ajout = false;
+  const neufs = [];
   for (let c = 0; c < COLS; c++) {
     let k = 0;
     while (S.grille[c].length < Math.min(base, cap(c))) {
-      const t = bombeOk() ? bombe() : tuile(lettreSeule(c)); S.grille[c].push(t);
-      elDe(t, "translate(" + c * cs + "px," + (-(k + 1) * cs) + "px)"); k++; ajout = true;
+      const t = bombeOk() ? bombe() : tuile(lettreSeule(c)); S.grille[c].push(t); neufs.push([t, c, k]); k++;
     }
   }
-  if (ajout) peindre();
-  return ajout;
+  if (!neufs.length) return false;
+  if (sansMot) {
+    // après plusieurs vagues, les lettres qui arrivent ne relancent plus la chaîne (on change leur lettre avant qu'elles apparaissent)
+    const ids = new Set(neufs.map(([t]) => t.id));
+    for (let n = 0; n < 60; n++) {
+      const m = mots().find(m => m.ts.some(t => ids.has(t.id))); if (!m) break;
+      const t = m.ts.find(t => ids.has(t.id) && !"#%@*".includes(t.ch)); if (!t) break;
+      t.ch = lettre();
+    }
+  }
+  // chaque nouvelle lettre part juste au-dessus de sa colonne, cachée par le bord de la grille
+  neufs.forEach(([t, c, k]) => { const e = elDe(t, "translate(" + c * cs + "px," + (-(k + 1) * cs - 20) + "px)"); e._r = HV + k; });
+  return true;
 }
 async function melanger(bonus) {
   for (let n = 0; n < 40; n++) {
@@ -1418,7 +1456,7 @@ async function utiliser(id) {
     if (t.gel) S.o.gel++; if (t.ch === "#") S.o.pierre++;
     eclat(x, y, famDe(t.ch), 20, 1.3);
     if (e) { e.classList.add("boum"); await dort(300); e.remove(); els.delete(id); }
-    S.grille[p.c].splice(p.i, 1); peindre(); await dort(300); remplir(); await dort(300);
+    S.grille[p.c].splice(p.i, 1); remplir(); await dort(Math.max(260, peindre() + 60));
   } else {
     t.ch = "*"; t.k = "joker"; t.gel = 0; sBrille(); eclat(x, y, { c1: "#ffd23f", c2: "#ff86b3" }, 16, 1);
     if (e) { e._ch = null; elDe(t); e.classList.remove("nait"); e.offsetWidth; e.classList.add("nait"); }
@@ -1448,8 +1486,7 @@ async function ouvrirDico(id, depuis) {
     const p = pos(id); [x, y] = centre(p.c, p.r); const e = els.get(id);
     sBrille(); eclat(x, y, { c1: "#fff3a8", c2: "#ffd23f" }, 22, 1.2); onde(x, y, "#ffd23f", cs * 1.8);
     if (e) { e.classList.add("ouvre"); await dort(380); e.remove(); els.delete(id); }
-    S.grille[p.c].splice(p.i, 1); peindre(); await dort(200);
-    if (remplir()) await dort(360);
+    S.grille[p.c].splice(p.i, 1); remplir(); await dort(Math.max(260, peindre() + 60));
     await resoudre(null); if (S.fin) return; S.occupe = true;
   } else if (depuis) { const r = depuis.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; sBrille(); }
   const reste = S.mc && !S.mc.trouve ? [S.lv.mot] : [];
@@ -1647,7 +1684,7 @@ for (const n of "abcdefghijklmnopqrstuvwxyz".split("").concat(["bombe", "diction
 (() => { const d = $("decor"); for (let i = 0; i < 14; i++) { const l = document.createElement("i"); l.style.left = (5 + Math.random() * 90) + "%"; l.style.top = (30 + Math.random() * 65) + "%"; l.style.setProperty("--dx", (Math.random() * 60 - 30) + "px"); l.style.animationDelay = (-Math.random() * 7) + "s"; l.style.animationDuration = (6 + Math.random() * 5) + "s"; d.appendChild(l); } })();
 function demarrer(n) {
   $("sEt").innerHTML = "";
-  els.forEach(e => e.remove()); els.clear(); affiche = 0; parts = [];
+  els.forEach(e => e.remove()); els.clear(); affiche = 0; parts = []; couche.style.clipPath = "";
   const lv = n ? Object.assign({}, NIVEAUX[n - 1], { num: n }) : Object.assign({}, INFINI, { num: 0 });
   lv.base = lv.maree ? 0 : 99;   // sans marée, la grille reste pleine : les lettres retombent d'en haut comme dans un match-3
   const h = lv.forme ? lv.forme.length : lv.maree ? ROWS : 8;
@@ -1724,7 +1761,7 @@ async function perdre(titre, msg) {
   if (S.fin) return;
   S.fin = true; S.bonus = null; peindreBonus();
   dire(S.lv.infini ? "Oh non, ça a débordé…" : "Presque ! On recommence ?", "triste"); secouer(true); note(330, .5, .05, "sine", 165);
-  const b = plateau.getBoundingClientRect();
+  const b = plateau.getBoundingClientRect(); couche.style.clipPath = "none";   // les lettres tombent hors de la grille
   [...els.values()].forEach((e, i) => {
     const x = parseFloat(e.style.transform.split("(")[1]) || 0;
     setTimeout(() => { e.style.transition = "transform .7s cubic-bezier(.5,0,.8,.4),opacity .7s"; e.style.transform = "translate(" + (x + (Math.random() - .5) * 80) + "px," + (b.height + cs) + "px) rotate(" + (Math.random() * 120 - 60) + "deg)"; e.style.opacity = 0; }, i * 12);
