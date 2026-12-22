@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#24113d">
 <meta name="robots" content="noindex">
 <title>Cascade — Motipop</title>
+<meta name="description" content="Échange deux lettres, fais tomber les mots en cascade et trouve les 100 mots cachés. Gratuit, sans inscription.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Motipop"><meta property="og:locale" content="fr_FR"><meta property="og:url" content="https://motipop.fr/cascade"><meta property="og:title" content="Cascade — le jeu de lettres de Motipop"><meta property="og:description" content="Échange deux lettres, fais tomber les mots en cascade et trouve les 100 mots cachés. Gratuit, sans inscription."><meta property="og:image" content="https://motipop.fr<!--APERCU-->"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <!--FICHIERS-->
@@ -535,6 +537,20 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 .ldPied span{font:900 14px/1 Nunito,sans-serif;color:var(--ink)}
 .ldPied .rond:disabled{opacity:.35}
 .livreD .sec{margin-top:0}
+/* 22/12 : carte plus aérée, textes d'au moins 13 px */
+.finPts{margin:0 0 12px!important;font-weight:900;font-size:15px}.finPts.gain{color:var(--or)!important}.finPts a{color:var(--or)}.finPts[hidden],.sec[hidden]{display:none}
+#vCarte h2::after{font-size:14px;margin-top:4px}
+.compteurs{gap:16px;margin:14px 0}
+.cEt,.cLivre{padding:8px 14px}
+.cEt small,.cLivre small{font-size:13px;letter-spacing:0;text-transform:none}
+#vCarte .famille{margin:0 0 14px;gap:4px 14px;font-size:14px}
+.boutique{gap:12px;margin:0 0 18px;padding:12px}
+.bTitre{padding:0 2px}.bTitre span{font-size:13px;text-transform:none;margin-top:3px}
+.article{padding:8px 4px;gap:4px}.article span{font-size:13px}.article i{font-size:14px}
+.chemin{margin-top:18px;gap:24px}
+.chapitre{gap:5px;padding:10px 20px}.chapitre b{font-size:13px;letter-spacing:.06em}.chapitre em{font-size:14px}
+.noeud .nomA{font-size:13px}
+#vCarte #chargement{font-size:13px}
 </style>
 <div class="voile" id="vCarte">
   <div class="carte">
@@ -565,7 +581,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
   <div class="regTete"><b>Réglages de l'affichage</b><button id="regPos" aria-label="Déplacer le panneau">⇅</button><button id="regFin">Terminé</button></div>
   <p class="regAide">Touche un objet du jeu ou bouge un curseur.</p>
   <div id="regListe"></div>
-  <div class="regPied"><button id="regRaz">Réinitialiser</button><button id="regCopie">Copier pour Claude</button></div>
+  <div class="regPied"><button id="regRaz">Réinitialiser</button><button id="regCopie">Copier les réglages</button></div>
   <textarea id="regTexte" readonly hidden></textarea>
 </div>
 <div class="voile" id="vDico" hidden>
@@ -604,6 +620,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
       <div><small>Coups joués</small><b id="fCascade">0</b></div>
       <div><small>Mot le plus long</small><b id="fMot">—</b></div>
     </div>
+    <p class="finPts" id="finPts" hidden></p>
     <p class="finVerrou" id="finVerrou" hidden></p>
     <button class="go" id="bSuite">Niveau suivant</button>
     <button class="sec" id="bRejouer">Rejouer</button>
@@ -745,19 +762,67 @@ let DICO = lit("cascade2-dico", {});      // { "FORET": { n: 25, d: "21/12/2026"
 const totalEt = () => Object.values(PROG).reduce((a, b) => a + b, 0);
 const nbMots = () => Object.keys(DICO).length;
 const ouvert = n => n === 1 || (PROG[n - 1] > 0 && totalEt() >= SEUIL(n));
-const pieces = () => lit("cascade2-pieces", 0);
-const gagnePieces = k => ecrit("cascade2-pieces", pieces() + k);
+// pièces = gagnées (2 par mot du dictionnaire, 1 par niveau à 3 étoiles) − dépensées ; bonus = achetés − utilisés.
+// Des compteurs qui ne font que monter : la progression de deux appareils se réunit sans rien perdre.
+const gagnees = () => 2 * nbMots() + Object.values(PROG).filter(e => e === 3).length;
+let DEP = lit("cascade2-dep", null), ACH = lit("cascade2-ach", null), USE = lit("cascade2-use", {});
+if (DEP === null) { DEP = Math.max(0, gagnees() - lit("cascade2-pieces", 0)); ecrit("cascade2-dep", DEP); }
+if (ACH === null) { ACH = lit("cascade2-sac", {}); ecrit("cascade2-ach", ACH); }
+const pieces = () => Math.max(0, gagnees() - DEP);
 const els = new Map(), couche = document.getElementById("tuiles");
 
 $("famille").innerHTML = FAM.map(f => '<span><i style="--c1:' + f.c1 + ';--c2:' + f.c2 + '"></i>' + f.nom + "</span>").join("");
 
+// ---------- compte du joueur (sur le site) : progression gardée avec le pseudo, points au classement ----------
+let MOI = null; if (window.CASCADE_FICHIERS) { MOI = lit("fl-me", null); if (!MOI || !MOI.name || !MOI.token || MOI.guest) MOI = null; }
+async function serveur(corps) {
+  const r = await fetch("/api/p/cascade", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign(MOI ? { name: MOI.name, token: MOI.token } : {}, corps)) });
+  if (!r.ok) throw new Error("serveur"); return r.json();
+}
+function range() { ecrit("cascade2-niveaux", PROG); ecrit("cascade2-dico", DICO); ecrit("cascade2-dep", DEP); ecrit("cascade2-ach", ACH); ecrit("cascade2-use", USE); }
+// réunit ce que dit le serveur et ce qui est sur l'appareil : on garde toujours le meilleur des deux
+function reunit(st) {
+  NIVEAUX.forEach((lv, i) => {
+    const n = i + 1, et = +(st.e || "")[i] || 0, d = (st.m || {})[n], r = (st.r || {})[n] || 0;
+    if (et > (PROG[n] || 0)) PROG[n] = et;
+    if (d && !DICO[lv.mot]) DICO[lv.mot] = { n, d };
+    if (r > lit("cascade2-rec-" + n, 0)) ecrit("cascade2-rec-" + n, r);
+  });
+  DEP = Math.max(DEP, st.dep || 0);
+  for (const k in PRIX) { ACH[k] = Math.max(ACH[k] || 0, (st.ach || {})[k] || 0); USE[k] = Math.max(USE[k] || 0, (st.use || {})[k] || 0); }
+  if ((st.inf || 0) > lit("cascade-record", 0)) ecrit("cascade-record", st.inf);
+  range(); if (!$("vCarte").hidden) carte();
+}
+async function synchro() {
+  if (!MOI) return;
+  const qui = lit("cascade2-qui", null);
+  if (qui && qui !== MOI.name) {   // un autre joueur utilisait cet appareil : sa progression est dans son compte, on repart de celle de ce joueur
+    PROG = {}; DICO = {}; DEP = 0; ACH = {}; USE = {}; NIVEAUX.forEach((_, i) => { try { localStorage.removeItem("cascade2-rec-" + (i + 1)); } catch (e) {} }); ecrit("cascade-record", 0); range(); carte();
+  }
+  ecrit("cascade2-qui", MOI.name);
+  const m = {}, r = {}; NIVEAUX.forEach((lv, i) => { const n = i + 1, v = lit("cascade2-rec-" + n, 0); if (DICO[lv.mot]) m[n] = DICO[lv.mot].d; if (v) r[n] = v; });
+  try { const x = await serveur({ op: "sync", e: NIVEAUX.map((_, i) => PROG[i + 1] || 0).join(""), m, r, inf: lit("cascade-record", 0), dep: DEP, ach: ACH, use: USE }); if (x.cas) reunit(x.cas); } catch (e) {}   // hors connexion : ce sera fait au prochain passage
+}
+// points au classement : la partie est ouverte au départ, comptée à la fin
+function ouvrePartie(partie) { if (window.CASCADE_FICHIERS) partie.gid = serveur({ op: "start", n: partie.lv.num }).then(r => r.gid).catch(() => null); }
+async function comptePartie(partie, et) {
+  const p = $("finPts"); p.hidden = !window.CASCADE_FICHIERS; p.classList.remove("gain"); if (p.hidden) return;
+  if (MOI) p.textContent = "Calcul des points…"; else p.innerHTML = '<a href="/appli#profil">Crée ton pseudo</a> pour garder ta progression et gagner des points.';
+  const gid = await partie.gid; let t = "Points non comptés (pas de connexion).", gain = false;
+  if (gid) try {
+    const r = await serveur({ op: "fin", gid, n: partie.lv.num, et, score: partie.score, mot: partie.mc && partie.mc.trouve ? 1 : 0 });
+    gain = r.gain > 0; t = r.refus ? "Points non comptés." : gain ? "+" + r.gain.toLocaleString("fr-FR") + (r.gain >= 2 ? " points" : " point") + " au classement !" + (r.plafond ? " (maximum du jour atteint)" : "") : r.plafond ? "Maximum de points du jour atteint : reviens demain !" : "Pas de points cette fois.";
+  } catch (e) {}
+  if (MOI && S === partie) { p.textContent = t; p.classList.toggle("gain", gain); }
+  synchro();
+}
 // ---------- carte des niveaux ----------
 // ---------- boutique : les pièces gagnées s'échangent contre des bonus gardés pour les prochains niveaux ----------
 // les étoiles ne se dépensent pas : elles ouvrent les niveaux. Pièces : +2 par mot ajouté au dictionnaire, +1 par niveau parfait.
 const PRIX = { melange: 1, marteau: 2, dico: 3 };
 const NOMS_B = { melange: "Mélange", marteau: "Marteau", dico: "Loupe" };
 const ICO_B = k => document.querySelector('.boost[data-b="' + k + '"] svg').outerHTML;
-const SACB = () => lit("cascade2-sac", { melange: 0, marteau: 0, dico: 0 });
+const SACB = () => Object.fromEntries(Object.keys(PRIX).map(k => [k, Math.max(0, (ACH[k] || 0) - (USE[k] || 0))]));
 const PIECE = '<i class="piece"></i>';
 const LIVRE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.1 5.1 3 6.5 3H19v15H6.5C5.1 18 4 19.1 4 20.5z" fill="#9b2f5c" stroke="#4a0f2a" stroke-width="1.3" stroke-linejoin="round"/><path d="M4 20.5C4 19.1 5.1 18 6.5 18H19v3H6.5C5.1 21 4 20.5 4 20.5z" fill="#fff3df" stroke="#4a0f2a" stroke-width="1.3" stroke-linejoin="round"/><path d="M15 3v8l-1.7-1.3L11.6 11V3" fill="#ffd23f"/><path d="M8 7.5h3M8 10.5h2" stroke="#ffd23f" stroke-width="1.4" stroke-linecap="round"/></svg>';
 const VERROU = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
@@ -769,7 +834,7 @@ function boutique() {
 $("boutique").addEventListener("click", e => {
   const b = e.target.closest(".article"); if (!b || b.disabled) return;
   const k = b.dataset.k; if (pieces() < PRIX[k]) return;
-  gagnePieces(-PRIX[k]); const sac = SACB(); sac[k]++; ecrit("cascade2-sac", sac);
+  DEP += PRIX[k]; ecrit("cascade2-dep", DEP); ACH[k] = (ACH[k] || 0) + 1; ecrit("cascade2-ach", ACH); synchro();
   sBrille(); const r = b.getBoundingClientRect(); eclat(r.left + r.width / 2, r.top + r.height / 2, { c1: "#fff3a8", c2: "#ffd23f" }, 16, 1); boutique();
 });
 // ---------- carte des niveaux : 10 chapitres de 10, un cadenas d'étoiles sur chaque niveau ----------
@@ -969,7 +1034,7 @@ $("regCopie").addEventListener("click", async () => {
   const txt = "Réglages Cascade : " + REG_DEF.map(r => r.nom + " = " + REG[r.k].toLocaleString("fr-FR") + r.u).join(" ; ") + " — " + JSON.stringify(REG);
   const t = $("regTexte"); t.value = txt; t.hidden = false; t.select();
   try { await navigator.clipboard.writeText(txt); $("regCopie").textContent = "Copié ✓"; } catch (_) { try { document.execCommand("copy"); $("regCopie").textContent = "Copié ✓"; } catch (__) { $("regCopie").textContent = "Copie le texte ci-dessous"; } }
-  setTimeout(() => $("regCopie").textContent = "Copier pour Claude", 2500);
+  setTimeout(() => $("regCopie").textContent = "Copier les réglages", 2500);
 });
 function taille(sansTuiles) {
   const L = Math.min(innerWidth - 28, 560), w = Math.min(innerWidth - 36, 470);
@@ -1108,7 +1173,7 @@ function mcCompte(w) {
   if (!S.mc || S.mc.trouve) return 0;
   const c = S.lv.mot; if (!(w === c || (w.length > c.length && w.includes(c)))) return 0;
   S.mc.trouve = true; S.sec = 0; mcAffiche();
-  if (!DICO[c]) { DICO[c] = { n: S.lv.num, d: aujourdhui() }; ecrit("cascade2-dico", DICO); S.nouveau = true; gagnePieces(2); }
+  if (!DICO[c]) { DICO[c] = { n: S.lv.num, d: aujourdhui() }; ecrit("cascade2-dico", DICO); S.nouveau = true; }
   const box = $("citBox"); box.classList.remove("vibre"); box.offsetWidth; box.classList.add("vibre");
   box.querySelectorAll(".case").forEach((t, k) => setTimeout(() => { const r = t.getBoundingClientRect(); eclat(r.left + r.width / 2, r.top + r.height / 2, { c1: "#fff3a8", c2: "#ffd23f" }, 8, .9); }, k * 70));
   [0, 2, 4, 5].forEach((n, k) => note(NOTES[n] * 2, .2, .05, "triangle", null, k * .08)); vibre([20, 40, 20]);
@@ -1451,7 +1516,7 @@ async function melanger(bonus) {
 }
 
 // ---------- bonus du joueur (comme les boosters d'un match-3) ----------
-function consomme(k) { S.boost[k]--; if (S.gratuit[k] > 0) S.gratuit[k]--; else { const sac = SACB(); sac[k] = Math.max(0, (sac[k] || 0) - 1); ecrit("cascade2-sac", sac); } }
+function consomme(k) { S.boost[k]--; if (S.gratuit[k] > 0) S.gratuit[k]--; else { USE[k] = (USE[k] || 0) + 1; ecrit("cascade2-use", USE); } }
 function majBoosts() {
   document.querySelectorAll(".boost").forEach(b => { const n = S.boost[b.dataset.b]; b.querySelector("b").textContent = n; b.disabled = !n || S.fin; b.classList.toggle("vise", S.vise === b.dataset.b); });
   plateau.classList.toggle("visee", !!S.vise);
@@ -1592,6 +1657,7 @@ async function tenter(idA, idB) {
     await dort(260); S.occupe = false; return;
   }
   S.sec = (S.sec || 0) + 1;
+  S.joues = (S.joues || 0) + 1;   // coups qui comptent (un échange refusé n'en est pas un)
   if (S.lv.coups) { S.coupsRest--; if (S.coupsRest === 5) dire("Plus que 5 coups !", "joie"); else if (S.coupsRest === 3) dire("Plus que 3 coups… concentre-toi !", "peur"); else if (S.coupsRest === 1) { dire("Dernier coup !", "peur"); annonce("Dernière chance !"); } }
   await resoudre([idA, idB]);
   if (!S.fin) await tictac();
@@ -1741,6 +1807,7 @@ function demarrer(n) {
     if (c && !S.coups) { S.indice = true; c.forEach(id => { const e = els.get(id); if (e) e.classList.add("indice"); }); if (n === 1) montrerMain(c); }
   }, 900);
   majBoosts();
+  ouvrePartie(S);
   dire(!n ? "Échange deux lettres pour former un mot !" : lv.diff === "S" ? "Niveau super difficile : courage !" : lv.diff === "D" ? "Niveau difficile : bonne chance !" : S.mc.connu ? "Retrouve « " + lv.motAff + " » pour viser ★★★ !" : n === 1 ? "Échange deux lettres pour former un mot !" : "Des points… et le mot caché pour ★★★ !", "joie");
 }
 function verifier() {
@@ -1771,8 +1838,8 @@ async function gagner(parfait) {
   const v = document.createElement("div"); v.className = "bravo"; v.innerHTML = "<b>" + ["Bien joué !", "Génial !", "Divin !"][et - 1] + "</b>"; document.body.appendChild(v);
   pluie(120); sRecord(); await dort(calme ? 300 : 1700); v.remove();
   S.etAvant = PROG[lv.num] || 0; PROG[lv.num] = Math.max(PROG[lv.num] || 0, et); ecrit("cascade2-niveaux", PROG);
-  S.piecesGagnees = (S.nouveau ? 2 : 0) + (et === 3 && S.etAvant < 3 ? 1 : 0); if (et === 3 && S.etAvant < 3) gagnePieces(1);
-  let msg = "Niveau " + lv.num + " réussi" + (parfait ? " en " + S.coups + " coups." : ".");
+  S.piecesGagnees = (S.nouveau ? 2 : 0) + (et === 3 && S.etAvant < 3 ? 1 : 0);
+  let msg = "Niveau " + lv.num + " réussi" + (parfait ? " en " + S.joues + " coups." : ".");
   if (et < 3) msg += S.score >= lv.e[1] ? " La 3e étoile demande le mot caché." : " Encore " + (lv.e[et - 1] - S.score).toLocaleString("fr-FR") + " points pour " + "★".repeat(et + 1) + ".";
   finCarte(true, parfait ? "Parfait !" : "Bravo !", msg, et);
 }
@@ -1804,13 +1871,13 @@ function finCarte(ok, titre, msg, et) {
   const rec = S.lv.infini ? lit("cascade-record", 0) : Math.max(lit("cascade2-rec-" + S.lv.num, 0), S.score);
   if (!S.lv.infini) ecrit("cascade2-rec-" + S.lv.num, rec);
   $("fScore").textContent = S.score.toLocaleString("fr-FR"); $("fRecord").textContent = rec.toLocaleString("fr-FR");
-  $("fCascade").textContent = S.coups; $("fMot").textContent = S.long || "—";
+  $("fCascade").textContent = S.joues || 0; $("fMot").textContent = S.long || "—";
   const n1 = S.lv.num + 1, suiv = ok && S.lv.num && n1 <= NIVEAUX.length;
   $("bSuite").hidden = !(suiv && ouvert(n1));
   $("finVerrou").hidden = !(suiv && !ouvert(n1));
   if (suiv && !ouvert(n1)) $("finVerrou").innerHTML = VERROU + "<span>Niveau " + n1 + " : il faut <b>★ " + SEUIL(n1) + "</b>, tu en as <b>" + totalEt() + "</b>. Rejoue des niveaux pour gagner des étoiles.</span>";
   $("bLivreFin").hidden = S.lv.infini;
-  $("vFin").hidden = false;
+  $("vFin").hidden = false; comptePartie(S, et);
   if (ok) [1, 2, 3].forEach(i => { if (i <= et) setTimeout(() => note(NOTES[i + 1], .3, .06, "triangle"), 250 * i + 200); });
 }
 // ---------- Mon dictionnaire : un livre, une page par mot, onglets de A à Z ----------
@@ -1861,14 +1928,15 @@ $("bCarte").addEventListener("click", () => { $("vFin").hidden = true; $("vCarte
 $("bPause").addEventListener("click", () => { if (!S || S.fin) return; S.pause = true; $("vPause").hidden = false; });
 $("bReprendre").addEventListener("click", () => { S.pause = false; $("vPause").hidden = true; });
 $("bRegler").addEventListener("click", ouvrirReglages);
-$("bQuitter").addEventListener("click", () => { $("vPause").hidden = true; S.fin = true; $("vCarte").hidden = false; carte(); });
+$("bQuitter").addEventListener("click", () => { $("vPause").hidden = true; S.fin = true; $("vCarte").hidden = false; carte(); synchro(); });
 const majSon = () => { $("bSon").textContent = son ? "Son : activé" : "Son : coupé"; };
 $("bSon").addEventListener("click", () => { son = !son; ecrit("cascade-son", son); majSon(); });
 addEventListener("resize", () => { taille(); route(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && S && !S.fin && S.parti) { S.pause = true; $("vPause").hidden = false; } });
 
 $("bLivre").querySelector(".ico").innerHTML = LIVRE_SVG; $("bMaison").hidden = !FICH;
-majSon(); taille(); carte(); requestAnimationFrame(boucle);
+$("bRegler").hidden = !!FICH;   // outil de mise au point, pas pour les joueurs
+majSon(); taille(); carte(); synchro(); requestAnimationFrame(boucle);
 fetch(FICH ? FICH.mots : "mots.json").then(r => r.json()).then(d => {
   // mots rangés par longueur et collés bout à bout : { "3": "ACEADOAGE…", "4": "…" }
   DICT = new Set(); for (const L in d) { const s = d[L], n = +L; for (let i = 0; i < s.length; i += n) DICT.add(s.substr(i, n)); }

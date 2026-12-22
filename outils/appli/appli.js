@@ -493,7 +493,7 @@
   // ---------- classement : général / semaine / aujourd'hui, ta carte, rois de la semaine ----------
   let PERIODE = "d";   // 06/12 (Juvenal) : Aujourd'hui d'abord, puis Semaine, puis Général
   const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés", tranche: "Roi du Tranche-mots", serpent: "Roi du Serpent", vraifaux: "Roi de l'orthographe" };
-  const JEU_ID = { bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
+  const JEU_ID = { cascade: "cs", bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
   const JEU_IC = new Proxy({}, { get: (_, k) => RT.icone(JEU_ID[k] || "etoile") });   // icônes au trait (plus d'émojis)
   const AIDE = { m: "Les points de tes parties depuis le 1er du mois, comptés tels quels. Tout repart à zéro le 1er.", g: "Tous tes points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points de tes parties depuis lundi, comptés tels quels. Tout repart à zéro lundi matin.", d: "Les points de tes parties aujourd'hui, comptés tels quels. Tout repart à zéro à minuit." };
   // 06/12 : compte à rebours des classements qui se terminent

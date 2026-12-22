@@ -112,6 +112,8 @@ _ubaloo = emit_bin("f-baloo-2", "woff2", os.path.join(_CS, "baloo-2.woff2"))   #
 _unun = "/d/" + os.path.basename(sorted(glob.glob(os.path.join(PUB, "d", "f-nunito-" + "[0-9a-f]" * 10 + ".woff2")))[-1])
 _h = _h.replace("<!--POLICES-->", "<style>@font-face{font-family:'Baloo 2';font-style:normal;font-display:swap;font-weight:400 800;src:url(" + _ubaloo + ") format('woff2')}@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:200 1000;src:url(" + _unun + ") format('woff2')}</style>")
 assert "tuiles/" not in _h.replace('"tuiles/" + n', "") and "decor/" not in _h, "Cascade : un chemin d'image n'a pas été remplacé"
+_h = _h.replace("<!--APERCU-->", emit_bin("apercu-cascade", "jpg", os.path.join(_CS, "apercu.jpg")))   # 22/12 : image montrée quand on partage le lien
+emit_bin("appli-cascade", "webp", os.path.join(_CS, "capture.webp"))   # capture montrée sur la page Google /jeu-cascade
 open(os.path.join(PUB, "cascade.html"), "w", encoding="utf8").write(_h)
 print("cascade :", _csf["mots"], len(_cst), "tuiles")
 # 06/12 : pages d'arrivée pour Google (public/l/)

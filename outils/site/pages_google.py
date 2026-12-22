@@ -15,7 +15,7 @@ def fichier(motif):
 
 
 NUNITO, INTER = fichier("f-nunito-*.woff2"), fichier("f-inter-*.woff2")
-IMG = {"fl": fichier("appli-fleches-*.webp"), "mm": fichier("appli-meles-*.webp"), "pop": fichier("pop-bonjour-*.webp"), "pop2": fichier("pop-explique-*.webp")}
+IMG = {"fl": fichier("appli-fleches-*.webp"), "mm": fichier("appli-meles-*.webp"), "cs": fichier("appli-cascade-*.webp"), "mg": fichier("appli-magnetico-*.webp"), "pop": fichier("pop-bonjour-*.webp"), "pop2": fichier("pop-explique-*.webp")}
 
 # ---------- contenu ----------
 PAGES = [
@@ -119,6 +119,39 @@ PAGES = [
                 ("Peut-on jouer à plusieurs ?", "Oui, la plupart des jeux se jouent à plusieurs, en direct, dans un salon.")],
         "liste": True,
     },
+    {   # 22/12 : le jeu pivot
+        "slug": "jeu-cascade", "jeu": "cs", "img": "cs", "court": "Cascade", "og": "apercu-cascade-*.jpg",
+        "title": "Cascade : jeu de lettres gratuit, forme des mots en chaîne — Motipop",
+        "desc": "Échange deux lettres, forme un mot et regarde les autres tomber en cascade. 100 niveaux et 100 mots cachés. Gratuit, en français, sans inscription.",
+        "h1": "Cascade, le jeu de lettres en chaîne",
+        "chapo": "Échange deux lettres voisines pour former un mot : il éclate, les lettres tombent et d'autres mots se forment. 100 niveaux, et un mot caché à trouver dans chacun.",
+        "etapes": [("Échange deux lettres", "Fais glisser une lettre vers sa voisine. L'échange compte s'il forme un mot de 3 lettres ou plus."),
+                   ("Profite de la cascade", "Le mot éclate, les lettres du dessus tombent. Si un autre mot se forme, tes points se multiplient."),
+                   ("Trouve le mot caché", "Une définition s'affiche au-dessus de la grille. Le mot trouvé entre dans ton dictionnaire et aide à gagner la 3e étoile.")],
+        "blocs": [("Un dictionnaire à remplir", "Tu commences avec un livre vide. Chaque niveau cache un mot, de la maison aux sentiments : à toi de réunir les 100."),
+                  ("Une difficulté qui monte doucement", "Les premiers niveaux se jouent sans effort. Puis arrivent les lettres gelées, les pierres, les bombes et les niveaux contre la montre, l'un après l'autre."),
+                  ("Ta progression te suit", "Avec un pseudo, gratuit, tu retrouves tes étoiles et ton dictionnaire sur ton téléphone comme sur ton ordinateur, et tu marques des points au classement.")],
+        "faq": [("Le jeu Cascade est-il gratuit ?", "Oui, les 100 niveaux sont gratuits et se jouent sans inscription. Rien n'est à vendre dans le jeu."),
+                ("Quels mots sont acceptés ?", "Plus de 130 000 mots français de 3 à 10 lettres, avec les pluriels et les verbes conjugués. Ils se lisent de gauche à droite ou de haut en bas."),
+                ("Comment ouvrir les niveaux suivants ?", "Il faut réussir le niveau précédent et avoir assez d'étoiles. Tu peux rejouer un ancien niveau pour en gagner d'autres."),
+                ("Faut-il télécharger une application ?", "Non. Cascade s'ouvre dans le navigateur du téléphone, de la tablette ou de l'ordinateur.")],
+    },
+    {
+        "slug": "jeu-magnetico", "jeu": "mg", "img": "mg", "court": "Magnético",
+        "title": "Magnético : le jeu des syllabes à remettre dans l'ordre — Motipop",
+        "desc": "Lis la définition et attrape les syllabes dans le bon ordre pour former le mot. Un défi du jour, seul ou à plusieurs. Gratuit, sans inscription.",
+        "h1": "Magnético, le jeu des syllabes",
+        "chapo": "Une définition, des syllabes qui rebondissent, et un mot à reconstituer avant la fin du temps. Gratuit, seul ou à plusieurs.",
+        "etapes": [("Lis la définition", "Elle s'affiche en haut de l'écran."),
+                   ("Touche les syllabes dans l'ordre", "Elles viennent se ranger dans les cases, et le mot se valide tout seul."),
+                   ("Évite les pièges", "Une mauvaise syllabe coûte 5 points. Plus tu es rapide, plus tu en gagnes.")],
+        "blocs": [("Dix mots par partie", "Tu as 30 secondes par mot en Facile, 26 en Normal et 22 en Difficile. Une partie tient dans une pause."),
+                  ("Le défi du jour", "Chaque jour, les mêmes dix mots pour tout le monde et un classement à part. Tu peux ensuite partager ton résultat."),
+                  ("À plusieurs, en direct", "Ouvre un salon et invite tes proches : tout le monde cherche le même mot, et le premier qui le forme gagne le point.")],
+        "faq": [("Magnético est-il gratuit ?", "Oui, entièrement gratuit et sans inscription. Le pseudo sert à garder tes points et à entrer au classement."),
+                ("À qui s'adresse le jeu ?", "À tous ceux qui aiment les mots. Le niveau Facile n'a pas de piège, le Difficile propose surtout des mots longs."),
+                ("Combien de joueurs peuvent jouer ensemble ?", "Jusqu'à 4 joueurs, chacun sur son téléphone ou son ordinateur.")],
+    },
 ]
 
 JEUX = [("md", "Mot du jour", "Un mot à deviner en 6 essais, le même pour tous."), ("cs", "Cascade", "Échange deux lettres, fais tomber les mots en cascade et remplis ton dictionnaire."), ("fl", "Mots fléchés", "Près de 2 000 grilles, du Facile au Difficile."),
@@ -135,7 +168,7 @@ def lien_jeu(p):
 
 
 def cta_txt(p):
-    return {"fl": "Jouer aux mots fléchés", "mm": "Jouer aux mots mêlés", "md": "Jouer au Mot du jour"}.get(p["jeu"], "Choisir un jeu")
+    return {"fl": "Jouer aux mots fléchés", "mm": "Jouer aux mots mêlés", "md": "Jouer au Mot du jour", "cs": "Jouer à Cascade", "mg": "Jouer à Magnético"}.get(p["jeu"], "Choisir un jeu")
 
 
 CSS = """@font-face{font-family:Nunito;font-weight:200 1000;font-display:swap;src:url(%(n)s) format("woff2")}
@@ -193,8 +226,8 @@ footer a{color:#e2d3f2}
 def construit(p):
     can = SITE + "/" + p["slug"]
     img = IMG.get(p["img"], "")
-    tel = p["img"] in ("fl", "mm")
-    alt = {"fl": "Une grille de mots fléchés sur Motipop", "mm": "Une grille de mots mêlés sur Motipop"}.get(p["img"], "Pop, la mascotte de Motipop")
+    tel = p["img"] in ("fl", "mm", "cs", "mg")
+    alt = {"fl": "Une grille de mots fléchés sur Motipop", "mm": "Une grille de mots mêlés sur Motipop", "cs": "Un niveau de Cascade : une grille de lettres et un mot caché à trouver", "mg": "Une partie de Magnético : des syllabes à remettre dans l'ordre"}.get(p["img"], "Pop, la mascotte de Motipop")
     vis = ('<div class="vis"><img class="%s" src="%s" alt="%s" width="%d" height="%d" fetchpriority="high"></div>' % ("tel" if tel else "pop", img, e(alt), 540 if tel else 600, 960 if tel else 600)) if img else ""
     autres = [q for q in PAGES if q["slug"] != p["slug"]]
     ld = [{"@context": "https://schema.org", "@type": "WebPage", "name": p["h1"], "url": can, "inLanguage": "fr-FR", "description": p["desc"], "isPartOf": {"@type": "WebSite", "name": "Motipop", "url": SITE + "/"}},
@@ -206,7 +239,7 @@ def construit(p):
     h.append('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#24113d">')
     h.append("<title>%s</title><meta name=\"description\" content=\"%s\"><link rel=\"canonical\" href=\"%s\">" % (e(p["title"]), e(p["desc"]), can))
     h.append('<link rel="icon" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">')
-    h.append('<meta property="og:type" content="website"><meta property="og:site_name" content="Motipop"><meta property="og:locale" content="fr_FR"><meta property="og:url" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%s/motipop-512.png"><meta name="twitter:card" content="summary">' % (can, e(p["h1"] + " — Motipop"), e(p["desc"]), SITE))
+    h.append('<meta property="og:type" content="website"><meta property="og:site_name" content="Motipop"><meta property="og:locale" content="fr_FR"><meta property="og:url" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%s"><meta name="twitter:card" content="%s">' % (can, e(p["h1"] + " — Motipop"), e(p["desc"]), SITE + (fichier(p["og"]) if p.get("og") else "/motipop-512.png"), "summary_large_image" if p.get("og") else "summary"))
     h.append('<link rel="preload" href="%s" as="font" type="font/woff2" crossorigin>' % NUNITO)
     h.append("<style>" + CSS % {"n": NUNITO, "i": INTER} + "</style>")
     h.append('<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False).replace("<", "\\u003c") + "</script></head><body>")
