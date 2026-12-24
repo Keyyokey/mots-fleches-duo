@@ -16,6 +16,7 @@ function scan() {
   const fond = e => { for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const st = getComputedStyle(x); const bi = st.backgroundImage; if (bi && bi !== "none" && /gradient/.test(bi)) { const cs = [...bi.matchAll(/rgba?\([^)]+\)/g)].map(m => rgb(m[0])).filter(c => c && c[3] >= 0.5); if (cs.length) return { c: cs[0], el: x, tous: cs }; } const c = rgb(st.backgroundColor); if (c && c[3] >= 0.5) return { c, el: x }; } return null; };
   const out = [];
   for (const e of document.querySelectorAll("body *")) {
+    if (e.ownerSVGElement) continue;   // lettres d'un dessin : elles ont leur propre tuile
     const t = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim(); if (!t) continue;
     const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight) continue;
     let vis = true; for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === "none" || s.visibility === "hidden" || +s.opacity === 0) { vis = false; break; } } if (!vis) continue;

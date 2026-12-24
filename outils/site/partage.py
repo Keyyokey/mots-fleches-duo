@@ -116,14 +116,18 @@ _h = _h.replace("<!--APERCU-->", emit_bin("apercu-cascade", "jpg", os.path.join(
 emit_bin("appli-cascade", "webp", os.path.join(_CS, "capture.webp"))   # capture montrée sur la page Google /jeu-cascade
 open(os.path.join(PUB, "cascade.html"), "w", encoding="utf8").write(_h)
 print("cascade :", _csf["mots"], len(_cst), "tuiles")
-# ---------- 24/12 : Libère Pop, 2e défi du jour (/libere-pop) — page, défis d'un an et 100 niveaux (outils/liberepop/) ----------
-_LP = os.path.join(os.path.dirname(_AP), "liberepop")
-_h = open(os.path.join(_LP, "liberepop.html"), encoding="utf8").read()
-for _n in ("jours", "niv"): _h = _h.replace("/*" + _n.upper() + "*/", open(os.path.join(_LP, _n + ".json"), encoding="utf8").read())
-_h = _h.replace("<!--POLICES-->", "<style>@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:200 1000;src:url(" + _unun + ") format('woff2')}</style>")
-_h = _h.replace("<!--APERCU-->", emit_bin("apercu-libere-pop", "jpg", os.path.join(_LP, "apercu.jpg")))
-open(os.path.join(PUB, "libere-pop.html"), "w", encoding="utf8").write(_h)
-print("libère pop :", len(_h) // 1024, "Ko")
+# ---------- 24/12 : pages des défis du jour — Libère Pop (/libere-pop) et La Ronde (/la-ronde) ; style, fins et code communs dans outils/defis/ ----------
+_DJ = os.path.join(os.path.dirname(_AP), "defis")
+_dj = lambda *p: open(os.path.join(*p), encoding="utf8").read()
+def page_defi(dossier, page, nom, tuto, donnees=()):
+    d = os.path.join(os.path.dirname(_AP), dossier); h = _dj(d, dossier + ".html")
+    for rep, val in (("/*STYLE*/", _dj(_DJ, "commun.css")), ("<!--ACCUEIL-->", _dj(_DJ, "accueil.html")), ("<!--FIN-->", _dj(_DJ, "fin.html")), ("/*COMMUN*/", _dj(_DJ, "commun.js")), ("{{NOM}}", nom), ("{{TUTO}}", tuto),
+                     ("<!--POLICES-->", "<style>@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:200 1000;src:url(" + _unun + ") format('woff2')}</style>"), ("<!--APERCU-->", emit_bin("apercu-" + page, "jpg", os.path.join(d, "apercu.jpg")))):
+        assert rep in h, dossier + " : " + rep; h = h.replace(rep, val)
+    for n in donnees: h = h.replace("/*" + n.upper() + "*/", _dj(d, n + ".json"))
+    open(os.path.join(PUB, page + ".html"), "w", encoding="utf8").write(h); print(nom, ":", len(h) // 1024, "Ko")
+page_defi("liberepop", "libere-pop", "Libère Pop", "-24 -24 652 648", ("jours", "niv"))
+page_defi("laronde", "la-ronde", "La Ronde", "0 0 600 600")
 # 06/12 : pages d'arrivée pour Google (public/l/)
 import importlib.util as _ilu
 _sp = _ilu.spec_from_file_location("pages_google", os.path.join(D, "pages_google.py")); _pg = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_pg)

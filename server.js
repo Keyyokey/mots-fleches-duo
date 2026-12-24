@@ -862,7 +862,7 @@ setTimeout(() => { couronner(); setInterval(couronner, 5 * 60e3); }, 20e3);
 // classements de la semaine (lundi → dimanche, heure de Paris), du jour et de chaque jeu dans la semaine ; tendance depuis le matin ;
 // série de jours joués ; jeu préféré ; joueur actif dans l'heure. Les points jour par jour (p.pts.d, 60 jours) restent la référence :
 // si un classement de période manque (redémarrage, première visite), il est reconstruit à partir d'eux.
-const JEUX_NOM = { cascade: "Cascade", liberepop: "Libère Pop", bombe: "Bombe à mots", serpent: "Serpent des mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
+const JEUX_NOM = { cascade: "Cascade", liberepop: "Libère Pop", laronde: "La Ronde", bombe: "Bombe à mots", serpent: "Serpent des mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
 const ROIS = ["motdujour", "motlibre", "magnetico", "fleches", "meles", "tranche", "vraifaux"];
 const weekOf = day => { const d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 // 06/12 : jours d'un mois « AAAA-MM » (classement du mois)
@@ -1398,7 +1398,8 @@ async function casApi(b, out, ip) {
   }
   return out(400, { error: "op" });
 }
-const LP = require("./liberepop")({ redis, REDIS, parisDay, normPseudo, PSEUDO_RE, getPlayer, tokOk, isGuest, savePlayer, addPoints, journal, statAdd, locked, fail, CAP: ACT_CAP });   // 24/12 : Libère Pop, 2e défi du jour
+const DEFI_DEPS = { redis, REDIS, SECRET: process.env.ML_KEY || RTOK || process.env.ADMIN_KEY || "", parisDay, normPseudo, PSEUDO_RE, getPlayer, tokOk, isGuest, savePlayer, addPoints, journal, statAdd, locked, fail, CAP: ACT_CAP };
+const LP = require("./liberepop")(DEFI_DEPS), LR = require("./laronde")(DEFI_DEPS);   // 24/12 : Libère Pop et La Ronde, 2e et 3e défis du jour
 async function mlApi(b, out, ip) {
   let who = null, pl = null; const name = normPseudo(b.name);
   if (PSEUDO_RE.test(name) && b.token) { try { const p = await getPlayer(name); if (tokOk(p, b.token)) { who = name; pl = p; } } catch {} }
@@ -1687,6 +1688,7 @@ async function api(req, res, route) {
   if (route === "act") return actApi(b, out);
   if (route === "cascade") return casApi(b, out, ip);
   if (route === "liberepop") return LP(b, out, ip);
+  if (route === "laronde") return LR(b, out, ip);
   if (route === "mgdj") { const kq = "mgdj:" + ip; if (locked(kq)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kq, 60, 60e3); return mgdjApi(b, out); }
   if (route === "bombe") return bombeApi(b, out, ip);
   if (route === "push") { const kp = "push:" + ip; if (locked(kp)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kp, 20, 60e3);
@@ -2127,7 +2129,7 @@ function sendAudio(req, res, name) {
   res.end(req.method === "HEAD" ? undefined : buf);
 }
 // page lisible des statistiques (22/11) : mêmes chiffres que ?format=json, rendus côté serveur (aucun appel depuis la page)
-const GAME_NAMES = { cascade: "Cascade", liberepop: "Libère Pop", bombe: "Bombe à mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", fleches: "Mots fléchés", rond: "Tourniquet", meles: "Mots mêlés", culture: "Culture générale", poker: "Wordflush", magnetico: "Magnético", motdujour: "Mot du jour", motlibre: "Mot libre", sudoku: "Sudoku" };
+const GAME_NAMES = { cascade: "Cascade", liberepop: "Libère Pop", laronde: "La Ronde", bombe: "Bombe à mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", fleches: "Mots fléchés", rond: "Tourniquet", meles: "Mots mêlés", culture: "Culture générale", poker: "Wordflush", magnetico: "Magnético", motdujour: "Mot du jour", motlibre: "Mot libre", sudoku: "Sudoku" };
 function adminStatsHtml(days, key, moi) {
   const sum = (c, re) => Object.keys(c || {}).filter(k => re.test(k)).reduce((a, k) => a + (+c[k] || 0), 0);
   const fmtDay = d => { const m = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]; return Number(d.slice(6, 8)) + " " + m[Number(d.slice(4, 6)) - 1]; };
@@ -2311,7 +2313,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj|panne|cascade|liberepop)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj|panne|cascade|liberepop|laronde)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // 06/12 : vrai visiteur = un navigateur qui exécute la page (les robots sans JavaScript ne passent pas ici), une fois par jour
   if (url.pathname === "/api/version") { let v = ""; try { v = (fs.readFileSync(path.join(__dirname, "public", "appli.html"), "utf8").match(/\/d\/appli-([0-9a-f]+)\.js/) || [])[1] || ""; } catch (e) {}
@@ -2389,7 +2391,7 @@ function handleHttp(req, res) {
   // 29/11 : l'appli du Play Store (design de l'appli Reddit). Une fois ouverte, l'appareil reste « en mode appli » : l'accueil du site
   // (et celui d'un salon) renvoie vers elle, pour que le bouton Accueil des jeux y ramène. /?site=1 rend le site normal.
   if (url.pathname === "/serpent") { res.writeHead(301, { Location: "/appli" }); return res.end(); }   // 05/12 : Serpent des mots supprimé
-  if (url.pathname === "/tranche" || url.pathname === "/vraifaux" || url.pathname === "/cascade" || url.pathname === "/libere-pop") return sendPage(req, res, path.join(__dirname, "public", url.pathname.slice(1) + ".html"));
+  if (url.pathname === "/tranche" || url.pathname === "/vraifaux" || url.pathname === "/cascade" || url.pathname === "/libere-pop" || url.pathname === "/la-ronde") return sendPage(req, res, path.join(__dirname, "public", url.pathname.slice(1) + ".html"));
   // 12/12 : overlay des lives Twitch, chargé par OBS (pas compté dans les visites)
   if (url.pathname === "/live") { let p; try { p = page(path.join(__dirname, "public", "live.html"), true); } catch (e) { res.writeHead(500); return res.end("Page manquante"); } return sendBody(req, res, p, "text/html; charset=utf-8", "no-cache"); }
   if (url.pathname === "/appli" || url.pathname === "/appli/") { res.setHeader("Set-Cookie", "mp_appli=1; Path=/; Max-Age=31536000; SameSite=Lax"); statAdd("appli:ouverture"); return sendPage(req, res, path.join(__dirname, "public", "appli.html")); }

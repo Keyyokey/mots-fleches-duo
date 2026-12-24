@@ -6,38 +6,7 @@
 <link rel="icon" href="/favicon.svg"><link rel="manifest" href="/manifest.webmanifest">
 <!--POLICES-->
 <style>
-:root{color-scheme:dark;--carte:#45265f;--bas:#2b1442;--clair:#5d3a7c;--jaune:#ffd23f;--vert:#128277;--creme:#fff3df;--doux:#d9c8ea}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;min-height:100vh;background:radial-gradient(120% 70% at 50% 0,#5a2f80,#24113d 70%) fixed;color:#fff;font:700 17px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip}
-main{max-width:480px;margin:auto;padding:20px 16px 40px}
-button{font:900 17px Nunito,system-ui,sans-serif;color:#fff;background:var(--carte);border:0;border-radius:18px;min-height:50px;padding:10px 14px;box-shadow:0 4px 0 var(--bas);cursor:pointer}
-button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--bas)}button:focus-visible,input:focus-visible{outline:3px solid var(--creme);outline-offset:3px}button:disabled{opacity:.4;cursor:default}
-.or{background:var(--jaune);color:#2a0f1a;box-shadow:0 4px 0 #c79a00}
-h1{font-size:32px;line-height:1.05;font-weight:900;margin:0}h2{font-size:22px;font-weight:900;margin:36px 0 14px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}h2 small{font-size:15px;color:var(--jaune)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.rond{display:grid;place-items:center;width:50px;height:50px;min-height:50px;padding:0;flex:none;border-radius:18px;background:var(--carte);box-shadow:0 4px 0 var(--bas)}.rond svg{width:26px;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
-.clt{display:grid;gap:8px;text-align:left}.clt div{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;background:#1c0c31;border-radius:14px;padding:9px 14px;font-size:16px}.clt i{font-style:normal;font-weight:900;color:var(--jaune)}.clt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clt .moi{outline:2px solid var(--jaune)}
-</style></head><body><main>
-<style>
-.tete{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.tete>div:not(.serie){flex:1}.tete p{margin:6px 0 0;color:var(--doux)}
-.serie{background:var(--carte);border-radius:16px;padding:8px 14px;text-align:center;font-size:14px;line-height:1.2;flex:none}.serie b{display:block;font-size:24px;color:var(--jaune)}
-#jour{display:block;width:100%;padding:18px;border-radius:28px;text-align:left}#jour svg{display:block;width:100%;max-width:290px;margin:0 auto 16px;height:auto;pointer-events:none}
-#jour .bas{display:flex;justify-content:space-between;align-items:center;gap:14px}#jour b{font-size:21px;display:block;line-height:1.15}#jour small{font-size:15px;color:var(--doux)}
-#jour .go{background:var(--jaune);color:#2a0f1a;border-radius:16px;padding:12px 24px;flex:none}#jour.fait .go{background:var(--vert);color:#fff}
-.sem{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}.sem button{padding:6px 0;min-height:62px;font-size:18px;line-height:1.1;border-radius:14px}.sem small{display:block;font-size:13px;color:var(--doux);font-weight:800}.sem .ok{background:var(--vert)}.sem .ok small{color:#fff}.sem .auj{outline:3px solid var(--jaune)}
-.niv{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.niv button{height:62px;padding:4px;line-height:1.1;font-size:19px}.niv .et{display:flex;justify-content:center;gap:1px;margin-top:3px}.niv svg{width:14px;display:block}.niv .ici{background:var(--jaune);color:#2a0f1a;box-shadow:0 4px 0 #c79a00}
-.duo{display:grid;gap:14px}.code{display:flex;gap:12px}.code input{flex:1;font:800 16px Nunito,sans-serif;color:#fff;background:#1c0c31;border:2px solid var(--clair);border-radius:16px;padding:10px 14px;min-height:50px}#err{color:#ffb3a8;margin:0;font-size:15px}
-</style>
-<section id="accueil">
- <div class="tete"><a class="rond" href="/appli" aria-label="Accueil de Motipop"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><div><h1>Libère Pop</h1><p id="date"></p></div><div class="serie"><b id="serie">0</b><span id="serieT"></span></div></div>
- <button id="jour"></button>
- <div id="cltJ" hidden><h2>Classement du jour</h2><div class="clt" id="clt"></div></div>
- <h2>Tes 7 derniers défis</h2><div class="sem" id="sem"></div>
- <h2>Les 100 niveaux <small id="total"></small></h2><div class="niv" id="niv"></div>
- <h2>Entre amis</h2><div class="duo"><button id="creer">Créer un défi</button><form class="code" id="fCode"><input id="code" aria-label="Lien d'un défi" placeholder="Lien reçu d'un ami" autocomplete="off"><button>Jouer</button></form><p id="err" role="status" hidden></p></div>
-</section>
-<style>
-.barre{display:flex;align-items:center;gap:14px;margin-bottom:14px}.barre h1{font-size:25px;flex:1}.barre small{display:block;font-size:15px;color:var(--doux);margin-top:4px;font-weight:700}
+/*STYLE*/
 .coups{background:var(--creme);color:#5b2a91;border-radius:18px;padding:7px 14px;text-align:center;font-size:14px;line-height:1.1;flex:none}.coups b{display:block;font-size:26px;font-weight:900}
 .aide{display:flex;align-items:center;gap:12px;margin-bottom:14px;min-height:48px}#but{flex:1;margin:0}#tutoB{width:46px;min-height:46px;padding:0;border-radius:50%;flex:none;font-size:22px}.jau{color:var(--jaune)}#plateau{display:block;width:100%;max-height:64vh;touch-action:none;user-select:none;-webkit-user-select:none}
 #plateau .p{cursor:grab}#plateau .g{transition:transform .14s ease-out}#plateau .tire{transition:none;cursor:grabbing}#plateau.demo .p:not(.vise){opacity:.45}#guide{pointer-events:none;animation:guide 1.1s ease-in-out infinite}
@@ -46,55 +15,29 @@ h1{font-size:32px;line-height:1.05;font-weight:900;margin:0}h2{font-size:22px;fo
 .clac{animation:clac .26s ease-out}@keyframes clac{35%{transform:scale(.95,1.04)}70%{transform:scale(1.02,.98)}}.clac.v{animation-name:clacv}@keyframes clacv{35%{transform:scale(1.04,.95)}70%{transform:scale(.98,1.02)}}
 .tire .c{filter:brightness(1.1)}.regard{transition:transform .18s ease-out}.saute{animation:hop .55s ease-in-out infinite}@keyframes hop{45%{transform:translateY(-13px) rotate(-2deg)}}
 .fl{animation:fl 1.2s ease-in-out infinite}@keyframes fl{50%{transform:translateX(5px)}}
-.conf{position:fixed;top:-20px;width:11px;height:15px;border-radius:4px;z-index:6;pointer-events:none;animation:conf var(--d) var(--q) ease-in forwards}@keyframes conf{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
 @keyframes guide{50%{opacity:.35}}
-.yeux{transform-box:fill-box;transform-origin:center;animation:cligne 4.5s infinite}@keyframes cligne{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 .outils{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:12px;margin-top:20px}.outils button{font-size:15px;padding:10px 2px}.outils.deux{grid-template-columns:1fr 1fr}.outils .or{grid-column:1/-1}
-#fin,#tuto{position:fixed;inset:0;background:#160826cc;display:grid;place-items:center;padding:16px;animation:a .25s;z-index:5;overflow:auto}#fin>div,#tuto>div{animation:monte .4s cubic-bezier(.2,.9,.3,1.2);background:var(--carte);border-radius:28px;padding:22px;width:100%;max-width:360px;text-align:center;display:grid;gap:14px;box-shadow:0 8px 0 var(--bas)}
-#fin button:not(.or){background:var(--clair)}#fin p{margin:0}#fPop{width:120px;margin:0 auto;animation:saut .6s ease-out 2}#et{display:flex;justify-content:center;gap:10px}#et svg{width:52px;animation:pose .4s backwards}@keyframes a{from{opacity:0}}@keyframes saut{40%{transform:translateY(-16px) rotate(-4deg)}}@keyframes pose{from{transform:scale(0) rotate(-60deg)}}
-@keyframes monte{from{opacity:0;transform:translateY(40px)}}.cote{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cote button{font-size:15px;padding:10px 4px}.cote button:only-child,.cote button[hidden]+button{grid-column:1/-1}#fPts b{color:var(--jaune)}#fPts a{color:var(--jaune)}
-#tuto h1{font-size:26px}#tuto p{margin:0;min-height:72px;display:grid;place-items:center}#tSvg{width:100%;max-width:260px;margin:auto}#tSvg .g{transition:transform .65s cubic-bezier(.45,.05,.3,1)}#tSvg #doigt{transition:transform .65s cubic-bezier(.45,.05,.3,1),opacity .25s}#tSvg .sEt{animation:pose .45s cubic-bezier(.2,.9,.3,1.4) backwards;transform-box:fill-box;transform-origin:center}
-#tPts{display:flex;justify-content:center;gap:10px}#tPts i{width:11px;height:11px;border-radius:50%;background:var(--clair)}#tPts .on{background:var(--jaune)}
-@media (max-height:700px){#tSvg{max-width:210px}#fPop{width:84px!important}#et svg{width:40px!important}#fin>div{gap:10px!important;padding:16px!important}}
-#fCopie{background:#1c0c31;border-radius:14px;padding:12px;overflow-wrap:anywhere;font-size:15px;user-select:all;-webkit-user-select:all}
-</style>
+</style></head><body><main>
+<!--ACCUEIL-->
 <section id="jeu" hidden>
  <div class="barre"><button class="rond" id="retour" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1><span id="titre"></span><small id="sous"></small></h1><div class="coups"><b id="coups">0</b>coups</div></div>
  <div class="aide"><p id="but"></p><button id="tutoB" aria-label="Comment jouer ?">?</button></div>
  <svg id="plateau" viewBox="-24 -24 652 648" role="img" aria-label="Plateau de jeu"></svg>
  <div class="outils" id="outils"><button id="annule">Annuler</button><button id="refaire">Recommencer</button><button id="indice">Indice</button><button class="or" id="valide" hidden>Valider mon défi</button></div>
 </section>
-<div id="fin" hidden><div role="dialog" aria-labelledby="fTitre"><svg id="fPop" viewBox="0 0 200 100" aria-hidden="true"></svg><h1 id="fTitre"></h1><div id="et"></div><p id="fTxt"></p><p id="fPts" hidden></p><div class="clt" id="fClt" hidden></div><p id="fCopie" hidden></p><button class="or" id="fSuite"></button><button id="fNiv">Les 100 niveaux</button><div class="cote"><button id="fAmi">Défier un ami</button><button id="fRe">Rejouer</button></div></div></div>
-<div id="tuto" hidden><div role="dialog" aria-labelledby="tTitre"><h1 id="tTitre">Comment jouer ?</h1><svg id="tSvg" viewBox="-24 -24 652 648" aria-hidden="true"></svg><p id="tTxt"></p><div id="tPts" aria-hidden="true"><i></i><i></i><i></i></div><button class="or" id="tSuite"></button></div></div>
+<!--FIN-->
 </main>
 <script>{
 // JOURS = un an de défis [difficulté][n] = [coups minimum, grille], NIV = les 100 niveaux
 const JOURS=/*JOURS*/, NIV=/*NIV*/;
-const MOI=(()=>{try{const m=JSON.parse(localStorage.getItem("fl-me"));return m&&m.name&&m.token&&!m.guest?m:null}catch(e){return null}})();
-const api=async(op,x={})=>{const r=await fetch("/api/p/liberepop",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({op,...(MOI?{name:MOI.name,token:MOI.token}:{}),...x})});if(!r.ok)throw Error(r.status);return r.json()};
-const $=i=>document.getElementById(i),DIF=["Facile","Moyen","Difficile"],C=100;
-const lit=(k,d)=>{try{return JSON.parse(localStorage.getItem("mp-pop-"+k))??d}catch(e){return d}},ecrit=(k,v)=>{try{localStorage.setItem("mp-pop-"+k,JSON.stringify(v))}catch(e){}};
-// id -> {c: meilleur nombre de coups, e: étoiles} ; un carnet par pseudo, celui d'invité rejoint le premier pseudo connecté
-const CLE=MOI?"faits:"+MOI.name:"faits";let faits=lit(CLE,{});
-const joint=o=>{for(const k in o){const a=faits[k],b=o[k];faits[k]=a?{c:Math.min(a.c,b.c),e:Math.max(a.e,b.e)}:b}ecrit(CLE,faits)};
-if(MOI){const inv=lit("faits",{});if(Object.keys(inv).length)joint(inv)}
-async function sync(){if(!MOI)return;
- const e=[],c=[],j={};for(let i=1;i<=100;i++){const f=faits["n"+i];e.push(f?f.e:0);c.push(f?f.c:0)}Object.keys(faits).filter(k=>k[0]==="j").sort((a,b)=>b.slice(1)-a.slice(1)).slice(0,60).forEach(k=>j[k.slice(1)]=[faits[k].c,faits[k].e]);
- try{const r=await api("sync",{e:e.join(""),c:c.join(","),j});if(r.invite)return;const o={},t=r.c.split(",");[...r.e].forEach((v,i)=>{if(+v)o["n"+(i+1)]={c:+t[i]||NIV[i][0],e:+v}});for(const k in r.j)o["j"+k]={c:r.j[k][0],e:r.j[k][1]};joint(o);ecrit("faits",{});if(!$("accueil").hidden)accueil(true);else if(G&&G.def.jour===numAuj()&&faits[G.def.id]&&!G.hist.length&&$("tuto").hidden)accueil()}catch(e){}}
-// --- défi du jour : le même pour tous, n° 1 = 22 décembre 2026, plus dur en fin de semaine
-const DEB=Date.UTC(2026,11,22);
-const numAuj=()=>Math.round((Date.parse(new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Paris"}))-DEB)/864e5)+1;
-const dateDe=n=>new Date(DEB+(n-1)*864e5),fr=(n,o)=>dateDe(n).toLocaleDateString("fr-FR",{timeZone:"UTC",...o}),PALIER=[2,0,0,1,1,1,2];
-function duJour(n){const k=PALIER[dateDe(n).getUTCDay()];let r=0;for(let i=1;i<n;i++)if(PALIER[dateDe(i).getUTCDay()]===k)r++;const l=JOURS[k];return{id:"j"+n,niv:l[r%l.length],titre:"Défi n° "+n,sous:fr(n,{day:"numeric",month:"long"})+", "+DIF[k].toLowerCase(),jour:n}}
+const JEU={id:"lp",res:n=>n+(n>1?" coups":" coup"),indice:()=>", indice",vignette:j=>`<svg viewBox="-24 -24 652 648">${vue(lire(j.niv[1]))}</svg>`};
+/*COMMUN*/
+const duJour=n=>{const j=infoJour(n);return{...j,niv:JOURS[j.k][j.r%JOURS[j.k].length]}};
 const niveau=n=>({id:"n"+n,niv:NIV[n-1],titre:"Niveau "+n,sous:NIV[n-1][0]+" coups minimum",num:n});
-// --- sons doux
-let ac;const son=(f,d=.12,v=.05,q=0)=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+q;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}};
 // --- dessin
-const etoile=(ok,s="")=>`<svg viewBox="0 0 24 24" ${s}><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z" fill="${ok?"#ffd23f":"#7d5b99"}" stroke="${ok?"#c79a00":"#65457f"}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 function lire(s){const m={};[...s].forEach((c,i)=>{if(c!==".")(m[c]=m[c]||[]).push(i)});return Object.keys(m).sort().map(k=>{const a=m[k],h=a[1]-a[0]===1;return{h,f:h?a[0]/6|0:a[0]%6,s:h?a[0]%6:a[0]/6|0,n:a.length}})}
 const ecrire=e=>{const g=Array(36).fill(".");e.forEach((b,i)=>{for(let k=0;k<b.n;k++)g[b.h?b.f*6+b.s+k:(b.s+k)*6+b.f]=String.fromCharCode(65+i)});return g.join("")};
 const place=b=>b.h?`translate(${b.s*C}px,${b.f*C}px)`:`translate(${b.f*C}px,${b.s*C}px)`;
-const visage=joie=>`<g fill="#ff9d7a" opacity=".6"><circle cx="50" cy="60" r="9"/><circle cx="138" cy="60" r="9"/></g><g class="yeux"><g class="regard"><g fill="#3a1c10"><circle cx="70" cy="42" r="10"/><circle cx="118" cy="42" r="10"/></g><g fill="#fff"><circle cx="73" cy="38" r="3.5"/><circle cx="121" cy="38" r="3.5"/></g></g></g>${joie?'<path d="M74 58h40q-2 22-20 22t-20-22z" fill="#8f2d2d" stroke="#3a1c10" stroke-width="5" stroke-linejoin="round"/>':'<path d="M76 60q18 18 36 0" fill="none" stroke="#3a1c10" stroke-width="6" stroke-linecap="round"/>'}`;
 function corps(b,i,joie){const w=b.h?b.n*C:C,h=b.h?C:b.n*C,[c,o]=i?b.h?["#2ec4b6","#14857b"]:["#9a6cf0","#6238b0"]:["#ffd9a0","#c98a45"];
  return`<rect x="6" y="8" width="${w-12}" height="${h-12}" rx="20" fill="${o}"/><rect x="6" y="4" width="${w-12}" height="${h-18}" rx="20" fill="${c}"/><rect x="18" y="11" width="${w-36}" height="10" rx="5" fill="#fff" opacity=".3"/>${i?"":visage(joie)+(joie?"":'<path d="M160 34l14 14-14 14" fill="none" stroke="#c98a45" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>')}`}
 const FOND=`<rect x="-22" y="-22" width="644" height="644" rx="34" fill="#5d3a7c"/><rect x="-10" y="-10" width="620" height="620" rx="24" fill="#1c0c31"/><rect x="600" y="196" width="26" height="108" rx="4" fill="#ffd23f"/><path class="fl" d="M608 238l10 12-10 12" fill="none" stroke="#7a4a00" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`+Array.from({length:36},(_,i)=>`<rect x="${i%6*C+4}" y="${(i/6|0)*C+4}" width="92" height="92" rx="16" fill="#331a50"/>`).join("");
@@ -131,22 +74,12 @@ function lache(ev){if(!T||ev.pointerId!==T.id)return;const{g,i,b,v}=T;T=null;g.c
  if(!i&&b.s===4&&!G.def.creer&&G.hist.length){G.fin=true;$("annule").disabled=$("refaire").disabled=true;g.innerHTML=`<g class="c">${corps(b,0,true)}</g>`;son(523,.2);son(659,.25,.05,.1);g.style.transition="transform .55s ease-in";g.style.transform="translate(780px,200px)";const P=G;setTimeout(()=>{if(G===P)gagne()},560)}else g.style.transform=place(b)}
 $("plateau").addEventListener("pointerup",lache);$("plateau").addEventListener("pointercancel",lache);
 $("annule").onclick=()=>{if(G.fin||!G.hist.length)return;G.e=G.hist.pop();G.joues.pop();G.coups--;range()};
-$("refaire").onclick=()=>{if(G.fin||!G.hist.length)return;G.e=G.hist[0];G.hist=[];G.joues=[];G.coups=0;range()};$("indice").onclick=()=>montre(false);$("retour").onclick=()=>G&&G.def.jour===numAuj()?location.href="/appli":accueil();
-function boite(titre,txt,et){$("fPop").innerHTML=corps({h:true,n:2},0,true);$("fTitre").textContent=titre;$("fTxt").textContent=txt;$("et").hidden=!et;$("et").innerHTML=et?[1,2,3].map(i=>etoile(i<=et,`style="animation-delay:${i*.15}s"`)).join(""):"";$("fCopie").hidden=$("fPts").hidden=$("fClt").hidden=$("fNiv").hidden=true;$("fAmi").hidden=$("fRe").hidden=false;$("fRe").textContent="Rejouer";$("fAmi").textContent="Défier un ami";$("fin").hidden=false;$("fSuite").focus({preventScroll:true})}
-const CONF=["#2ec4b6","#9a6cf0","#ffd23f","#ffd9a0"];
-function confettis(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;for(let i=0;i<44;i++){const c=document.createElement("i");c.className="conf";c.style.cssText=`left:${Math.random()*100}%;background:${CONF[i%4]};--x:${Math.random()*160-80}px;--r:${Math.random()*900-450}deg;--d:${1.6+Math.random()*1.4}s;--q:${Math.random()*.5}s`;document.body.append(c);setTimeout(()=>c.remove(),3700)}}
-const echap=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";"),nbc=n=>n+(n>1?" coups":" coup");
-const lignes=(l,max)=>l.top.slice(0,max).map((x,i)=>`<div class="${MOI&&x.name===MOI.name?"moi":""}"><i>${i+1}</i><b>${echap(x.name)}</b><span>${nbc(x.c)}${x.a?", indice":""}</span></div>`).join("")+(l.moi&&l.moi.rang>max?`<div class="moi"><i>${l.moi.rang}</i><b>${echap(l.moi.name)}</b><span>${nbc(l.moi.c)}</span></div>`:"");
-async function donne(t){if(navigator.share&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({text:t});$("fCopie").hidden=true;return}catch(e){if(e.name==="AbortError")return}}try{await navigator.clipboard.writeText(t);$("fAmi").textContent="Copié, envoie-le !"}catch(e){$("fCopie").textContent=t;$("fCopie").hidden=false}}
-const lien=g=>"https://motipop.fr/libere-pop#d-"+codeDe(g);
-const codeDe=s=>[...s].map(c=>c==="."?"0":c).join("");
-function gagne(){const{def,coups,aide}=G,p=def.niv[0],n=note(coups,p,aide),a=faits[def.id];if(!def.ami){faits[def.id]={c:a?Math.min(a.c,coups):coups,e:Math.max(a?a.e:0,n)};ecrit(CLE,faits)}
- [523,659,784].slice(0,n).forEach((f,i)=>son(f,.35,.06,.15+i*.15));
- boite(coups<=p?"Parfait !":"Pop est libre !",coups+(coups>1?" coups. ":" coup. ")+(coups<=p?aide?"Refais-le sans indice pour la 3e étoile.":"On ne peut pas faire mieux.":"Le minimum est de "+p+"."),n);
- confettis();const suiv=def.num&&def.num<100,auj=def.jour===numAuj();let mdFait=false;try{mdFait=localStorage.getItem("mp-md-jour")===new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Paris"})}catch(e){}
- $("fSuite").textContent=suiv?"Niveau suivant":auj?mdFait?"Nouveau jeu : Mot libre":"Défi suivant : Mot du jour":"Les 100 niveaux";$("fSuite").onclick=()=>suiv?lance(niveau(def.num+1)):auj?location.href=mdFait?"/appli#jeu/ml":"/appli#motdujour":accueil();$("fNiv").hidden=!auj;$("fNiv").onclick=()=>accueil();$("fRe").onclick=()=>lance(def);
- if(!def.ami&&G.gid){const P=G;api("fin",{gid:G.gid,id:def.id,coups:G.joues.join(""),aide:aide?1:0}).then(r=>{if(G!==P||$("fin").hidden)return;if(r.gain){$("fPts").innerHTML=`<b>+${Math.round(r.gain)||1} point${r.gain>=1.5?"s":""}</b>`;$("fPts").hidden=false}else if(r.invite&&auj){$("fPts").innerHTML='<a href="/appli#profil">Choisis un pseudo</a> pour entrer au classement.';$("fPts").hidden=false}if(r.jour&&r.jour.top.length){$("fClt").innerHTML=lignes(r.jour,3);$("fClt").hidden=false}}).catch(()=>{})}
- $("fAmi").onclick=()=>donne(`Libère Pop, ${def.titre.toLowerCase()} : réussi en ${nbc(coups)}. Fais mieux ! ${def.jour===numAuj()?"https://motipop.fr/libere-pop":lien(def.niv[1])}`)}
+$("refaire").onclick=()=>{if(G.fin||!G.hist.length)return;G.e=G.hist[0];G.hist=[];G.joues=[];G.coups=0;range()};$("indice").onclick=()=>montre(false);
+function gagne(){const{def,coups,aide}=G,p=def.niv[0],n=note(coups,p,aide);
+ bravo({def,et:n,c:coups,titre:coups<=p?"Parfait !":"Pop est libre !",txt:coups+(coups>1?" coups. ":" coup. ")+(coups<=p?aide?"Refais-le sans indice pour la 3e étoile.":"On ne peut pas faire mieux.":"Le minimum est de "+p+"."),
+  envoi:G.gid&&{gid:G.gid,coups:G.joues.join(""),aide:aide?1:0},partage:`Libère Pop, ${def.titre.toLowerCase()} : réussi en ${JEU.res(coups)}. Fais mieux ! ${def.jour===numAuj()?SITE+JEU.page:lien(def.niv[1])}`})}
+$("amis").innerHTML=`<h2>Entre amis</h2><div class="duo"><button id="creer">Créer un défi</button><form class="code" id="fCode"><input id="code" aria-label="Lien d'un défi" placeholder="Lien reçu d'un ami" autocomplete="off"><button>Jouer</button></form><p id="err" role="status" hidden></p></div>`;
+const codeDe=s=>[...s].map(c=>c==="."?"0":c).join(""),lien=g=>SITE+JEU.page+"#d-"+codeDe(g);
 // --- créer un défi : on part d'une grille déjà résolue et on l'emmêle
 $("creer").onclick=()=>{const src=NIV[20+Math.floor(Math.random()*75)][1],e=lire(src);resoudre(e).forEach(([i,s])=>e[i].s=s);lance({creer:true,titre:"Ton défi",sous:"Emmêle la grille",niv:[0,ecrire(e)]})};
 $("valide").onclick=()=>{const r=resoudre(G.e);if(!r)return;if(r.length<3){$("but").textContent=r.length?"Trop facile : Pop sort en "+r.length+(r.length>1?" coups":" coup")+". Emmêle encore !":"Pop est déjà à la sortie : recule-le !";return}
@@ -158,26 +91,13 @@ function ouvreCode(txt){const m=(txt.replace(/^.*#d-/,"").toUpperCase().match(/[
  $("err").hidden=true;$("code").value="";lance({id:"ami",ami:true,titre:"Défi d'un ami",sous:r.length+" coups minimum",niv:[r.length,g]})}
 // --- tutoriel : trois petites scènes jouées par un doigt
 const DEMO="C.DD..C...E.CAA.E.....EF.GG..F...HH.",TUTO=[["Glisse un bloc. Couché, il va de gauche à droite. Debout, il va de haut en bas.",[[6,2],[3,3],[6,3],[6,2],[3,1],[6,3]]],["Ouvre le chemin : Pop sort par la porte jaune.",[[6,2],[3,3],[0,4]]],["Moins tu fais de coups, plus tu gagnes d'étoiles. Bloqué ? Touche Indice.",[[6,2],[3,3],[0,4]],1]];
-let tJ=0,tE=0;const dort=ms=>new Promise(r=>setTimeout(r,ms)),milieu=b=>b.h?[(b.s+b.n/2)*C,(b.f+.6)*C]:[(b.f+.5)*C,(b.s+b.n/2+.1)*C];
-async function scene(){const j=++tJ,[,pas,et]=TUTO[tE],S=$("tSvg"),vif=()=>j===tJ&&!$("tuto").hidden,fixe=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const milieu=b=>b.h?[(b.s+b.n/2)*C,(b.f+.6)*C]:[(b.f+.5)*C,(b.s+b.n/2+.1)*C];
+async function scene(){const j=++tJ,[,pas,et]=TUTO[tE],S=$("tSvg"),vif=()=>j===tJ&&!$("tuto").hidden;
  do{const e=lire(DEMO);S.innerHTML=vue(e)+'<g id="doigt" opacity="0"><circle r="44" fill="#fff" opacity=".35"/><circle r="24" fill="#fff" stroke="#5b2a91" stroke-width="6"/></g>';const D=S.querySelector("#doigt"),va=b=>{const[x,y]=milieu(b);D.style.transform=`translate(${x}px,${y}px)`};
-  if(fixe){if(et)S.insertAdjacentHTML("beforeend",etoilesT());return}va(e[pas[0][0]]);await dort(500);
+  if(fixe()){if(et)S.insertAdjacentHTML("beforeend",etoilesT());return}va(e[pas[0][0]]);await dort(500);
   for(const[i,s]of pas){if(!vif())return;va(e[i]);D.setAttribute("opacity",1);await dort(720);if(!vif())return;e[i].s=s;const g=S.querySelector(`[data-i="${i}"]`);if(!i){g.firstChild.innerHTML=corps(e[0],0,true);g.style.transform="translate(760px,200px)";D.setAttribute("opacity",0)}else{g.style.transform=place(e[i]);va(e[i])}await dort(850)}
   if(!vif())return;if(et)S.insertAdjacentHTML("beforeend",etoilesT());await dort(et?2300:900)}while(vif())}
-const etoilesT=()=>[0,1,2].map(k=>`<g transform="translate(${105+k*140},${k===1?205:235}) scale(5)"><g class="sEt" style="animation-delay:${k*.18}s">${etoile(1).replace(/<\/?svg[^>]*>/g,"")}</g></g>`).join("");
-function etape(n){tE=n;$("tTxt").textContent=TUTO[n][0];[...$("tPts").children].forEach((p,i)=>p.className=i===n?"on":"");$("tSuite").textContent=n<2?"Suivant":"Jouer";scene()}
-function tuto(){$("tuto").hidden=false;etape(0);$("tSuite").focus({preventScroll:true})}
-$("tSuite").onclick=()=>{if(tE<2)return etape(tE+1);tJ++;$("tuto").hidden=true;ecrit("tuto",1);if(G&&!G.hist.length)arrive()};$("tutoB").onclick=tuto;
-// --- accueil
-function accueil(garde){G=T=null;$("jeu").hidden=$("fin").hidden=true;$("accueil").hidden=false;const a=numAuj(),j=duJour(a),f=faits[j.id];$("date").textContent=fr(a,{weekday:"long",day:"numeric",month:"long"});
- let s=0,n=faits["j"+a]?a:a-1;while(faits["j"+n]){s++;n--}$("serie").textContent=s;$("serieT").textContent=s>1?"jours de suite":"jour de suite";
- $("jour").className=f?"fait":"";$("jour").innerHTML=`<svg viewBox="-24 -24 652 648">${vue(lire(j.niv[1]))}</svg><span class="bas"><span><b>Défi du jour</b><small>${j.titre.slice(5)}, ${j.sous.split(", ")[1]}</small></span><span class="go">${f?f.c+" coups":"Jouer"}</span></span>`;$("jour").onclick=()=>lance(j);
- $("sem").innerHTML=[6,5,4,3,2,1,0].map(d=>{const k=a-d;return`<button data-n="${k}" ${k<1?"disabled":""} class="${faits["j"+k]?"ok":""} ${d?"":"auj"}" aria-label="Défi du ${fr(k,{day:"numeric",month:"long"})}${faits["j"+k]?", réussi":""}"><small>${fr(k,{weekday:"short"}).replace(".","")}</small>${dateDe(k).getUTCDate()}</button>`}).join("");$("sem").querySelectorAll("button").forEach(b=>b.onclick=()=>lance(duJour(+b.dataset.n)));
- let ok=0,et=0;for(let i=1;i<=100;i++)if(faits["n"+i]){ok++;et+=faits["n"+i].e}let ici=1;while(faits["n"+ici])ici++;$("total").textContent=et+" / 300 étoiles";
- // on peut sauter jusqu'à 3 niveaux : personne ne reste bloqué
- $("niv").innerHTML=NIV.map((_,i)=>{const n=i+1,x=faits["n"+n];return`<button data-n="${n}" class="${n===ici?"ici":""}" ${x||n<=ok+3?"":"disabled"} aria-label="Niveau ${n}${x?", "+x.e+" étoiles":""}">${n}${x?`<span class="et">${[1,2,3].map(k=>etoile(k<=x.e)).join("")}</span>`:""}</button>`}).join("");$("niv").querySelectorAll("button").forEach(b=>b.onclick=()=>lance(niveau(+b.dataset.n)));
- if(!garde)scrollTo(0,0);if(!garde)api("etat").then(r=>{$("cltJ").hidden=!r.top.length;$("clt").innerHTML=lignes(r,5)}).catch(()=>{})}
-// on arrive : lien d'un ami, sinon le défi du jour tout de suite ; déjà réussi, on montre les niveaux
-function ouvre(){const h=location.hash;if(h.startsWith("#d-")){history.replaceState(null,"",location.pathname);accueil();return ouvreCode(h)}const j=duJour(numAuj());faits[j.id]?accueil():lance(j)}
-ouvre();sync();addEventListener("hashchange",()=>{if(location.hash.startsWith("#d-"))ouvre()});
+// lien d'un ami
+function ouvreLien(h){if(!h.startsWith("#d-"))return false;history.replaceState(null,"",location.pathname);accueil();ouvreCode(h);return true}
+demarre();
 }</script></body></html>
