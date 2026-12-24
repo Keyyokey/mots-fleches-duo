@@ -159,7 +159,7 @@
     return proposeReprise(o);
   }
   function proposeReprise(o) {
-    REPRISE = o; const nom = (JEUX.find(x => x.id === o.id) || {}).nom || "ta partie";
+    REPRISE = o; const nom = (JEUX.concat(DEFIS).find(x => x.id === o.id) || {}).nom || "ta partie";
     $("#fqT").textContent = (o.partie || o.course ? "Ta partie à plusieurs de " : "Ta partie de ") + nom + " est encore en cours." + (o.id === "ml" && !o.course && !o.tok ? " (Mot libre recommence une nouvelle partie.)" : "");
     $("#fqPause").hidden = true; $("#fqAnnuler").hidden = o.id === "md"; libelle($("#fqAnnuler"), o.partie || o.course ? "Abandonner la partie" : "Annuler la partie"); libelle($("#fqAccueil"), "Accueil");
     ouvreFen("#fenQuit"); return true;
@@ -208,13 +208,15 @@
     vf: () => '<div class="an an-abs an-vf">' + [["BATEAU", "ok", "juste", "0s"], ["BATTEAU", "ko", "faux", "3s"]].map(([w, k, ic, d]) => '<div class="cd ' + k + '" style="--d:' + d + '"><i class="tm"></i><b>' + w + '</b><span class="vd">' + RT.icone(ic) + "</span></div>").join("") + "</div>",
     fl: () => { const R = (m, row) => [...m].map((c, i) => c === "d" ? '<i class="d"></i>' : c === "a" ? '<i class="d a">' + '<svg viewBox="0 0 10 10"><path d="M2 5h5M5 2.5 7.5 5 5 7.5"/></svg></i>' : c === "w" ? "<i></i>" : '<i class="L" style="--i:' + (i - 1) + '">' + c + "</i>").join("");
       return '<div class="an an-fl">' + R("dwwdwwwd") + R("aFLÉCHÉS") + R("wwdwwwdw") + "</div>"; },
+    // 24/12 : Libère Pop — la petite grille se joue toute seule : deux blocs glissent, Pop sort par la porte jaune
+    lp: () => '<svg class="lp-an" viewBox="-5 -5 130 130" aria-hidden="true"><rect x="-4" y="-4" width="128" height="128" rx="9" fill="#1c0c31"/><rect x="119" y="39" width="6" height="22" rx="1.5" fill="#ffd23f"/><g class="lpA"><rect x="21" y="41.5" width="38" height="17.5" rx="5" fill="#c98a45"/><rect x="21" y="41" width="38" height="16" rx="5" fill="#ffd9a0"/><g fill="#3a1c10"><circle cx="34" cy="47.5" r="2"/><circle cx="44" cy="47.5" r="2"/></g><path d="M35.5 51.5q3.5 3.6 7 0" fill="none" stroke="#3a1c10" stroke-width="1.4" stroke-linecap="round"/></g><g><rect x="1" y="1.5" width="18" height="57.5" rx="4.5" fill="#6238b0"/><rect x="1" y="1" width="18" height="56" rx="4.5" fill="#9a6cf0"/></g><g><rect x="41" y="1.5" width="38" height="17.5" rx="4.5" fill="#14857b"/><rect x="41" y="1" width="38" height="16" rx="4.5" fill="#2ec4b6"/></g><g class="lpE"><rect x="81" y="21.5" width="18" height="57.5" rx="4.5" fill="#6238b0"/><rect x="81" y="21" width="18" height="56" rx="4.5" fill="#9a6cf0"/></g><g><rect x="101" y="61.5" width="18" height="37.5" rx="4.5" fill="#6238b0"/><rect x="101" y="61" width="18" height="36" rx="4.5" fill="#9a6cf0"/></g><g><rect x="21" y="81.5" width="38" height="17.5" rx="4.5" fill="#14857b"/><rect x="21" y="81" width="38" height="16" rx="4.5" fill="#2ec4b6"/></g><g class="lpH"><rect x="61" y="101.5" width="38" height="17.5" rx="4.5" fill="#14857b"/><rect x="61" y="101" width="38" height="16" rx="4.5" fill="#2ec4b6"/></g></svg>',
+    mot: () => '<i class="mt"><b>M</b><b>O</b><b>T</b></i>',
     cs: () => '<div class="an an-abs an-cs"><span class="ct co" style="--x:-48px">J</span><span class="ct vo s1" style="--x:0px">U</span><span class="ct vo s2" style="--x:48px">E</span><i class="eclat"></i></div>',
     bm: () => '<div class="an an-abs an-bm"><span class="bb"><i class="me"></i><b>TRA</b></span></div>',
     mm: () => '<div class="an an-mm"><div class="g">' + ["RANOTUB", "KMÊLÉST", "OPLIVEA"].map(r => [...r].map(l => "<i>" + l + "</i>").join("")).join("") + '<b class="pi"></b><b class="dg"></b></div></div>',
   };
   const JEUX = [
     // 21/12 (Juvenal) : ordre des jeux — Mot du jour en tête, puis Mot libre, Magnético, Tranche-mots, Vrai ou faux, Cascade, Bombe à mots, Mots fléchés, Mots mêlés
-    { id: "md", nom: "Mot du jour", c: "#ff6b6b", txt: "Un nouveau mot chaque jour, le même pour tous", badge: "Chaque jour", large: true, scene: SC.md },
     { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres : jusqu'où iras-tu" + N + "?", badge: "Solo · Défi", scene: SC.ml },
     { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes dans l'ordre", badge: "Solo · Défi", scene: SC.mg },
     { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes au vol pour écrire le mot", url: "/tranche", act: true, badge: "Action · Défi", scene: SC.tm },
@@ -224,7 +226,17 @@
     { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", badge: "Solo · Défi", scene: SC.fl },
     { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", badge: "Solo · Défi", scene: SC.mm }
   ];
-  $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + (j.id === "md" ? '<span class="badge">' + esc(j.badge) + "</span>" : "") + j.scene() + '</div><div class="tx"><b>'  + esc(j.nom) + "</b><span>" + esc(j.txt) + '</span><span class="cta" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>Jouer</span></div></button>').join("");
+  // 24/12 (Juvenal) : « Défis du jour » à part, au-dessus des jeux : une ligne par défi, « Fait » en vert quand il est réussi.
+  // Les deux lignes prennent la place de l'ancienne grande carte du Mot du jour : Mot libre reste le premier jeu, au même endroit.
+  const DEFIS = [{ id: "md", nom: "Mot du jour", c: "#ff6b6b", txt: "Un mot, 6 essais", scene: SC.mot, go: () => jouerMd() }, { id: "lp", nom: "Libère Pop", c: "#9a6cf0", txt: "Ouvre la sortie à Pop", scene: SC.lp, go: () => { location.href = "/libere-pop"; } }];
+  $("#defis").innerHTML = DEFIS.map(d => '<button class="defi" type="button" data-j="' + d.id + '" style="--jc:' + d.c + '"><span class="ds">' + d.scene() + '</span><span class="dt"><b>' + esc(d.nom) + "</b><small>" + esc(d.txt) + '</small></span><span class="dg">Jouer</span></button>').join("");
+  addEventListener("pageshow", e => { if (e.persisted && VUE === "accueil") chargeAccueil(); });   // retour du navigateur depuis Libère Pop : « Fait » à jour
+  $$("#defis .defi").forEach(b => b.onclick = DEFIS.find(d => d.id === b.dataset.j).go);
+  const jourParis = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  function peintDefi(id, txt, fait) { const b = $("#defis [data-j=" + id + "]"); b.querySelector("small").textContent = txt || DEFIS.find(d => d.id === id).txt; b.classList.toggle("fait", !!fait); b.querySelector(".dg").textContent = fait ? "Fait" : "Jouer"; }
+  // Libère Pop réussi aujourd'hui ? { c: coups } ou null (carnet de l'appareil ; le serveur complète pour un autre appareil)
+  const lpFait = () => { try { const n = Math.round((Date.parse(jourParis()) - Date.UTC(2026, 11, 22)) / 864e5) + 1; return (JSON.parse(LS.get("mp-pop-faits" + (ME && !ME.guest ? ":" + ME.name : "")) || "{}"))["j" + n] || null; } catch (e) { return null; } };
+  $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + j.scene() + '</div><div class="tx"><b>'  + esc(j.nom) + "</b><span>" + esc(j.txt) + '</span><span class="cta" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>Jouer</span></div></button>').join("");
   // 21/12 (Juvenal) : inciter à faire défiler pour voir tous les jeux. Une pastille « ↓ 6 autres jeux » au-dessus de la barre du bas
   // (elle sautille doucement, disparaît dès qu'on fait défiler), et une fois par jour un aperçu : la page descend doucement d'une rangée
   // de jeux puis remonte, seulement si le joueur n'a encore rien touché (jamais avec « animations réduites »).
@@ -271,7 +283,7 @@
     window.plusJeux = accueil => { if (accueil) { bouge = false; stop = false; } maj(); };
     setTimeout(maj, 300); apercu();
   })();
-  $$("#jeux .jeu").forEach(b => b.onclick = () => { const j = JEUX.find(x => x.id === b.dataset.j); if (j.id === "md") return jouerMd(); ouvreJeu(j); });
+  $$("#jeux .jeu").forEach(b => b.onclick = () => { ouvreJeu(JEUX.find(x => x.id === b.dataset.j)); });
   setTimeout(() => peintMedJeux(), 0);
 
   // 13/12 (Juvenal : « chaque nouveau changement du classement, la pastille rouge sur le bouton Classement ; pareil pour Salon, pour inciter à partager le lien ») :
@@ -289,8 +301,10 @@
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
     const c = r.champion;
     // 30/11 : preuve sociale sur la carte du Mot du jour
-    api("mj", { op: "etat", guest: ENG }).then(m => { const b = m.board || {}, f = b.found || 0, el = $("#jeux [data-j=md] .tx span"); if (!el) return;
-      el.innerHTML = m.done && m.ok ? "<b class=\"md-proof\">Trouvé" + N + "! Reviens demain pour le prochain</b>" : f >= 3 ? '<b class="md-proof">' + f + " joueurs ont déjà trouvé le mot</b>" : "Sois parmi les premiers à le trouver aujourd'hui" + N + "!"; }).catch(() => {});
+    api("mj", { op: "etat", guest: ENG }).then(m => { const b = m.board || {}, f = b.found || 0, e = (m.tries || []).length; if (m.done) LS.set("mp-md-jour", jourParis());
+      peintDefi("md", m.done ? m.ok ? "Trouvé en " + e + " essai" + (e > 1 ? "s" : "") : "Nouveau mot demain" : f >= 3 ? f + " joueurs l'ont trouvé" : "", m.done); }).catch(() => {});
+    { const nb = c => "Libéré en " + c + " coup" + (c > 1 ? "s" : ""), f = lpFait(); peintDefi("lp", f ? nb(f.c) : "", f);
+      if (!f && ME && !ME.guest) api("liberepop", { op: "etat" }).then(l => { if (l.moi) peintDefi("lp", nb(l.moi.c), 1); }).catch(() => {}); }
     // 06/12 (Juvenal) : « Champion du moment » retiré de l'accueil ; à sa place, les couronnés (déroulant, fermé par défaut),
     // avec une pastille rouge quand il y a du nouveau (sacre de moins de 36 h pas encore vu) ou quand c'est toi qui es couronné
     { const a = $("#courAnn"), o = r.couronnes || {}, rec = ["d", "w", "m"].map(k => o[k] ? { k, ...o[k] } : null).filter(Boolean).sort((x, y) => y.t - x.t);
@@ -493,7 +507,7 @@
   // ---------- classement : général / semaine / aujourd'hui, ta carte, rois de la semaine ----------
   let PERIODE = "d";   // 06/12 (Juvenal) : Aujourd'hui d'abord, puis Semaine, puis Général
   const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés", tranche: "Roi du Tranche-mots", serpent: "Roi du Serpent", vraifaux: "Roi de l'orthographe" };
-  const JEU_ID = { cascade: "cs", bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
+  const JEU_ID = { cascade: "cs", liberepop: "lp", bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
   const JEU_IC = new Proxy({}, { get: (_, k) => RT.icone(JEU_ID[k] || "etoile") });   // icônes au trait (plus d'émojis)
   const AIDE = { m: "Les points de tes parties depuis le 1er du mois, comptés tels quels. Tout repart à zéro le 1er.", g: "Tous tes points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points de tes parties depuis lundi, comptés tels quels. Tout repart à zéro lundi matin.", d: "Les points de tes parties aujourd'hui, comptés tels quels. Tout repart à zéro à minuit." };
   // 06/12 : compte à rebours des classements qui se terminent
@@ -866,12 +880,14 @@
   function fin() {
     actif = false; clearTimeout(poll); echelle(); SS.set("mp-jeu-encours", "");
     const n = E.longueurs.length, ok = E.marches.filter(m => m.ok).length;
-    let titre, pop, sous = "", bonusCourse = 0;
+    let titre, pop, sous = "", bonusCourse = 0; $("#finLibre").hidden = true;
     if (mode === "md") {
       $("#finPop").src = E.ok ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; $("#finT").textContent = E.ok ? "Bravo" + N + "!" : "Pas cette fois";
       $("#finS").textContent = pts(E.pts || 0); $("#finN").innerHTML = (E.ok ? "Trouvé en " + E.essais.length + " essai" + (E.essais.length > 1 ? "s" : "") : "Le mot était <b>" + esc(E.mot || "") + "</b>") + (E.def ? "<br><i>" + esc(E.def) + "</i>" : "") + "<br>Nouveau mot demain" + N + "!";
       const b = (E.board && (E.board.today || E.board.list)) || []; $("#finM").innerHTML = b.length ? '<p class="muet" style="margin:8px 0 2px">Classement du jour · ' + E.board.found + " / " + E.board.played + " ont trouvé</p>" + b.slice(0, 5).map((x, k) => '<div class="' + (x.ok ? "ok" : "ko") + '"><span>' + (k + 1) + "</span><b>" + esc(x.guest ? "Invité" : x.name) + "</b><span>" + x.pts + N + "pts</span></div>").join("") : "";
-      $("#finRejouer").textContent = "Nouveau jeu : Mot libre"; FIN_REJOUER = jouerSolo; ouvreFen("#fin"); return;
+      LS.set("mp-md-jour", jourParis());
+      { const lp = !lpFait(); $("#finRejouer").textContent = lp ? "Défi suivant : Libère Pop" : "Nouveau jeu : Mot libre"; FIN_REJOUER = lp ? DEFIS[1].go : jouerSolo; $("#finLibre").hidden = !lp; }
+      ouvreFen("#fin"); return;
     }
     if (mode === "course" && COURSE) {
       const gagne = COURSE.gagnant === ME.name; titre = gagne ? "Tu gagnes la course" + N + "!" : COURSE.gagnant ? COURSE.gagnant + " gagne la course" : "Course terminée";
@@ -888,6 +904,7 @@
     ouvreFen("#fin");
   }
   $("#finRejouer").onclick = () => { fermeFens(); if (FIN_REJOUER) FIN_REJOUER(); };
+  $("#finLibre").onclick = () => { fermeFens(); jouerSolo(); };
   $("#finAccueil").onclick = () => { fermeFens(); montre("accueil"); };
   $("#mlRetour").onclick = () => { if (enPartie()) return demandeQuitter(); montre("accueil"); };
   $("#clavier").addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (b) touche(b.dataset.k); });
@@ -1045,7 +1062,7 @@
     else if (h === "motlibre") { montre("accueil", false); ouvreJeu(JEUX.find(x => x.id === "ml")); }
     else if (h === "regles") { montre("regles", false); }
     else if (h === "motdujour") { montre("accueil", false); jouerMd(); }
-    else if (h.startsWith("jeu/")) { const j = JEUX.find(x => x.id === h.slice(4)); montre("accueil", false); if (j) { if (j.id === "md") jouerMd(); else ouvreJeu(j); } }   // 06/12 : lien « Jouer » des pages Google
+    else if (h.startsWith("jeu/")) { const j = JEUX.concat(DEFIS).find(x => x.id === h.slice(4)); montre("accueil", false); if (j) { if (j.go) j.go(); else ouvreJeu(j); } }   // 06/12 : lien « Jouer » des pages Google
     else if (h.startsWith("rejoindre/")) { montre("salon", false); salonRejoindreLien(h.slice(10)); }
     else { montre(VUES.includes(h) && !PLEIN.includes(h) ? h : "accueil", false); repriseApresActualisation(); }
   });

@@ -4133,3 +4133,28 @@ body.plein #v-ml .zone {
 .plus-jeux:active { transform: translate(-50%, 3px); box-shadow: 0 2px 0 var(--actB), 0 8px 18px rgba(10, 2, 20, 0.5); }
 @keyframes plusJeux { 0%, 55%, 100% { transform: translate(-50%, 0); } 66% { transform: translate(-50%, -8px); } 76% { transform: translate(-50%, 0); } 84% { transform: translate(-50%, -3px); } 92% { transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .plus-jeux { animation: none; } }
+
+/* ===== 24/12 : Défis du jour (Mot du jour, Libère Pop) — deux lignes à part, au-dessus de « Nos jeux » ===== */
+.defis { display: grid; gap: 14px; margin-bottom: 8px; }
+.defi { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 24px; background: color-mix(in srgb, var(--jc) 26%, #34184f); box-shadow: 0 5px 0 color-mix(in srgb, var(--jc) 40%, #12061f); transition: transform 0.12s, box-shadow 0.12s; }
+.defi:active { transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--jc) 40%, #12061f); }
+.defi:focus-visible { outline: 3px solid #fff3df; outline-offset: 3px; }
+.defi .ds { width: 88px; height: 88px; border-radius: 18px; background: var(--jc); flex: none; overflow: hidden; display: grid; place-items: center; }
+.defi .dt { flex: 1; min-width: 0; color: #fff; }
+.defi .dt b { display: block; font: 1000 1.2rem Nunito, sans-serif; }
+.defi .dt small { display: block; margin-top: 3px; font: 700 0.95rem/1.25 Nunito, sans-serif; color: rgba(255, 243, 223, 0.85); }
+.defi .dg { flex: none; min-width: 76px; box-sizing: border-box; padding: 13px 14px; border-radius: 14px; background: #ffd23f; color: #2a1145; font: 1000 1.05rem/1.1 Nunito, sans-serif; text-align: center; }
+.defi.fait .dg { background: #128277; color: #fff; }
+.mt { display: flex; gap: 4px; font-style: normal; }
+.mt b { width: 23px; height: 26px; border-radius: 7px; background: #fff3df; color: #5b2a91; display: grid; place-items: center; font: 1000 16px Nunito, sans-serif; box-shadow: 0 3px 0 #d9c3a0; }
+.lp-an { width: 80px; height: 80px; display: block; }
+.fin2 .f2-libre { background: rgba(255, 255, 255, 0.12); color: #fff; }
+@media (max-width: 370px) { .defi { gap: 10px; } .defi .ds { width: 76px; height: 76px; } .lp-an { width: 68px; height: 68px; } .mt { gap: 3px; } .mt b { width: 20px; } .defi .dg { min-width: 66px; padding: 13px 10px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .mt b { animation: mtSaut 4s ease-in-out infinite; } .mt b:nth-child(2) { animation-delay: 0.15s; } .mt b:nth-child(3) { animation-delay: 0.3s; }
+  .lpH { animation: lpH 6s ease-in-out infinite; } .lpE { animation: lpE 6s ease-in-out infinite; } .lpA { animation: lpA 6s ease-in-out infinite; }
+}
+@keyframes mtSaut { 0%, 12%, 100% { transform: none; } 6% { transform: translateY(-8px); } }
+@keyframes lpH { 0%, 12% { transform: none; } 20%, 88% { transform: translateX(-20px); } 96%, 100% { transform: none; } }
+@keyframes lpE { 0%, 26% { transform: none; } 38%, 82% { transform: translateY(40px); } 90%, 100% { transform: none; } }
+@keyframes lpA { 0%, 42% { transform: none; opacity: 1; } 47% { transform: translateY(-4px); } 52% { transform: none; } 66% { transform: translateX(110px); opacity: 1; } 67% { transform: translateX(110px); opacity: 0; } 68%, 90% { transform: none; opacity: 0; } 98%, 100% { transform: none; opacity: 1; } }

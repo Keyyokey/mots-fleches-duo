@@ -52,6 +52,8 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
       <div class="t"><b id="placeT">Ta place au classement</b><span id="placeS">Choisis un pseudo pour entrer au classement.</span><div class="jauge" id="placeJ" hidden><i id="placeJi"></i></div></div>
     </section>
     <button class="carte salon-mini" id="salonMini" type="button" hidden></button>
+    <h2 class="titre-s">Défis du jour</h2>
+    <div class="defis" id="defis"></div>
     <h2 class="titre-s">Nos jeux</h2>
     <div class="jeux" id="jeux"></div>
     <button class="plus-jeux" id="plusJeux" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg><span id="plusJeuxT">Autres jeux</span></button>
@@ -122,6 +124,8 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
       <ul><li>Toujours à deux : contre l'ordinateur ou contre un joueur de ton salon.</li><li>Une syllabe s'affiche sur la bombe. À tour de rôle, chacun tape un mot qui la contient, puis Valider. Un mot ne sert qu'une fois.</li><li>Pas de verbe conjugué : seul l'infinitif compte (CHOMER oui, CHOMERAI et MANGÉES non). Un mot qui est aussi un nom ou un adjectif reste accepté : ÉTUDIANT, ENTRÉE, BLESSÉ. Un seul mot par famille : après CHOMEUR, CHOMEURS est refusé.</li><li>Bonus alphabet : le compteur à côté de « À toi ! » montre combien de lettres différentes tu as utilisées ; quand tu as utilisé les 21 lettres (toutes sauf K, W, X, Y, Z), tu gagnes un cœur (jusqu'à 3).</li><li>Chacun a 20 secondes à chaque tour (17 en Normal, 14 en Difficile) : la mèche brûle. Les mots déjà joués restent affichés : ils ne peuvent plus servir.</li><li>Mèche au bout : la bombe explose sur celui qui l'a, il perd un cœur et commence la syllabe suivante. 3 cœurs chacun : le dernier debout gagne (+20).</li><li>+1 point par lettre, +3 pour un mot de 8 lettres ou plus. Facile : syllabes de 2 lettres ; Normal : 3 lettres ; Difficile : 3 lettres rares, et l'ordinateur est plus fort.</li></ul></section>
     <section class="carte regle" style="--jc:#6c4691"><h3><i></i>Jouer à plusieurs</h3>
       <ul><li>L'onglet <b>Salon</b> réunit ta famille ou tes amis : tu vois qui est connecté et ce qu'il fait.</li><li>Touche <b>Défier</b> à côté d'un joueur, ou « Défier des joueurs de mon salon » dans un jeu, puis coche qui tu veux défier. Chacun reçoit l'invitation et accepte ou refuse ; la partie démarre dès que tout le monde a répondu.</li><li>Pour inviter un proche dans ton salon : « Envoyer l'invitation » ; sa demande arrive dans ton onglet Salon, tu l'acceptes.</li><li>Points au classement d'une partie à plusieurs, selon ta place : 1er 20 points, 2e 10, 3e 6, puis 3. Facile ×1, Normal ×1,5, Difficile ×2. Il faut avoir marqué au moins 1 point ; qui quitte la partie repart avec 0. Au plus 80 points par jour et par jeu à plusieurs.</li></ul></section>
+    <section class="carte regle" style="--jc:#9a6cf0"><h3><i></i>Libère Pop</h3>
+      <ul><li>Fais glisser les blocs pour ouvrir la sortie à Pop : les blocs couchés vont de gauche à droite, les blocs debout de haut en bas.</li><li>Un défi par jour, le même pour tous, et 100 niveaux.</li><li>Moins de coups, plus d'étoiles. Avec un indice, 2 étoiles au plus.</li><li>Défi du jour : 10, 15 ou 20 points. Niveau : 4, 6 ou 8 points. 150 points par jour au plus.</li><li>Classement du jour : ta première réussite compte ; d'abord sans indice, puis le moins de coups, puis le plus rapide.</li></ul></section>
   </main>
 
   <!-- ===== Salon (29/11) : les joueurs connectés de ton salon, défis ===== -->
@@ -305,6 +309,7 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
   <div class="marches" id="finM"></div>
   <div class="actions">
     <button class="btn jaune f2-rejouer" id="finRejouer" type="button">Rejouer</button>
+    <button class="btn f2-libre" id="finLibre" type="button" hidden>Mot libre</button>
     <button class="btn f2-accueil" id="finAccueil" type="button">Accueil</button>
   </div>
 </div></div>

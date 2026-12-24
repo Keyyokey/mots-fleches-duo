@@ -16,6 +16,9 @@ function run(c){const [cmd,...a]=c;const C=String(cmd).toUpperCase();const g=k=>
  case"PEXPIRE":if(!alive(a[0]))return 0;T.set(a[0],now()+Number(a[1]));return 1;
  case"RENAME":D.set(a[1],D.get(a[0]));D.delete(a[0]);return"OK";
  case"HSET":{const v=g(a[0])||{t:"hash",v:{}};let n=0;for(let i=1;i<a.length;i+=2){if(!(a[i] in v.v))n++;v.v[a[i]]=String(a[i+1])}D.set(a[0],v);return n}
+ case"HSETNX":{const v=g(a[0])||{t:"hash",v:{}};if(a[1] in v.v)return 0;v.v[a[1]]=String(a[2]);D.set(a[0],v);return 1}
+ case"HGET":{const v=g(a[0]);return v&&a[1] in v.v?v.v[a[1]]:null}
+ case"ZRANK":{const v=g(a[0]);if(!v||!(a[1] in v.v))return null;return Object.entries(v.v).sort((x,y)=>x[1]-y[1]).findIndex(x=>x[0]===a[1])}
  case"HMGET":{const v=g(a[0]);return a.slice(1).map(f=>v&&f in v.v?v.v[f]:null)}
  case"HDEL":{const v=g(a[0]);let n=0;if(v)a.slice(1).forEach(f=>{if(f in v.v){delete v.v[f];n++}});return n}
  case"HGETALL":{const v=g(a[0]);return v?Object.entries(v.v).flat():[]}

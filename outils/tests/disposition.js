@@ -111,7 +111,7 @@ function mesure(cfg) {
       await c.addInitScript(m => { try { localStorage.setItem("mp-tuto", "1"); localStorage.setItem("fl-me", m); } catch (e) {} }, JSON.stringify({ name: me.name, token: me.token }));
       const p = await c.newPage(); p.on("pageerror", e => erreurs.push(j + " " + w + "×" + h + " : " + e.message)); await p.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
       await p.goto(U + "/appli"); await sleep(1200);
-      await p.click("#jeux [data-j=" + j + "]"); await sleep(400);
+      await p.click("#v-accueil [data-j=" + j + "]"); await sleep(400);
       if (await p.isVisible("#fenJeu")) { if (await p.$("#fjNiv button[data-v=normal]")) await p.click("#fjNiv button[data-v=normal]"); await p.click("#fjSeul"); }
       await sleep(1500);
       if (cfg.page && await p.isVisible("#debut")) { if (await p.$("#niveaux button[data-v=normal]")) await p.click("#niveaux button[data-v=normal]"); await p.click("#jouerSeul"); }

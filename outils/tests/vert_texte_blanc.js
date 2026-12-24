@@ -39,7 +39,7 @@ function scan() {
   }
   // Mot du jour : quelques essais (lettres bien / mal placées)
   await p.goto(U + "/appli"); await sleep(1300); if (await p.isVisible("#fenQuit")) { await p.click(await p.isVisible("#fqAnnuler") ? "#fqAnnuler" : "#fqAccueil"); await sleep(400); }
-  await p.click("#jeux [data-j=md]").catch(() => {}); await sleep(2500); const L = await p.locator("#v-ml .ligne, #grille > div").count();
+  await p.click("#defis [data-j=md]").catch(() => {}); await sleep(2500); const L = await p.locator("#v-ml .ligne, #grille > div").count();
   await tape("ARBRE".padEnd(6, "S")); await tape("MAISON"); await tape("PARTIE"); await note("mot du jour");
   // fin de Magnético (écran de fin)
   await p.goto(U + "/appli"); await sleep(1200); if (await p.isVisible("#fenQuit")) { await p.click(await p.isVisible("#fqAnnuler") ? "#fqAnnuler" : "#fqAccueil"); await sleep(400); }
