@@ -63,7 +63,7 @@ const duJour=infoJour,niveau=n=>({id:"n"+n,titre:"Niveau "+n,sous:"",num:n});
 // --- partie : G = { def, g: grille, hist: mots trouvés, vues: cases dévoilées par un indice, aide, bonus, gid, t0, lettres: ordre dans la roue }
 let G=null,T=null;const cases=m=>[...m[0]].map((l,i)=>[m[3]?m[1]:m[1]+i,m[3]?m[2]+i:m[2],l]),cle=(r,c)=>r+"-"+c,kase=(r,c)=>$("grille").querySelector(`[data-k="${cle(r,c)}"]`);
 const garde=()=>ecrit("cours",{id:G.def.id,qui:MOI?MOI.name:"",g:G.g,hist:G.hist,vues:G.vues,aide:G.aide,bonus:G.bonus,gid:G.gid,t0:G.t0});
-async function lance(def){const P=G={def,hist:[],vues:[],bonus:[],aide:0,sel:[]};T=null;$("accueil").hidden=$("fin").hidden=$("attente").hidden=true;$("jeu").hidden=false;$("titre").textContent=def.titre;$("sous").textContent=def.sous;$("grille").innerHTML=$("lettres").innerHTML="";$("nb").textContent="";$("fil").removeAttribute("d");$("filo").removeAttribute("d");dit("");scrollTo(0,0);
+async function lance(def){const P=G={def,hist:[],vues:[],bonus:[],aide:0,sel:[]};T=null;$("accueil").hidden=$("fin").hidden=$("attente").hidden=true;$("jeu").hidden=false;entete(def);$("grille").innerHTML=$("lettres").innerHTML="";$("nb").textContent="";$("fil").removeAttribute("d");$("filo").removeAttribute("d");dit("");scrollTo(0,0);
  const s=lit("cours",null);if(s&&s.id===def.id&&s.qui===(MOI?MOI.name:"")&&s.g)Object.assign(P,s,{def});
  else{try{const r=await api("start",{id:def.id});Object.assign(P,{g:r.g,gid:r.gid,t0:Date.now()})}catch(e){if(G===P){$("attente").hidden=false;$("encore").onclick=()=>lance(def)}return}if(G!==P)return}
  P.lettres=[...P.g.l];if(!def.sous)$("sous").textContent=P.g.l.length+" lettres";dessine();arrive();garde();if(!lit("tuto",0))tuto()}

@@ -38,7 +38,7 @@ function boite(titre,txt,et){$("fPop").innerHTML=planche(true);$("fTitre").textC
 // fin de partie : { def, et: étoiles, c: résultat, titre, txt, envoi: ce qu'on envoie au serveur, partage: texte pour un ami }
 function bravo({def,et,c,titre,txt,envoi,partage}){const a=faits[def.id];if(!def.ami){faits[def.id]={c:a?Math.min(a.c,c):c,e:Math.max(a?a.e:0,et)};ecrit(CLE,faits)}
  [523,659,784].slice(0,et).forEach((f,i)=>son(f,.35,.06,.15+i*.15));boite(titre,txt,et);confettis();
- const suiv=def.num&&def.num<100,auj=def.jour===numAuj(),[nom,url]=suivant();$("fSuite").textContent=suiv?"Niveau suivant":auj?nom:"Les 100 niveaux";$("fSuite").onclick=()=>suiv?lance(niveau(def.num+1)):auj?location.href=url:accueil();$("fNiv").hidden=!auj;$("fNiv").onclick=()=>accueil();$("fRe").onclick=()=>lance(def);$("fAmi").onclick=()=>donne(partage);
+ const suiv=def.num&&def.num<100,auj=def.jour===numAuj(),[nom,url]=suivant();$("fSuite").textContent=suiv?"Niveau suivant":auj?nom:"Les 100 niveaux";$("fSuite").onclick=()=>suiv?lance(niveau(def.num+1)):auj?location.href=url:accueil();$("fNiv").hidden=!suiv&&!auj;$("fNiv").onclick=()=>accueil();$("fRe").onclick=()=>lance(def);$("fAmi").onclick=()=>donne(partage);
  if(!def.ami&&envoi){const P=G;api("fin",{id:def.id,...envoi}).then(r=>{if(G!==P||$("fin").hidden)return;if(r.gain){$("fPts").innerHTML=`<b>+${Math.round(r.gain)||1} point${r.gain>=1.5?"s":""}</b>`;$("fPts").hidden=false}else if(r.invite&&auj){$("fPts").innerHTML='<a href="/appli#profil">Choisis un pseudo</a> pour entrer au classement.';$("fPts").hidden=false}if(r.jour&&r.jour.top.length){$("fClt").innerHTML=lignes(r.jour,3);$("fClt").hidden=false}}).catch(()=>{})}}
 // --- tutoriel : trois petites scènes jouées par un doigt
 let tJ=0,tE=0;const dort=ms=>new Promise(r=>setTimeout(r,ms)),fixe=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -57,4 +57,8 @@ function accueil(garde){G=T=null;$("jeu").hidden=$("fin").hidden=true;$("accueil
  if(!garde)scrollTo(0,0);if(!garde)api("etat").then(r=>{$("cltJ").hidden=!r.top.length;$("clt").innerHTML=lignes(r,5)}).catch(()=>{})}
 // on arrive : lien d'un ami, sinon le défi du jour tout de suite ; déjà réussi, on montre les niveaux
 function ouvre(){if(ouvreLien(location.hash))return;const j=duJour(numAuj());faits[j.id]?accueil():lance(j)}
+// en-tête d'une partie : une maison pour le défi du jour (retour à l'accueil de Motipop), une flèche pour un niveau (retour aux niveaux)
+const MAISON='<path d="M4 11.500 12 4.500l8 7M6.500 10v9.500h11V10"/>',FLECHE='<path d="M15 5l-7 7 7 7"/>';
+function entete(def){const m=def.jour===numAuj();$("titre").textContent=def.titre;$("sous").textContent=def.sous;$("retour").setAttribute("aria-label",m?"Accueil":"Tous les niveaux");$("retour").firstElementChild.innerHTML=m?MAISON:FLECHE}
+$("fAcc").onclick=()=>location.href="/appli";
 function demarre(){ouvre();sync();addEventListener("hashchange",()=>ouvreLien(location.hash));$("retour").onclick=()=>G&&G.def.jour===numAuj()?location.href="/appli":accueil()}

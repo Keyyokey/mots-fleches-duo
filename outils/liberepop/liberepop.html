@@ -52,7 +52,7 @@ function resoudre(e){const n=e.length,P=e.map(b=>({h:b.h,f:b.f,n:b.n})),dep=e.ma
 let G=null,T=null;const copie=x=>JSON.parse(JSON.stringify(x));
 const note=(c,p,aide)=>Math.min(aide?2:3,c<=p?3:c<=Math.ceil(p*1.4)?2:1);
 function lance(def){if(G)clearTimeout(G.calc);G={def,e:lire(def.niv[1]),coups:0,hist:[],joues:[],gid:null,fin:false,aide:false};T=null;const cr=!!def.creer;
- $("accueil").hidden=$("fin").hidden=true;$("jeu").hidden=false;if(!cr&&!def.ami){const P=G;api("start",{id:def.id}).then(r=>P.gid=r.gid).catch(()=>{})}$("titre").textContent=def.titre;$("sous").textContent=def.sous;$("but").textContent=cr?"Mélange les blocs et recule Pop pour bloquer la sortie.":"Fais glisser les blocs pour ouvrir la sortie à Pop.";
+ $("accueil").hidden=$("fin").hidden=true;$("jeu").hidden=false;if(!cr&&!def.ami){const P=G;api("start",{id:def.id}).then(r=>P.gid=r.gid).catch(()=>{})}entete(def);$("but").textContent=cr?"Mélange les blocs et recule Pop pour bloquer la sortie.":"Fais glisser les blocs pour ouvrir la sortie à Pop.";
  $("indice").hidden=cr;$("valide").hidden=!cr;$("outils").classList.toggle("deux",cr);dessine();arrive();scrollTo(0,0);if(!lit("tuto",0)&&!cr)tuto()}
 function arrive(){const p=$("plateau");p.classList.add("entre");setTimeout(()=>p.classList.remove("entre"),1200)}
 // remet les blocs en place en les faisant glisser (annuler, recommencer)

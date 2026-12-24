@@ -50,7 +50,7 @@ h1{font-size:32px;line-height:1.05;font-weight:900;margin:0}h2{font-size:22px;fo
 </style></head><body><main>
 <!-- 24/12 : page des niveaux, commune aux défis du jour (outils/defis/) -->
 <section id="accueil">
- <div class="tete"><a class="rond" href="/appli" aria-label="Accueil de Motipop"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><div><h1>Libère Pop</h1><p id="date"></p></div><div class="serie"><b id="serie">0</b><span id="serieT"></span></div></div>
+ <div class="tete"><a class="rond" href="/appli" aria-label="Accueil de Motipop"><svg viewBox="0 0 24 24"><path d="M4 11.500 12 4.500l8 7M6.500 10v9.500h11V10"/></svg></a><div><h1>Libère Pop</h1><p id="date"></p></div><div class="serie"><b id="serie">0</b><span id="serieT"></span></div></div>
  <button id="jour"></button>
  <div id="cltJ" hidden><h2>Classement du jour</h2><div class="clt" id="clt"></div></div>
  <h2>Tes 7 derniers défis</h2><div class="sem" id="sem"></div>
@@ -64,7 +64,7 @@ h1{font-size:32px;line-height:1.05;font-weight:900;margin:0}h2{font-size:22px;fo
  <svg id="plateau" viewBox="-24 -24 652 648" role="img" aria-label="Plateau de jeu"></svg>
  <div class="outils" id="outils"><button id="annule">Annuler</button><button id="refaire">Recommencer</button><button id="indice">Indice</button><button class="or" id="valide" hidden>Valider mon défi</button></div>
 </section>
-<div id="fin" hidden><div role="dialog" aria-labelledby="fTitre"><svg id="fPop" viewBox="0 0 200 100" aria-hidden="true"></svg><h1 id="fTitre"></h1><div id="et"></div><p id="fTxt"></p><p id="fPts" hidden></p><div class="clt" id="fClt" hidden></div><p id="fCopie" hidden></p><button class="or" id="fSuite"></button><button id="fNiv">Les 100 niveaux</button><div class="cote"><button id="fAmi">Défier un ami</button><button id="fRe">Rejouer</button></div></div></div>
+<div id="fin" hidden><div role="dialog" aria-labelledby="fTitre"><svg id="fPop" viewBox="0 0 200 100" aria-hidden="true"></svg><h1 id="fTitre"></h1><div id="et"></div><p id="fTxt"></p><p id="fPts" hidden></p><div class="clt" id="fClt" hidden></div><p id="fCopie" hidden></p><button class="or" id="fSuite"></button><div class="cote"><button id="fNiv">Les 100 niveaux</button><button id="fAcc">Accueil</button></div><div class="cote"><button id="fAmi">Défier un ami</button><button id="fRe">Rejouer</button></div></div></div>
 <div id="tuto" hidden><div role="dialog" aria-labelledby="tTitre"><h1 id="tTitre">Comment jouer ?</h1><svg id="tSvg" viewBox="-24 -24 652 648" aria-hidden="true"></svg><p id="tTxt"></p><div id="tPts" aria-hidden="true"><i></i><i></i><i></i></div><button class="or" id="tSuite"></button></div></div>
 
 </main>
@@ -112,7 +112,7 @@ function boite(titre,txt,et){$("fPop").innerHTML=planche(true);$("fTitre").textC
 // fin de partie : { def, et: étoiles, c: résultat, titre, txt, envoi: ce qu'on envoie au serveur, partage: texte pour un ami }
 function bravo({def,et,c,titre,txt,envoi,partage}){const a=faits[def.id];if(!def.ami){faits[def.id]={c:a?Math.min(a.c,c):c,e:Math.max(a?a.e:0,et)};ecrit(CLE,faits)}
  [523,659,784].slice(0,et).forEach((f,i)=>son(f,.35,.06,.15+i*.15));boite(titre,txt,et);confettis();
- const suiv=def.num&&def.num<100,auj=def.jour===numAuj(),[nom,url]=suivant();$("fSuite").textContent=suiv?"Niveau suivant":auj?nom:"Les 100 niveaux";$("fSuite").onclick=()=>suiv?lance(niveau(def.num+1)):auj?location.href=url:accueil();$("fNiv").hidden=!auj;$("fNiv").onclick=()=>accueil();$("fRe").onclick=()=>lance(def);$("fAmi").onclick=()=>donne(partage);
+ const suiv=def.num&&def.num<100,auj=def.jour===numAuj(),[nom,url]=suivant();$("fSuite").textContent=suiv?"Niveau suivant":auj?nom:"Les 100 niveaux";$("fSuite").onclick=()=>suiv?lance(niveau(def.num+1)):auj?location.href=url:accueil();$("fNiv").hidden=!suiv&&!auj;$("fNiv").onclick=()=>accueil();$("fRe").onclick=()=>lance(def);$("fAmi").onclick=()=>donne(partage);
  if(!def.ami&&envoi){const P=G;api("fin",{id:def.id,...envoi}).then(r=>{if(G!==P||$("fin").hidden)return;if(r.gain){$("fPts").innerHTML=`<b>+${Math.round(r.gain)||1} point${r.gain>=1.5?"s":""}</b>`;$("fPts").hidden=false}else if(r.invite&&auj){$("fPts").innerHTML='<a href="/appli#profil">Choisis un pseudo</a> pour entrer au classement.';$("fPts").hidden=false}if(r.jour&&r.jour.top.length){$("fClt").innerHTML=lignes(r.jour,3);$("fClt").hidden=false}}).catch(()=>{})}}
 // --- tutoriel : trois petites scènes jouées par un doigt
 let tJ=0,tE=0;const dort=ms=>new Promise(r=>setTimeout(r,ms)),fixe=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -131,6 +131,10 @@ function accueil(garde){G=T=null;$("jeu").hidden=$("fin").hidden=true;$("accueil
  if(!garde)scrollTo(0,0);if(!garde)api("etat").then(r=>{$("cltJ").hidden=!r.top.length;$("clt").innerHTML=lignes(r,5)}).catch(()=>{})}
 // on arrive : lien d'un ami, sinon le défi du jour tout de suite ; déjà réussi, on montre les niveaux
 function ouvre(){if(ouvreLien(location.hash))return;const j=duJour(numAuj());faits[j.id]?accueil():lance(j)}
+// en-tête d'une partie : une maison pour le défi du jour (retour à l'accueil de Motipop), une flèche pour un niveau (retour aux niveaux)
+const MAISON='<path d="M4 11.500 12 4.500l8 7M6.500 10v9.500h11V10"/>',FLECHE='<path d="M15 5l-7 7 7 7"/>';
+function entete(def){const m=def.jour===numAuj();$("titre").textContent=def.titre;$("sous").textContent=def.sous;$("retour").setAttribute("aria-label",m?"Accueil":"Tous les niveaux");$("retour").firstElementChild.innerHTML=m?MAISON:FLECHE}
+$("fAcc").onclick=()=>location.href="/appli";
 function demarre(){ouvre();sync();addEventListener("hashchange",()=>ouvreLien(location.hash));$("retour").onclick=()=>G&&G.def.jour===numAuj()?location.href="/appli":accueil()}
 
 const duJour=n=>{const j=infoJour(n);return{...j,niv:JOURS[j.k][j.r%JOURS[j.k].length]}};
@@ -153,7 +157,7 @@ function resoudre(e){const n=e.length,P=e.map(b=>({h:b.h,f:b.f,n:b.n})),dep=e.ma
 let G=null,T=null;const copie=x=>JSON.parse(JSON.stringify(x));
 const note=(c,p,aide)=>Math.min(aide?2:3,c<=p?3:c<=Math.ceil(p*1.4)?2:1);
 function lance(def){if(G)clearTimeout(G.calc);G={def,e:lire(def.niv[1]),coups:0,hist:[],joues:[],gid:null,fin:false,aide:false};T=null;const cr=!!def.creer;
- $("accueil").hidden=$("fin").hidden=true;$("jeu").hidden=false;if(!cr&&!def.ami){const P=G;api("start",{id:def.id}).then(r=>P.gid=r.gid).catch(()=>{})}$("titre").textContent=def.titre;$("sous").textContent=def.sous;$("but").textContent=cr?"Mélange les blocs et recule Pop pour bloquer la sortie.":"Fais glisser les blocs pour ouvrir la sortie à Pop.";
+ $("accueil").hidden=$("fin").hidden=true;$("jeu").hidden=false;if(!cr&&!def.ami){const P=G;api("start",{id:def.id}).then(r=>P.gid=r.gid).catch(()=>{})}entete(def);$("but").textContent=cr?"Mélange les blocs et recule Pop pour bloquer la sortie.":"Fais glisser les blocs pour ouvrir la sortie à Pop.";
  $("indice").hidden=cr;$("valide").hidden=!cr;$("outils").classList.toggle("deux",cr);dessine();arrive();scrollTo(0,0);if(!lit("tuto",0)&&!cr)tuto()}
 function arrive(){const p=$("plateau");p.classList.add("entre");setTimeout(()=>p.classList.remove("entre"),1200)}
 // remet les blocs en place en les faisant glisser (annuler, recommencer)

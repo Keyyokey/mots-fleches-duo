@@ -77,7 +77,7 @@ main:has(#jeu:not([hidden])){padding-block:12px 0}@media (min-height:500px){html
 <main>
 <!-- 24/12 : page des niveaux, commune aux défis du jour (outils/defis/) -->
 <section id="accueil">
- <div class="tete"><a class="rond" href="/appli" aria-label="Accueil de Motipop"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><div><h1>La Ronde</h1><p id="date"></p></div><div class="serie"><b id="serie">0</b><span id="serieT"></span></div></div>
+ <div class="tete"><a class="rond" href="/appli" aria-label="Accueil de Motipop"><svg viewBox="0 0 24 24"><path d="M4 11.500 12 4.500l8 7M6.500 10v9.500h11V10"/></svg></a><div><h1>La Ronde</h1><p id="date"></p></div><div class="serie"><b id="serie">0</b><span id="serieT"></span></div></div>
  <button id="jour"></button>
  <div id="cltJ" hidden><h2>Classement du jour</h2><div class="clt" id="clt"></div></div>
  <h2>Tes 7 derniers défis</h2><div class="sem" id="sem"></div>
@@ -92,7 +92,7 @@ main:has(#jeu:not([hidden])){padding-block:12px 0}@media (min-height:500px){html
  <div id="bas"><div id="roue"><div id="voy" aria-hidden="true"></div><svg class="fil"><path id="filo"/><path id="fil"/></svg><svg id="pop" viewBox="32 -10 124 124" aria-hidden="true"></svg><div id="lettres"></div></div>
   <button class="coin" id="mele" aria-label="Mélanger les lettres"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.300 4-3M13.500 10c1-1.700 2.200-3 4-3H21M18.500 4.500 21 7l-2.500 2.500M18.500 14.500 21 17l-2.500 2.500"/></svg></button><button class="coin" id="indice" aria-label="Indice"><svg class="ic" viewBox="0 0 24 24"><path d="M9 17.500h6M10 21h4M8.500 14.500a6 6 0 1 1 7 0c-.6.5-.8 1.500-.8 3H9.300c0-1.500-.2-2.500-.8-3z"/></svg></button><button class="coin" id="tutoB" aria-label="Comment jouer ?">?</button><div class="coin" id="bonus" hidden></div></div>
 </section>
-<div id="fin" hidden><div role="dialog" aria-labelledby="fTitre"><svg id="fPop" viewBox="0 0 200 100" aria-hidden="true"></svg><h1 id="fTitre"></h1><div id="et"></div><p id="fTxt"></p><p id="fPts" hidden></p><div class="clt" id="fClt" hidden></div><p id="fCopie" hidden></p><button class="or" id="fSuite"></button><button id="fNiv">Les 100 niveaux</button><div class="cote"><button id="fAmi">Défier un ami</button><button id="fRe">Rejouer</button></div></div></div>
+<div id="fin" hidden><div role="dialog" aria-labelledby="fTitre"><svg id="fPop" viewBox="0 0 200 100" aria-hidden="true"></svg><h1 id="fTitre"></h1><div id="et"></div><p id="fTxt"></p><p id="fPts" hidden></p><div class="clt" id="fClt" hidden></div><p id="fCopie" hidden></p><button class="or" id="fSuite"></button><div class="cote"><button id="fNiv">Les 100 niveaux</button><button id="fAcc">Accueil</button></div><div class="cote"><button id="fAmi">Défier un ami</button><button id="fRe">Rejouer</button></div></div></div>
 <div id="tuto" hidden><div role="dialog" aria-labelledby="tTitre"><h1 id="tTitre">Comment jouer ?</h1><svg id="tSvg" viewBox="0 0 600 600" aria-hidden="true"></svg><p id="tTxt"></p><div id="tPts" aria-hidden="true"><i></i><i></i><i></i></div><button class="or" id="tSuite"></button></div></div>
 
 </main>
@@ -139,7 +139,7 @@ function boite(titre,txt,et){$("fPop").innerHTML=planche(true);$("fTitre").textC
 // fin de partie : { def, et: étoiles, c: résultat, titre, txt, envoi: ce qu'on envoie au serveur, partage: texte pour un ami }
 function bravo({def,et,c,titre,txt,envoi,partage}){const a=faits[def.id];if(!def.ami){faits[def.id]={c:a?Math.min(a.c,c):c,e:Math.max(a?a.e:0,et)};ecrit(CLE,faits)}
  [523,659,784].slice(0,et).forEach((f,i)=>son(f,.35,.06,.15+i*.15));boite(titre,txt,et);confettis();
- const suiv=def.num&&def.num<100,auj=def.jour===numAuj(),[nom,url]=suivant();$("fSuite").textContent=suiv?"Niveau suivant":auj?nom:"Les 100 niveaux";$("fSuite").onclick=()=>suiv?lance(niveau(def.num+1)):auj?location.href=url:accueil();$("fNiv").hidden=!auj;$("fNiv").onclick=()=>accueil();$("fRe").onclick=()=>lance(def);$("fAmi").onclick=()=>donne(partage);
+ const suiv=def.num&&def.num<100,auj=def.jour===numAuj(),[nom,url]=suivant();$("fSuite").textContent=suiv?"Niveau suivant":auj?nom:"Les 100 niveaux";$("fSuite").onclick=()=>suiv?lance(niveau(def.num+1)):auj?location.href=url:accueil();$("fNiv").hidden=!suiv&&!auj;$("fNiv").onclick=()=>accueil();$("fRe").onclick=()=>lance(def);$("fAmi").onclick=()=>donne(partage);
  if(!def.ami&&envoi){const P=G;api("fin",{id:def.id,...envoi}).then(r=>{if(G!==P||$("fin").hidden)return;if(r.gain){$("fPts").innerHTML=`<b>+${Math.round(r.gain)||1} point${r.gain>=1.5?"s":""}</b>`;$("fPts").hidden=false}else if(r.invite&&auj){$("fPts").innerHTML='<a href="/appli#profil">Choisis un pseudo</a> pour entrer au classement.';$("fPts").hidden=false}if(r.jour&&r.jour.top.length){$("fClt").innerHTML=lignes(r.jour,3);$("fClt").hidden=false}}).catch(()=>{})}}
 // --- tutoriel : trois petites scènes jouées par un doigt
 let tJ=0,tE=0;const dort=ms=>new Promise(r=>setTimeout(r,ms)),fixe=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -158,13 +158,17 @@ function accueil(garde){G=T=null;$("jeu").hidden=$("fin").hidden=true;$("accueil
  if(!garde)scrollTo(0,0);if(!garde)api("etat").then(r=>{$("cltJ").hidden=!r.top.length;$("clt").innerHTML=lignes(r,5)}).catch(()=>{})}
 // on arrive : lien d'un ami, sinon le défi du jour tout de suite ; déjà réussi, on montre les niveaux
 function ouvre(){if(ouvreLien(location.hash))return;const j=duJour(numAuj());faits[j.id]?accueil():lance(j)}
+// en-tête d'une partie : une maison pour le défi du jour (retour à l'accueil de Motipop), une flèche pour un niveau (retour aux niveaux)
+const MAISON='<path d="M4 11.500 12 4.500l8 7M6.500 10v9.500h11V10"/>',FLECHE='<path d="M15 5l-7 7 7 7"/>';
+function entete(def){const m=def.jour===numAuj();$("titre").textContent=def.titre;$("sous").textContent=def.sous;$("retour").setAttribute("aria-label",m?"Accueil":"Tous les niveaux");$("retour").firstElementChild.innerHTML=m?MAISON:FLECHE}
+$("fAcc").onclick=()=>location.href="/appli";
 function demarre(){ouvre();sync();addEventListener("hashchange",()=>ouvreLien(location.hash));$("retour").onclick=()=>G&&G.def.jour===numAuj()?location.href="/appli":accueil()}
 
 const duJour=infoJour,niveau=n=>({id:"n"+n,titre:"Niveau "+n,sous:"",num:n});
 // --- partie : G = { def, g: grille, hist: mots trouvés, vues: cases dévoilées par un indice, aide, bonus, gid, t0, lettres: ordre dans la roue }
 let G=null,T=null;const cases=m=>[...m[0]].map((l,i)=>[m[3]?m[1]:m[1]+i,m[3]?m[2]+i:m[2],l]),cle=(r,c)=>r+"-"+c,kase=(r,c)=>$("grille").querySelector(`[data-k="${cle(r,c)}"]`);
 const garde=()=>ecrit("cours",{id:G.def.id,qui:MOI?MOI.name:"",g:G.g,hist:G.hist,vues:G.vues,aide:G.aide,bonus:G.bonus,gid:G.gid,t0:G.t0});
-async function lance(def){const P=G={def,hist:[],vues:[],bonus:[],aide:0,sel:[]};T=null;$("accueil").hidden=$("fin").hidden=$("attente").hidden=true;$("jeu").hidden=false;$("titre").textContent=def.titre;$("sous").textContent=def.sous;$("grille").innerHTML=$("lettres").innerHTML="";$("nb").textContent="";$("fil").removeAttribute("d");$("filo").removeAttribute("d");dit("");scrollTo(0,0);
+async function lance(def){const P=G={def,hist:[],vues:[],bonus:[],aide:0,sel:[]};T=null;$("accueil").hidden=$("fin").hidden=$("attente").hidden=true;$("jeu").hidden=false;entete(def);$("grille").innerHTML=$("lettres").innerHTML="";$("nb").textContent="";$("fil").removeAttribute("d");$("filo").removeAttribute("d");dit("");scrollTo(0,0);
  const s=lit("cours",null);if(s&&s.id===def.id&&s.qui===(MOI?MOI.name:"")&&s.g)Object.assign(P,s,{def});
  else{try{const r=await api("start",{id:def.id});Object.assign(P,{g:r.g,gid:r.gid,t0:Date.now()})}catch(e){if(G===P){$("attente").hidden=false;$("encore").onclick=()=>lance(def)}return}if(G!==P)return}
  P.lettres=[...P.g.l];if(!def.sous)$("sous").textContent=P.g.l.length+" lettres";dessine();arrive();garde();if(!lit("tuto",0))tuto()}
