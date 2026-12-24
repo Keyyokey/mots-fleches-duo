@@ -11,8 +11,9 @@
 body{background:#24113d}#fond{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(90% 46% at 50% 0,#8a3fa8,#6a3296 45%,transparent),radial-gradient(75% 40% at 50% 84%,#a8447f,#6d2f80 50%,transparent),linear-gradient(#4a2378,#2c1450)}
 #fond i{position:absolute;left:50%;top:calc(100% - 137px);width:var(--o);height:var(--o);margin:calc(var(--o)/-2);border-radius:50%;background:#ffffff09;box-shadow:inset 0 0 0 2px #ffffff0d;animation:respire 9s ease-in-out infinite;animation-delay:var(--q)}@keyframes respire{50%{transform:scale(1.045)}}
 #fond b{position:absolute;width:var(--c);height:var(--c);border-radius:26%;background:#ffffff12;box-shadow:inset 0 calc(var(--c)*-.09) 0 #1c0c3140;color:#ffffff26;display:grid;place-items:center;font-size:calc(var(--c)*.6);font-weight:1000;line-height:1;transform:rotate(var(--r));animation:flotte 11s ease-in-out infinite;animation-delay:var(--q)}@keyframes flotte{50%{transform:translateY(-14px) rotate(calc(var(--r) + 7deg))}}
-main:has(#jeu:not([hidden])){padding-block:16px 10px}
-#jeu{height:calc(100dvh - 26px);padding-bottom:8px;min-height:520px;display:flex;flex-direction:column;overflow:hidden}#jeu .barre{margin-bottom:12px}
+/* pendant la partie, rien ne défile : la hauteur suit l'écran visible (barre d'adresse comprise) et la roue garde de l'air dessous */
+main:has(#jeu:not([hidden])){padding-block:12px 0}@media (min-height:500px){html:has(#jeu:not([hidden])){overflow:hidden;overscroll-behavior:none}}
+#jeu{height:calc(100vh - 12px);height:calc(100dvh - 12px);padding-bottom:calc(clamp(14px,9dvh - 38px,56px) + env(safe-area-inset-bottom));min-height:480px;display:flex;flex-direction:column;overflow:hidden}#jeu .barre{margin-bottom:12px}
 .mots{background:var(--creme);color:#5b2a91;border-radius:18px;padding:7px 14px;text-align:center;font-size:14px;line-height:1.1;flex:none}.mots b{display:block;font-size:24px;font-weight:900;white-space:nowrap}
 /* la grille : un plateau de bois taillé à la forme des mots, un creux par case, une tuile crème quand la lettre est trouvée */
 #zone{flex:1;min-height:0;display:grid;place-items:center}#grille{display:grid;gap:var(--g)}#grille u{margin:-7px;--R:calc(var(--t)*.2 + 7px);background:#d39a58}#grille u.b{margin:-1px -7px -13px;background:#7d4a20;box-shadow:0 7px 12px #14062a59}#grille u.h{margin:-7px -7px -5px;background:#f0c088}#grille u:not([class]){margin-top:-4px}
@@ -23,7 +24,7 @@ main:has(#jeu:not([hidden])){padding-block:16px 10px}
 .k.onde{animation:onde .6s ease-in-out;animation-delay:calc(var(--i)*28ms)}@keyframes onde{45%{transform:translateY(-10px);filter:sepia(.7) saturate(3) brightness(1.02)}}
 .vole{position:fixed;z-index:4;pointer-events:none;display:grid;place-items:center;font-weight:1000;color:#5b2a91;background:linear-gradient(#fffaf0,#fff0d6);box-shadow:inset 0 -4px 0 #dcc199,0 6px 10px #14062a66}
 /* le mot qu'on écrit, sur une planche de bois */
-#ligne{height:54px;display:grid;place-items:center;margin:12px 0}#mot{min-height:46px;padding:5px 20px 9px;border-radius:16px;background:#ffd9a0;color:#3a1c10;box-shadow:inset 0 -5px 0 #c98a45;font-size:25px;letter-spacing:.06em;line-height:1.2;display:flex;align-items:center;gap:12px;text-align:center;transition:none}
+#ligne{height:54px;display:grid;place-items:center;margin:8px 0 10px}#mot{min-height:46px;padding:5px 20px 9px;border-radius:16px;background:#ffd9a0;color:#3a1c10;box-shadow:inset 0 -5px 0 #c98a45;font-size:25px;letter-spacing:.06em;line-height:1.2;display:flex;align-items:center;gap:12px;text-align:center;transition:none}
 #mot svg{width:24px;fill:none;stroke:#14857b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}#mot:disabled{opacity:1}
 #mot.info{background:none;box-shadow:none;color:var(--doux);font-size:17px;letter-spacing:0;font-weight:800}#mot.bien{background:var(--vert);box-shadow:inset 0 -5px 0 #0c5c54;color:#fff;font-size:18px;letter-spacing:0}
 #mot.non{animation:non .4s;outline:4px solid #ff7b72;outline-offset:3px}@keyframes non{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
