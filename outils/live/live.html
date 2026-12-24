@@ -129,6 +129,10 @@ body.vertical { background: #0b0616; }
 /* &bandeau=0 : sans bandeau, le jeu prend la place */
 .vertical.sansbandeau .bandeau { display: none; }
 .vertical.sansbandeau .cadre { top: 384px; height: 1518px; }
+/* sans les cartes du chat (réglage normal depuis le 24/12) : bandeau en haut, jeu dessous sur toute la hauteur */
+.vertical.sanschat .bandeau { top: 84px; }
+.vertical.sanschat .cadre { top: 202px; height: 1700px; }
+.vertical.sanschat.sansbandeau .cadre { top: 84px; height: 1818px; }
 
 </style>
 </head>

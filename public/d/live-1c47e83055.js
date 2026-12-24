@@ -36,10 +36,14 @@
   if (!CHAINE && !DEMO) { $("aide").hidden = false; return; }
   const AIDE = Q.get("mode") !== "devinette";
   if (AIDE) document.body.classList.add("aide-mode");
-  $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = $("bandeau").hidden = false;
+  // 24/12 (Juvenal : « supprime le chat et meilleurs joueurs du chat ») : sur la page verticale avec le jeu, rien que le bandeau et le jeu ; &chat=1 (ou &mode=devinette) remet les cartes du chat
+  const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE;
+  if (CHAT) $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = false; else document.body.classList.add("sanschat");
+  $("bandeau").hidden = false;
   // 24/12 : &code=… → le code d'accès du salon (6 signes) à côté de son nom : il faut les deux pour entrer
   const CODE = (Q.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   if (SALON) { const s = $("sous"), gras = t => { const b = document.createElement("b"); b.textContent = t; return b; }; s.replaceChildren(...(CODE ? ["Salon ", gras(SALON), " · Code ", gras(CODE)] : ["Rejoins mon salon : ", gras(SALON)])); if (CODE) $("bandeau").classList.add("code"); }
+  if (!CHAT) return;   // chat non affiché : on ne le lit pas non plus (ni sons, ni messages de bienvenue)
 
   const lit = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const ecrit = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
