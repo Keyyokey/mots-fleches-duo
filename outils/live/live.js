@@ -36,7 +36,9 @@
   const AIDE = Q.get("mode") !== "devinette";
   if (AIDE) document.body.classList.add("aide-mode");
   $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = $("bandeau").hidden = false;
-  if (SALON) { const s = $("sous"); s.textContent = "Rejoins mon salon : "; const b = document.createElement("b"); b.textContent = SALON; s.appendChild(b); }
+  // 24/12 : &code=… → le code d'accès du salon (6 signes) à côté de son nom : il faut les deux pour entrer
+  const CODE = (Q.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+  if (SALON) { const s = $("sous"), gras = t => { const b = document.createElement("b"); b.textContent = t; return b; }; s.replaceChildren(...(CODE ? ["Salon ", gras(SALON), " · Code ", gras(CODE)] : ["Rejoins mon salon : ", gras(SALON)])); if (CODE) $("bandeau").classList.add("code"); }
 
   const lit = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const ecrit = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
