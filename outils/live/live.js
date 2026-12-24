@@ -21,9 +21,10 @@
     if (Q.get("bandeau") === "0") document.body.classList.add("sansbandeau");   // 24/12 (Juvenal) : le bandeau motipop.fr est de nouveau affiché sur TikTok ; &bandeau=0 le retire
     const cale = () => document.body.style.setProperty("--k", Math.min(innerWidth / 1080, innerHeight / 1920).toFixed(4));
     cale(); addEventListener("resize", cale);
-    if (Q.get("jeu") !== "0") {   // le jeu dans la page (même site) : on joue directement dedans ; &page=/appli par défaut, &zoom=1.8
+    if (Q.get("jeu") !== "0") {   // le jeu dans la page (même site) : on joue directement dedans ; &page=/appli par défaut, &zoom=1.95
       const pg = /^\/[a-z0-9\/_-]*$/i.test(Q.get("page") || "") ? Q.get("page") : "/appli";
-      const z = Math.min(3, Math.max(1, Number(Q.get("zoom")) || 1.8)), f = document.createElement("iframe");
+      const z = Math.min(3, Math.max(1, Number(Q.get("zoom")) || 1.95)), f = document.createElement("iframe");
+      f.onload = () => { try { const s = f.contentDocument.createElement("style"); s.textContent = "html{scrollbar-width:none}::-webkit-scrollbar{display:none}"; f.contentDocument.head.appendChild(s); } catch (e) {} };   // pas de barre de défilement à l'écran (la molette marche toujours)
       f.src = pg; f.title = "Motipop"; f.allow = "autoplay; clipboard-write"; $("cadre").style.setProperty("--z", z); $("cadre").appendChild(f);
     }
   }

@@ -114,12 +114,21 @@ body.vertical { background: #0b0616; }
 .vertical .bandeau strong { font-size: 40px; line-height: 1.1; white-space: nowrap; } .vertical .bandeau strong em { font-style: normal; color: var(--act); }
 .vertical .bandeau small { font-size: 26px; line-height: 1.15; margin-top: 2px; }
 .vertical .bandeau.code strong { font-size: 36px; } .vertical .bandeau.code small { font-size: 34px; font-weight: 900; opacity: 1; white-space: nowrap; } .bandeau.code b:last-child { letter-spacing: .08em; }
-.vertical .salut { top: 612px; left: 60px; }
 .vertical .aide { width: 960px; }
+/* 24/12 (Juvenal : « agrandis la fenêtre du jeu, je suis sur ordi ») : jeu presque bord à bord et jusqu'en bas, cartes du chat resserrées au-dessus */
+.vertical .jeu, .vertical .prop { top: 84px; left: 16px; width: 676px; padding: 16px 22px; }
+.vertical .top { top: 84px; right: 16px; width: 356px; padding: 16px 20px; }
+.vertical .jeu-aide { font-size: 20px; } .vertical .res:empty { display: none; }
+.vertical .prop ol { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; } .vertical .prop li { margin-top: 0; } .vertical .prop li small { max-width: 96px; font-size: 16px; }
+.vertical .bandeau { top: 384px; left: 16px; right: 16px; }
+.vertical .cadre { top: 502px; left: 16px; right: 16px; height: 1400px; }
+/* « Bienvenue » : dans l'espace vide au-dessus du jeu, jamais devant la grille */
+.vertical .salut { top: calc(50vh - 660px * var(--k, 1)); left: auto; right: calc(50vw - 524px * var(--k, 1)); padding: calc(10px * var(--k, 1)) calc(22px * var(--k, 1)); gap: calc(12px * var(--k, 1)); font-size: calc(32px * var(--k, 1)); border-radius: calc(18px * var(--k, 1)); animation-name: salutv; }
+.vertical .salut b { width: calc(42px * var(--k, 1)); height: calc(42px * var(--k, 1)); font-size: calc(26px * var(--k, 1)); border-radius: calc(12px * var(--k, 1)); }
+@keyframes salutv { 0%, 100% { transform: scale(.6); opacity: 0; } 10%, 88% { transform: none; opacity: 1; } }
 /* &bandeau=0 : sans bandeau, le jeu prend la place */
 .vertical.sansbandeau .bandeau { display: none; }
-.vertical.sansbandeau .cadre { top: 470px; height: 1290px; }
-.vertical.sansbandeau .salut { top: 490px; }
+.vertical.sansbandeau .cadre { top: 384px; height: 1518px; }
 
 </style>
 </head>
