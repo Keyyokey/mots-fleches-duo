@@ -81,7 +81,8 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
       <p class="muet">Tous les skins sont offerts : choisis celui qui te représente au classement.</p>
       <div class="skins" id="skins"></div>
     </details>
-    <label class="carte notif-reg" id="notifReg" hidden><span class="t"><b>Notification du Mot du jour</b><span>Chaque matin quand le nouveau mot est là</span></span><input type="checkbox" id="notifSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    <label class="carte notif-reg" id="notifReg" hidden><span class="t"><b>Notification du Mot du jour</b><span>Chaque matin, avec le champion d'hier</span></span><input type="checkbox" id="notifSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    <label class="carte notif-reg" id="champReg" hidden><span class="t"><b>Champion du jour</b><span>Quand un joueur te prend la 1re place</span></span><input type="checkbox" id="champSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
     <details class="carte deroule" id="confortBox"><summary><span class="dr-ap" id="confortAp" aria-hidden="true"></span><span class="dr-t"><b>Confort de jeu</b><span id="confortS">Lettres, mouvements, temps</span></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <label class="notif-reg cf-l"><span class="t"><b>Grandes lettres</b><span>Textes et touches des jeux plus grands</span></span><input type="checkbox" data-cf="lettres" role="switch"><i class="sw" aria-hidden="true"></i></label>
       <label class="notif-reg cf-l"><span class="t"><b>Mouvements réduits</b><span>Moins d'animations, de secousses et d'étincelles</span></span><input type="checkbox" data-cf="calme" role="switch"><i class="sw" aria-hidden="true"></i></label>
@@ -206,7 +207,7 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
 <div class="voile" id="fenNotif" hidden><div class="fen fen-notif" role="dialog" aria-labelledby="fnH">
   <span class="fn-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
   <h2 id="fnH">Être prévenu ?</h2>
-  <p class="muet">Une petite notification chaque matin pour le nouveau Mot du jour, et quand un proche te défie. Tu pourras l'arrêter quand tu veux.</p>
+  <p class="muet" id="fnP">Une petite notification chaque matin pour le nouveau Mot du jour, et quand un proche te défie. Tu pourras l'arrêter quand tu veux.</p>
   <div class="actions"><button class="btn jaune" id="notifOui" type="button">Oui, me prévenir</button><button class="btn" id="notifNon" type="button">Plus tard</button></div>
 </div></div>
 <div class="voile" id="fenQuit" hidden><div class="fen" role="alertdialog" aria-labelledby="fqH">
@@ -320,7 +321,7 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
 <script src="/d/sons-appli-721e599aff.js"></script>
 <script src="/d/rt-f800323be4.js"></script>
 <script src="/d/partie-4bf66fa890.js"></script>
-<script src="/d/appli-edda7985a4.js"></script>
+<script src="/d/appli-89a5e6441c.js"></script>
 <script src="/d/fx-5dddec5160.js"></script>
 <script src="/d/bt-manifeste-bed2a18243.js"></script>
 <script src="/d/meles-gen-b1b38f0bf7.js"></script>

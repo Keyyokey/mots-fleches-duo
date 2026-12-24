@@ -7,6 +7,7 @@ function run(c){const [cmd,...a]=c;const C=String(cmd).toUpperCase();const g=k=>
  case"PING":return"PONG";
  case"GET":{const v=g(a[0]);return v&&v.t==="string"?v.v:null}
  case"SET":{if(a.some(x=>String(x).toUpperCase()==="NX")&&alive(a[0]))return null;D.set(a[0],{t:"string",v:String(a[1])});T.delete(a[0]);const i=a.findIndex(x=>String(x).toUpperCase()==="EX");if(i>0)T.set(a[0],now()+Number(a[i+1])*1000);const j=a.findIndex(x=>String(x).toUpperCase()==="PX");if(j>0)T.set(a[0],now()+Number(a[j+1]));return"OK"}
+ case"GETSET":{const v=g(a[0]);D.set(a[0],{t:"string",v:String(a[1])});T.delete(a[0]);return v?v.v:null}
  case"MGET":return a.map(k=>{const v=g(k);return v&&v.t==="string"?v.v:null});
  case"EXISTS":return a.filter(k=>alive(k)).length;
  case"DEL":{let n=0;a.forEach(k=>{if(alive(k)){D.delete(k);T.delete(k);n++}});return n}

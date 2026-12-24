@@ -623,7 +623,7 @@ const backupReady = backupPlayers();
 const BAK_KEEP_S = 8 * 86400, BAK_CHUNK = 400000;
 const bakSkip = k => /^(bak:|salon:)/.test(k);
 const parisDay = (d = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).replace(/-/g, "");
-const PUSH = require("./push")(redis, parisDay, () => REDIS);   // 12/12 : notification « nouveau Mot du jour » (push.js)
+const PUSH = require("./push")(redis, parisDay, () => REDIS, { lire: async n => { const p = await getPlayer(n); return !!(p && p.nc); }, ecrire: async (n, oui) => { const p = await getPlayer(n); if (p) { p.nc = oui ? 1 : 0; savePlayer(n); } } });   // 12/12 : notification « nouveau Mot du jour » (push.js)
 async function bakSnapshot() {
   const keys = []; let cur = "0";
   do { const r = await redis(["SCAN", cur, "COUNT", "500"]); cur = String(r[0]); (r[1] || []).forEach(k => { if (!bakSkip(k)) keys.push(k); }); } while (cur !== "0");
@@ -815,7 +815,7 @@ async function addPoints(name, p, game, raw, jx) {
     rd[game] = r2((rd[game] || 0) + brut);
     const rk = Object.keys(p.pts.r).sort(); if (rk.length > 60) rk.slice(0, rk.length - 60).forEach(k => delete p.pts.r[k]); }
   if (!isGuest(name)) {                             // un invité n'entre pas au classement (ses points le suivront dans son compte)
-    p.seen = Date.now(); if (addD > 0) perInc("d:" + day, name, addD); if (addW > 0) { perInc("w:" + wk, name, addW); perInc("w:" + wk + ":g:" + game, name, addW); } if (addM > 0) perInc("m:" + day.slice(0, 7), name, addM);
+    p.seen = Date.now(); if (addD > 0) perInc("d:" + day, name, addD).then(() => PUSH.tete(day, name)).catch(() => {}); if (addW > 0) { perInc("w:" + wk, name, addW); perInc("w:" + wk + ":g:" + game, name, addW); } if (addM > 0) perInc("m:" + day.slice(0, 7), name, addM);
     rankMem.set(name, p.pts.tot);
     if (REDIS) redis(["ZADD", "rank", String(p.pts.tot), name]).catch(e => console.error("Classement Redis :", e.message));
   }
@@ -872,7 +872,7 @@ const PER = new Map();   // sans Redis (et copie locale) : "w:2026-11-23" → Ma
 function perInc(key, name, pts) {
   const m = PER.get(key) || new Map(); m.set(name, r2((m.get(name) || 0) + pts)); PER.set(key, m);
   if (PER.size > 120) PER.delete(PER.keys().next().value);
-  if (REDIS) redis(["ZINCRBY", "rank:" + key, String(pts), name]).then(() => redis(["EXPIRE", "rank:" + key, String((key.startsWith("m:") ? 70 : 22) * 86400)])).catch(() => {});
+  return !REDIS ? Promise.resolve() : redis(["ZINCRBY", "rank:" + key, String(pts), name]).then(() => redis(["EXPIRE", "rank:" + key, String((key.startsWith("m:") ? 70 : 22) * 86400)])).catch(() => {});
 }
 async function rankNames(n) { if (REDIS) { try { const v = await redis(["ZREVRANGE", "rank", "0", String(n - 1)]); if (Array.isArray(v)) return v; } catch {} } return [...rankMem].sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]); }
 const perOk = new Set(); let perDebut = "";

@@ -776,6 +776,7 @@
     } finally { if (!(RENOM > Date.now())) g.disabled = false; }
   };
   function chargeProfil() {
+    regChampion();
     const c = $("#compte"); $("#vaSuppr").hidden = !ME;
     if (ME) {
       c.classList.add("macarte");
@@ -1019,13 +1020,11 @@
   function proposeNotif() {
     if (!installe() || !pushOk()) return;
     if (LS.get("mp-notif-oui") === "1") {   // déjà d'accord : abonnement tenu à jour
-      if (Notification.permission === "granted") { abonnePush().catch(() => {}); return; }
+      if (Notification.permission === "granted") { abonnePush().then(proposeChampion).catch(() => {}); return; }
       LS.set("mp-notif-oui", "");   // le téléphone a retiré la permission depuis : on reprend comme si le joueur n'avait pas répondu
     }
     if (Notification.permission === "denied" || LS.get("mp-notif-refus") === semaine()) return;
-    let essais = 0; const attend = () => {
-      if (++essais > 80) return; const libre = !$$(".voile").some(v => !v.hidden) && !document.getElementById("demarrage");
-      if (!libre) return setTimeout(attend, 1500);
+    quandLibre(() => {
       const f = $("#fenNotif"); if (!f) return; f.hidden = false;
       $("#notifNon").onclick = () => { LS.set("mp-notif-refus", semaine()); f.hidden = true; desabonnePush(); };
       $("#notifOui").onclick = async () => {
@@ -1034,8 +1033,23 @@
         try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin du nouveau Mot du jour."); }
         catch (e) { LS.set("mp-notif-refus", semaine()); bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
       };
-    };
-    attend();
+    });
+  }
+  // attend qu'aucune autre fenêtre ne soit ouverte
+  function quandLibre(fn, essais = 0) { if (essais > 80) return; if ($$(".voile").some(v => !v.hidden) || document.getElementById("demarrage")) return setTimeout(quandLibre, 1500, fn, essais + 1); fn(); }
+  // 24/12 (Juvenal) : « Champion du jour » — proposé une seule fois aux joueurs déjà prévenus du Mot du jour, avec un pseudo ; réglable dans le Profil
+  const avecPseudo = () => !!(ME && !ME.guest);
+  async function proposeChampion() {
+    if (!avecPseudo() || LS.get("mp-champ-vu")) return; const r = await api("push", { op: "champ" }); if (r.oui) { LS.set("mp-champ-vu", "1"); return; }
+    quandLibre(() => { const f = $("#fenNotif"), rep = async oui => { f.hidden = true; if (!oui) return; try { await api("push", { op: "champ", oui: true }); bulle("C'est noté" + N + ": tu seras prévenu si on te prend la 1re place du jour."); regChampion(); } catch (e) { bulle(e.message); } };
+      $("#fnH").textContent = "Garder ta 1re place ?"; $("#fnP").textContent = "Une notification quand un joueur te prend la 1re place du jour : 3 par jour au plus, jamais la nuit. Tu pourras l'arrêter dans ton Profil.";
+      $("#notifNon").textContent = "Non merci"; LS.set("mp-champ-vu", "1"); f.hidden = false; $("#notifOui").onclick = () => rep(true); $("#notifNon").onclick = () => rep(false); });
+  }
+  // l'interrupteur se montre quand les notifications sont actives et que le joueur a un pseudo
+  function regChampion() {
+    const l = $("#champReg"), sw = $("#champSw"); if (!l) return; if (!installe() || !pushOk() || !avecPseudo() || LS.get("mp-notif-oui") !== "1" || Notification.permission !== "granted") { l.hidden = true; return; }
+    api("push", { op: "champ" }).then(r => { sw.checked = r.oui; l.hidden = false; }).catch(() => {});
+    sw.onchange = async () => { const oui = sw.checked; try { await api("push", { op: "champ", oui }); LS.set("mp-champ-vu", "1"); bulle(oui ? "C'est noté" + N + ": tu seras prévenu si on te prend la 1re place du jour." : "Notification du champion du jour arrêtée."); } catch (e) { sw.checked = !oui; bulle(e.message); } };
   }
   { const ic = $("#confortAp"); if (ic && RT.icone) ic.innerHTML = RT.icone("reglage");
     const resume = () => { const on = ["lettres", "calme", "temps", "lent"].filter(MP_CF), nom = { lettres: "grandes lettres", calme: "mouvements réduits", temps: "plus de temps", lent: "bulles tranquilles" };
@@ -1049,10 +1063,10 @@
     const l = $("#notifReg"), sw = $("#notifSw"); if (!l || !installe() || !pushOk()) return; l.hidden = false;
     sw.checked = LS.get("mp-notif-oui") === "1" && Notification.permission === "granted";
     sw.onchange = async () => {
-      if (!sw.checked) { LS.set("mp-notif-oui", ""); LS.set("mp-notif-refus", semaine()); await desabonnePush(); bulle("Notification du Mot du jour arrêtée."); return; }
+      if (!sw.checked) { LS.set("mp-notif-oui", ""); LS.set("mp-notif-refus", semaine()); await desabonnePush(); regChampion(); bulle("Notifications arrêtées."); return; }
       let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} }
       if (p !== "granted") { sw.checked = false; bulle(p === "denied" ? "Les notifications sont bloquées pour Motipop dans les réglages du téléphone." : "Touche « Autoriser » quand le téléphone le demande pour être prévenu.", 6000); return; }
-      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
+      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); regChampion(); bulle("C'est noté" + N + ": tu seras prévenu chaque matin."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
     };
   }
   const DEMARRE = chargeMoi();
