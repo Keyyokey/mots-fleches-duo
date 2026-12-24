@@ -106,14 +106,19 @@ body.vertical { background: #0b0616; }
 .vertical .top li { font-size: 21px; padding: 5px 0; gap: 9px; }
 .vertical .top li b { width: 28px; height: 28px; font-size: 15px; }
 .vertical .top p { font-size: 18px; }
-.vertical .cadre { display: block; position: absolute; left: 40px; right: 40px; top: 470px; height: 1200px; border-radius: 26px; overflow: hidden; border: 3px solid var(--bord); background: #0c0f2c; }
+.vertical .cadre { display: block; position: absolute; left: 40px; right: 40px; top: 594px; height: 1166px; border-radius: 26px; overflow: hidden; border: 3px solid var(--bord); background: #0c0f2c; }
 .vertical .cadre iframe { display: block; border: 0; width: calc(100% / var(--z, 1.8)); height: calc(100% / var(--z, 1.8)); transform: scale(var(--z, 1.8)); transform-origin: 0 0; }
-.vertical .bandeau { left: 40px; right: 40px; width: auto; top: 1690px; bottom: auto; }
-.vertical .salut { top: 490px; left: 60px; }
+/* 24/12 (Juvenal : « rajoute un bandeau motipop.fr, mais que sur le live ») : entre les cartes du chat et le jeu, là où TikTok ne met ni commentaires ni boutons */
+.vertical .bandeau { left: 40px; right: 40px; width: auto; top: 470px; bottom: auto; height: 104px; padding: 0 28px; gap: 28px; justify-content: center; border-radius: 26px; }
+.vertical .bandeau img { height: 58px; width: auto; }
+.vertical .bandeau strong { font-size: 40px; line-height: 1.1; white-space: nowrap; } .vertical .bandeau strong em { font-style: normal; color: var(--act); }
+.vertical .bandeau small { font-size: 26px; line-height: 1.15; margin-top: 2px; }
+.vertical .salut { top: 612px; left: 60px; }
 .vertical .aide { width: 960px; }
-/* 19/12 (Juvenal : « pas de motipop.fr à l'écran, TikTok n'aime pas la pub ») : sur TikTok, pas de bandeau, le jeu prend la place */
+/* &bandeau=0 : sans bandeau, le jeu prend la place */
 .vertical.sansbandeau .bandeau { display: none; }
-.vertical.sansbandeau .cadre { height: 1290px; }
+.vertical.sansbandeau .cadre { top: 470px; height: 1290px; }
+.vertical.sansbandeau .salut { top: 490px; }
 
 </style>
 </head>
@@ -144,7 +149,7 @@ body.vertical { background: #0b0616; }
   </aside>
   <footer class="bandeau" id="bandeau" hidden>
     <img src="/d/logo-motipop-b5c8a3f956.svg" alt="Motipop">
-    <div><strong>Joue avec moi sur motipop.fr</strong><small id="sous">Jeux de mots gratuits, seul ou entre amis</small></div>
+    <div><strong>Joue avec moi sur <em>motipop.fr</em></strong><small id="sous">Jeux de mots gratuits, seul ou entre amis</small></div>
   </footer>
   <div class="aide" id="aide" hidden>
     <h1>Overlay Motipop pour les lives</h1>
@@ -154,6 +159,6 @@ body.vertical { background: #0b0616; }
   </div>
 </div>
   <script src="/d/magnetico-3776429479.js"></script>
-  <script src="/d/live-5c53f9b045.js"></script>
+  <script src="/d/live-4daaa05717.js"></script>
 </body>
 </html>
