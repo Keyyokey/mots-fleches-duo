@@ -1859,6 +1859,7 @@ async function perdre(titre, msg) {
   } else { S.piecesGagnees = S.nouveau ? 2 : 0; finCarte(false, titre, msg, 0); }
 }
 function finCarte(ok, titre, msg, et) {
+  window.__suivi && window.__suivi("fini");   // 26/12 : partie terminée comptée par lien de suivi, même sans pseudo
   cacherMain(); majBoosts();
   if (S.piecesGagnees) msg += " +" + S.piecesGagnees + (S.piecesGagnees > 1 ? " pièces" : " pièce") + " pour la boutique.";
   $("finTitre").textContent = titre; $("finMsg").textContent = msg;

@@ -2289,6 +2289,13 @@ function handleHttp(req, res) {
   if (url.pathname.startsWith("/admin/")) return void adminRoute(req, res, url);
   // liens courts à donner dans les vidéos et les bios (22/11) : motipop.fr/tt → accueil, provenance comptée dans /admin/stats
   // 24/11 : liens de suivi /<canal><jeu><n> — ex. /tmd1 = TikTok, Mot du jour, vidéo 1 → /motdujour?ref=t-md-1
+  // 26/12 : la vidéo continue sur le site — /tmg1, /tbm2… ouvrent directement une partie facile du jeu montré, sans fenêtre de réglage.
+  // /tt (lien de la bio TikTok) mène au jeu de la vidéo du moment : variable JEU_VIDEO sur Render (mg par défaut ; md = Mot du jour).
+  const SUITE = (jeu, ref) => ({ tm: "/tranche", vf: "/vraifaux", cs: "/cascade" }[jeu] || "/appli") + "?ref=" + ref + ({ tm: "#niv/facile", vf: "#niv/facile", cs: "" }[jeu] ?? "#suite/" + jeu);
+  { const m = (req.method === "GET" || req.method === "HEAD") && url.pathname.toLowerCase().match(/^\/([tfiwyq])(mg|fl|mm|ml|tm|vf|cs|bm)([1-9]\d?)?\/?$/);
+    if (m) { res.writeHead(302, { location: SUITE(m[2], m[1] + "-" + m[2] + (m[3] ? "-" + m[3] : "")), "cache-control": "no-store" }); return res.end(); } }
+  if ((req.method === "GET" || req.method === "HEAD") && url.pathname === "/tt") { const j = /^(mg|fl|mm|ml|tm|vf|cs|bm)$/.test(process.env.JEU_VIDEO || "mg") ? process.env.JEU_VIDEO || "mg" : "";
+    if (j) { res.writeHead(302, { location: SUITE(j, "tiktok"), "cache-control": "no-store" }); return res.end(); } }
   // 07/12 : aussi en HEAD (vérificateurs de liens, aperçus) — avant : 404
   { const m = (req.method === "GET" || req.method === "HEAD") && url.pathname.toLowerCase().match(/^\/([tfiwyq])(md|fl|mm|rd|cg|mg|wf|ac)([1-9])?\/?$/);
     if (m) { const dest = { md: "/motdujour", fl: "/fleches", mm: "/meles", rd: "/rond", cg: "/culture", mg: "/magnetico", wf: "/poker", ac: "/" }[m[2]];

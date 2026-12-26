@@ -446,6 +446,7 @@
   $("#jeuRetour").onclick = () => { if (enPartie()) return demandeQuitter(); montre("accueil"); };
   // fin d'une partie seule (les parties à plusieurs ont leur propre écran de fin, partie.js)
   function finNatif(id, o) {
+    window.__suivi && window.__suivi("fini");   // 26/12 : partie terminée comptée par lien de suivi, même sans pseudo
     SS.set("mp-jeu-encours", "");
     $("#finPop").src = o.bon ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp";
     // 19/12 (Juvenal : « ergonomie et gaming ») : record personnel par jeu et par niveau (parties seul) — « Nouveau record ! » ou « Record : X »
@@ -882,6 +883,7 @@
   }
   function rate(mot) { SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; if (mode === "solo" || mode === "md") setTimeout(() => void fin(), 1600); else { actif = false; clavier(); $("#msg").innerHTML += " · tu attends la fin de la course"; } }
   function fin() {
+    window.__suivi && window.__suivi("fini");   // 26/12 : partie terminée comptée par lien de suivi, même sans pseudo
     actif = false; clearTimeout(poll); echelle(); SS.set("mp-jeu-encours", "");
     const n = E.longueurs.length, ok = E.marches.filter(m => m.ok).length;
     let titre, pop, sous = "", bonusCourse = 0; $("#finLibre").hidden = true;
@@ -1080,6 +1082,9 @@
     else if (h === "regles") { montre("regles", false); }
     else if (h === "motdujour") { montre("accueil", false); jouerMd(); }
     else if (h.startsWith("jeu/")) { const j = JEUX.concat(DEFIS).find(x => x.id === h.slice(4)); montre("accueil", false); if (j) { if (j.go) j.go(); else ouvreJeu(j); } }   // 06/12 : lien « Jouer » des pages Google
+    // 26/12 : arrivée depuis une vidéo — la partie démarre tout de suite, en Facile ; une partie gardée passe par la fenêtre (« Reprendre »)
+    else if (h.startsWith("suite/")) { const id = h.slice(6), j = JEUX.find(x => x.id === id), c = CONF[id]; montre("accueil", false);
+      if (j && !j.act) { if (c.save && partieGardee(c.save)) ouvreJeu(j); else if (id === "ml") jouerSolo(); else ouvreNatif(id, { niv: "facile" }); } }
     else if (h.startsWith("rejoindre/")) { montre("salon", false); salonRejoindreLien(h.slice(10)); }
     else { montre(VUES.includes(h) && !PLEIN.includes(h) ? h : "accueil", false); repriseApresActualisation(); }
   });
