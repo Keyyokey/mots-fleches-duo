@@ -1,0 +1,12 @@
+{"classique":[
+{"nom":"Première descente","depart":{"mur":"z","i":1,"h":2},"trou":[1,5],"fixes":[],"pieces":{"rampe":1},"min":1},
+{"nom":"Le petit pont","depart":{"mur":"z","i":1,"h":2},"trou":[1,5],"fixes":[[1,1,"cube"]],"pieces":{"cube":1,"rampe":1},"min":2},
+{"nom":"Deux étages","depart":{"mur":"x","i":2,"h":4},"trou":[5,2],"fixes":[],"pieces":{"cube":1,"rampe":2},"min":3},
+{"nom":"La demi-marche","depart":{"mur":"z","i":3,"h":3},"trou":[3,5],"fixes":[],"pieces":{"demi":1,"petite":1,"rampe":1},"min":3},
+{"nom":"Premier virage","depart":{"mur":"z","i":1,"h":2},"trou":[5,1],"fixes":[[1,0,"cube"]],"pieces":{"virage":1,"rampe":1},"min":2},
+{"nom":"Le détour","depart":{"mur":"x","i":1,"h":2},"trou":[4,4],"fixes":[[0,1,"cube"],[0,3,"demi"],[3,1,"cube"]],"pieces":{"virage":1,"cube":2,"rampe":1},"min":4},
+{"nom":"Haut perché","depart":{"mur":"x","i":2,"h":4},"trou":[5,4],"fixes":[[1,2,"cube"],[4,2,"cube"],[2,2,"cube"]],"pieces":{"virage":1,"cube":2,"rampe":2,"demi":1},"min":5},
+{"nom":"Le zigzag","depart":{"mur":"x","i":3,"h":2},"trou":[2,2],"fixes":[[3,3,"cube"],[0,3,"cube"],[4,4,"demi"],[4,3,"cube"]],"pieces":{"virage":2,"cube":2,"rampe":1},"min":5},
+{"nom":"Marches et virages","depart":{"mur":"z","i":3,"h":3},"trou":[5,5],"fixes":[[5,3,"demi"],[4,1,"cube"],[4,0,"cube"],[5,2,"cube"]],"pieces":{"virage":2,"cube":1,"demi":1,"petite":1,"rampe":1},"min":6},
+{"nom":"La grande descente","depart":{"mur":"z","i":4,"h":4},"trou":[5,1],"fixes":[[4,2,"cube"],[2,0,"cube","cube"],[4,4,"cube"],[5,3,"demi"],[5,4,"cube"]],"pieces":{"virage":2,"cube":4,"rampe":2,"demi":1},"min":8}],"lettres":[
+{"nom":"Le mot CHAT","depart":{"mur":"x","i":3,"h":2},"trou":[5,5],"fixes":[[3,5,"cube"],[0,3,"cube"],[0,1,"cube"]],"pieces":{"virage":2,"cube":2,"rampe":1},"min":5,"mot":"CHAT","lettres":[[1,4,"C"],[1,5,"H"],[2,5,"A"],[4,5,"T"]]}]}

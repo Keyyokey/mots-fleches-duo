@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Bille Pop</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#24113d">
+<style>
+@font-face{font-family:Nunito;src:url(nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{color-scheme:dark;--fond:#24113d;--carte:#45265f;--bas:#2b1442;--clair:#5d3a7c;--jaune:#ffd23f;--vert:#128277;--creme:#fff3df;--doux:#d9c8ea}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:radial-gradient(120% 70% at 50% 0,#5a2f80,#24113d 70%) fixed;color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:900 17px Nunito,system-ui,sans-serif;color:#fff;background:var(--carte);border:0;border-radius:18px;min-height:50px;padding:8px 12px;box-shadow:0 4px 0 var(--bas);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--bas)}button:focus-visible{outline:3px solid var(--creme);outline-offset:3px}button:disabled{opacity:.4;cursor:default}
+.or{background:var(--jaune);color:#2a0f1a;box-shadow:0 4px 0 #c79a00}.or:active{box-shadow:0 1px 0 #c79a00}
+svg.i{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+h1{font-size:32px;line-height:1.05;font-weight:900;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#jeu{height:100vh;height:100dvh;max-width:560px;margin:auto;padding:10px 14px 12px;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:10px}
+.barre{display:flex;align-items:center;gap:12px}.rond{display:grid;place-items:center;width:50px;padding:0;flex:none}
+.barre h1{flex:1;font-size:23px}.barre small{display:block;font-size:15px;color:var(--doux);font-weight:700;margin-top:3px}
+.lance{background:var(--creme);color:#5b2a91;border-radius:18px;padding:6px 13px;text-align:center;font-size:14px;line-height:1.1;flex:none}.lance b{display:block;font-size:23px;font-weight:900}
+.dit{display:flex;align-items:center;gap:10px;height:82px}.dit img{width:70px;height:70px;object-fit:contain;flex:none}.bulle{flex:1;background:var(--creme);color:#3a1c4d;border-radius:18px;padding:10px 14px;font-size:16.500px;line-height:1.25;font-weight:800;position:relative}.bulle::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-8px;border:8px solid transparent;border-right-color:var(--creme);border-left:0}
+.mot{display:flex;gap:6px;margin-top:7px}.mot i{font-style:normal;font-weight:900;font-size:18px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#e9d6b8;color:#7b5f86}.mot .ok{background:var(--jaune);color:#4a2200;animation:pop .35s}@keyframes pop{40%{transform:scale(1.35)}}
+.saut{animation:saut .55s ease-out 2}.tremble{animation:tr .16s linear infinite}@keyframes saut{40%{transform:translateY(-12px) rotate(-5deg)}}@keyframes tr{25%{transform:translateX(-2px) rotate(-2deg)}75%{transform:translateX(2px) rotate(2deg)}}
+#plateau{position:relative;min-height:200px;margin:0 -14px}#toile{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+#outil{position:absolute;left:14px;right:14px;bottom:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:2}#outil button{pointer-events:auto;min-height:54px;padding:6px 14px 6px 10px;display:flex;align-items:center;gap:7px;font-size:16px;background:var(--creme);color:#5b2a91;box-shadow:0 4px 0 #b79a78;animation:pop .25s}#outil .sup{color:#a8294a;margin-left:auto}
+#inv{display:flex;justify-content:center;gap:10px}#inv button{flex:1 1 0;max-width:92px;padding:4px 2px 7px;border-radius:20px;position:relative;touch-action:none;font-size:14px;line-height:1.1;transition:transform .15s,background .15s}#inv img{display:block;width:100%;max-width:70px;aspect-ratio:1;object-fit:contain;margin:0 auto -2px;pointer-events:none}#inv b{position:absolute;right:5px;top:5px;min-width:26px;height:26px;border-radius:13px;background:var(--creme);color:#5b2a91;font-size:16px;display:grid;place-items:center;padding:0 5px}#inv .on{background:#7a4ea3;outline:3px solid var(--jaune);transform:translateY(-4px)}#inv .zero{opacity:.38}#inv .appel{animation:appel 1s ease-in-out infinite}@keyframes appel{50%{transform:translateY(-6px);background:#7a4ea3}}
+.cmd{display:flex;gap:10px;align-items:stretch}.cmd button:not(.or){flex:1 1 0;padding:7px 2px 6px;font-size:13px;line-height:1.1;display:grid;justify-items:center;gap:3px;min-height:60px}.cmd .or{flex:2.1 1 0;font-size:22px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:60px}.cmd .or.appel{animation:bat 1s ease-in-out infinite}@keyframes bat{50%{transform:scale(1.05)}}
+@media (max-height:700px){#outil button{min-height:48px;font-size:15px;padding:4px 11px 4px 8px}#jeu{gap:7px;padding:7px 12px 9px}.dit{height:66px}.dit img{width:54px;height:54px}.bulle{font-size:15px;padding:7px 12px}#inv img{max-width:52px}.cmd button:not(.or),.cmd .or{min-height:52px}}
+@media (min-width:900px) and (min-height:600px){#jeu{max-width:1060px;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto auto auto 1fr;column-gap:28px;padding:20px}#plateau{grid-row:1/-1;grid-column:1;margin:0}.barre,.dit,#inv,.cmd{grid-column:2}#inv{flex-wrap:wrap;align-content:flex-start}#inv button{flex:0 0 100px;max-width:none}.cmd{flex-wrap:wrap;align-self:end}.cmd .or{flex:1 0 100%;order:-1}}
+</style>
+<section id="jeu" hidden aria-label="Partie de Bille Pop">
+ <div class="barre"><button class="rond" id="retour" aria-label="Tous les niveaux"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1><span id="titre"></span><small id="sous"></small></h1><div class="lance"><b id="nl">0</b><span id="nlT">lancer</span></div></div>
+ <div class="dit"><img id="pop" src="img/explique.webp" alt=""><div class="bulle" role="status"><span id="texte"></span><div class="mot" id="mot" hidden></div></div></div>
+ <div id="plateau"><canvas id="toile" aria-label="Plateau de jeu en 3D"></canvas><div id="outil" hidden><button id="pivote" ><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v4.500h-4.500"/></svg>Pivoter</button><button class="sup" id="enleve"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7"/></svg>Enlever</button></div></div>
+ <div id="inv" role="group" aria-label="Tes pièces"></div>
+ <div class="cmd"><button id="annule"><svg class="i" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/></svg>Annuler</button><button id="refaire"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 3v4.500h4.500"/></svg>Vider</button><button id="indice"><svg class="i" viewBox="0 0 24 24"><path d="M9 17.500h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3z"/></svg>Indice</button><button class="or" id="lancer"></button></div>
+</section>
+<style>
+#accueil{max-width:520px;margin:auto;padding:22px 16px 44px}.tete{display:flex;align-items:center;gap:16px;margin-bottom:22px}.tete img{width:112px;flex:none}.tete p{margin:8px 0 0;color:var(--doux);font-size:17px}
+#accueil h2{font-size:22px;font-weight:900;margin:30px 0 14px;display:flex;justify-content:space-between;align-items:baseline}#accueil h2 small{font-size:15px;color:var(--jaune)}
+.niv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.niv button{height:66px;padding:4px;font-size:21px;line-height:1.1}.niv .ici{background:var(--jaune);color:#2a0f1a;box-shadow:0 4px 0 #c79a00}.et{display:flex;justify-content:center;gap:2px;margin-top:4px}.et svg{width:15px;display:block}
+#lettres{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;border-radius:24px}#lettres .t{display:flex;gap:5px}#lettres i{font-style:normal;width:32px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--jaune);color:#4a2200;font-size:20px;box-shadow:0 3px 0 #c79a00}#lettres>span:last-child{flex:1;line-height:1.25}#lettres small{display:block;font-size:15px;color:var(--doux);font-weight:700}
+#fin{position:fixed;inset:0;background:#160826b8;display:grid;place-items:center;padding:16px;z-index:5;overflow:auto;animation:a .25s}#fin>div{animation:monte .4s cubic-bezier(.2,.9,.3,1.2);background:var(--carte);border-radius:28px;padding:20px 22px 24px;width:100%;max-width:350px;text-align:center;display:grid;gap:12px;box-shadow:0 8px 0 var(--bas)}#fin img{width:150px;margin:0 auto}#fin p{margin:0}#fin h1{font-size:29px}#fEt{display:flex;justify-content:center;gap:10px}#fEt svg{width:52px;animation:pose .4s backwards}.cote{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cote button{background:var(--clair);font-size:16px}
+@keyframes a{from{opacity:0}}@keyframes monte{from{opacity:0;transform:translateY(40px)}}@keyframes pose{from{transform:scale(0) rotate(-60deg)}}
+.conf{position:fixed;top:-20px;width:11px;height:15px;border-radius:4px;z-index:6;pointer-events:none;animation:conf var(--d) var(--q) ease-in forwards}@keyframes conf{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
+</style>
+<section id="accueil">
+ <div class="tete"><img src="img/bonjour.webp" alt="Pop te salue"><div><h1>Bille Pop</h1><p>Construis un chemin pour la bille. Elle est fragile : si elle tombe, elle casse.</p></div></div>
+ <button class="or" id="jouer" style="width:100%;font-size:21px;min-height:60px">Jouer</button>
+ <h2>Niveaux <small id="total"></small></h2><div class="niv" id="niv"></div>
+ <h2>Voyage des lettres</h2><button id="lettres"><span class="t" aria-hidden="true"><i>C</i><i>H</i><i>A</i><i>T</i></span><span>Le mot CHAT<small id="lEt">Ramasse les lettres dans l'ordre</small></span></button>
+</section>
+<div id="fin" hidden><div role="dialog" aria-labelledby="fT"><img src="img/victoire.webp" alt="" class="saut"><h1 id="fT"></h1><div id="fEt"></div><p id="fTxt"></p><button class="or" id="fSuite"></button><div class="cote"><button id="fRe">Rejouer</button><button id="fNiv">Niveaux</button></div></div></div>
+<script type="module" src="jeu.js"></script>
+</body></html>
