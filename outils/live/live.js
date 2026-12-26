@@ -7,6 +7,9 @@
 // les plus proposées ») : « Le chat m'aide ». Chaque spectateur propose un mot (sa dernière proposition compte, gardée 2 min),
 // l'overlay montre les 5 mots les plus proposés. Commandes : !lettres 5 (seulement les mots de 5 lettres), !lettres (tous),
 // !bon MOT (points à ceux qui l'ont proposé, le 1er en gagne 3, les autres 1), !vide (efface les propositions).
+// 26/12 (Juvenal : « une page plus interactive » et « oui » à l'enregistrement) : la ligne du chat suit le jeu affiché. Mot libre et Bombe : les mots
+// proposés deviennent des boutons à jouer. La Ronde : le bon mot d'un spectateur se place tout seul (&auto=0 pour couper). Podium et défi du chat
+// dessous (&podium=0 les retire). Commentaires gardés sans pseudo dans ce navigateur, puis fichier CSV (fin du live, !fin, ou ouverture suivante).
 // La devinette reste disponible avec &mode=devinette.
 (function () {
   "use strict";
@@ -40,7 +43,7 @@
   // 26/12 : après le 2e live (3 fois moins de j'aime par vue), Juvenal a dit oui à une seule ligne de chat, fine, sous le bandeau. C'est le réglage normal ; &chat=0 la retire
   const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE, MINI = !CHAT && Q.get("chat") !== "0";
   if (CHAT) $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = false; else document.body.classList.add("sanschat");
-  if (MINI) { document.body.classList.add("mini"); $("ligne").hidden = false; }
+  if (MINI) { document.body.classList.add("mini"); $("ligne").hidden = false; if (Q.get("podium") !== "0") $("podium").hidden = false; else document.body.classList.add("sanspodium"); }
   $("bandeau").hidden = false;
   // 24/12 : &code=… → le code d'accès du salon (6 signes) à côté de son nom : il faut les deux pour entrer
   const CODE = (Q.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
@@ -55,7 +58,9 @@
 
   // ---------- scores (gardés par OBS d'un live à l'autre ; !raz pour repartir de zéro) ----------
   const KS = "mp-live-sc-" + (CHAINE || "demo"); let SC = lit(KS, {});
-  function ajoute(qui, p) { const o = SC[qui.l] || { n: qui.n, p: 0 }; o.n = qui.n; o.p += p; SC[qui.l] = o; ecrit(KS, SC); classement(qui.l); }
+  // 26/12 : le podium et le défi du chat repartent de zéro à chaque live (plus de 3 h sans point)
+  let OBJ = 0; if (MINI) { if (Date.now() - lit(KS + "-t", 0) > 3 * 36e5) SC = {}; else OBJ = lit(KS + "-o", 0); }
+  function ajoute(qui, p) { const o = SC[qui.l] || { n: qui.n, p: 0 }; o.n = qui.n; o.p += p; SC[qui.l] = o; ecrit(KS, SC); classement(qui.l); if (MINI) { ecrit(KS + "-t", Date.now()); peintPodium(); } }
   function classement(neuf) {
     const ol = $("liste"); ol.textContent = ""; const l = Object.entries(SC).sort((a, b) => b[1].p - a[1].p).slice(0, VERT ? 4 : 5);
     if (!l.length) { const p = document.createElement("p"); p.textContent = "Personne pour l'instant. À toi de jouer !"; ol.appendChild(p); return; }
@@ -104,7 +109,7 @@
   // ---------- messages du chat ----------
   function commande(a) {
     const c = a[0];
-    if (AIDE) { if (c === "lettres") { LONG = Math.min(12, Math.max(0, parseInt(a[1], 10) || 0)); P.clear(); peintProps(); } else if (c === "vide") { P.clear(); peintProps(); } else if (c === "bon") bon(norm(a[1] || "")); else if (c === "raz") { SC = {}; ecrit(KS, SC); classement(); } return; }
+    if (AIDE) { if (c === "lettres") { LONG = Math.min(12, Math.max(0, parseInt(a[1], 10) || 0)); P.clear(); peintProps(); } else if (c === "vide") { P.clear(); peintProps(); } else if (c === "bon") bon(norm(a[1] || "")); else if (c === "raz") { SC = {}; OBJ = 0; ecrit(KS, SC); ecrit(KS + "-o", OBJ); classement(); peintPodium(); } else if (c === "fin") sauve(); return; }
     if (c === "pause" && !PAUSE) { PAUSE = Date.now(); $("res").textContent = "Pause"; }
     else if (c === "reprise" && PAUSE) { if (R && !R.fini) { R.t0 += Date.now() - PAUSE; $("res").textContent = ""; PAUSE = 0; } else { PAUSE = 0; tour(); } }
     else if (c === "passe") { if (R && !R.fini) fin(null); }
@@ -116,6 +121,7 @@
     const t = String(texte).trim(); if (!t) return;
     if (!poli(nom || login, true)) nom = "un joueur";
     if (!MINI && login !== CHAINE && !SALUES.has(login)) { SALUES.add(login); salut(nom || login); }
+    note1(login, t);
     if (t[0] === "!") { if (chef) commande(t.slice(1).toLowerCase().split(/\s+/)); return; }
     if (AIDE) return propose(login, nom || login, t);
     if (!R || R.fini || PAUSE) return;
@@ -125,17 +131,120 @@
 
   // ---------- le chat m'aide : les mots les plus proposés ----------
   // la ligne unique : le dernier mot écrit avec le pseudo de son auteur, puis le mot le plus proposé
-  let DER = null, tInfo = 0;
+  let DER = null, tInfo = 0, JEU = { id: "", cle: "" };
   function ligne(info, neuf) {
-    const q = $("lQui"), d = $("lMot"), t = $("lTete"), c = compte(); $("lApp").textContent = LONG ? "Écris un mot de " + LONG + " lettres" : "Écris un mot !";
-    const der = DER && c.some(o => o.m === DER.m) ? DER : null; $("ligne").classList.toggle("info", !!info);
+    const q = $("lQui"), d = $("lMot"), t = $("lTete"), c = compte(), L = $("ligne");
+    $("lApp").textContent = JEU.pil || (LONG ? "Écris un mot de " + LONG + " lettres" : "Écris un mot !");
+    const choix = !info && !!JEU.joue && c.length > 0; L.classList.toggle("info", !!info); L.classList.toggle("choix", choix); $("lChoix").hidden = !choix; $("lNeuf").hidden = choix;
+    if (choix) { peintChoix(c.slice(0, 3)); t.hidden = true; return; }
+    const der = DER && c.some(o => o.m === DER.m) ? DER : null;
     d.textContent = info || (der ? der.m : ""); q.textContent = info ? "" : der ? der.n : "Ton pseudo s'affichera ici"; const o = c[0]; t.hidden = !!info || !o || o.nb < 2; if (o) { $("lTm").textContent = o.m; $("lTn").textContent = "×" + o.nb; }
     if (neuf) { const b = $("lNeuf"); b.classList.remove("neuf"); void b.offsetWidth; b.classList.add("neuf"); }
   }
+  // les mots proposés, en boutons : un clic et le mot est joué dans la partie
+  function peintChoix(l) {
+    const z = $("lChoix"), sig = l.map(o => o.m + o.nb + o.n).join("|"); if (z.dataset.s === sig) return; z.dataset.s = sig; const avant = [...z.children].map(b => b.dataset.m); z.textContent = "";
+    for (const o of l) { const b = document.createElement("button"), st = document.createElement("strong"), sm = document.createElement("small"); b.type = "button"; b.dataset.m = o.m; st.textContent = o.m; if (o.m.length > 9) st.className = "long"; sm.textContent = o.nb > 1 ? o.nb + " votes" : o.n;
+      b.append(st, sm); b.title = "Jouer " + o.m; if (!avant.includes(o.m)) b.className = "neuf"; b.onclick = () => { try { JEU.joue && JEU.joue(o.m); } catch (e) {} F && F.contentWindow.focus(); }; z.appendChild(b); }
+  }
+  let tFlash = 0;
+  function flash(t, fete) { clearTimeout(tFlash); tInfo = 1; ligne(t, true); if (fete) { confettis(); son(true); } tFlash = setTimeout(() => { tInfo = 0; ligne(); }, 3600); }
+
+  // ---------- podium et défi du chat (26/12, Juvenal : « il faudrait une page plus interactive ») ----------
+  function peintPodium() {
+    if (!MINI) return; const l = Object.values(SC).sort((a, b) => b.p - a.p).slice(0, 3), but = (Math.floor(OBJ / 10) + 1) * 10, p = $("pod");
+    $("objT").textContent = "Mots du chat"; $("objN").textContent = OBJ + "/" + but; $("objB").style.transform = "scaleX(" + ((OBJ % 10) / 10) + ")"; p.textContent = "";
+    if (!l.length) { p.textContent = "Trouve un mot, entre au podium !"; return; }
+    l.forEach((o, i) => { const s = document.createElement("span"), b = document.createElement("b"), n = document.createElement("i"), e = document.createElement("em"); b.textContent = i + 1; n.textContent = o.n; e.textContent = o.p; s.append(b, n, e); p.appendChild(s); });
+  }
+  function marque(qui, points, texte) {   // un mot du chat a servi dans la partie
+    OBJ++; ecrit(KS + "-o", OBJ); qui.forEach(([l, n], i) => ajoute({ l, n }, i ? 1 : points)); peintPodium();
+    const palier = OBJ % 10 === 0; flash(palier ? OBJ + " mots trouvés par le chat !" : texte, true);
+  }
+  const deQui = m => [...P.entries()].filter(([, v]) => v.m === m).sort((a, b) => a[1].t - b[1].t).map(([l, v]) => [l, v.n]);
+
+  // ---------- la page suit le jeu affiché (même site) : elle lit l'écran et tape au clavier, sans rien changer aux jeux ----------
+  const F = VERT ? document.querySelector("#cadre iframe") : null, AUTO = Q.get("auto") !== "0";
+  const vu = e => !!e && e.getClientRects().length > 0, suite = (s, x) => [...s].every(l => { const i = x.indexOf(l); if (i < 0) return false; x = x.slice(0, i) + x.slice(i + 1); return true; });
+  function tape(k) { const w = F.contentWindow; w.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })); }
+  let VUS = null, FILE_R = [], tR = 0;
+  function lisJeu() {
+    let d, w; try { w = F.contentWindow; d = w.document; } catch (e) { return { id: "", cle: "" }; }
+    const q = s => d.querySelector(s), txt = e => (e ? e.textContent : "").trim();
+    if (vu(q("#v-ml"))) {   // Mot libre (et Mot du jour)
+      const R = [...d.querySelectorAll("#grille .rang")], L = R.length ? R[0].children.length : 0, faits = R.filter(x => /\bs[012]\b/.test((x.children[0] || {}).className || "")), cur = q("#enCours");
+      const essais = faits.map(x => ({ m: norm(x.textContent), ok: [...x.children].every(c => c.classList.contains("s2")) })), prem = cur ? txt(cur.children[0]) : essais.length ? essais[0].m[0] : "", fx = cur ? [...cur.children].map(c => c.classList.contains("fixe") ? txt(c) : "") : [];
+      return { id: "Mot libre", cle: "ml" + txt(q("#num")) + L + prem, pil: prem && L ? L + " lettres en " + prem : "", essais,
+        ok: m => m.length === L && m[0] === prem && fx.every((l, i) => !l || l === m[i]) && !essais.some(e => e.m === m),
+        joue: m => { const c = () => d.querySelector("#enCours"); if (!c()) return; for (let i = 0; i < L; i++) tape("Backspace"); for (let i = 0; i < L; i++) { const n = c().querySelectorAll(".tape").length; if (n >= L) break; tape(m[n]); }
+          if (norm(c().textContent) !== m) return; const nb = essais.length; tape("Enter"); setTimeout(() => { if (JEU.essais && JEU.essais.length === nb) { for (const [k, v] of P) if (v.m === m) P.delete(k); peintProps(); } }, 2500); } };
+    }
+    if (vu(q("#bmArene"))) {   // Bombe à mots : les mots restent proposés pendant le tour de l'adversaire
+      const y = norm(txt(q("#bmSyl"))), jo = [...d.querySelectorAll("#bmJoues span")].filter(e => e.classList.contains("moi") || e.classList.contains("adv")).map(e => ({ m: norm(e.textContent), ok: e.classList.contains("moi") }));
+      return { id: "Bombe à mots", cle: "bm" + y, pil: y ? "Un mot avec " + y : "", bombe: jo, ok: m => !!y && m.includes(y) && !jo.some(e => e.m === m),
+        joue: m => { if (!q("#bmArene").classList.contains("tour-moi")) return; for (let i = 0; i < 20; i++) tape("Backspace"); [...m.slice(0, 20)].forEach(tape); tape("Enter"); } };
+    }
+    if (/^\/la-ronde/.test(w.location.pathname) && vu(q("#jeu"))) {
+      const c = coursRonde(w), roue = [...d.querySelectorAll("#lettres .lt")].map(txt).join("");
+      if (c && c.g && [...c.g.l].sort().join("") === [...roue].sort().join("")) {
+        const reste = c.g.m.map(x => x[0]).filter(m => !c.hist.includes(m)), bonus = (c.g.b || "").split(" ").filter(m => m && !(c.bonus || []).includes(m));
+        return { id: "La Ronde", cle: "lr" + c.id + roue.split("").sort().join(""), pil: reste.length > 1 ? "Encore " + reste.length + " mots" : "Le dernier mot !", ronde: c, ok: m => suite(m, roue) && !c.hist.includes(m),
+          trouve: (m, l, n) => { if (AUTO && (reste.includes(m) || bonus.includes(m)) && !FILE_R.some(x => x.m === m)) FILE_R.push({ m, l, n, b: !reste.includes(m), t: Date.now() }); } };
+      }
+      return { id: "La Ronde", cle: "lr" };
+    }
+    const v = [...d.querySelectorAll(".vue")].find(vu), h = [...d.querySelectorAll("h1,h2")].find(vu); return { id: (w.location.pathname.slice(1) + " " + (v ? v.id.slice(2) : "") + " " + (v && v.id === "v-accueil" ? "" : txt(h))).trim().slice(0, 40), cle: "x" + w.location.pathname + (v ? v.id : "") };
+  }
+  function coursRonde(w) { try { for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); if (/ronde.*cours$/.test(k)) return JSON.parse(w.localStorage.getItem(k)); } } catch (e) {} return null; }
+  function suitJeu() {
+    let n; try { n = lisJeu(); } catch (e) { n = { id: "", cle: "" }; }
+    const change = n.cle !== JEU.cle; if (change) { if (!DEMO || JEU.cle) P.clear(); DER = null; FILE_R = []; VUS = null; }
+    if (!Q.get("zoom") && (n.id === "Bombe à mots") !== (JEU.id === "Bombe à mots")) $("cadre").style.setProperty("--z", n.id === "Bombe à mots" ? 1.76 : 1.95);   // la Bombe a besoin d'un peu plus de hauteur
+    const pil = n.pil !== JEU.pil; JEU = n;
+    const L = n.essais || n.bombe; if (L) {   // un mot joué que le chat avait proposé : points à ceux qui l'ont écrit
+      if (VUS) for (const e of L) { if (VUS.has(e.m)) continue; const qui = deQui(e.m); if (!qui.length || (n.bombe && !e.ok)) continue; const nom = qui[0][1];
+        if (n.essais) { if (e.ok) setTimeout(() => marque(qui, 5, nom + " a trouvé " + e.m + " !"), e.m.length * 140 + 500); else { ajoute({ l: qui[0][0], n: nom }, 1); } }
+        else marque(qui, 2, "Bien joué " + nom + " ! " + e.m); }
+      const av = VUS; VUS = new Set(L.map(e => e.m)); if (av && av.size !== VUS.size) for (const [k, v] of P) if (VUS.has(v.m)) P.delete(k);
+    }
+    if (FILE_R.length && n.ronde && Date.now() - tR > 1500) {   // La Ronde : le bon mot d'un spectateur se place tout seul
+      const d = F.contentDocument, x = FILE_R[0], c = n.ronde;
+      if (c.hist.includes(x.m) || (c.bonus || []).includes(x.m)) FILE_R.shift();
+      else if (Date.now() - x.t > 30e3) FILE_R.shift();
+      else if (!d.querySelector("#lettres .lt.on") && !vu(d.querySelector("#tuto"))) { tR = Date.now(); [...x.m].forEach(tape); tape("Enter"); const a = coursRonde(F.contentWindow), fini = !a; FILE_R.shift();
+        if (fini || a.hist.includes(x.m) || (a.bonus || []).includes(x.m)) marque([[x.l, x.n]], x.b ? 1 : 3, x.n + " a trouvé " + x.m + (x.b ? " (bonus) !" : " !")); }
+    }
+    if ((change || pil) && !tInfo) ligne(); else if (!tInfo && JEU.joue) ligne();
+  }
+
+  // ---------- journal du live : pour analyser après coup ; aucun pseudo, seulement « spectateur 12 » ----------
+  // Gardé dans ce navigateur, rien n'est envoyé. Fichier CSV téléchargé à la fin du live, avec !fin, ou à l'ouverture suivante.
+  const KJ = "mp-live-journal"; let JO = null, NUM = new Map(), sale = false;
+  const heure = t => new Date(t).toLocaleTimeString("fr-FR");
+  function ouvreJournal() {
+    if (!TIKTOK && !DEMO && !CHAINE) return; const a = lit(KJ, null);
+    if (a && a.l && Date.now() - a.maj < 45 * 60e3 && !a.fait) JO = a; else { if (a && a.l && a.l.length > 3 && !a.fait) telecharge(a); JO = { t0: Date.now(), maj: Date.now(), nv: 0, l: [], m: {} }; }
+    setInterval(() => { if (sale) { sale = false; JO.maj = Date.now(); ecrit(KJ, JO); } }, 4000); addEventListener("pagehide", () => { if (sale) ecrit(KJ, JO); });
+  }
+  function note1(login, t) {
+    if (!JO || JO.l.length >= 8000) return; if (!NUM.has(login)) NUM.set(login, login === CHAINE ? 0 : ++JO.nv);
+    JO.l.push([Date.now(), JEU.id, NUM.get(login), t.replace(/@\S+/g, "@…").slice(0, 160)]); sale = true;
+  }
+  function compteEv(k, n, max) { if (!JO) return; const t = Math.floor(Date.now() / 60e3), m = JO.m[t] = JO.m[t] || { j: JEU.id }; m[k] = max ? Math.max(m[k] || 0, n) : (m[k] || 0) + n; sale = true; }
+  function telecharge(a) {
+    const c = x => { let s = String(x == null ? "" : x).replace(/[\r\n]+/g, " "); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, L = [["heure", "type", "jeu", "spectateur", "message", "nombre"]], NOM = { arr: "arrivées", like: "j'aime", abo: "abonnements", part: "partages", cad: "cadeaux", spec: "spectateurs (max)" };
+    a.l.forEach(e => L.push([heure(e[0]), "commentaire", e[1], e[2] || "moi", e[3], ""])); Object.entries(a.m).forEach(([t, m]) => { for (const k in NOM) if (m[k]) L.push([heure(t * 60e3), NOM[k], m.j, "", "", m[k]]); });
+    const j = new Date(a.t0), p = n => String(n).padStart(2, "0"), u = URL.createObjectURL(new Blob(["\ufeff" + L.map(x => x.map(c).join(";")).join("\r\n")], { type: "text/csv" })), l = document.createElement("a");
+    l.href = u; l.download = "commentaires-live-" + j.getFullYear() + "-" + p(j.getMonth() + 1) + "-" + p(j.getDate()) + "-" + p(j.getHours()) + "h" + p(j.getMinutes()) + ".csv"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000);
+  }
+  function sauve() { if (!JO || !JO.l.length) return; telecharge(JO); JO.maj = Date.now(); ecrit(KJ, JO); if (MINI) flash("Merci à tous !"); }
   const P = new Map(); let LONG = 0, tRes = 0;   // login → { m, n (nom), t }
   const GARDE = 120e3;
   function propose(login, nom, t) {
-    const m = norm(t.split(/\s+/)[0]); if (m.length < 3 || m.length > 12 || (LONG && m.length !== LONG) || !poli(m)) return;
+    let m = norm(t.split(/\s+/)[0]);
+    if (MINI && JEU.ok) { m = t.split(/[\s,.;!?]+/).slice(0, 8).map(norm).find(x => x.length >= 3 && x.length <= 25 && JEU.ok(x)) || ""; if (!m) return; }
+    if (m.length < 3 || m.length > (JEU.ok ? 25 : 12) || (!JEU.ok && LONG && m.length !== LONG) || !poli(m)) return;
+    if (MINI && JEU.trouve) JEU.trouve(m, login, nom);
     const av = P.get(login); if (av && av.m === m) return; const tete = (compte()[0] || {}).m;
     P.set(login, { m, n: nom, t: Date.now() }); DER = { m, n: nom }; peintProps(); if (MINI && !tInfo) ligne(null, true); const neuf = (compte()[0] || {}).m;
     if (neuf !== tete && compte().length > 1) montee(); else bulleSon();   // 12/12 (Juvenal) : deux petits effets en plus, discrets
@@ -158,7 +267,7 @@
     if (!m) return; const qui = [...P.entries()].filter(([, v]) => v.m === m).sort((a, b) => a[1].t - b[1].t);
     peintProps(m); clearTimeout(tRes);
     if (!qui.length) { $("res2").textContent = m + " : personne ne l'avait proposé."; $("res2").className = "res rate"; }
-    else { qui.forEach(([k, v], i) => ajoute({ l: k, n: v.n }, i === 0 ? 3 : 1)); $("res2").textContent = "Bien vu " + qui[0][1].n + (qui.length > 1 ? " et " + (qui.length - 1) + " autre" + (qui.length > 2 ? "s" : "") : "") + " !"; $("res2").className = "res"; confettis(); son(true); }
+    else { qui.forEach(([k, v], i) => ajoute({ l: k, n: v.n }, i === 0 ? 3 : 1)); if (MINI) { OBJ++; ecrit(KS + "-o", OBJ); peintPodium(); } $("res2").textContent = "Bien vu " + qui[0][1].n + (qui.length > 1 ? " et " + (qui.length - 1) + " autre" + (qui.length > 2 ? "s" : "") : "") + " !"; $("res2").className = "res"; confettis(); son(true); }
     if (MINI) { tInfo = 1; ligne($("res2").textContent, true); }
     tRes = setTimeout(() => { $("res2").textContent = ""; tInfo = 0; P.clear(); DER = null; peintProps(); }, 5000);
   }
@@ -194,6 +303,8 @@
     ws.onmessage = e => {
       let o; try { o = JSON.parse(e.data); } catch (x) { return; }
       const ev = String(o.event || o.type || "").toLowerCase(), d = o.data || {}, u = d.user || d;
+      if (ev === "like") compteEv("like", Number(d.likeCount) || 1); else if (ev === "member") compteEv("arr", 1); else if (ev === "follow") compteEv("abo", 1); else if (ev === "share") compteEv("part", 1); else if (ev === "gift") compteEv("cad", 1); else if (ev === "roomuser") compteEv("spec", Number(d.viewerCount) || 0, true);
+      else if (ev === "streamend") { sauve(); if (JO) { JO.fait = 1; ecrit(KJ, JO); } }
       if (ev !== "chat" && ev !== "comment") return;
       const login = String(u.uniqueId || u.unique_id || "").toLowerCase(); if (!login) return;
       const badges = JSON.stringify(u.userBadges || d.userBadges || []).toLowerCase();
@@ -258,7 +369,8 @@
         o.connect(g).connect(AC.destination); o.start(t + i * .11); o.stop(t + i * .11 + .4); }); } catch (e) {}
   }
 
-  classement(); if (AIDE) peintProps(); else tour();
+  if (!DEMO) ouvreJournal();
+  classement(); if (MINI) { peintPodium(); setInterval(suitJeu, 400); } if (AIDE) peintProps(); else tour();
   if (DEMO) demo(); else if (TIKTOK) connecteTikTok(); else connecte();
-  window.__live = { message, commande, etat: () => R, props: () => compte() };   // pour les tests
+  window.__live = { message, commande, etat: () => R, props: () => compte(), jeu: () => JEU, journal: () => JO, sauve, compteEv, points: () => SC };   // pour les tests
 })();
