@@ -1244,15 +1244,25 @@ function bmCourants() {   // [{ m, n: courant }], un seul mot par famille
 }
 function bmSyllabes() {
   if (BM_SYL) return BM_SYL; const c = new Map();
-  for (const { m, n } of bmCourants()) { const vu = new Set(); for (const k of [2, 3]) for (let i = 0; i + k <= m.length; i++) vu.add(m.slice(i, i + k)); for (const s of vu) { const o = c.get(s) || [0, 0]; o[0]++; if (n) o[1]++; c.set(s, o); } }
+  for (const { m, n } of bmCourants()) { const vu = new Set(); const bord = new Set(); for (const k of [2, 3, 4]) for (let i = 0; i + k <= m.length; i++) { const x = m.slice(i, i + k); vu.add(x); if (k === 4 && (i === 0 || i + 4 === m.length)) bord.add(x); }
+    for (const s of vu) { const o = c.get(s) || [0, 0, 0]; o[0]++; if (n) o[1]++; if (bord.has(s)) o[2]++; c.set(s, o); } }   // o[2] : mots où la découpe de 4 lettres est au début ou à la fin
   const r = { facile: [], normal: [], difficile: [] };
   // [mots courants ou moins courants, dont vraiment courants] qui contiennent la syllabe
-  for (const [s, [t, n]] of c) { if (s.length === 2 && n >= 160) r.facile.push(s); else if (s.length === 3 && n >= 70) r.normal.push(s); else if (s.length === 3 && t >= 40 && n >= 20) r.difficile.push(s); }
+  // 26/12 (Juvenal : « augmente le nombre de découpes pour Bombe à mots ») : seuils assouplis (toujours assez de familles de mots courants
+  // pour jouer : 80 en Facile, 45 en Normal, 12 en Difficile), nouvelles découpes avec au moins une voyelle, et découpes de 4 lettres
+  // qui ressemblent à une syllabe (début : voyelle ou une seule consonne ; fin : consonne ou E). Avant : 136 / 219 / 551.
+  const voy = x => /[AEIOUY]/.test(x), syl4 = x => /^[AEIOUY]?[^AEIOUY]?[AEIOUY]/.test(x) && /^([AEIOUY]|[^AEIOUY][AEIOUY])/.test(x) && /([^AEIOUY]|E)$/.test(x);
+  // 4 lettres : seulement les vrais débuts ou fins de mots (TION, MENT, ABLE, CONT…), au moins 60 % des fois en début ou en fin de mot
+  for (const [s, [t, n, b]] of c) {
+    const v = voy(s), q = s.length === 4 && syl4(s) && b >= 0.6 * t;
+    if (s.length === 2 && (n >= 160 || (n >= 80 && /^[^AEIOUY][AEIOUY]$/.test(s)))) r.facile.push(s);
+    else if ((s.length === 3 && (n >= 70 || (n >= 45 && v))) || (q && n >= 100)) r.normal.push(s);
+    else if ((s.length === 3 && ((t >= 40 && n >= 20) || (t >= 25 && n >= 12 && v))) || (q && n >= 40)) r.difficile.push(s); }
   BM_SYL = r; return r;
 }
 // mots courants qui contiennent la syllabe (gardés en cache), sans les familles déjà jouées
 function bmChoix(syl, deja, max, tous) {
-  const y = ML.strip(syl).slice(0, 3); if (y.length < 2) return []; const d = new Set((deja || []).map(x => bmFam(ML.strip(x))));
+  const y = ML.strip(syl).slice(0, 4); if (y.length < 2) return []; const d = new Set((deja || []).map(x => bmFam(ML.strip(x))));
   return bmCache("cour:" + y, () => bmCourants().filter(x => x.m.includes(y))).filter(x => (tous || x.n) && x.m.length <= max && !d.has(bmFam(x.m))).map(x => x.m);
 }
 const bmHasard = (l, n) => { const c = l.slice(), o = []; while (c.length && o.length < n) o.push(c.splice(crypto.randomInt(c.length), 1)[0]); return o; };
@@ -1268,7 +1278,7 @@ let BM_LEM = null;
 const bmLem = () => BM_LEM || (BM_LEM = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "bombe_lemmes.json"), "utf8")); } catch (e) { console.error("Bombe à mots : table des familles illisible :", e.message); return { c: {}, f: {} }; } })());
 const bmFam = m => bmLem().f[m] || m, bmConj = m => !!bmLem().c[m];
 function bmMot(mot, syl, deja) {
-  const m = ML.strip(mot), y = ML.strip(syl).slice(0, 3);   // 19/12 (pistes de ChatGPT, choisies par Juvenal) : raisons de refus courtes, lisibles d'un coup d'œil sous la pression du chrono
+  const m = ML.strip(mot), y = ML.strip(syl).slice(0, 4);   // 19/12 (pistes de ChatGPT, choisies par Juvenal) : raisons de refus courtes, lisibles d'un coup d'œil sous la pression du chrono
   if (m.length < 3 || m.length > 25) return { ok: false, raison: "3 lettres au moins" }; if (!y || !m.includes(y)) return { ok: false, raison: "Il manque " + y };
   if (!ML.valid.has(m)) return { ok: false, raison: "Pas dans le dictionnaire" };
   const c = bmLem().c[m]; if (c) { const [inf] = c.split("|"); return { ok: false, raison: "Verbe conjugué : essaie l'infinitif " + inf }; }
@@ -1286,7 +1296,7 @@ function bombeApi(b, out, ip) {
   if (op === "syl") return out(200, { syl: bmSyl(b.niv, b.deja) });
   // 06/12 (contrôle de solidité) : 40 calculs « mot de l'ordinateur » / « exemple » par seconde au plus pour tout le site
   if (op === "bot" || op === "ex") { const s = Math.floor(Date.now() / 1000); if (BM_GL.s !== s) { BM_GL.s = s; BM_GL.n = 0; } if (++BM_GL.n > 40) return out(429, { error: "trop", msg: "Doucement : réessaie dans un instant." }); }
-  const syl = ML.strip(b.syl).slice(0, 3);
+  const syl = ML.strip(b.syl).slice(0, 4);
   if (op === "mot") { const r = bmMot(b.mot, syl, Array.isArray(b.deja) ? b.deja.slice(0, 300) : null); return out(200, r.ok ? { ok: true } : r); }
   if (op === "bot") {   // 05/12 : mot de l'ordinateur (jamais un mot déjà joué) ; sa force dépend du niveau
     const deja = (Array.isArray(b.deja) ? b.deja : []).slice(0, 300), max = b.niv === "difficile" ? 12 : b.niv === "facile" ? 7 : 9; let l = bmChoix(syl, deja, max, b.niv === "difficile"); if (!l.length) l = bmChoix(syl, deja, 12, true);

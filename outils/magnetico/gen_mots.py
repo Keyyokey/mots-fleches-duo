@@ -1,5 +1,5 @@
 # Liste des mots de Magnético : mot découpé en syllabes, définition, rareté, niveau.
-# Sources : dictionnaires des grilles (outils/grilles/dict, sauf noms de lieux) + mots_longs.txt (mots longs pour le niveau Difficile).
+# Sources : dictionnaires des grilles (outils/grilles/dict, sauf noms de lieux) + mots_longs.txt (mots longs pour le niveau Difficile) + mots_ajouts.txt (26/12).
 # Fréquence : nombre de livres (sur 204) où le mot apparaît (comptage fait le 14/11, aucun texte gardé) — /home/claude/vocab/compte.json si présent.
 # Sortie : public/d/magnetico-<empreinte>.js  (window.MG_MOTS = {facile:[...], normal:[...], difficile:[...]})
 import os, re, json, sys, hashlib, unicodedata, glob
@@ -21,6 +21,7 @@ BAD = re.compile(r"\.\.\.|…|\(|\)|^[A-Z]+$")
 defs = {}
 files = [f for f in glob.glob(os.path.join(ROOT, "outils/grilles/dict/*.txt")) if not re.search(r"(atlas|geo)\.txt$", f)]
 files.append(os.path.join(os.path.dirname(__file__), "mots_longs.txt"))
+files.append(os.path.join(os.path.dirname(__file__), "mots_ajouts.txt"))   # 26/12 : mots courants ajoutés, définitions écrites pour Motipop
 for f in files:
     if not os.path.exists(f): continue
     for line in open(f, encoding="utf8"):

@@ -1,0 +1,543 @@
+# 26/12/2026 (Juvenal : « augmente le nombre de mots pour Magnético ») : mots courants qui manquaient, définitions écrites pour Motipop.
+# Format des dictionnaires des grilles : MOT|définition. Lu par gen_mots.py.
+LONGTEMPS|Pendant une longue durée.
+COMPRENDRE|Saisir le sens de quelque chose.
+INTERIEUR|Ce qui se trouve dedans.
+CONFIANCE|Sentiment de pouvoir compter sur quelqu'un.
+SITUATION|État des choses à un moment donné.
+RETROUVER|Remettre la main sur ce qu'on avait perdu.
+LENDEMAIN|Le jour qui suit.
+EXPLIQUER|Faire comprendre en détaillant.
+EXISTENCE|Le fait d'être, la vie.
+CONSCIENCE|Voix intérieure qui juge le bien et le mal.
+TROISIEME|Qui vient après le deuxième.
+DIFFICILE|Qui demande beaucoup d'efforts.
+CONNAITRE|Avoir appris, savoir.
+CONTRAIRE|Tout à fait opposé.
+REFLECHIR|Penser longuement avant d'agir.
+IMPRESSION|Ce qu'on ressent devant quelque chose.
+EXPRESSION|Façon de dire, tournure de phrase.
+APPRENDRE|Acquérir des connaissances.
+RECONNAITRE|Identifier quelqu'un qu'on a déjà vu.
+IMPORTANT|Qui compte beaucoup.
+COMPAGNIE|Présence de quelqu'un auprès de soi.
+REPRENDRE|Recommencer après une pause.
+INCAPABLE|Qui ne peut pas faire une chose.
+DECOUVRIR|Trouver ce qui était caché ou inconnu.
+DIRECTION|Sens dans lequel on va.
+VERITABLE|Qui est vrai, authentique.
+MALHEUR|Grand chagrin, coup du sort.
+INTENTION|Ce qu'on a l'idée de faire.
+RENCONTRER|Se trouver en face de quelqu'un.
+CURIOSITE|Envie de savoir.
+REJOINDRE|Aller retrouver quelqu'un.
+MALHEUREUX|Qui a beaucoup de peine.
+ORDINAIRE|Habituel, sans rien de spécial.
+CONTINUER|Ne pas s'arrêter.
+CARACTERE|Manière d'être d'une personne.
+TRANQUILLE|Calme, paisible.
+RETOURNER|Revenir à l'endroit d'où l'on vient.
+REMARQUER|S'apercevoir de quelque chose.
+CERTITUDE|Ce dont on est sûr.
+RECHERCHE|Action de chercher.
+DISPARAITRE|Ne plus être visible.
+SOUFFLE|Air qu'on rejette par la bouche.
+DESCENDRE|Aller vers le bas.
+SOURIANT|Qui a le sourire aux lèvres.
+APERCEVOIR|Voir un court instant ou de loin.
+ADMETTRE|Reconnaître comme vrai.
+TRAVAILLER|Faire son métier, son ouvrage.
+POURSUIVRE|Courir derrière quelqu'un.
+DESESPOIR|Perte de tout espoir.
+TROMPER|Induire en erreur.
+PARAITRE|Sembler, avoir l'air.
+CINQUANTE|Cinq dizaines.
+DEBARRASSER|Enlever ce qui encombre.
+COMMENCER|Faire la première partie d'une chose.
+SILENCIEUX|Qui ne fait aucun bruit.
+POSITION|Manière dont on se tient.
+PERSONNEL|Qui appartient à une seule personne.
+DIFFERENT|Qui n'est pas pareil.
+CONDITION|Ce qui est nécessaire pour qu'une chose arrive.
+SUPPORTER|Tolérer, endurer.
+RETIRER|Enlever, ôter.
+PERMETTRE|Autoriser.
+DANGEREUX|Qui présente un risque.
+SATISFAIT|Content de ce qu'il a.
+INTERESSANT|Qui retient l'attention.
+SOIXANTE|Six dizaines.
+REFLEXION|Pensée attentive.
+DIFFICULTE|Obstacle à surmonter.
+ANNONCER|Faire savoir une nouvelle.
+EXTERIEUR|Ce qui se trouve dehors.
+CONVICTION|Croyance ferme.
+AIMABLE|Gentil, poli avec les autres.
+OBSCURITE|Absence de lumière.
+GLISSER|Se déplacer sur une surface lisse.
+MANQUER|Ne pas atteindre son but.
+CONFIER|Laisser à la garde de quelqu'un.
+APPARENCE|Ce qu'on voit de l'extérieur.
+SEMBLABLE|Pareil, presque identique.
+POUSSIERE|Fines particules qui se déposent sur les meubles.
+ESSENTIEL|Ce qui compte le plus.
+ELOIGNER|Mettre à distance.
+ATTEINDRE|Parvenir jusqu'à un but.
+SILHOUETTE|Forme d'une personne vue de loin.
+AFFECTION|Tendresse envers quelqu'un.
+MERVEILLEUX|Extraordinaire, magnifique.
+FRAPPER|Donner un coup.
+EVIDENT|Qui saute aux yeux.
+ACCOMPAGNER|Aller avec quelqu'un.
+PUISSANCE|Grande force.
+POLITIQUE|Art de gouverner un pays.
+NAISSANCE|Venue au monde.
+EXCELLENT|Très bon.
+EPROUVER|Ressentir.
+QUATRIEME|Qui vient après le troisième.
+DIGNITE|Respect qu'on doit à soi-même.
+CRAINDRE|Avoir peur de.
+CONVAINCRE|Amener quelqu'un à être d'accord.
+INSTALLER|Mettre en place.
+ADRESSER|Envoyer à quelqu'un.
+EXCEPTION|Ce qui sort de la règle.
+PRECAUTION|Mesure prise pour éviter un danger.
+MAITRESSE|Institutrice de l'école.
+EPOUSER|Se marier avec.
+POSSESSION|Ce qu'on a à soi.
+INTERROGER|Poser des questions.
+FAIBLESSE|Manque de force.
+EXAMINER|Regarder avec attention.
+ETABLIR|Fonder, installer.
+ENTRETIEN|Conversation, rencontre pour parler.
+APPROCHER|Venir plus près.
+PENETRER|Entrer à l'intérieur.
+INTELLIGENT|Qui comprend vite.
+ETENDUE|Grande surface.
+ASSURANCE|Contrat qui protège contre les risques.
+PROPRIETE|Bien qu'on possède.
+PREVENIR|Avertir à l'avance.
+EMPORTER|Prendre avec soi en partant.
+CONSULTER|Demander l'avis de.
+CONSIDERER|Examiner avec attention.
+ASSISTER|Être présent à un spectacle.
+PUISSANT|Qui a beaucoup de force ou de pouvoir.
+PRONONCER|Dire à voix haute.
+NECESSITE|Besoin impérieux.
+HUMANITE|L'ensemble des êtres humains.
+EXCUSER|Pardonner une faute.
+ARRANGER|Mettre en ordre.
+SYMPATHIE|Attirance spontanée pour quelqu'un.
+PLAINDRE|Avoir de la pitié pour.
+PARVENIR|Réussir à arriver.
+NERVEUX|Agité, tendu.
+INFLUENCE|Pouvoir d'agir sur les autres.
+DISCUSSION|Échange d'idées.
+CONTEMPLER|Regarder longuement avec admiration.
+COMPAGNON|Personne qui partage la vie de quelqu'un.
+AFFIRMER|Dire avec assurance.
+SUPERIEUR|Placé au-dessus.
+INNOCENT|Qui n'a rien fait de mal.
+CONSTATER|Remarquer un fait.
+COMMETTRE|Faire une faute.
+FOURNIR|Procurer ce qu'il faut.
+SENSATION|Ce que l'on ressent.
+REMONTER|Monter de nouveau.
+POSSIBILITE|Ce qui peut arriver.
+MYSTERIEUX|Difficile à expliquer.
+INDIFFERENT|Que rien n'intéresse.
+TRAVERSER|Passer d'un côté à l'autre.
+REPOSER|Se détendre après l'effort.
+BRILLANT|Qui jette de la lumière.
+BONHOMME|Homme simple et gentil.
+SOUFFRANCE|Douleur physique ou morale.
+PENIBLE|Difficile à supporter.
+INCIDENT|Petit événement fâcheux.
+EMPLOYE|Personne qui travaille pour un patron.
+DISTINGUER|Voir la différence.
+CHARMANT|Très agréable, plein de grâce.
+TRIOMPHE|Grande victoire.
+SUPPOSER|Imaginer comme possible.
+REVEILLER|Tirer du sommeil.
+RAMENER|Faire revenir.
+PROVOQUER|Être la cause de.
+ALLUSION|Mot qui fait penser à une chose sans la nommer.
+ACCORDER|Donner, permettre.
+MILITAIRE|Qui concerne l'armée.
+CONCLUSION|Fin d'un raisonnement.
+MODESTE|Qui ne se vante pas.
+ETONNANT|Qui surprend.
+INVISIBLE|Qu'on ne peut pas voir.
+ENTRETENIR|Garder en bon état.
+AFFREUX|Très laid.
+SURPRENDRE|Prendre au dépourvu.
+PERSONNALITE|Ensemble des traits d'une personne.
+OPERATION|Calcul ou intervention du chirurgien.
+VULGAIRE|Grossier, sans finesse.
+VIOLENT|Qui agit avec brutalité.
+PROBABLE|Qui a des chances d'arriver.
+INTERVENIR|Prendre part à une action.
+EVENEMENT|Ce qui arrive.
+EDUCATION|Manière d'élever un enfant.
+REMPLACER|Mettre à la place de.
+ENGAGER|Prendre à son service.
+PRUDENT|Qui fait attention aux dangers.
+DERANGER|Gêner quelqu'un.
+DECLARER|Faire connaître officiellement.
+DECRIRE|Raconter comment est une chose.
+AGITATION|Mouvement désordonné.
+ACCUEILLIR|Recevoir quelqu'un chez soi.
+TENDRESSE|Douceur affectueuse.
+SUPERBE|Très beau.
+OFFICIER|Militaire qui commande.
+JUSTIFIER|Donner les raisons de.
+VIEILLARD|Homme très âgé.
+SURVEILLER|Garder un œil sur.
+SATISFAIRE|Contenter, faire plaisir.
+PRECISER|Rendre plus exact.
+IGNORANCE|Manque de savoir.
+EQUILIBRE|Position stable.
+ACCOMPLIR|Mener à bien.
+PROMENER|Emmener faire un tour.
+PROCURER|Fournir, obtenir pour quelqu'un.
+PRINCIPAL|Le plus important.
+PERSUADER|Convaincre.
+TOURNEE|Parcours du facteur.
+SOUPCONNER|Croire coupable sans preuve.
+MONSTRE|Créature effrayante.
+HYPOTHESE|Supposition à vérifier.
+CONSERVER|Garder longtemps.
+PRETENDRE|Affirmer sans preuve.
+PRECISION|Grande exactitude.
+ORIGINAL|Qui ne ressemble à rien d'autre.
+MISERABLE|Très pauvre.
+MINUSCULE|Tout petit.
+MAINTENIR|Tenir en place.
+INQUIETER|Rendre soucieux.
+DISCRETION|Qualité de celui qui sait se taire.
+CHEVELURE|Ensemble des cheveux.
+CAUCHEMAR|Rêve qui fait peur.
+INNOCENCE|Pureté de celui qui n'a rien fait de mal.
+EXPOSER|Montrer au public.
+ENTRAINER|Faire travailler un sportif.
+TENTATIVE|Essai pour réussir.
+REMERCIER|Dire merci.
+REGAGNER|Retrouver, revenir à.
+PROGRES|Amélioration.
+PROFESSION|Métier.
+PERMISSION|Autorisation.
+PERFECTION|Qualité de ce qui est parfait.
+PARDONNER|Oublier une offense.
+JOINDRE|Mettre ensemble, contacter.
+EXTREMITE|Bout d'une chose.
+ECLATER|Se briser d'un coup.
+DISPOSER|Placer, arranger.
+APPARAITRE|Se montrer soudain.
+AFFRONTER|Faire face à.
+COURRIER|Lettres reçues ou envoyées.
+VENGEANCE|Action de rendre le mal pour le mal.
+TRAGIQUE|Très triste et grave.
+INJUSTE|Qui n'est pas juste.
+EMBRASSER|Donner un baiser.
+DIZAINE|Groupe de dix.
+CONFUSION|Désordre, erreur.
+VISITEUR|Personne qui vient voir.
+TREMBLER|Être agité de petits mouvements.
+SUFFISANT|Qui suffit, assez.
+IMPASSIBLE|Qui ne montre aucune émotion.
+ELEMENT|Partie d'un ensemble.
+DIRECTEUR|Chef d'une école ou d'une entreprise.
+REPROCHER|Blâmer quelqu'un.
+INTERROMPRE|Couper la parole.
+FRANCHIR|Passer par-dessus.
+DETOURNER|Changer la direction de.
+CHANTER|Faire de la musique avec sa voix.
+SOUHAITER|Désirer, espérer.
+REUSSITE|Succès.
+QUELQUEFOIS|De temps en temps.
+PROCEDE|Méthode, technique.
+POLICIER|Agent qui fait respecter la loi.
+INVENTER|Créer une chose nouvelle.
+CONSCIENT|Qui se rend compte.
+COMPLIQUE|Difficile à comprendre.
+TECHNIQUE|Savoir-faire.
+PREVOIR|Annoncer à l'avance.
+INSTRUMENT|Outil, ou objet pour faire de la musique.
+DEPOSER|Poser quelque part.
+CONCLURE|Terminer.
+SIMPLICITE|Qualité de ce qui est simple.
+RECEPTION|Accueil, fête.
+INTRODUIRE|Faire entrer.
+APPRECIER|Aimer, estimer.
+SOUCIEUX|Qui se fait du souci.
+RESSORT|Spirale de métal élastique.
+PATIENT|Qui sait attendre.
+MERVEILLE|Chose admirable.
+INSISTANCE|Action de répéter une demande.
+DISTRAIT|Qui ne fait pas attention.
+CHAUFFEUR|Conducteur d'un véhicule.
+SINCERITE|Franchise.
+RAPPORTER|Ramener ce qu'on a emprunté.
+PLONGEE|Descente sous l'eau.
+INSISTER|Répéter avec force.
+ETENDRE|Allonger, déplier.
+DOULOUREUX|Qui fait mal.
+CONSACRER|Donner son temps à.
+ADMIRABLE|Digne d'admiration.
+PROTESTER|Dire qu'on n'est pas d'accord.
+POLITESSE|Bonnes manières.
+GRATITUDE|Reconnaissance pour un bienfait.
+CONSTRUIRE|Bâtir.
+CONSTRUCTION|Bâtiment en cours.
+ATTAQUER|Lancer un assaut.
+TRANSFORMER|Changer complètement.
+RESSEMBLER|Avoir l'air de.
+PARCOURIR|Traverser d'un bout à l'autre.
+HABILLER|Mettre des vêtements.
+ENVISAGER|Penser à faire.
+EMPLOYER|Utiliser.
+CLASSIQUE|Habituel, traditionnel.
+SOUMETTRE|Proposer à l'examen.
+PROXIMITE|Voisinage.
+PROCEDER|Agir de telle façon.
+INVITER|Prier de venir.
+INTUITION|Pressentiment.
+ETOUFFER|Manquer d'air.
+COURTOISIE|Politesse raffinée.
+ATTACHER|Lier avec une corde.
+ADOPTER|Prendre comme son enfant.
+ACCUSER|Dire que quelqu'un est coupable.
+SCEPTIQUE|Qui doute.
+OUVERTURE|Fait d'ouvrir.
+IMPOSER|Obliger à accepter.
+EXECUTER|Réaliser, faire.
+DESCENDANT|Enfant ou petit-enfant.
+COUVRIR|Mettre dessus.
+CERVELLE|Substance du cerveau.
+ABORDER|Arriver au rivage.
+SIGNIFIER|Vouloir dire.
+RESSORTIR|Sortir de nouveau.
+PROTECTION|Ce qui met à l'abri.
+NERVOSITE|État d'énervement.
+MENTION|Appréciation à un examen.
+MENACANT|Qui fait peur.
+MECHANT|Qui fait du mal exprès.
+HABITUE|Client fidèle.
+FALLOIR|Être nécessaire.
+FACILITE|Ce qui se fait sans peine.
+EMPARER|Prendre de force (s').
+DESIRER|Avoir envie de.
+CROYANT|Qui a la foi.
+COMPASSION|Pitié devant le malheur.
+AISANCE|Facilité, naturel.
+VINGTAINE|Environ vingt.
+STUPEFAIT|Très étonné.
+REPARTIR|Partir de nouveau.
+PRECEDENT|Qui vient avant.
+OBLIGER|Forcer à faire.
+GENEREUX|Qui donne volontiers.
+DISTRAIRE|Amuser.
+CONFIRMER|Assurer que c'est vrai.
+CONCENTRER|Fixer son attention.
+CINQUIEME|Qui vient après le quatrième.
+ABATTRE|Faire tomber.
+TRENTAINE|Environ trente.
+REPRESENTER|Montrer, figurer.
+MANIFESTER|Défiler dans la rue.
+LASSITUDE|Grande fatigue.
+IRONIQUE|Moqueur.
+IMPATIENT|Qui ne sait pas attendre.
+ELEGANT|Habillé avec goût.
+DECEPTION|Tristesse de l'espoir déçu.
+TERMINER|Finir.
+SURPRENANT|Qui étonne.
+PHENOMENE|Fait remarquable.
+FRANCHISE|Qualité de celui qui dit la vérité.
+EXERCER|Pratiquer un métier.
+ESSENCE|Carburant des voitures.
+DETERMINER|Fixer avec précision.
+DELICATESSE|Finesse, douceur.
+CONTRASTE|Forte différence.
+CONTENTER|Satisfaire.
+CONTENIR|Renfermer.
+APPUYER|Presser sur.
+ACHEVER|Terminer.
+TRANSPORTER|Porter d'un lieu à un autre.
+SUPPRIMER|Faire disparaître.
+SUGGESTION|Proposition.
+PRIVILEGE|Avantage réservé à quelques-uns.
+PENSION|Somme versée au retraité.
+INDIQUER|Montrer du doigt.
+GROTESQUE|Ridicule.
+DEPLACER|Changer de place.
+DELICIEUX|Très bon au goût.
+ASSISTANCE|Aide.
+ALLUMER|Mettre en marche la lumière.
+SIGNALER|Faire remarquer.
+PRECIPITER|Faire tomber de haut.
+POURSUITE|Course derrière quelqu'un.
+ECRASER|Aplatir en pressant.
+CONVENABLE|Correct, comme il faut.
+COMMENCEMENT|Début.
+RESPECTABLE|Digne d'estime.
+EXCITATION|Agitation joyeuse.
+ENFONCER|Faire entrer en poussant.
+ENERGIQUE|Plein de dynamisme.
+COMMANDER|Donner des ordres.
+TRANSMETTRE|Faire passer.
+INFORMER|Mettre au courant.
+DESCRIPTION|Portrait en mots.
+DEFAIRE|Détacher, démonter.
+RECUEILLIR|Rassembler.
+ORGANISER|Préparer avec méthode.
+LEGITIME|Juste, fondé.
+INTENSITE|Force.
+IMPUISSANCE|Incapacité d'agir.
+IDENTIQUE|Exactement pareil.
+CLAQUER|Fermer avec bruit.
+VIGUEUR|Force, énergie.
+RENVOYER|Faire repartir.
+GRANDEUR|Dimension.
+FAROUCHE|Sauvage, timide.
+EVEILLER|Réveiller.
+CINQUANTAINE|Environ cinquante.
+TRADITION|Coutume transmise.
+TENTATION|Envie de faire ce qu'on ne doit pas.
+SPLENDIDE|Magnifique.
+SOLENNEL|Grave et officiel.
+RENSEIGNER|Donner des informations.
+RECUPERER|Reprendre.
+ENNUYEUX|Qui lasse.
+ENFUIR|S'échapper (s').
+ENDORMIR|Faire dormir.
+COURONNE|Coiffure du roi.
+VOISINAGE|Les gens qui habitent près de chez soi.
+TESTAMENT|Écrit qui dit à qui iront ses biens.
+TEMOIGNER|Raconter ce qu'on a vu.
+SUPREME|Le plus haut.
+SUCCESSION|Suite d'événements.
+RETOMBER|Tomber de nouveau.
+RASSEMBLER|Réunir.
+PROGRAMME|Liste de ce qui est prévu.
+IRRITATION|Agacement.
+GLACIAL|Très froid.
+ESSUYER|Sécher en frottant.
+ENCHANTE|Ravi.
+DRESSER|Apprendre des tours à un animal.
+DEMEURER|Habiter, rester.
+VETEMENT|Ce qu'on porte sur soi.
+VALABLE|Qui est valide.
+RENVERSER|Faire tomber.
+REFERMER|Fermer ce qu'on avait ouvert.
+RECLAMER|Demander avec insistance.
+PLAUSIBLE|Qui peut être vrai.
+MARQUER|Inscrire un but.
+INSPECTEUR|Policier qui mène l'enquête.
+DESTRUCTION|Démolition.
+CONSEILLER|Donner un avis.
+CONFIDENCE|Secret qu'on confie.
+CONCEVOIR|Imaginer, créer.
+APPLIQUER|Mettre en pratique.
+UTILITE|Ce à quoi sert une chose.
+SIFFLEMENT|Son aigu.
+RESPECTER|Avoir des égards pour.
+REGRETTER|Avoir de la peine de.
+PREFERABLE|Qui vaut mieux.
+INSTRUCTION|Savoir appris à l'école.
+DOMINER|Être plus fort que.
+ANORMAL|Pas normal.
+SACRIFICE|Renoncement.
+INVERSE|Contraire.
+HONNETETE|Qualité de qui ne trompe pas.
+HERITAGE|Biens reçus d'un parent disparu.
+FAVORABLE|Qui est pour.
+EVOQUER|Rappeler à la mémoire.
+ENTREVOIR|Voir à peine.
+ENFERMER|Mettre sous clé.
+EMPRUNTER|Prendre pour rendre plus tard.
+ECHANGER|Donner contre autre chose.
+DIRIGEANT|Personne qui dirige.
+BANQUETTE|Long siège.
+APPARTENIR|Être à quelqu'un.
+REFAIRE|Faire de nouveau.
+QUARANTAINE|Environ quarante.
+OPPOSER|Mettre face à face.
+HOSTILE|Ennemi.
+FRAICHEUR|Petit froid agréable.
+DETACHER|Défaire ce qui était attaché.
+ASSEMBLEE|Réunion de personnes.
+RICHESSE|Fortune.
+EVENTUALITE|Possibilité.
+DEGAGER|Libérer.
+CONSOLER|Réconforter.
+ARGUMENT|Raison qu'on donne.
+VESTIBULE|Entrée d'une maison.
+TRAITRE|Qui trahit.
+MINISTERE|Administration d'un ministre.
+MESURER|Évaluer la taille.
+VOYAGER|Partir loin.
+SOUFFLER|Envoyer de l'air.
+SERGENT|Grade militaire.
+PROFONDEUR|Distance vers le fond.
+MELANCOLIQUE|Triste et rêveur.
+INDULGENCE|Bienveillance.
+GROSSIER|Impoli.
+FORMULER|Exprimer.
+FABRIQUER|Produire.
+EFFRAYANT|Qui fait peur.
+CRAQUER|Faire un bruit sec.
+CONTRAINTE|Obligation.
+SUGGERER|Proposer.
+SPLENDEUR|Grande beauté.
+SAISISSANT|Frappant.
+RESIDENCE|Lieu où l'on habite.
+REJOUIR|Rendre joyeux.
+PUBLICITE|Réclame.
+PLANTER|Mettre en terre.
+PATHETIQUE|Émouvant.
+MONOTONE|Toujours pareil.
+INVENTION|Création nouvelle.
+IMPROBABLE|Peu probable.
+EXPLOSION|Éclatement violent.
+ENNUYER|Lasser.
+AVERTIR|Prévenir.
+ATTEINTE|Dommage.
+SEDUIRE|Charmer.
+SECOUER|Agiter fort.
+POPULAIRE|Aimé de beaucoup de gens.
+MODIFIER|Changer.
+INJUSTICE|Manque de justice.
+INATTENDU|Imprévu.
+GEMISSEMENT|Plainte.
+ENTHOUSIASTE|Plein d'entrain.
+ECLAIRCIR|Rendre clair.
+DIRECT|Sans détour.
+CONCEPTION|Création.
+ACQUERIR|Obtenir.
+REPERER|Remarquer.
+RELIGIEUX|Qui concerne la religion.
+RECHERCHER|Chercher avec soin.
+HABITER|Vivre dans.
+EXALTATION|Enthousiasme.
+DOUTEUX|Pas sûr.
+COMPARER|Mettre côte à côte pour voir les différences.
+COMBATTRE|Lutter.
+TROUBLER|Inquiéter.
+SEPTEMBRE|Mois de la rentrée des classes.
+REPOUSSER|Pousser en arrière.
+QUOTIDIEN|De tous les jours.
+PROVENANCE|Origine.
+OBJECTION|Argument contre.
+ETIQUETTE|Petit papier collé sur un objet.
+EPARGNER|Mettre de l'argent de côté.
+EFFECTUER|Faire.
+DESIGNER|Montrer du doigt.
+COMMUNAUTE|Groupe de personnes.
+CATEGORIE|Classe, groupe.
+BLESSER|Faire une blessure.
+BLANCHEUR|Couleur de la neige.
+ACCEDER|Parvenir à.
+RUPTURE|Séparation.
+REVOLTE|Rébellion.
+REDIGER|Écrire un texte.
+MECANIQUE|Science des machines.
+MAITRISE|Contrôle.
