@@ -169,6 +169,11 @@
   const F = VERT ? document.querySelector("#cadre iframe") : null, AUTO = Q.get("auto") !== "0";
   const vu = e => !!e && e.getClientRects().length > 0, suite = (s, x) => [...s].every(l => { const i = x.indexOf(l); if (i < 0) return false; x = x.slice(0, i) + x.slice(i + 1); return true; });
   function tape(k) { const w = F.contentWindow; w.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true })); }
+  // 26/12 (Juvenal : « j'ai un buzzer ») : effacer d'un coup se fait sans bruit, puis les lettres arrivent une à une, comme au clavier — 28 sons joués ensemble faisaient un bourdonnement
+  let OCC = false; const dort = ms => new Promise(r => setTimeout(r, ms));
+  function efface(n) { const B = F.contentWindow.BRUIT, p = B && B.play; if (p) B.play = () => true; try { for (let i = 0; i < n; i++) tape("Backspace"); } finally { if (p) B.play = p; } }
+  async function ecritMot(m, ok) { for (const l of m) { if (!ok()) return false; tape(l); await dort(65); } return ok(); }
+  const seul = f => async m => { if (OCC) return; OCC = true; try { await f(m); } catch (e) {} OCC = false; };
   let VUS = null, FILE_R = [], tR = 0;
   function lisJeu() {
     let d, w; try { w = F.contentWindow; d = w.document; } catch (e) { return { id: "", cle: "" }; }
@@ -178,13 +183,13 @@
       const essais = faits.map(x => ({ m: norm(x.textContent), ok: [...x.children].every(c => c.classList.contains("s2")) })), prem = cur ? txt(cur.children[0]) : essais.length ? essais[0].m[0] : "", fx = cur ? [...cur.children].map(c => c.classList.contains("fixe") ? txt(c) : "") : [];
       return { id: "Mot libre", cle: "ml" + txt(q("#num")) + L + prem, pil: prem && L ? L + " lettres en " + prem : "", essais,
         ok: m => m.length === L && m[0] === prem && fx.every((l, i) => !l || l === m[i]) && !essais.some(e => e.m === m),
-        joue: m => { const c = () => d.querySelector("#enCours"); if (!c()) return; for (let i = 0; i < L; i++) tape("Backspace"); for (let i = 0; i < L; i++) { const n = c().querySelectorAll(".tape").length; if (n >= L) break; tape(m[n]); }
-          if (norm(c().textContent) !== m) return; const nb = essais.length; tape("Enter"); setTimeout(() => { if (JEU.essais && JEU.essais.length === nb) { for (const [k, v] of P) if (v.m === m) P.delete(k); peintProps(); } }, 2500); } };
+        joue: seul(async m => { const c = () => d.querySelector("#enCours"); if (!c()) return; efface(L); for (let i = 0; i < L; i++) { if (!c()) return; const n = c().querySelectorAll(".tape").length; if (n >= L) break; tape(m[n]); await dort(65); }
+          if (!c() || norm(c().textContent) !== m) return; const nb = essais.length; tape("Enter"); setTimeout(() => { if (JEU.essais && JEU.essais.length === nb) { for (const [k, v] of P) if (v.m === m) P.delete(k); peintProps(); } }, 2500); }) };
     }
     if (vu(q("#bmArene"))) {   // Bombe à mots : les mots restent proposés pendant le tour de l'adversaire
       const y = norm(txt(q("#bmSyl"))), jo = [...d.querySelectorAll("#bmJoues span")].filter(e => e.classList.contains("moi") || e.classList.contains("adv")).map(e => ({ m: norm(e.textContent), ok: e.classList.contains("moi") }));
       return { id: "Bombe à mots", cle: "bm" + y, pil: y ? "Un mot avec " + y : "", bombe: jo, ok: m => !!y && m.includes(y) && !jo.some(e => e.m === m),
-        joue: m => { if (!q("#bmArene").classList.contains("tour-moi")) return; for (let i = 0; i < 20; i++) tape("Backspace"); [...m.slice(0, 20)].forEach(tape); tape("Enter"); } };
+        joue: seul(async m => { const ici = () => { const a = d.querySelector("#bmArene"); return !!a && a.classList.contains("tour-moi") && norm(txt(d.querySelector("#bmSyl"))) === y; }; if (!ici()) return; efface(20); if (await ecritMot(m.slice(0, 20), ici)) tape("Enter"); }) };
     }
     if (/^\/la-ronde/.test(w.location.pathname) && vu(q("#jeu"))) {
       const c = coursRonde(w), roue = [...d.querySelectorAll("#lettres .lt")].map(txt).join("");
@@ -213,8 +218,8 @@
       const d = F.contentDocument, x = FILE_R[0], c = n.ronde;
       if (c.hist.includes(x.m) || (c.bonus || []).includes(x.m)) FILE_R.shift();
       else if (Date.now() - x.t > 30e3) FILE_R.shift();
-      else if (!d.querySelector("#lettres .lt.on") && !vu(d.querySelector("#tuto"))) { tR = Date.now(); [...x.m].forEach(tape); tape("Enter"); const a = coursRonde(F.contentWindow), fini = !a; FILE_R.shift();
-        if (fini || a.hist.includes(x.m) || (a.bonus || []).includes(x.m)) marque([[x.l, x.n]], x.b ? 1 : 3, x.n + " a trouvé " + x.m + (x.b ? " (bonus) !" : " !")); }
+      else if (!OCC && !d.querySelector("#lettres .lt.on") && !vu(d.querySelector("#tuto"))) { tR = Date.now(); FILE_R.shift(); seul(async () => { const ici = () => F.contentDocument === d && vu(d.querySelector("#jeu")); if (!await ecritMot(x.m, ici)) return; tape("Enter"); const a = coursRonde(F.contentWindow), fini = !a;
+        if (fini || a.hist.includes(x.m) || (a.bonus || []).includes(x.m)) marque([[x.l, x.n]], x.b ? 1 : 3, x.n + " a trouvé " + x.m + (x.b ? " (bonus) !" : " !")); })(); }
     }
     if ((change || pil) && !tInfo) ligne(); else if (!tInfo && JEU.joue) ligne();
   }

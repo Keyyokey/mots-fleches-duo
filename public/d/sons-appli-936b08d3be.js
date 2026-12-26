@@ -6,7 +6,7 @@
    15/12 (Juvenal) : le buzzer « faux » est supprimé de la banque ; une erreur joue « erreur » (deux notes douces), avec vibration et cercle rouge. */
 (function () {
   "use strict";
-  const FICHIER = "/d/sons-18e258f600.js";
+  const FICHIER = "/d/sons-2954bd6fa9.js";
   let AC = null, VOL = null, BUF = {}, charge = false, derTuile = 0, alt = 0;
   function ctx() {
     if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = window.__MP_AC || new C(); window.__MP_AC = AC; VOL = AC.createGain(); VOL.gain.value = 0.42;   /* 30/11 : tous les sons baissés de 30 % (0,6 → 0,42) */ VOL.connect(AC.destination); } catch (e) { AC = null; return null; } }
