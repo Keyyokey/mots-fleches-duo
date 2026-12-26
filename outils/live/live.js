@@ -37,13 +37,15 @@
   const AIDE = Q.get("mode") !== "devinette";
   if (AIDE) document.body.classList.add("aide-mode");
   // 24/12 (Juvenal : « supprime le chat et meilleurs joueurs du chat ») : sur la page verticale avec le jeu, rien que le bandeau et le jeu ; &chat=1 (ou &mode=devinette) remet les cartes du chat
-  const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE;
+  // 26/12 : après le 2e live (3 fois moins de j'aime par vue), Juvenal a dit oui à une seule ligne de chat, fine, sous le bandeau. C'est le réglage normal ; &chat=0 la retire
+  const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE, MINI = !CHAT && Q.get("chat") !== "0";
   if (CHAT) $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = false; else document.body.classList.add("sanschat");
+  if (MINI) { document.body.classList.add("mini"); $("ligne").hidden = false; }
   $("bandeau").hidden = false;
   // 24/12 : &code=… → le code d'accès du salon (6 signes) à côté de son nom : il faut les deux pour entrer
   const CODE = (Q.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   if (SALON) { const s = $("sous"), gras = t => { const b = document.createElement("b"); b.textContent = t; return b; }; s.replaceChildren(...(CODE ? ["Salon ", gras(SALON), " · Code ", gras(CODE)] : ["Rejoins mon salon : ", gras(SALON)])); if (CODE) $("bandeau").classList.add("code"); }
-  if (!CHAT) return;   // chat non affiché : on ne le lit pas non plus (ni sons, ni messages de bienvenue)
+  if (!CHAT && !MINI) return;   // chat non affiché : on ne le lit pas non plus (ni sons, ni messages de bienvenue)
 
   const lit = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const ecrit = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -95,6 +97,10 @@
     R.vu.add(libres[Math.floor(Math.random() * libres.length)]); R.n++; R.pts = Math.max(1, 5 - R.n); peint();
   }, 200);
 
+  // ---------- rien de grossier à l'écran : le mot est ignoré, le pseudo devient « un joueur » ----------
+  const GROS = "MERD|PUTE$|PUTES$|PUTAIN|CONNARD|CONNASS|CONS?$|CONNES?$|SALOP|SALAUD|ENCUL|NIQUE|NIKER?$|BITES?$|COUILL|CHATTES?$|FDP|NTM|PD$|PEDES?$|TAPETTE|NEGRE|NEGRO|NAZI|HITLER|VIOL$|VIOLER|VIOLEUR|BOUGNOUL|YOUPIN|SEXE$|PORN|SODOM|SUCER?$|BAISE|BRANL|TEUB|ZIZI|SCHNECK|FOUTRE|TGV?$|FUCK|SHIT|BITCH|NIGG|DICK$|PUSSY|SUICID|CHIENNASS|POUFF|GARCE|CATIN|ETRON|CHIER|BATARD";
+  const GM = new RegExp("^(?:" + GROS + ")"), GP = new RegExp("MERDE|PUTAIN|CONNARD|CONNASSE|SALOPE|ENCUL|NIQUE|COUILLE|FDP|NTM|NEGRE|NEGRO|NAZI|HITLER|BOUGNOUL|YOUPIN|PORN|SODOM|BRANL|FUCK|BITCH|NIGG|^(?:" + GROS + ")");
+  const poli = (t, pseudo) => !(pseudo ? GP : GM).test(norm(t));
   // ---------- messages du chat ----------
   function commande(a) {
     const c = a[0];
@@ -108,7 +114,8 @@
   }
   function message(login, nom, texte, chef) {
     const t = String(texte).trim(); if (!t) return;
-    if (login !== CHAINE && !SALUES.has(login)) { SALUES.add(login); salut(nom || login); }
+    if (!poli(nom || login, true)) nom = "un joueur";
+    if (!MINI && login !== CHAINE && !SALUES.has(login)) { SALUES.add(login); salut(nom || login); }
     if (t[0] === "!") { if (chef) commande(t.slice(1).toLowerCase().split(/\s+/)); return; }
     if (AIDE) return propose(login, nom || login, t);
     if (!R || R.fini || PAUSE) return;
@@ -117,12 +124,20 @@
 
 
   // ---------- le chat m'aide : les mots les plus proposés ----------
+  // la ligne unique : le dernier mot écrit avec le pseudo de son auteur, puis le mot le plus proposé
+  let DER = null, tInfo = 0;
+  function ligne(info, neuf) {
+    const q = $("lQui"), d = $("lMot"), t = $("lTete"), c = compte(); $("lApp").textContent = LONG ? "Écris un mot de " + LONG + " lettres" : "Écris un mot !";
+    const der = DER && c.some(o => o.m === DER.m) ? DER : null; $("ligne").classList.toggle("info", !!info);
+    d.textContent = info || (der ? der.m : ""); q.textContent = info ? "" : der ? der.n : "Ton pseudo s'affichera ici"; const o = c[0]; t.hidden = !!info || !o || o.nb < 2; if (o) { $("lTm").textContent = o.m; $("lTn").textContent = "×" + o.nb; }
+    if (neuf) { const b = $("lNeuf"); b.classList.remove("neuf"); void b.offsetWidth; b.classList.add("neuf"); }
+  }
   const P = new Map(); let LONG = 0, tRes = 0;   // login → { m, n (nom), t }
   const GARDE = 120e3;
   function propose(login, nom, t) {
-    const m = norm(t.split(/\s+/)[0]); if (m.length < 3 || m.length > 12 || (LONG && m.length !== LONG)) return;
+    const m = norm(t.split(/\s+/)[0]); if (m.length < 3 || m.length > 12 || (LONG && m.length !== LONG) || !poli(m)) return;
     const av = P.get(login); if (av && av.m === m) return; const tete = (compte()[0] || {}).m;
-    P.set(login, { m, n: nom, t: Date.now() }); peintProps(); const neuf = (compte()[0] || {}).m;
+    P.set(login, { m, n: nom, t: Date.now() }); DER = { m, n: nom }; peintProps(); if (MINI && !tInfo) ligne(null, true); const neuf = (compte()[0] || {}).m;
     if (neuf !== tete && compte().length > 1) montee(); else bulleSon();   // 12/12 (Juvenal) : deux petits effets en plus, discrets
   }
   function compte() {
@@ -131,6 +146,7 @@
     return [...c.values()].sort((a, b) => b.nb - a.nb || a.t - b.t);
   }
   function peintProps(bonMot) {
+    if (MINI && !tInfo) ligne();
     const l = compte(), top = l.slice(0, VERT ? 3 : 5), max = top.length ? top[0].nb : 1, ol = $("props");
     $("filtre").hidden = !LONG; $("filtre").textContent = "Mots de " + LONG + " lettres";
     $("propVide").hidden = top.length > 0; ol.textContent = "";
@@ -143,13 +159,14 @@
     peintProps(m); clearTimeout(tRes);
     if (!qui.length) { $("res2").textContent = m + " : personne ne l'avait proposé."; $("res2").className = "res rate"; }
     else { qui.forEach(([k, v], i) => ajoute({ l: k, n: v.n }, i === 0 ? 3 : 1)); $("res2").textContent = "Bien vu " + qui[0][1].n + (qui.length > 1 ? " et " + (qui.length - 1) + " autre" + (qui.length > 2 ? "s" : "") : "") + " !"; $("res2").className = "res"; confettis(); son(true); }
-    tRes = setTimeout(() => { $("res2").textContent = ""; P.clear(); peintProps(); }, 5000);
+    if (MINI) { tInfo = 1; ligne($("res2").textContent, true); }
+    tRes = setTimeout(() => { $("res2").textContent = ""; tInfo = 0; P.clear(); DER = null; peintProps(); }, 5000);
   }
   setInterval(() => { if (AIDE && P.size) peintProps(); }, 5000);   // les propositions trop vieilles s'en vont
 
   // ---------- chat Twitch : connexion anonyme en lecture seule ----------
   let delai = 2000;
-  const etat = ok => { $("etat").className = $("etat2").className = "etat" + (ok ? " ok" : ""); };
+  const etat = ok => { $("etat").className = $("etat2").className = $("etat3").className = "etat" + (ok ? " ok" : ""); };
   function connecte() {
     let ws; try { ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443"); } catch (e) { return setTimeout(connecte, delai); }
     ws.onopen = () => { ws.send("CAP REQ :twitch.tv/tags"); ws.send("PASS SCHMOOPIIE"); ws.send("NICK justinfan" + (10000 + Math.floor(Math.random() * 80000))); ws.send("JOIN #" + CHAINE); };
@@ -227,7 +244,7 @@
 
   // ---------- fête ----------
   function confettis() {
-    const j = $(AIDE ? "prop" : "jeu").getBoundingClientRect(), coul = ["#ffd23f", "#2ec4b6", "#ffa94d", "#fff3df", "#b388ff"];
+    const j = $(MINI ? "ligne" : AIDE ? "prop" : "jeu").getBoundingClientRect(), coul = ["#ffd23f", "#2ec4b6", "#ffa94d", "#fff3df", "#b388ff"];
     for (let i = 0; i < 46; i++) { const d = document.createElement("i"); d.className = "conf";
       d.style.left = (j.left + Math.random() * j.width) + "px"; d.style.top = (j.top + 40 + Math.random() * 60) + "px"; d.style.background = coul[i % coul.length];
       d.style.setProperty("--dx", (Math.random() * 160 - 80) + "px"); d.style.setProperty("--r", (Math.random() * 720 - 360) + "deg"); d.style.animationDelay = (Math.random() * .25) + "s";
