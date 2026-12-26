@@ -2115,7 +2115,7 @@ function dernierFichier(pre, ext) {
 }
 function sendStatic(req, res, name) {
   // musique d'ambiance (mp3) : servie par morceaux (en-tête Range), indispensable pour Safari sur iPhone
-  { const mm = name.match(/^(musique-[a-z]{3,20}-[0-9a-f]{10})\.mp3$/); if (mm) return sendAudio(req, res, name); }
+  { const mm = name.match(/^((?:musique-[a-z]{3,20}|bille-sons)-[0-9a-f]{10})\.mp3$/); if (mm) return sendAudio(req, res, name); }
   const m = name.match(/^([a-z0-9-]{3,60})\.(js|json|svg|css|woff2|webp|png|jpg)$/); if (!m) { res.writeHead(404); return res.end(); }
   let p; try { p = page(path.join(__dirname, "public", "d", name), false); } catch {
     // 14/12 (Juvenal, iPhone) : une page ouverte avant une mise en ligne redemande l'ancien fichier (supprimé) → on sert la version actuelle du même fichier

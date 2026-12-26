@@ -133,15 +133,15 @@ _BP = os.path.join(os.path.dirname(_AP), "billepop"); _bp = lambda n: open(os.pa
 _mo = _bp("moteur.js"); _noms = re.findall(r"^export (?:const|function) (\w+)", _mo, re.M)
 open(os.path.join(_BP, "moteur.cjs"), "w", encoding="utf8").write("// fabriqué par outils/site/partage.py à partir de moteur.js : ne pas modifier\n" + re.sub(r"^export ", "", _mo, flags=re.M) + "\nmodule.exports = { " + ", ".join(_noms) + " };\n")
 _bpu = {"three-0.186.1.js": emit("bille-three", "js", _bp("three-0.186.1.js"))}
-for _n, _p in (("moteur.js", "bille-moteur"), ("pop3d.js", "bille-pop3d"), ("rendu.js", "bille-rendu"), ("jeu.js", "bille-jeu")):
+for _n, _p in (("moteur.js", "bille-moteur"), ("soude.js", "bille-soude"), ("pop3d.js", "bille-pop3d"), ("rendu.js", "bille-rendu"), ("jeu.js", "bille-jeu")):
     _t = _bp(_n)
     for _k, _u in _bpu.items(): _t = _t.replace('"./' + _k + '"', '"' + _u + '"')
     assert not re.search(r'from "\./', _t), "Bille Pop : import non remplacé dans " + _n
     _bpu[_n] = emit(_p, "js", _t)
-_bpi = {n: emit_bin("bille-" + os.path.splitext(n)[0], n.rsplit(".", 1)[1], os.path.join(_BP, "img", n)) for n in ("bonjour.webp", "u0.jpg", "u1.jpg", "u2.jpg", "u3.jpg", "u4.jpg")}
+_bpi = {n: emit_bin("bille-" + os.path.splitext(n)[0], n.rsplit(".", 1)[1], os.path.join(_BP, "img", n)) for n in ("bonjour.webp", "u0.jpg", "u1.jpg", "u2.jpg", "u3.jpg", "u4.jpg", *("p-" + t + ".webp" for t in ("cube", "demi", "rampe", "petite", "virage", "pont", "tremplin")))}
 _h = _bp("index.html").replace('src="img/bonjour.webp"', 'src="' + _bpi["bonjour.webp"] + '"').replace("url(nunito.woff2)", "url(" + _unun + ")")
 _h = _h.replace("<title>Bille Pop</title>", "<title>Bille Pop, le défi du jour — Motipop</title>" + _bp("tete.html").replace("<!--APERCU-->", emit_bin("apercu-bille-pop", "jpg", os.path.join(_BP, "apercu.jpg"))))
-_h = _h.replace('<script type="module" src="jeu.js"></script>', "".join('<link rel="modulepreload" href="' + u + '">' for u in _bpu.values()) + "<script>window.BILLE_FICHIERS=" + _json2.dumps({"niveaux": emit("bille-niveaux", "json", _bp("niveaux.json")), "img": _bpi}, separators=(",", ":")) + '</script><script type="module" src="' + _bpu["jeu.js"] + '"></script>')
+_h = _h.replace('<script type="module" src="jeu.js"></script>', "".join('<link rel="modulepreload" href="' + u + '">' for u in _bpu.values()) + "<script>window.BILLE_FICHIERS=" + _json2.dumps({"niveaux": emit("bille-niveaux", "json", _bp("niveaux.json")), "img": _bpi, "sons": emit_bin("bille-sons", "mp3", os.path.join(_BP, "sons.mp3")), "sonsJ": emit("bille-sons", "json", _bp("sons.json"))}, separators=(",", ":")) + '</script><script type="module" src="' + _bpu["jeu.js"] + '"></script>')
 assert 'src="jeu.js"' not in _h and "img/bonjour" not in _h, "Bille Pop : page incomplète"
 open(os.path.join(PUB, "bille-pop.html"), "w", encoding="utf8").write(_h); print("Bille Pop :", _bpu["jeu.js"])
 # 26/12 : page « installer sur le téléphone » (/app)

@@ -5,3 +5,5 @@
 - `jeu.js` : partie, inventaire, sons, étoiles, accueil, points et classement du jour. `index.html` et `tete.html` : la page.
 - `three-0.186.1.js` : Three.js réduit à ce qui sert, fabriqué depuis `three-entree.js`.
 - Serveur : `billepop.js` à la racine (rejoue les pièces posées), avec `defi_jour.js`. Test : `outils/tests/billepop.js`.
+- `sons.py` fabrique `sons.mp3` et `sons.json` (bois, verre, marimba, bille qui roule). `vignettes.cjs` photographie les pièces de l'inventaire.
+- Vitesse (26/12) : `soude.js` réunit le décor en quelques objets ; `rendu.js` baisse seul la finesse si le téléphone peine (`mesure`, niveaux `FIN`, gardé dans mp-bille-finesse). Ne pas remettre de matière « Physical », ni de masque CSS sur la toile, ni d'ombre au-dessus de 1024.
