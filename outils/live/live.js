@@ -230,9 +230,12 @@
   const heure = t => new Date(t).toLocaleTimeString("fr-FR");
   function ouvreJournal() {
     if (!TIKTOK && !DEMO && !CHAINE) return; const a = lit(KJ, null);
-    if (a && a.l && Date.now() - a.maj < 45 * 60e3 && !a.fait) JO = a; else { if (a && a.l && a.l.length > 3 && !a.fait) telecharge(a); JO = { t0: Date.now(), maj: Date.now(), nv: 0, l: [], m: {} }; }
+    if (a && a.l && Date.now() - a.maj < 45 * 60e3 && !a.fait) JO = a; else { if (a && a.l) garde(a); if (a && a.l && a.l.length > 3 && !a.fait) telecharge(a); JO = { t0: Date.now(), maj: Date.now(), nv: 0, l: [], m: {} }; }
     setInterval(() => { if (sale) { sale = false; JO.maj = Date.now(); ecrit(KJ, JO); } }, 4000); addEventListener("pagehide", () => { if (sale) ecrit(KJ, JO); });
   }
+  // 26/12 : résumé de chaque live gardé pour le suivi (/live-suivi), et état de la liaison avec TikFinity
+  function garde(a) { const b = window.LIVE_BILAN && LIVE_BILAN(a); if (!b || b.min < 3) return; delete b.T; const l = lit("mp-live-bilans", []).filter(x => Math.abs(x.t0 - b.t0) > 10 * 60e3); l.push(b); l.sort((x, y) => x.t0 - y.t0); ecrit("mp-live-bilans", l.slice(-40)); }
+  let RELIE = false; setInterval(() => { if (!JO) return; ecrit("mp-live-lien", { t: Date.now(), ok: RELIE, jeu: JEU.id }); if (RELIE) compteEv("vu", 1, true); }, 5000); setInterval(() => { if (JO) garde(JO); }, 60e3);
   function note1(login, t) {
     if (!JO || JO.l.length >= 8000) return; if (!NUM.has(login)) NUM.set(login, login === CHAINE ? 0 : ++JO.nv);
     JO.l.push([Date.now(), JEU.id, NUM.get(login), t.replace(/@\S+/g, "@…").slice(0, 160)]); sale = true;
@@ -244,7 +247,7 @@
     const j = new Date(a.t0), p = n => String(n).padStart(2, "0"), u = URL.createObjectURL(new Blob(["\ufeff" + L.map(x => x.map(c).join(";")).join("\r\n")], { type: "text/csv" })), l = document.createElement("a");
     l.href = u; l.download = "commentaires-live-" + j.getFullYear() + "-" + p(j.getMonth() + 1) + "-" + p(j.getDate()) + "-" + p(j.getHours()) + "h" + p(j.getMinutes()) + ".csv"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000);
   }
-  function sauve() { if (!JO || !JO.l.length) return; telecharge(JO); JO.maj = Date.now(); ecrit(KJ, JO); if (MINI) flash("Merci à tous !"); }
+  function sauve() { if (!JO || !JO.l.length) return; telecharge(JO); garde(JO); JO.maj = Date.now(); ecrit(KJ, JO); if (MINI) flash("Merci à tous !"); }
   const P = new Map(); let LONG = 0, tRes = 0;   // login → { m, n (nom), t }
   const GARDE = 120e3;
   function propose(login, nom, t) {
@@ -282,7 +285,7 @@
 
   // ---------- chat Twitch : connexion anonyme en lecture seule ----------
   let delai = 2000;
-  const etat = ok => { $("etat").className = $("etat2").className = $("etat3").className = "etat" + (ok ? " ok" : ""); };
+  const etat = ok => { RELIE = ok; $("etat").className = $("etat2").className = $("etat3").className = "etat" + (ok ? " ok" : ""); };
   function connecte() {
     let ws; try { ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443"); } catch (e) { return setTimeout(connecte, delai); }
     ws.onopen = () => { ws.send("CAP REQ :twitch.tv/tags"); ws.send("PASS SCHMOOPIIE"); ws.send("NICK justinfan" + (10000 + Math.floor(Math.random() * 80000))); ws.send("JOIN #" + CHAINE); };
@@ -311,7 +314,7 @@
       let o; try { o = JSON.parse(e.data); } catch (x) { return; }
       const ev = String(o.event || o.type || "").toLowerCase(), d = o.data || {}, u = d.user || d;
       if (ev === "like") compteEv("like", Number(d.likeCount) || 1); else if (ev === "member") compteEv("arr", 1); else if (ev === "follow") compteEv("abo", 1); else if (ev === "share") compteEv("part", 1); else if (ev === "gift") compteEv("cad", 1); else if (ev === "roomuser") compteEv("spec", Number(d.viewerCount) || 0, true);
-      else if (ev === "streamend") { sauve(); if (JO) { JO.fait = 1; ecrit(KJ, JO); } }
+      else if (ev === "streamend") { sauve(); if (JO) { garde(JO); JO.fait = 1; ecrit(KJ, JO); } }
       if (ev !== "chat" && ev !== "comment") return;
       const login = String(u.uniqueId || u.unique_id || "").toLowerCase(); if (!login) return;
       const badges = JSON.stringify(u.userBadges || d.userBadges || []).toLowerCase();
