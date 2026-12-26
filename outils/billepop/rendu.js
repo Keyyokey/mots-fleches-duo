@@ -65,23 +65,24 @@ export const angle = r => -r * Math.PI / 2;
 
 // les univers : couleurs des murs, du sol, et ce qui les habille
 export const THEMES = {
-  atelier: { murs: ["#a884d6", "#9470ca"], sol: ["#fff4e2", "#f6e2c2"], bois: "#ffffff" },
-  jardin: { murs: ["#58b9a8", "#46a695"], sol: ["#fdf3e0", "#f1e6c8"], bois: "#ffffff" },
-  fabrique: { murs: ["#f08bab", "#e27498"], sol: ["#fff0e2", "#f5d5c6"], bois: "#ffffff" },
-  ciel: { murs: ["#7cc4f5", "#64b0ea"], sol: ["#ffffff", "#dcefff"], bois: "#ffffff" },
-  grotte: { murs: ["#5b3fa8", "#4b3292"], sol: ["#efe6ff", "#d6c6f5"], bois: "#ffffff" },
+  atelier: { murs: ["#9a63e0", "#8650cf"], sol: ["#fff6e6", "#ffdfae"], bois: "#d2a27c", jour: ["#fff0da", "#a8683a", "#ffdca6"] },
+  jardin: { murs: ["#2fb8a0", "#22a08a"], sol: ["#fffbe8", "#dcefb2"], bois: "#ffdca6", jour: ["#fbfbe6", "#6f9a4a", "#ffefc0"] },
+  fabrique: { murs: ["#f7709e", "#e9588a"], sol: ["#fff4ea", "#ffcab6"], bois: "#ffe2ba", jour: ["#ffeef2", "#8a6fae", "#ffe3c4"] },
+  ciel: { murs: ["#4db0f8", "#3799e8"], sol: ["#ffffff", "#bfe3ff"], bois: "#fff0d2", jour: ["#f4f6ff", "#a9a2e8", "#fff0cf"] },
+  grotte: { murs: ["#7446e0", "#5d33c4"], sol: ["#f4ecff", "#c9aefc"], bois: "#e6c4c4", jour: ["#d6ceff", "#3c3f8f", "#ffd9b0"] },
 };
+const EL0 = .75, DESSUS = .46, LOIN = 23;   // caméra : 43° au-dessus du sol, 69° pour la vue de haut ; plus LOIN est petit, plus la perspective est forte
 const SOL = -1.8, HAUT = 8 * H;   // SOL : le sol du décor peint, sous le socle
 export class Scene {
   constructor(toile) {
     const r = this.r = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true, powerPreference: "high-performance" });
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.06;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.12;
     const s = this.s = new THREE.Scene(), ciel = () => { const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose(); }; ciel();
     // le téléphone a repris la carte graphique (appli changée, écran éteint) : on refait la lumière et les ombres au retour
     toile.addEventListener("webglcontextlost", e => { e.preventDefault(); this.perdu = true; }); toile.addEventListener("webglcontextrestored", () => { this.perdu = false; setTimeout(() => { ciel(); if (this.sol.shadow.map) { this.sol.shadow.map.dispose(); this.sol.shadow.map = null; } this.ombre(); }, 0); });
     s.environmentIntensity = .4;
-    this.cam = new THREE.OrthographicCamera(-5, 5, 5, -5, .1, 70); this.vers = new THREE.Vector3(1, 1.55, 1).normalize(); this.vue = { az: 0, zoom: 1, x: 0, y: 0 }; this.but = { az: 0, zoom: 1, x: 0, y: 0 };
-    s.add(new THREE.HemisphereLight("#fff1dc", "#5a3590", .85));
+    this.cam = new THREE.PerspectiveCamera(30, 1, .5, 60); this.cam.updateProjectionMatrix = () => { const c = this.cam, L = this.lim || [-1, 1, 1, -1], x = (L[0] + L[1]) / 2, y = (L[2] + L[3]) / 2, w = (L[1] - L[0]) / 2 / c.zoom, h = (L[2] - L[3]) / 2 / c.zoom, n = c.near; c.projectionMatrix.makePerspective((x - w) * n, (x + w) * n, (y + h) * n, (y - h) * n, n, c.far); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); }; this.vers = new THREE.Vector3(1, 1.55, 1).normalize(); this.vue = { az: 0, el: 0, zoom: 1, x: 0, y: 0 }; this.but = { az: 0, el: 0, zoom: 1, x: 0, y: 0 };
+    s.add(this.voute = new THREE.HemisphereLight("#fff1dc", "#5a3590", .95));
     const l = this.sol = new THREE.DirectionalLight("#ffe2b4", 3.1); l.position.set(10, 11, 3); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.radius = 2.4; l.shadow.bias = -.0006; l.shadow.normalBias = .02; Object.assign(l.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 32 }); l.target.position.set(2.5, 0, 2.5); s.add(l, l.target);
     this.socle(); this.habits = new THREE.Group(); s.add(this.habits); this.jeu = new THREE.Group(); s.add(this.jeu); this.aides = new THREE.Group(); s.add(this.aides);
     this.anims = new Set(); this.piles = new Map(); this.tourne = []; this.ray = new THREE.Raycaster(); this.t0 = performance.now(); this.sale = true; this.dern = 0; this.vit = 1; this.trace = []; this.creePop(); this.bords(); this.chauffe();
@@ -92,6 +93,8 @@ export class Scene {
   socle() {
     const g = this.fond = new THREE.Group(), c = (N - 1) / 2, add = (ge, m, x, y, z) => { const o = new THREE.Mesh(ge, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
     add(boite(N + .6, .42, N + .6, .17), M.cadre, c, -.31, c); const t = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), this.mOmbre = new THREE.ShadowMaterial({ color: "#1c0f2e", opacity: .24 })); t.rotation.x = -Math.PI / 2; t.position.set(c, SOL, c); t.receiveShadow = true; g.add(t);
+    // ombre douce tout autour du socle : le plateau est posé dans le décor
+    const os = new THREE.Mesh(new THREE.PlaneGeometry(N + 5, N + 5), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: .5, map: (() => { const k = document.createElement("canvas"); k.width = k.height = 128; const q = k.getContext("2d"); q.filter = "blur(9px)"; q.fillStyle = "#1c0f2e"; q.fillRect(27, 27, 74, 74); return new THREE.CanvasTexture(k); })() })); os.rotation.x = -Math.PI / 2; os.position.set(c, SOL + .01, c); os.renderOrder = -1; g.add(os);
     this.dalles = new THREE.InstancedMesh(boite(.95, .12, .95, .05), mat("#ffffff", { roughness: .55 }), N * N); this.dalles.receiveShadow = true; g.add(this.dalles);
     this.mMur = [0, 1].map(() => mat("#ffffff", { roughness: .58 })); 
     const top = HAUT + .07; add(geo("pot", () => new THREE.CylinderGeometry(.24, .24, top + .3, 24)), M.cadre, -.65, top / 2 - .02, -.65); add(geo("bou", () => new THREE.SphereGeometry(.25, 24, 16)), M.demi, -.65, top + .26, -.65);
@@ -110,7 +113,7 @@ export class Scene {
   }
   // ----- ce qui habille chaque univers : une guirlande sur les murs, des objets autour du plateau -----
   habille(nom) {
-    if (this.nomTheme === nom) return; this.nomTheme = nom; const T = THEMES[nom], g = this.habits; this.vide(g); this.tourne = []; T.murs.forEach((c, i) => this.mMur[i].color.set(c));
+    if (this.nomTheme === nom) return; this.nomTheme = nom; const T = THEMES[nom], g = this.habits; this.vide(g); this.tourne = []; T.murs.forEach((c, i) => this.mMur[i].color.set(c)); M.cadre.color.set(T.bois); this.voute.color.set(T.jour[0]); this.voute.groundColor.set(T.jour[1]); this.sol.color.set(T.jour[2]);
     let tag = null; const K = M.k || (M.k = {}), ma = (c, o) => K[c] || (K[c] = mat(c, o)), add = (ge, m, x, y, z, rx = 0, ry = 0, rz = 0, e = 1, p = g) => { const o = new THREE.Mesh(ge, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(e); o.castShadow = p === g ? x > -.7 && z > -.7 : p.position.x > -.7 && p.position.z > -.7; o.receiveShadow = true; if (tag && p === g) o.userData.g = tag; p.add(o); return o; };
     const cyl = (a, b, h, n = 20) => geo("c" + [a, b, h, n], () => new THREE.CylinderGeometry(a, b, h, n)), sph = r => geo("s" + r, () => r < .25 ? new THREE.SphereGeometry(r, 11, 8) : new THREE.SphereGeometry(r, 18, 12)), cone = (r, h, n = 20) => geo("n" + [r, h, n], () => new THREE.ConeGeometry(r, h, n));
     const mur = f => { for (let i = 0; i < 9; i++) { const u = -.25 + i * .72; tag = { u, m: 0 }; f(u, i, 0); tag = { u, m: 1 }; f(u, i, 1); } tag = null; }, PAL = ["#ff8fbb", "#ffd23f", "#2ec4b6", "#4a86f0", "#ff9a52"];
@@ -126,7 +129,7 @@ export class Scene {
     } else {
       mur((u, i, m) => { const x = m ? u : -.42, z = m ? -.42 : u; add(sph(.15), new THREE.MeshBasicMaterial({ color: ["#ffe27a", "#ff9fc4", "#8ef0e2"][i % 3] }), x, HAUT - .3 - (i % 2) * .1, z).castShadow = false; add(cyl(.05, .06, .12, 10), ma("#7a4a9c"), x - (m ? 0 : .06), HAUT - .12 - (i % 2) * .1, z - (m ? .06 : 0)); });
     }
-    this.socles(nom, add, ma, cyl, sph, cone);
+    this.socles(nom, add, ma, cyl, sph, cone); this.abords(nom, add, ma, cyl, sph, cone);
     this.ombre();
   }
   // ce qui porte le plateau : pierres et mousse, établi, estrade de jouets, nuages, roche et cristaux (deux côtés visibles)
@@ -142,6 +145,25 @@ export class Scene {
     } else if (nom === "ciel") { cotes(P => { for (let u = F0 - .1; u < F1 + .4; u += .52) { const e = al(.42, .62); add(sph(1), ma("#ffffff", { roughness: 1 }), ...P(u, h0 - .25 - al(0, .2), F1 - .1 + al(0, .25)), 0, 0, 0, e); add(sph(1), ma("#e6f0ff", { roughness: 1 }), ...P(u + .2, bas + .3, F1 - .25), 0, 0, 0, e * .95); } });
     } else { bloc(N + .8, .26, N + .8, .12, ma("#fff3df"), [mi, h0 - .13, mi]); bloc(N + .4, h0 - bas - .26, N + .4, .1, ma("#e2688f"), [mi, (h0 - .26 + bas) / 2, mi]); cotes((P, c) => { for (let k = 0; k < 9; k++) { const o = add(cyl(.2, .2, .12, 20), ma(["#ffd23f", "#2ec4b6", "#4a86f0"][k % 3]), ...P(F0 + .4 + k * .71, h0 - .78, F1 - .05)); c ? o.rotation.x = Math.PI / 2 : o.rotation.z = Math.PI / 2; } }); }
   }
+  // quelques objets posés au sol, devant le socle
+  abords(nom, add, ma, cyl, sph, cone) {
+    const y = SOL, pose = (ge, m, x, h, z, rx = 0, ry = 0, rz = 0, e = 1) => add(ge, m, x, y + h, z, rx, ry, rz, e), plat = (o, k) => { o.scale.y *= k; return o; };
+    if (nom === "jardin") {
+      for (const [x, z, e] of [[7.05, 1.1, 1], [7.45, 1.75, .62], [1.0, 7.15, .85]]) { pose(cyl(.15, .2, .6), ma("#fff0d6"), x, .3 * e, z, 0, 0, 0, e); plat(pose(sph(.46), ma("#f0716a"), x, .6 * e, z, 0, 0, 0, e), .68); for (const [a, b] of [[.22, .1], [-.1, .28], [.05, -.2], [.3, -.12]]) pose(sph(.07), ma("#fff6ea"), x + a * e, (.6 + .27) * e, z + b * e, 0, 0, 0, e); }
+      for (const [x, z, e] of [[2.6, 7.2, .52], [3.7, 7.75, .42], [7.35, 3.7, .5], [7.9, 4.75, .4], [1.9, 7.9, .3]]) plat(pose(sph(1), ma("#b7a78e", { roughness: .9 }), x, .04, z, 0, x, 0, e * 1.1), .34);
+      for (const [x, z] of [[6.75, 2.6], [5.1, 6.85], [6.9, 5.4], [-.4, 6.9], [6.95, -.3]]) for (let i = 0; i < 5; i++) pose(cone(.07, .62, 5), ma(i % 2 ? "#6fae3f" : "#83c04c"), x + Math.cos(i * 1.3) * .13, .27, z + Math.sin(i * 1.3) * .13, Math.sin(i * 1.3) * .35, 0, -Math.cos(i * 1.3) * .35);
+      for (const [x, z, k] of [[6.95, 4.55, "#ff8fbb"], [4.4, 7.05, "#ffffff"], [.2, 7.3, "#ffd23f"]]) for (let i = 0; i < 6; i++) pose(sph(.1), ma(i ? k : "#ffb01f"), x + (i ? Math.cos(i * 1.257) * .15 : 0), .2 + (i ? 0 : .05), z + (i ? Math.sin(i * 1.257) * .15 : 0));
+    } else if (nom === "atelier") {
+      for (const [x, z, e, r, c] of [[7.0, .9, .62, .3, M.fixe], [7.15, 1.9, .42, .9, ma("#e2a45c")], [.8, 7.1, .55, -.4, M.fixe]]) { const o = pose(boite(1, 1, 1, .1), c, x, e / 2, z, 0, r, 0, e); o.receiveShadow = true; }
+      pose(cyl(.34, .34, .1), ma("#f2c48a"), 2.1, .05, 7.35); pose(cyl(.24, .24, .42), ma("#58b9a8"), 2.1, .3, 7.35); pose(cyl(.34, .34, .1), ma("#f2c48a"), 2.1, .55, 7.35);
+      pose(cyl(.11, .11, 1.7, 6), ma("#ffd23f"), 7.15, .11, 4.0, Math.PI / 2, 0, .25); pose(cone(.11, .28, 6), ma("#f6dcb4"), 7.4, .11, 4.95, Math.PI / 2, 0, -.25);
+      for (const [x, z, r] of [[4.3, 7.1, .4], [4.9, 7.3, 1.6], [7.0, 5.7, 2.4]]) { const o = pose(geo("cop", () => new THREE.TorusGeometry(.17, .045, 6, 16, 4.6)), ma("#f8dfae"), x, .16, z, 0, r, 0); o.castShadow = true; }
+    } else if (nom === "fabrique") {
+      pose(sph(.44), ma("#ff8fbb"), 7.05, .44, 1.1); pose(cyl(.455, .455, .13), ma("#fff3df"), 7.05, .44, 1.1, .4, 0, .3); for (const [x, z, e, r, c] of [[.8, 7.1, .6, .3, "#4a86f0"], [1.75, 7.3, .5, -.3, "#ffd23f"], [1.2, 7.2, .42, .7, "#2ec4b6"]]) pose(boite(1, 1, 1, .12), ma(c), x, c === "#2ec4b6" ? .8 : e / 2, z, 0, r, 0, e);
+      for (const [x, z, c, k] of [[7.2, 3.6, "#ffd23f", 9], [4.2, 7.3, "#f0716a", 8]]) { pose(cyl(.4, .4, .16), ma(c), x, .08, z); for (let i = 0; i < k; i++) { const a = i / k * Math.PI * 2; pose(boite(.2, .16, .18, .03), ma(c), x + Math.cos(a) * .45, .08, z + Math.sin(a) * .45, 0, -a, 0); } pose(cyl(.14, .14, .2), ma("#fff3df"), x, .1, z); }
+    } else if (nom === "ciel") { for (const [x, z, e] of [[7.3, 1.0, .5], [7.9, 1.5, .36], [1.0, 7.4, .46], [1.6, 7.9, .34], [7.5, 4.4, .4], [4.3, 7.6, .38]]) { pose(sph(1), ma("#ffffff", { roughness: 1 }), x, .25, z, 0, 0, 0, e); pose(sph(1), ma("#f3ecff", { roughness: 1 }), x + .45 * e, .12, z - .5 * e, 0, 0, 0, e * .72); }
+    } else for (const [x, z, h, k] of [[7.1, .9, 1.25, 0], [7.5, 1.6, .75, 0], [.9, 7.1, 1.1, 0], [1.6, 7.45, .6, 0], [7.25, 3.9, .32, 1], [7.7, 4.6, .24, 1], [3.9, 7.3, .3, 1], [4.9, 7.2, .2, 1]]) k ? plat(pose(sph(1), ma("#7c69ac"), x, .05, z, 0, 0, 0, h), .6) : pose(cone(.34, 1, 9), ma("#7c69ac"), x, h / 2, z, 0, 0, 0, h);
+  }
   sols(niv) { const d = this.dalles, m4 = new THREE.Matrix4(), co = new THREE.Color(), T = THEMES[this.nomTheme]; for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) { const i = x * N + z, v = vide(niv, x, z); d.setMatrixAt(i, v ? m4.makeScale(0, 0, 0) : m4.makeTranslation(x, -.06, z)); d.setColorAt(i, co.set(T.sol[(x + z) % 2])); if (v) { const o = new THREE.Mesh(geo("vi", () => { const g = new THREE.PlaneGeometry(1.0, 1.0); g.rotateX(-Math.PI / 2); return g; }), M.creux || (M.creux = new THREE.MeshBasicMaterial({ color: "#1d0b33" }))); o.position.set(x, -.094, z); this.jeu.add(o); } } d.instanceMatrix.needsUpdate = d.instanceColor.needsUpdate = true; d.computeBoundingSphere(); }
   // ----- Pop, le lanceur -----
   creePop() { const p = this.pop = new Pop3D(); this.s.add(p.g); const o = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshBasicMaterial({ map: flou, transparent: true, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .016; p.g.add(o); this.balle = "libre"; this.air = null; p.lancerEnLair = () => { if (this.balle === "main") this.air = 0; }; }
@@ -149,25 +171,28 @@ export class Scene {
   repos() { const f = this.suite; this.suite = null; f ? f() : this.pop.attend(); }
   // ce que Pop mime : content d'une pièce bien posée, « non » du doigt, montre une case, a peur
   mime(quoi, c) { const p = this.pop, v = c && new THREE.Vector3(c.x, (c.y || 0) * H + .4, c.z), f = { oui: () => p.oui(v), non: () => p.non(), montre: () => p.montre(v), peur: () => p.craint(), repos: () => p.attendApres() }[quoi]; if (!f) return; if (p.occupe && quoi !== "peur") { if (quoi === "montre") this.suite = f; return; } f(); }
-  fete() { this.pop.gagne(() => this.pop.salue()); if (calme) return; this.recadre(); const p = this.pop.base.clone(); p.y += .6; const q = p.applyMatrix4(this.cam.matrixWorldInverse), m = this.milieu; setTimeout(() => Object.assign(this.but, { zoom: 1.55, x: q.x + this.vue.x - m[0], y: q.y + this.vue.y - m[1] - 1.7 }), 250); }
-  // ----- caméra : fixe par défaut ; elle suit un peu la bille, et le doigt peut la tourner un instant -----
-  taille() { const e = this.r.domElement, w = e.clientWidth, h = e.clientHeight; if (!w || !h) return; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, FIN[this.fin ?? (this.fin = finGarde())])); this.r.setSize(w, h, false); this.fondu(w, h);
-    const cam = this.cam, pts = []; for (const x of [-.95, N - .05]) for (const z of [-.95, N - .05]) for (const y of [-.95, x < 0 || z < 0 ? HAUT + .2 : 0]) pts.push(new THREE.Vector3(x, y, z)); const tete = new THREE.Vector3(-.65, HAUT + .6, -.65); this.placeCam(0, 1, 0, 0);
-    const inv = cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of pts) { p.applyMatrix4(inv); a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.y); d = Math.max(d, p.y); } d = Math.max(d, tete.applyMatrix4(inv).y);
-    // la toile déborde derrière l'interface (rien n'est coupé net) ; le plateau, lui, tient dans la partie visible
-    const v = e.parentElement, W = v.clientWidth, HT = v.clientHeight, gx = (w - W) / 2, gh = -e.offsetTop, mx = (a + b) / 2, my = (c + d) / 2, u = Math.max((b - a) * 1.02 / W, (d - c) * 1.01 / HT); Object.assign(cam, { left: mx - (W / 2 + gx) * u, right: mx + (W / 2 + gx) * u, top: my + (HT / 2 + gh) * u, bottom: my - (h - gh - HT / 2) * u }); this.milieu = [mx, my]; cam.updateProjectionMatrix(); this.applique(); this.ombre(); }
-  placeCam(az, zoom, dx, dy) { const cam = this.cam, c = new THREE.Vector3(2.5, 0, 2.5); cam.position.copy(this.vers).applyAxisAngle(new THREE.Vector3(0, 1, 0), az).multiplyScalar(30).add(c); cam.lookAt(c); cam.updateMatrixWorld(); if (dx || dy) { cam.translateX(dx); cam.translateY(dy); cam.updateMatrixWorld(); } if (cam.zoom !== zoom) { cam.zoom = zoom; cam.updateProjectionMatrix(); } }
-  applique() { const v = this.vue; this.placeCam(v.az, v.zoom, v.x, v.y); this.sale = true; }
-  suis(p, zoom) { if (calme) return; const m = this.milieu || [0, 0], q = p.clone().applyMatrix4(this.cam.matrixWorldInverse); const X = q.x + this.vue.x, Y = q.y + this.vue.y; Object.assign(this.but, { zoom, x: (X - m[0]) * .3, y: (Y - m[1]) * .3 }); }
-  recadre() { Object.assign(this.but, { zoom: 1, x: 0, y: 0, az: 0 }); }
-  incline(dx) { this.but.az = this.vue.az = Math.max(-.7, Math.min(.7, dx)); this.applique(); }
+  fete() { this.pop.gagne(() => this.pop.salue()); if (calme) return; this.recadre(); const p = this.pop.base.clone(); p.y += .6; const q = p.applyMatrix4(this.cam.matrixWorldInverse), m = this.milieu; q.multiplyScalar(LOIN / -q.z); setTimeout(() => Object.assign(this.but, { zoom: 1.55, x: q.x + this.vue.x - m[0], y: q.y + this.vue.y - m[1] - 1.7 }), 250); }
+  // ----- caméra : vraie perspective ; vue normale ou vue de haut (bouton) ; elle suit un peu la bille, et le doigt la tourne un instant -----
+  taille() { const e = this.r.domElement, w = e.clientWidth, h = e.clientHeight; if (!w || !h) return; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, FIN[this.fin ?? (this.fin = finGarde())])); this.r.setSize(w, h, false); this.fondu(w, h); this.cadres = [this.cadre(0, w, h), this.cadre(DESSUS, w, h)]; this.applique(); this.ombre(); }
+  // la toile déborde derrière l'interface (rien n'est coupé net) ; le plateau, lui, tient dans la partie visible
+  cadre(el, w, h) {
+    const e = this.r.domElement, cam = this.cam, pts = [[-.65, HAUT + .6, -.65]]; for (const x of [-.95, N - .05]) for (const z of [-.95, N - .05]) for (const y of [-.95, x < 0 || z < 0 ? HAUT + .2 : 0]) pts.push([x, y, z]); this.placeCam(0, el, 0, 0);
+    const inv = cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const q of pts) { const p = new THREE.Vector3(...q).applyMatrix4(inv), x = p.x / -p.z, y = p.y / -p.z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+    const v = e.parentElement, W = v.clientWidth, HT = v.clientHeight, gx = (w - W) / 2, gh = -e.offsetTop, mx = (a + b) / 2, my = (c + d) / 2, u = Math.max((b - a) * .99 / W, (d - c) * 1.01 / HT); return [mx - (W / 2 + gx) * u, mx + (W / 2 + gx) * u, my + (HT / 2 + gh) * u, my - (h - gh - HT / 2) * u, mx * LOIN, my * LOIN];
+  }
+  placeCam(az, el, dx, dy) { const cam = this.cam, c = new THREE.Vector3(2.5, 0, 2.5), t = EL0 + el; cam.position.set(Math.cos(t) * Math.sin(az + Math.PI / 4), Math.sin(t), Math.cos(t) * Math.cos(az + Math.PI / 4)).multiplyScalar(LOIN).add(c); cam.lookAt(c); cam.updateMatrixWorld(); if (dx || dy) { cam.translateX(dx); cam.translateY(dy); cam.updateMatrixWorld(); } }
+  applique() { const v = this.vue; if (!this.cadres) return; this.placeCam(v.az, v.el, v.x, v.y); const k = Math.max(0, Math.min(1, v.el / DESSUS)), [A, B] = this.cadres; this.lim = A.map((a, i) => a + (B[i] - a) * k); this.milieu = this.lim.slice(4); this.cam.zoom = v.zoom; this.cam.updateProjectionMatrix(); this.sale = true; this.surVue && this.surVue(v); }
+  suis(p, zoom) { if (calme) return; const m = this.milieu || [0, 0], q = p.clone().applyMatrix4(this.cam.matrixWorldInverse), f = LOIN / -q.z; Object.assign(this.but, { zoom, x: (q.x * f + this.vue.x - m[0]) * .3, y: (q.y * f + this.vue.y - m[1]) * .3 }); }
+  dessus(oui) { this.haute = oui; this.but.el = oui ? DESSUS : 0; if (calme) { this.vue.el = this.but.el; this.applique(); } }
+  recadre() { Object.assign(this.but, { zoom: 1, x: 0, y: 0, az: 0, el: this.haute ? DESSUS : 0 }); }
+  incline(az, el) { this.but.az = this.vue.az = Math.max(-.75, Math.min(.75, az)); this.but.el = this.vue.el = Math.max(-.2, Math.min(DESSUS + .1, el)); this.applique(); }
   ombre() { this.r.shadowMap.needsUpdate = true; this.sale = true; }
   // fait vivre une animation : f(progression 0→1), durée en secondes
   anime(dur, f, fin, retard = 0) { const a = { t: -retard, dur: calme && dur < 1 ? .001 : dur, f, fin }; this.anims.add(a); return a; }
   image(t) {
     const dt = Math.min(.1, (t - (this.pt || t)) / 1000) * (this.vit || 1); this.pt = t; for (const a of [...this.anims]) { a.t += dt; if (a.t < 0) { this.sale = true; continue; } const u = Math.min(1, a.t / a.dur); a.f(u, dt); this.ombre(); if (u >= 1) { this.anims.delete(a); a.fin && a.fin(); } }
     this.pop.image(dt); this.tient(dt);
-    const v = this.vue, b = this.but; let bouge = 0; for (const k in b) { const e = b[k] - v[k]; if (Math.abs(e) > .0008) { v[k] += e * Math.min(1, dt * (k === "az" ? 9 : 3.4)); bouge = 1; } else v[k] = b[k]; } if (bouge) this.applique(); if (!calme) { for (const [o, w] of this.tourne) o.rotation.z += w * dt; for (const o of this.spi || []) o.rotation.z += 1.6 * dt; }
+    const v = this.vue, b = this.but; let bouge = 0; for (const k in b) { const e = b[k] - v[k]; if (Math.abs(e) > .0008) { v[k] += e * Math.min(1, dt * (k === "az" ? 9 : k === "el" ? 7 : 3.4)); bouge = 1; } else v[k] = b[k]; } if (bouge) this.applique(); if (!calme) { for (const [o, w] of this.tourne) o.rotation.z += w * dt; for (const o of this.spi || []) o.rotation.z += 1.6 * dt; }
     // au repos, 24 images par seconde suffisent au halo : la batterie respire
     if (!this.sale && !this.anims.size && !this.pop.occupe && t - this.dern < (calme ? 200 : 31)) return; const s = (t - this.t0) / 1000;
     if (this.halo) { const k = calme ? .5 : .5 + .5 * Math.sin(s * 2.6); this.halo.scale.setScalar(1 + k * .1); this.halo.material.opacity = .9 - k * .45; }
@@ -217,7 +242,7 @@ export class Scene {
   vise(px, py) { const b = this.r.domElement.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((px - b.left) / b.width * 2 - 1, -(py - b.top) / b.height * 2 + 1), this.cam); }
   touche(px, py) { this.vise(px, py); const t = this.ray.intersectObjects([...this.piles.values()].map(e => e.o), true)[0]; if (t) { let o = t.object; while (o && !o.userData.k) o = o.parent; if (o) return { x: o.userData.x, z: o.userData.z, piece: true }; } const s = this.sol0(); return s && { ...s, piece: false }; }
   // une pièce en main : on vise le dessus de la case libre la plus proche du doigt, même à moitié cachée par un bloc
-  touchePose(px, py, libres) { const b = this.r.domElement.getBoundingClientRect(), u = this.ecran(1, 0, 0), o = this.ecran(0, 0, 0), max = Math.hypot(u[0] - o[0], u[1] - o[1]) * .62; let m = null; for (const [x, h, z] of libres) { const [a, c] = this.ecran(x, h * H, z), d = Math.hypot(a - px + b.left, (c - py + b.top) * 1.15); if (d < max && (!m || d < m.d)) m = { x, z, d, piece: false }; } return m || this.touche(px, py); }
+  touchePose(px, py, libres) { const b = this.r.domElement.getBoundingClientRect(), u = this.ecran(3, 0, 2), o = this.ecran(2, 0, 2), max = Math.hypot(u[0] - o[0], u[1] - o[1]) * .62; let m = null; for (const [x, h, z] of libres) { const [a, c] = this.ecran(x, h * H, z), d = Math.hypot(a - px + b.left, (c - py + b.top) * 1.15); if (d < max && (!m || d < m.d)) m = { x, z, d, piece: false }; } return m || this.touche(px, py); }
   sol0() { const p = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); if (!p) return null; const x = Math.round(p.x), z = Math.round(p.z); return dedans(x, z) ? { x, z } : null; }
   ecran(x, h, z) { const v = new THREE.Vector3(x, h, z).project(this.cam), e = this.r.domElement; return [(v.x + 1) / 2 * e.clientWidth, (1 - v.y) / 2 * e.clientHeight]; }
   // ----- aides : cases vertes, fantôme, contour -----

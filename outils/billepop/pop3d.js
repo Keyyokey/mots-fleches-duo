@@ -2,7 +2,7 @@
 // Une pose = des angles ; une chorégraphie = une suite [durée, pose, allure, action]. Les pieds restent toujours posés au sol.
 import * as THREE from "./three-0.186.1.js";
 import { soude } from "./soude.js";
-const calme = matchMedia("(prefers-reduced-motion:reduce)").matches, E = 1.42;
+const calme = matchMedia("(prefers-reduced-motion:reduce)").matches, E = 1.08;
 const mat = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .42, envMapIntensity: .6, ...o });
 // M = le bras qui lance (côté caméra), O = l'autre : [avant, écart, coude]. jM, jO = jambes : [cuisse, genou]. inc = penché en avant, tor = torsion, pen = penché de côté, tour = le corps entier
 const REPOS = { x: 0, y: 0, z: 0, inc: 0, tor: 0, pen: 0, tour: .42, sq: 1, M: [.62, .1, 1.35], O: [.05, .3, .5], jM: [0, 0], jO: [0, 0] };
