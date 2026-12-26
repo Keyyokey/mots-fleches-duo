@@ -11,7 +11,8 @@
   // 19/12 (Juvenal : « ergonomie et gaming ») : bonus alphabet, comme dans BombParty — chaque lettre de tes mots se colore sur le clavier ;
   // les 21 lettres utilisées (sans K, W, X, Y, Z) = +1 cœur (jusqu'à 3), sinon +10 points ; puis l'alphabet repart de zéro
   const ALPHA = "ABCDEFGHIJLMNOPQRSTUV";
-  const BOT = { facile: { rate: 0.22, t: [3, 7] }, normal: { rate: 0.08, t: [1.6, 4] }, difficile: { rate: 0.03, t: [1, 2.8] } };
+  // 26/12 : l'ordinateur joue comme quelqu'un — temps de réflexion plus variés, il hésite (hes : commence un mot puis efface) et trouve parfois à la dernière seconde (der)
+  const BOT = { facile: { rate: 0.2, t: [3, 8], hes: 0.3, der: 0.12 }, normal: { rate: 0.09, t: [2, 6], hes: 0.22, der: 0.1 }, difficile: { rate: 0.03, t: [1.2, 4], hes: 0.12, der: 0.06 } };
   let reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 19/12 : aussi « Mouvements réduits » du Confort de jeu (relu à chaque partie)
   const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches || !!(window.MP_CF && MP_CF("calme"));
   let chute = null, C = null, P = null, raf = 0, phase = "attente", saisie = "", syl = "", t0 = 0, duree = 10, ticProchain = 0, envoi = false, botT = 0;
@@ -104,7 +105,7 @@
     pense("#bmAdv", qui === 1); if (qui === 1) botJoue();
   }
   async function botJoue() {
-    const cfg = BOT[P.niv] || BOT.normal, rate = cfg.rate + Math.floor(P.echanges / 2) * 0.07, delai = hasard(cfg.t[0], cfg.t[1]) * 1000, id = ++botT;
+    const cfg = BOT[P.niv] || BOT.normal, rate = cfg.rate + Math.floor(P.echanges / 2) * 0.07, id = ++botT, der = Math.random() < cfg.der, delai = der ? 1e9 : hasard(cfg.t[0], cfg.t[1]) * 1000;
     let mot = ""; try { mot = (await C.api("bombe", { op: "bot", syl, niv: P.niv, deja: P.utilises })).mot || ""; } catch (e) {}
     if (Math.random() < rate) mot = "";
     if (!mot) { setTimeout(() => { if (C && id === botT && phase === "jeu" && P.tour === 1) { $("#bmMsg").textContent = "L'ordinateur sèche…"; chute = { t: performance.now(), e: (performance.now() - t0) / 1000 }; } }, hasard(8, 16) * 1000); return; }   // 06/12 : il abandonne avant la fin, mais le chrono file jusqu'à zéro avant l'explosion (plus de « boum » avec du temps affiché)
@@ -112,9 +113,13 @@
       if (!C || id !== botT || phase !== "jeu" || P.tour !== 1) return;
       if (!mot || (performance.now() - t0) / 1000 >= duree) return;
       const dit = $("#bmAdv .bm-dit"); pense("#bmAdv", false);   // il « tape » son mot lettre par lettre, sans bruit (17/12, Juvenal : la rafale de clics sonnait comme un buzzer)
-      for (let i = 1; i <= mot.length; i++) { if (!C || id !== botT || phase !== "jeu") return; bulle("#bmAdv", mot.slice(0, i)); void dit; await new Promise(r => setTimeout(r, reduit ? 0 : 90)); }
+      const vif = () => C && id === botT && phase === "jeu", att = ms => new Promise(r => setTimeout(r, reduit ? 0 : ms));
+      if (!der && Math.random() < cfg.hes && duree - (performance.now() - t0) / 1000 > 5) {   // il se trompe de début, s'arrête, efface, réfléchit encore un peu
+        const faux = P.utilises.length ? P.utilises[P.utilises.length - 1].slice(0, 3) : syl + "E"; for (let i = 1; i <= faux.length; i++) { if (!vif()) return; bulle("#bmAdv", faux.slice(0, i)); await att(130); }
+        await att(500); for (let i = faux.length - 1; i >= 1; i--) { if (!vif()) return; bulle("#bmAdv", faux.slice(0, i)); await att(90); } if (!vif()) return; pense("#bmAdv", false); dit.innerHTML = ""; pense("#bmAdv", true); await att(hasard(500, 1200)); if (!vif()) return; pense("#bmAdv", false); }
+      for (let i = 1; i <= mot.length; i++) { if (!vif()) return; bulle("#bmAdv", mot.slice(0, i)); await att(der ? 60 : hasard(60, 130)); }
       if (!C || id !== botT || phase !== "jeu") return; passe(mot, 1);
-    }, Math.min(delai, duree * 1000 - mot.length * 90 - 300));
+    }, Math.max(300, Math.min(delai, duree * 1000 - mot.length * (der ? 60 : 130) - (der ? 900 : 1500))));
   }
   async function valide() {
     const m = saisie; if (!m) return;
@@ -232,14 +237,15 @@
     phase = "boum"; humeur("panique", 1); vibre(qui === 0 ? [140, 50, 220] : [60]); if (C.SONS.bombe) C.SONS.bombe();
     const a = $("#bmArene"), b = $("#bmBombe"); b.getAnimations().forEach(x => x.cancel()); b.className = "bm-bombe boum"; a.classList.remove("secoue", "flash", "urgence"); $("#bmPancarte").classList.add("cache"); void a.offsetWidth; a.classList.add("secoue", "flash");
     $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.add("touche"); setTimeout(() => C && $(qui === 0 ? "#bmMoi" : "#bmAdv").classList.remove("touche"), 900);
+    { const e = $(qui === 0 ? "#bmMoi" : "#bmAdv"); etat(qui === 0 ? "#bmMoi" : "#bmAdv", "suie", 2600); for (let i = 1; i < 9; i++) setTimeout(() => { if (!C || !e.isConnected || !fxPrep()) return; const c = centre(e.querySelector(".bm-av"), 0.5, 0.1); emet({ t: "fumee", x: c.x + alea(-8, 8), y: c.y, vx: alea(-8, 8), vy: alea(-60, -35), r: alea(7, 13), c: choix(["#8a7aa6", "#6b5a85", "#a99bc0"]), vie: alea(0.7, 1.1) }); }, i * 220); }   // 26/12 : l'avatar du perdant est plein de suie et fume un instant
     eclate(qui);
   }
   async function explose() {
     const qui = P.tour; botT++; P.vies[qui]--; peintVies(); boum(qui);
-    let ex = ""; if (qui === 0) { try { ex = (await C.api("bombe", { op: "ex", syl })).ex || ""; } catch (e) {} }
-    if (!C) return; $("#bmMsg").innerHTML = (qui === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (ex ? " Il y avait par exemple <b>" + C.esc(ex) + "</b>." : "") : "Boum" + C.N + "! L'ordinateur perd un cœur.");
+    let ex = ""; if (qui === 0) { try { ex = (await C.api("bombe", { op: "ex", syl, deja: P.utilises })).ex || ""; } catch (e) {} }
+    if (!C) return; $("#bmMsg").innerHTML = (qui === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (ex ? " Il y avait <b>" + C.esc(ex) + "</b>." : "") : "Boum" + C.N + "! L'ordinateur perd un cœur.");
     if (P.vies[0] <= 0 || P.vies[1] <= 0) return setTimeout(fin, 1800);
-    setTimeout(() => C && manche(qui), 2000);   // celui qui a perdu le cœur commence la syllabe suivante
+    setTimeout(() => C && manche(qui), ex ? 2900 : 2000);   // 26/12 : le temps de lire les mots qu'il fallait trouver ; celui qui a perdu le cœur commence la syllabe suivante
   }
   async function fin() {
     phase = "fini"; P.fini = true; const gagne = P.vies[0] > 0; if (gagne) P.score += 20; C.score(P.score);
@@ -281,7 +287,7 @@
     if (typeof v.alpha === "string") { P.alpha[0] = v.alpha; peintAlpha(); }
     if ((v.nBonus || 0) > M.nBonus) { M.nBonus = v.nBonus; if (v.bonusQ) setTimeout(() => C && bonusAlpha(v.bonusQ === me ? 0 : 1, true), 450); }
     peintJoues();
-    if (v.nExplo > M.nExplo) { M.nExplo = v.nExplo; if (v.explo) { const q = v.explo.qui === me ? 0 : 1; boum(q); $("#bmMsg").innerHTML = q === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (v.explo.ex ? " Il y avait par exemple <b>" + C.esc(v.explo.ex) + "</b>." : "") : "Boum" + C.N + "! " + C.esc(adv.name) + " perd un cœur."; } }
+    if (v.nExplo > M.nExplo) { M.nExplo = v.nExplo; if (v.explo) { const q = v.explo.qui === me ? 0 : 1; boum(q); $("#bmMsg").innerHTML = q === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (v.explo.ex ? " Il y avait <b>" + C.esc(v.explo.ex) + "</b>." : "") : "Boum" + C.N + "! " + C.esc(adv.name) + " perd un cœur."; } }
     if (v.tour) {
       const qui = v.tour === me ? 0 : 1, neuf = P.tour !== qui || phase !== "jeu"; P.tour = qui; duree = v.duree / 1000; t0 = performance.now() - (v.duree - v.reste);
       if (neuf) { phase = "jeu"; ticProchain = 0; saisie = ""; peintSaisie(); peintTour(); bombeVisible(); $("#bmMsg").innerHTML = qui === 0 ? "À toi" + C.N + "!" + alphaTxt() : C.esc(adv.name) + " cherche…"; }

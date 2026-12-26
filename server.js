@@ -1222,15 +1222,31 @@ async function champInfo(me) {
 // argent = Normal, or = Difficile) après 5 parties réussies à ce niveau ; « réussie » = score d'au moins « reussi » (Magnético : 5 mots…).
 const ACT_JEUX = { tranche: { parSec: 1.6, reussi: 20 }, vraifaux: { parSec: 2.2, reussi: 15 }, magnetico: { parSec: 0.5, reussi: 15 }, meles: { parSec: 0.3, reussi: 1 }, fleches: { parSec: 0.2, reussi: 1 }, bombe: { parSec: 1.4, reussi: 40 } }, ACT_CAP = 150, ACTS = new Map();
 // 05/12 : Bombe à mots — syllabes tirées du dictionnaire de Mot libre (assez de mots pour chacune), vérification des mots, exemple après explosion
-let BM_SYL = null;
+// 26/12 : tout part des mots courants de Mot libre (n : courants, d : moins courants ; ni pluriels, ni verbes conjugués, ni gros mots).
+// Avant, l'ordinateur et les exemples piochaient au début du dictionnaire, par ordre alphabétique : AEROGEL, DHIMMIS, et même des
+// verbes conjugués que le jeu refuse aux joueurs (APPETERAI). Les syllabes étaient comptées sur tous les mots : NTS ou EES n'ont presque aucun mot courant.
+let BM_SYL = null, BM_COUR = null;
+// jamais dits par l'ordinateur ni donnés en exemple (parties montrées en live, enfants) ; un joueur peut toujours les écrire
+const BM_GENE = /^(BAIS(E|ER|EUR)$|SEXE|SEXU|SEXY|SEXIS|SEXOL|LESBI|CACA$|PIPI$|SEINS?$|URINE|NUDIS|CANCER|PENDAIS|EROT|PORNO|ORGAS|PENIS$|VAGIN|ANUS$|ANALE?$|FESS|SODOM|MASTURB|EJACUL|SPERM|PROSTI|PROXEN|COPUL|FORNIC|PUBI|TESTIC|CLITO|PHALL|SUICID|ASSASS|MEURTR|TUEUR|TUERIE|VIOL(E|ER|EUR|EUSE|ENT|ENCE|ENTER|EMMENT|ATION)?$|RACI(SME|STE)|NAZ|HOMOPH|PEDO|DROGU|OVERD|TERROR|ATTENTAT|ESCLAV|TORTUR|EGORG|MASSACR|DECAPIT|GENOCID|EXCREM|IDIOT|IMBECI|CRETIN|ABRUTI|DEBIL|GARCE|CATIN|SALOP|PUTA|FUSILL|OTAGE|BORDEL|URINO?IR|CROTTE|VOMI)/;
+function bmCourants() {   // [{ m, n: courant }], un seul mot par famille
+  if (BM_COUR) return BM_COUR; const l = new Map(), pool = ML.courants() || {};
+  for (const g of ["n", "d"]) for (const k in pool) for (const m of pool[k][g] || []) if (m.length >= 4 && !bmConj(m) && ML.valid.has(m) && !BM_GENE.test(m) && !l.has(bmFam(m))) l.set(bmFam(m), { m, n: g === "n" });
+  return BM_COUR = [...l.values()];
+}
 function bmSyllabes() {
   if (BM_SYL) return BM_SYL; const c = new Map();
-  for (const w of ML.valid) { if (w.length < 4 || w.length > 10 || bmConj(w)) continue; const vu = new Set(); for (const k of [2, 3]) for (let i = 0; i + k <= w.length; i++) { const s = w.slice(i, i + k); if (!vu.has(s)) { vu.add(s); c.set(s, (c.get(s) || 0) + 1); } } }
+  for (const { m, n } of bmCourants()) { const vu = new Set(); for (const k of [2, 3]) for (let i = 0; i + k <= m.length; i++) vu.add(m.slice(i, i + k)); for (const s of vu) { const o = c.get(s) || [0, 0]; o[0]++; if (n) o[1]++; c.set(s, o); } }
   const r = { facile: [], normal: [], difficile: [] };
-  // 12/12 (Juvenal : « les mêmes syllabes reviennent ») : Facile 65 → 122 syllabes, Normal 31 → 108, Difficile 302 → 479
-  for (const [s, n] of c) { if (s.length === 2 && n >= 1500) r.facile.push(s); else if (s.length === 3 && n >= 800) r.normal.push(s); else if (s.length === 3 && n >= 250) r.difficile.push(s); }
+  // [mots courants ou moins courants, dont vraiment courants] qui contiennent la syllabe
+  for (const [s, [t, n]] of c) { if (s.length === 2 && n >= 160) r.facile.push(s); else if (s.length === 3 && n >= 70) r.normal.push(s); else if (s.length === 3 && t >= 40 && n >= 20) r.difficile.push(s); }
   BM_SYL = r; return r;
 }
+// mots courants qui contiennent la syllabe (gardés en cache), sans les familles déjà jouées
+function bmChoix(syl, deja, max, tous) {
+  const y = ML.strip(syl).slice(0, 3); if (y.length < 2) return []; const d = new Set((deja || []).map(x => bmFam(ML.strip(x))));
+  return bmCache("cour:" + y, () => bmCourants().filter(x => x.m.includes(y))).filter(x => (tous || x.n) && x.m.length <= max && !d.has(bmFam(x.m))).map(x => x.m);
+}
+const bmHasard = (l, n) => { const c = l.slice(), o = []; while (c.length && o.length < n) o.push(c.splice(crypto.randomInt(c.length), 1)[0]); return o; };
 const BM_FIN = /(ASSIONS|ASSIEZ|ERIONS|ERIEZ|ASSENT|ERAIENT|ÂMES|ÂTES|ISSIONS|ISSIEZ)$/;
 // 05/12 : outils de Bombe à mots, partagés entre le duel contre l'ordinateur (route bombe) et le duel entre joueurs (appli_rt.js)
 function bmSyl(niv, deja) {   // 12/12 : tirée parmi les syllabes pas encore vues (les 120 dernières de ce joueur), sinon parmi toutes
@@ -1250,7 +1266,7 @@ function bmMot(mot, syl, deja) {
   if (Array.isArray(deja)) { const f = bmFam(m), d = deja.map(x => ML.strip(x)).find(x => x === m || bmFam(x) === f); if (d) return { ok: false, raison: d === m ? "Déjà joué" : "Même famille que " + d }; }
   return { ok: true, m };
 }
-function bmEx(syl, deja) { const y = ML.strip(syl).slice(0, 3), d = new Set((deja || []).map(bmFam)), l = []; if (!y) return ""; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(y) && !bmConj(w) && !d.has(bmFam(w)) && !BM_FIN.test(w)) { l.push(w); if (l.length >= 60) break; } } return l.length ? l[crypto.randomInt(l.length)] : ""; }
+function bmEx(syl, deja) { return bmHasard(bmChoix(syl, deja, 9), 3).sort((a, b) => a.length - b.length).join(", "); }   // 26/12 : trois mots courants, au lieu d'un seul souvent inconnu
 // 06/12 : candidats déjà calculés par syllabe (« mot de l'ordinateur », « exemple ») — Map bornée, la plus ancienne entrée sort en premier
 const BM_CACHE = new Map();
 function bmCache(k, calc) { if (BM_CACHE.has(k)) return BM_CACHE.get(k); const v = calc(); if (BM_CACHE.size >= 500) BM_CACHE.delete(BM_CACHE.keys().next().value); BM_CACHE.set(k, v); return v; }
@@ -1264,13 +1280,10 @@ function bombeApi(b, out, ip) {
   const syl = ML.strip(b.syl).slice(0, 3);
   if (op === "mot") { const r = bmMot(b.mot, syl, Array.isArray(b.deja) ? b.deja.slice(0, 300) : null); return out(200, r.ok ? { ok: true } : r); }
   if (op === "bot") {   // 05/12 : mot de l'ordinateur (jamais un mot déjà joué) ; sa force dépend du niveau
-    const deja = new Set((Array.isArray(b.deja) ? b.deja : []).slice(0, 300).map(x => bmFam(ML.strip(x)))), maxL = b.niv === "difficile" ? 11 : b.niv === "facile" ? 7 : 9, l = [];
-    // candidats de la syllabe (2 000 au plus, dans l'ordre du dictionnaire) gardés en cache ; puis on retire les familles déjà jouées, comme avant
-    const cand = syl ? bmCache("bot:" + syl + ":" + maxL, () => { const c = []; for (const w of ML.valid) { if (w.length >= 4 && w.length <= maxL && w.includes(syl) && !bmConj(w) && !BM_FIN.test(w)) { c.push(w); if (c.length >= 2000) break; } } return c; }) : [];
-    for (const w of cand) { if (!deja.has(bmFam(w))) { l.push(w); if (l.length >= 120) break; } }
+    const deja = (Array.isArray(b.deja) ? b.deja : []).slice(0, 300), max = b.niv === "difficile" ? 12 : b.niv === "facile" ? 7 : 9; let l = bmChoix(syl, deja, max, b.niv === "difficile"); if (!l.length) l = bmChoix(syl, deja, 12, true);
     return out(200, { mot: l.length ? l[crypto.randomInt(l.length)] : "" });
   }
-  if (op === "ex") { const l = syl ? bmCache("ex:" + syl, () => { const c = []; for (const w of ML.valid) { if (w.length >= 5 && w.length <= 9 && w.includes(syl) && !bmConj(w) && !BM_FIN.test(w)) { c.push(w); if (c.length >= 60) break; } } return c; }) : []; return out(200, { ex: l.length ? l[crypto.randomInt(l.length)] : "" }); }   // 06/12 : même tirage que bmEx(syl), en cache
+  if (op === "ex") return out(200, { ex: bmEx(syl, Array.isArray(b.deja) ? b.deja.slice(0, 300) : []) });
   return out(400, { error: "op" });
 }
 const NIV_MULT = { facile: 1, normal: 1.5, difficile: 2 }, MED_NIV = { facile: "bronze", normal: "argent", difficile: "or" }, MED_OBJ = 5;

@@ -3370,6 +3370,12 @@ body.plein #v-ml .zone {
 .jeu-bm .bm-vies i .ic { width: min(20px, 22cqw); height: min(20px, 22cqw); }
 .jeu-bm .bm-saisie span.vide { min-width: 62%; height: 44px; border: 2px dashed rgba(255, 255, 255, 0.22); border-radius: 14px; font: 900 1.05rem Nunito, sans-serif; color: var(--doux); }
 .jeu-bm .bm-msg { font-size: 1.05rem; }
+/* 26/12 : l'avatar de celui qui a pris l'explosion est couvert de suie un instant */
+.jeu-bm .bm-av { position: relative; }
+.jeu-bm .bm-j.suie .bm-av::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 20% 24%, rgba(20,10,30,.95) 0 10%, transparent 24%), radial-gradient(circle at 82% 30%, rgba(20,10,30,.9) 0 8%, transparent 20%), radial-gradient(circle at 70% 82%, rgba(20,10,30,.95) 0 12%, transparent 26%), rgba(20, 10, 30, .42); animation: bmSuie 2.6s ease-in forwards; pointer-events: none; } @keyframes bmSuie { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+/* le mot de la bulle tient sur une ligne ; le message garde toujours la place de deux lignes, le plateau ne bouge plus */
+.jeu-bm .bm-bulle.bm-dit { flex-wrap: nowrap; white-space: nowrap; } .jeu-bm .bm-bulle.bm-dit span { font-size: max(10px, min(1rem, calc(100cqw / var(--n, 6) * 1.25))); }
+@media (min-height: 720px) { .jeu-bm .bm-msg { min-height: 2.7em; display: block; } }
 @media (max-height: 700px) {
   .jeu-bm .bm-arene { justify-content: space-evenly; padding-top: 6px; }
   .jeu-bm .bm-table { width: min(56vw, 300px, calc(var(--hv, 100dvh) - 470px)); min-width: 140px; }

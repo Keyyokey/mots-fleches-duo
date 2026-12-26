@@ -101,5 +101,5 @@ module.exports = function makeMotLibre(D) {
   }
   // 29/11 : appli Play Store — tirage d'un mot « normal » de L lettres (hors mots réservés), outils partagés avec la course à deux
   const pick = (L, day) => { const list = (pools(day)[L] || { n: [] }).n; const i = draw(list, []); return i < 0 ? "" : list[i]; };
-  return { pick, seal, open, colors, strip, TRIES, peek: t => open(t), api, dailyWord, dailyDef, reserved, setOld: l => { OLD2026 = l; yearCache.clear(); POOL = null; }, LENS, PROG, DAY_CAP, sizes: () => Object.fromEntries(LENS.map(L => [L, (data.pool[String(L)] || { n: [] }).n.length])), valid: VALID };
+  return { courants: () => data.pool, pick, seal, open, colors, strip, TRIES, peek: t => open(t), api, dailyWord, dailyDef, reserved, setOld: l => { OLD2026 = l; yearCache.clear(); POOL = null; }, LENS, PROG, DAY_CAP, sizes: () => Object.fromEntries(LENS.map(L => [L, (data.pool[String(L)] || { n: [] }).n.length])), valid: VALID };
 };
