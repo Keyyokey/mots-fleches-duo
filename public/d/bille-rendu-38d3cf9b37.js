@@ -16,8 +16,10 @@ M.creme = mat("#fff3df", { roughness: .4 }); M.piste = mat("#fffaf0", { roughnes
 function bois(base, veine) { const c = document.createElement("canvas"); c.width = 256; c.height = 64; const x = c.getContext("2d"); x.fillStyle = base; x.fillRect(0, 0, 256, 64); x.strokeStyle = veine; let g = 5; const al = () => (g = (g * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 15; i++) { const y = al() * 64; x.globalAlpha = .1 + al() * .22; x.lineWidth = .6 + al() * 1.8; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(80, y + al() * 9 - 4.5, 170, y + al() * 9 - 4.5, 256, y); x.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
-const grain = bois("#eab676", "#9a5a22"), grainB = bois("#d9984f", "#7a4216");
+const grain = bois("#eab676", "#9a5a22"), grainB = bois("#8c4a26", "#3c180a"), grainC = bois("#ffe0a8", "#cf964e");
 M.fixe = mat("#ffffff", { map: grainB, roughness: .42 }); M.cadre = mat("#ffffff", { map: grain, roughness: .4 });
+// les blocs du plateau : noyer foncé sur les côtés, érable clair là où la bille roule ; le chemin se lit d'un coup d'œil
+M.voie = mat("#ffffff", { map: grainC, roughness: .5 }); M.flF = new THREE.MeshBasicMaterial({ color: "#8a4318", polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
 
 const flou = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), d = x.createRadialGradient(32, 32, 12, 32, 32, 32); d.addColorStop(0, "rgba(60,20,40,.62)"); d.addColorStop(1, "rgba(60,20,40,0)"); x.fillStyle = d; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 function spirale() { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.fillStyle = "#3a1470"; x.fillRect(0, 0, 128, 128); x.lineCap = "round"; [["#ff8fbb", 0], ["#7cf5ea", 2.09], ["#ffd23f", 4.19]].forEach(([k, d]) => { x.strokeStyle = k; x.lineWidth = 9; x.beginPath(); for (let i = 0; i <= 40; i++) { const r = 4 + i * 1.45, a = d + i * .085; i ? x.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r) : x.moveTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } x.stroke(); }); x.fillStyle = "#fff"; x.beginPath(); x.arc(64, 64, 7, 0, 7); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
@@ -33,12 +35,12 @@ const MOULE = {};
 export function piece(t, fixe) { if (PIECES[t].forme === "porte") return moule(t, fixe); const k = t + (fixe ? "f" : ""); if (!MOULE[k]) { const g = moule(t, fixe); MOULE[k] = soude(g, g.children[0]); } return MOULE[k].clone(); }
 function moule(t, fixe) {
   const g = new THREE.Group(), h = PIECES[t].h * H, m = fixe ? M.fixe : M[t], add = (ge, ma, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(ge, ma); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  if (PIECES[t].forme === "plat") { add(boite(.95, h - .012, .95, .1), m, 0, h / 2, 0); if (!fixe) add(geo("pt", () => new THREE.CylinderGeometry(.25, .25, .012, 28)), M.creme, 0, h, 0).castShadow = false; else for (const [x, z] of [[-.33, -.33], [.33, .33], [-.33, .33], [.33, -.33]]) add(geo("clou", () => new THREE.CylinderGeometry(.045, .045, .014, 12)), M.fixe2 || (M.fixe2 = mat("#8a5220")), x, h, z).castShadow = false; }
+  if (PIECES[t].forme === "plat") { add(boite(.95, h - .012, .95, .1), m, 0, h / 2, 0); if (!fixe) add(geo("pt", () => new THREE.CylinderGeometry(.25, .25, .012, 28)), M.creme, 0, h, 0).castShadow = false; else { add(boite(.8, .03, .8, .014), M.voie, 0, h, 0).castShadow = false; for (const [x, z] of [[-.31, -.31], [.31, .31], [-.31, .31], [.31, -.31]]) add(geo("clou", () => new THREE.CylinderGeometry(.045, .045, .014, 12)), M.fixe2 || (M.fixe2 = mat("#8a4a1e")), x, h + .013, z).castShadow = false; } }
   else if (PIECES[t].forme === "pente") {
     const b = .035, a = .475 - b; add(geo("pe" + h, () => profil([[-a, b], [a, b], [a, b + .012], [-a, h - b]], .95, b)), m);
     // deux rebords de toboggan et des flèches qui montrent la descente
     for (const z of [-.415, .415]) add(geo("re" + h, () => profil([[-a, h * .4], [a, .03], [a, .15], [-a, h + .1]], .12, .03)), m, 0, 0, z);
-    const p = Math.atan2(h, .95); for (const x of [-.24, .04, .3]) { const f = add(geo("ch", () => { const s = new THREE.Shape(); [[-.09, -.2], [.0, -.2], [.12, 0], [.0, .2], [-.09, .2], [.03, 0]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const q = new THREE.ShapeGeometry(s); q.rotateX(-Math.PI / 2); return q; }), M.fl || (M.fl = new THREE.MeshBasicMaterial({ color: "#fffaf0", transparent: true, opacity: .92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), x, h * (1 - (x + .475) / .95) + .05, 0); f.rotation.z = -p; f.castShadow = false; }
+    const p = Math.atan2(h, .95); if (fixe) { const v = add(boite(Math.hypot(h, .95) * .9, .02, .7, .009), M.voie, 0, h / 2 + .035, 0); v.rotation.z = -p; v.castShadow = false; } for (const x of [-.24, .04, .3]) { const f = add(geo("ch", () => { const s = new THREE.Shape(); [[-.09, -.2], [.0, -.2], [.12, 0], [.0, .2], [-.09, .2], [.03, 0]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const q = new THREE.ShapeGeometry(s); q.rotateX(-Math.PI / 2); return q; }), fixe ? M.flF : M.fl || (M.fl = new THREE.MeshBasicMaterial({ color: "#fffaf0", transparent: true, opacity: .92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), x, h * (1 - (x + .475) / .95) + (fixe ? .06 : .05), 0); f.rotation.z = -p; f.castShadow = false; }
   } else if (PIECES[t].forme === "saut") {
     // tremplin : un petit socle, un ressort et une toile ronde qui s'enfonce
     add(boite(.95, h * .42, .95, .08), m, 0, h * .21, 0); for (const y of [.5, .62, .74]) { const o = add(geo("res", () => new THREE.TorusGeometry(.26, .035, 8, 26)), M.creme, 0, h * y, 0); o.rotation.x = Math.PI / 2; }
@@ -49,12 +51,12 @@ function moule(t, fixe) {
   } else if (PIECES[t].forme === "pont") {
     // pont : on roule dessus le long de x, l'arche est ouverte le long de z
     add(geo("po", () => { const b = .03, s = new THREE.Shape(), a = .475 - b, y = h - b; s.moveTo(-a, b); s.lineTo(-a, y); s.lineTo(a, y); s.lineTo(a, b); s.lineTo(.33, b); s.absellipse(0, .14, .33, h - .36, 0, Math.PI, false); s.lineTo(-.33, b); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: .95 - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 16 }); g.translate(0, 0, -.475 + b); return g; }), m);
-    for (const z of [-.42, .42]) add(boite(.95, .15, .11, .05), m, 0, h + .06, z); for (const x of [-.3, 0, .3]) add(boite(.2, .014, .66, .006), M.piste, x, h + .004, 0).castShadow = false;
+    for (const z of [-.42, .42]) add(boite(.95, .15, .11, .05), m, 0, h + .06, z); for (const x of [-.3, 0, .3]) add(boite(.2, .014, .66, .006), fixe ? M.voie : M.piste, x, h + .004, 0).castShadow = false;
   } else {
     // virage : entre par -x, sort par +z ; le centre du quart de tour est au coin (-.5, +.5)
     add(boite(.95, h - .012, .95, .1), m, 0, h / 2, 0);
     const q = (ge, ma, y) => { const o = add(ge, ma, -.475, y, .475); o.rotation.y = Math.PI / 2; return o; };
-    q(geo("pi", () => secteur(.3, .7, .006, 0)), M.piste, h + .008).castShadow = false;
+    q(geo("pi", () => secteur(.3, .7, .006, 0)), fixe ? M.voie : M.piste, h + .008).castShadow = false;
     q(geo("ba", () => secteur(.80, .87, .16, .025)), m, h + .16);
   }
   return g;
@@ -273,8 +275,8 @@ export class Scene {
   marque(liste) {
     for (const o of [...this.aides.children]) if (o.userData.m) { this.aides.remove(o); o.dispose(); } const m4 = new THREE.Matrix4(), avant = this.nMarq || 0; this.nMarq = liste.length;
     const coins = (d, l, e) => { const s = []; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const q = new THREE.Shape([[d, d], [d - l, d], [d - l, d - e], [d - e, d - e], [d - e, d - l], [d, d - l]].map(([x, y]) => new THREE.Vector2(x * a, y * b))); s.push(q); } const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g; };
-    // au sol : quatre petits angles turquoise ; sur un bloc : les mêmes, crème et plus petits
-    for (const haut of [0, 1]) { const L = liste.filter(p => !!p[1] === !!haut); if (!L.length) continue; const m = haut ? M.rep1 || (M.rep1 = new THREE.MeshBasicMaterial({ color: "#fff7e4", transparent: true, depthWrite: false, side: THREE.DoubleSide })) : M.rep0 || (M.rep0 = new THREE.MeshBasicMaterial({ color: "#0f8f86", transparent: true, depthWrite: false, side: THREE.DoubleSide })), op = haut ? .62 : .42, o = new THREE.InstancedMesh(haut ? geo("co1", () => coins(.3, .13, .035)) : geo("co0", () => coins(.385, .14, .036)), m, L.length); L.forEach(([x, y, z], i) => o.setMatrixAt(i, m4.makeTranslation(x, y * H + .012, z))); o.computeBoundingSphere(); o.userData.m = 1; o.renderOrder = 2; this.aides.add(o); if (avant || calme) m.opacity = op; else { m.opacity = 0; this.anime(.18, u => { m.opacity = op * u; }); } }
+    // au sol : quatre petits angles turquoise ; sur un bloc : les mêmes, plus petits
+    for (const haut of [0, 1]) { const L = liste.filter(p => !!p[1] === !!haut); if (!L.length) continue; const m = haut ? M.rep1 || (M.rep1 = new THREE.MeshBasicMaterial({ color: "#0f8f86", transparent: true, depthWrite: false, side: THREE.DoubleSide })) : M.rep0 || (M.rep0 = new THREE.MeshBasicMaterial({ color: "#0f8f86", transparent: true, depthWrite: false, side: THREE.DoubleSide })), op = haut ? .62 : .42, o = new THREE.InstancedMesh(haut ? geo("co1", () => coins(.22, .12, .035)) : geo("co0", () => coins(.385, .14, .036)), m, L.length); L.forEach(([x, y, z], i) => o.setMatrixAt(i, m4.makeTranslation(x, y * H + .026, z))); o.computeBoundingSphere(); o.userData.m = 1; o.renderOrder = 2; this.aides.add(o); if (avant || calme) m.opacity = op; else { m.opacity = 0; this.anime(.18, u => { m.opacity = op * u; }); } }
     this.sale = true;
   }
   // la case visée, et elle seule, est cernée ; la pièce y apparaît en transparence, à sa couleur (rouge si elle ne tient pas)
