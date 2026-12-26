@@ -1,45 +1,48 @@
-// fabrique et vérifie des niveaux : node gen.mjs (écrit niveaux.json). Tirage fixe : toujours les mêmes niveaux.
-import { writeFileSync } from "node:fs"; import { N, pilesDe, resous, simule, cle, dedans } from "./moteur.js";
-let g = 7; const al = () => { g = (g * 1664525 + 1013904223) >>> 0; return g / 4294967296; }, ent = n => Math.floor(al() * n), pris = a => a[ent(a.length)];
-const nb = p => Object.values(p).reduce((a, b) => a + b, 0);
-// spec : pièces utiles, leurres, hauteurs de départ, nombre de blocs fixes, cases traversées au moins, nombre de solutions au plus
-const SPECS = [
-  ["Première descente", { rampe: 1 }, {}, [2], 0, 3, 1],
-  ["Le petit pont", { cube: 1, rampe: 1 }, {}, [2], 1, 4, 1, 1],
-  ["Deux étages", { cube: 1, rampe: 2 }, {}, [4], 0, 4, 1],
-  ["La demi-marche", { demi: 1, petite: 1, rampe: 1 }, {}, [3], 0, 4, 2],
-  ["Premier virage", { virage: 1, rampe: 1 }, {}, [2], 1, 5, 1],
-  ["Le détour", { virage: 1, cube: 2, rampe: 1 }, {}, [2], 3, 6, 2, 1],
-  ["Haut perché", { virage: 1, cube: 2, rampe: 2 }, { demi: 1 }, [4], 3, 6, 2, 1],
-  ["Le zigzag", { virage: 2, cube: 2, rampe: 1 }, {}, [2], 4, 7, 2, 1],
-  ["Marches et virages", { virage: 2, cube: 1, demi: 1, petite: 1, rampe: 1 }, {}, [3], 4, 7, 2, 1],
-  ["La grande descente", { virage: 2, cube: 4, rampe: 2 }, { demi: 1 }, [4], 5, 8, 2, 1],
-];
-function essai([nom, util, leurre, hs, nf, long, maxS, pont]) {
-  const mur = pris(["x", "z"]), niv = { nom, depart: { mur, i: 1 + ent(4), h: pris(hs) }, trou: [1 + ent(5), 1 + ent(5)], fixes: [], pieces: { ...util } };
-  for (const k in leurre) niv.pieces[k] = (niv.pieces[k] || 0) + leurre[k];
-  const vu = new Set([cle(...niv.trou)]);
-  for (let i = 0; i < nf; i++) { const x = ent(N), z = ent(N); if (vu.has(cle(x, z))) return; vu.add(cle(x, z)); niv.fixes.push([x, z, ...pris([["cube"], ["cube"], ["cube", "cube"], ["demi"]])]); }
-  const P = pilesDe(niv), S = resous(niv, P, niv.pieces, maxS + 1, 30000); if (!S.length || S.length > maxS) return;
-  const s = S[0]; if (s.ajouts.length !== nb(util)) return; const r = simule(niv, s.piles); if (!r.ok || r.pas.length < long) return;
-  const use = new Set(r.pas.map(p => cle(p.x, p.z))), surFixe = niv.fixes.filter(f => use.has(cle(f[0], f[1]))).length; if (pont && !surFixe) return;
-  // la bille doit rester loin des coins cachés : note de lisibilité et d'intérêt
-  const sol = r.pas.filter(p => !p.h && !p.hs).length;
-  return { niv: { ...niv, min: s.ajouts.length }, note: r.pas.length - sol * .7 + surFixe * 1.5 - S.length * .5, r, s };
+// fabrique et vérifie les niveaux : node gen.mjs (écrit niveaux.json). Tirage fixe : toujours les mêmes niveaux.
+// Méthode : on invente un parcours gagnant, on en laisse une partie en blocs fixes, le reste va dans l'inventaire, puis le solveur juge.
+import { writeFileSync } from "node:fs"; import { N, DIR, PIECES, pilesDe, resous, simule, cle, dedans, traverse, haut } from "./moteur.js";
+let g = 11; const al = () => { g = (g + 0x6D2B79F5) | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, ent = n => Math.floor(al() * n), pris = a => a[ent(a.length)];
+const nb = p => Object.values(p).reduce((a, b) => a + b, 0), remplit = n => [...Array(n >> 1).fill("cube"), ...Array(n % 2).fill("demi")], txt = p => p.r ? p.t + ":" + p.r : p.t;
+// c = { h: hauteurs de départ, v: [virages min, max], p: ponts [min, max], n: [pièces à poser min, max], long: cases au moins, joueur: pièces permises dans l'inventaire, fixesOk: virages fixes permis, leurres, vides, decor: blocs hors parcours }
+function essai(c) {
+  const mur = pris(["x", "z"]), dep = { mur, i: 1 + ent(4), h: pris(c.h) }; let [x, z, d] = mur === "x" ? [0, dep.i, 0] : [dep.i, 0, 1], h = dep.h, nv = 0, np = 0, croise = 0; const P = {}, ordre = [], vides = [], vs = c.v[0] + ent(c.v[1] - c.v[0] + 1), ps = c.p ? c.p[0] + ent(c.p[1] - c.p[0] + 1) : 0; let sol = 0;
+  for (let n = 0; n < 22; n++) {
+    if (!dedans(x, z)) return; const k = cle(x, z);
+    if (P[k]) { const r = traverse(P[k], d, h); if (!r.dessous) return; croise++; }
+    else if (h === 0) { if (sol >= 1 + ent(3) || ordre.length + 1 >= c.long && al() < .5) { if (ordre.length < c.long || nv < vs || np < ps) return; return finit(c, { depart: dep, trou: [x, z] }, P, ordre, vides, croise); } sol++; P[k] = []; ordre.push(k); }
+    else { const A = ["plat", "plat"]; if (h >= 2) { if (nv < vs) A.push("vd", "vg", "vd", "vg"); if (nv >= vs || h > 2) A.push("rampe", "rampe"); if (np < ps) A.push("pont", "pont"); } if (h === 1 || h === 3 || al() < .12) A.push("petite", "petite"); const a = pris(A); let t = a[0] === "v" ? "virage" : a, r = 0, d2 = d, h2 = h;
+      if (a === "plat") P[k] = remplit(h).map(t => ({ t, r: 0 })); else { if (h < PIECES[t].h) return; if (t === "virage") { nv++; r = a === "vd" ? d : (d + 1) % 4; d2 = a === "vd" ? (d + 1) % 4 : (d + 3) % 4; } else if (t === "pont") { np++; r = d % 2; if (h === 2 && c.vides) vides.push([x, z]); } else { r = d; h2 = h - PIECES[t].h; } P[k] = [...remplit(h - PIECES[t].h).map(t => ({ t, r: 0 })), { t, r }]; }
+      ordre.push(k); d = d2; h = h2; }
+    x += DIR[d][0]; z += DIR[d][1];
+  }
 }
-const niveaux = SPECS.map((sp, i) => { let b; for (let t = 0, ok = 0; t < 400000 && ok < 60; t++) { const e = essai(sp); if (e) { ok++; if (!b || e.note > b.note) b = e; } } if (!b) throw Error("rien pour " + sp[0]); return b; });
-// Voyage des lettres : un parcours avec deux virages ; les lettres du mot sur le chemin, un chemin plus court existe sans elles
-function lettres(mot, util, h, nf) {
-  let b; for (let t = 0, ok = 0; t < 600000 && ok < 40; t++) {
-    const e = essai(["Le mot " + mot, util, {}, [h], nf, mot.length + 2, 3]); if (!e) continue;
-    const c = [...new Set(e.r.pas.map(p => cle(p.x, p.z)))]; if (c.length < mot.length) continue;
-    const pos = [...c.keys()].sort(() => al() - .5).slice(0, mot.length).sort((a, b) => a - b); if (pos[0] < 1) continue;
-    const niv = { ...e.niv, mot, lettres: pos.map((p, i) => [...c[p].split(",").map(Number), mot[i]]) };
-    const S = resous(niv, pilesDe(niv), niv.pieces, 4, 60000); if (!S.length || S.length > 2) continue; ok++;
-    const note = e.note + pos[pos.length - 1] * .3; if (!b || note > b.note) b = { niv, note, r: e.r, s: S[0] };
-  } if (!b) throw Error("pas de niveau pour " + mot); return b;
+function finit(c, niv, P, ordre, vides, croise) {
+  const but = c.n[0] + ent(c.n[1] - c.n[0] + 1), K = ordre.filter(k => P[k].length).sort(() => al() - .5), inv = {}, F = []; let n = 0;
+  for (const k of K) { const p = P[k], [x, z] = k.split(",").map(Number), interdit = p.some(q => !c.joueur.includes(q.t)); let f = p.length;   // f = combien de pièces du bas restent fixes
+    if (interdit) { if (!c.fixesOk) return; } else if (n < but) { f = al() < .45 ? 0 : ent(p.length); if (n + p.length - f > but) f = p.length - (but - n); for (const q of p.slice(f)) { inv[q.t] = (inv[q.t] || 0) + 1; n++; } }
+    if (f && vides.some(v => v[0] === x && v[1] === z) && p[0].t !== "pont") return; if (f) F.push([x, z, ...p.slice(0, f).map(txt)]); }
+  if (n !== but || (c.doit && !c.doit.every(t => inv[t]))) return; niv.fixes = F; niv.pieces = inv; if (vides.length) niv.vides = vides.slice();
+  const pris2 = new Set([...ordre, cle(...niv.trou)]); for (let i = 0; i < (c.decor || 0); i++) { const x = ent(N), z = ent(N), k = cle(x, z); if (pris2.has(k)) continue; pris2.add(k); if (c.vides && al() < .55) (niv.vides = niv.vides || []).push([x, z]); else niv.fixes.push([x, z, ...pris([["cube"], ["cube"], ["demi"], ["cube", "cube"]])]); }
+  // le trou doit se voir : pas de bloc juste devant, pas de tour à côté
+  if (niv.fixes.some(f => { const dx = f[0] - niv.trou[0], dz = f[1] - niv.trou[1], t = f.length - 2; return (dx === 1 && dz === 1) || (t > 1 && (dx === 1 && !dz || dz === 1 && !dx || dx === 2 && dz === 2)); })) return;
+  const S = resous(niv, pilesDe(niv), niv.pieces, 3, 25000); if (!S.length || S.length > 2 || S[0].ajouts.length !== but) return;
+  for (let i = 0; i < (c.leurres || 0); i++) { const t = pris(c.joueur); niv.pieces[t] = (niv.pieces[t] || 0) + 1; } if (c.leurres) { const S2 = resous(niv, pilesDe(niv), niv.pieces, 3, 40000); if (!S2.length || S2.length > 3) return; S[0] = S2[0]; }
+  if (Object.keys(niv.pieces).length > 5) return; const r = simule(niv, S[0].piles); if (!r.ok) return; niv.min = S[0].ajouts.length;
+  const vir = r.pas.filter(p => p.forme === "virage").length, solP = r.pas.filter(p => !p.h && !p.hs).length; return { niv, r, croise, note: r.pas.length * .8 + vir * 1.6 + croise * 5 - solP * .9 + Object.keys(niv.pieces).length - S.length * .5 };
 }
-const L = lettres("CHAT", { virage: 2, cube: 2, rampe: 1 }, 2, 3);
-const sortie = { classique: niveaux.map(b => b.niv), lettres: [L.niv] };
-writeFileSync(new URL("./niveaux.json", import.meta.url), JSON.stringify(sortie).replace(/\{"nom"/g, '\n{"nom"') + "\n");
-for (const b of [...niveaux, L]) console.log(b.niv.nom, JSON.stringify(b.niv.depart), "trou", b.niv.trou, "fixes", JSON.stringify(b.niv.fixes), "pièces", JSON.stringify(b.niv.pieces), "min", b.niv.min, "|", b.r.pas.map(p => p.x + "" + p.z + ":" + p.h + (p.forme === "droit" ? "" : p.forme[0])).join(" "), b.niv.lettres ? JSON.stringify(b.niv.lettres) : "");
+const signature = n => JSON.stringify([n.depart, n.trou, n.pieces]), deja = new Set();
+function meilleur(c, essais = 150000, assez = 40) { let b; for (let t = 0, ok = 0; t < essais && ok < assez; t++) { const e = essai(c); if (!e || deja.has(signature(e.niv))) continue; ok++; if (!b || e.note > b.note) b = e; } if (!b) throw Error("rien pour " + JSON.stringify(c)); deja.add(signature(b.niv)); return b; }
+const B = ["cube", "demi", "rampe", "petite"], V = [...B, "virage"], T = [...V, "pont"];
+// ----- univers 1 : cubes et rampes ; les virages y sont fixes, on ne pose que des cubes et des rampes -----
+const u1 = i => i === 0 ? { h: [2], v: [0, 0], n: [1, 1], long: 4, joueur: ["rampe"], doit: ["rampe"] } : i < 3 ? { h: [2], v: [0, 0], n: [2, 2], long: 4, joueur: ["cube", "rampe"], doit: ["cube", "rampe"], fixesOk: 1, decor: 1 } : i < 5 ? { h: [4], v: [0, 0], n: [3, 3], long: 4, joueur: ["cube", "rampe"], doit: ["cube", "rampe"], decor: 1 } : i < 8 ? { h: [2], v: [1, 1], n: [2, 3], long: 5, joueur: ["cube", "rampe"], doit: ["cube", "rampe"], fixesOk: 1, decor: 2 } : i < 11 ? { h: [3], v: [0, 1], n: [3, 3], long: 5, joueur: B, doit: ["demi", "petite"], fixesOk: 1, decor: 2 } : { h: [3, 4], v: [1 + (i > 14), 2 + (i > 14)], n: [4 + (i > 15), 5 + (i > 15)], long: 7, joueur: B, doit: ["cube", "rampe"], fixesOk: 1, decor: 3, leurres: i % 3 === 2 ? 1 : 0 };
+// ----- univers 2 : les virages passent dans la main du joueur -----
+const u2 = i => i < 3 ? { h: [2], v: [1, 1], n: [2, 2], long: 5, joueur: ["virage", "rampe"], doit: ["virage", "rampe"], fixesOk: 1, decor: 1 } : i < 8 ? { h: [2, 3], v: [1 + (i > 5), 2], n: [3, 4], long: 6, joueur: V, doit: ["virage"], decor: 3 } : i < 14 ? { h: [2, 4], v: [2, 2], n: [5, 5], long: 7, joueur: V, doit: ["virage", "rampe"], decor: 4, leurres: i % 3 === 0 ? 1 : 0 } : { h: [3, 4], v: [2, 3], n: [6, 7], long: 8, joueur: V, doit: ["virage", "rampe"], decor: 4, leurres: i % 2 };
+// ----- univers 3 : ponts au-dessus du vide, et passages dessous -----
+const u3 = i => i < 3 ? { h: [2], v: [0, 0], p: [1, 1], n: [2, 2], long: 4, joueur: ["pont", "rampe"], doit: ["pont"], fixesOk: 1, vides: 1, decor: 4 } : i < 8 ? { h: [2], v: [1, 1], p: [1, 2], n: [3, 4], long: 6, joueur: T, doit: ["pont"], fixesOk: 1, vides: 1, decor: 5 } : i < 14 ? { h: [2, 4], v: [1, 2], p: [1, 2], n: [5, 5], long: 7, joueur: T, doit: ["pont", "virage"], vides: 1, decor: 6 } : { h: [2, 4], v: [2, 3], p: [2, 3], n: [6, 7], long: 8, joueur: T, doit: ["pont", "virage"], vides: 1, decor: 6, leurres: i % 2 };
+const NOMS = [["Première descente", "Le petit pas", "Tout droit", "Deux étages", "Le long couloir", "Le virage en bois", "Suis le bois", "Le coin", "La demi-marche", "Pas à pas", "Petite pente", "La boucle", "L'escalier", "Le grand tour", "Le toboggan", "Le serpentin", "Les paliers", "La cascade", "Le parcours du maître", "Le chef-d'œuvre"], ["Premier virage", "À toi de tourner", "Le coude", "Entre les pots", "Le détour", "Le zigzag", "La haie", "Le bon côté", "Les deux allées", "Le labyrinthe", "La tonnelle", "Le ruisseau", "Le crochet", "La clairière", "Le grand jardin", "Les escargots", "La serre", "Le chemin perdu", "Les cinq pots", "Le jardin suspendu"], ["Premier pont", "Au-dessus du vide", "Le saut du loup", "Pont et virage", "La passerelle", "Le gouffre", "Deux ponts", "Le tapis roulant", "La chaîne", "Les engrenages", "Le quai", "La grue", "L'atelier troué", "Le monte-charge", "La grande chaîne", "Le contremaître", "Le va-et-vient", "Les trois ponts", "La machine", "La fabrique de jouets"]];
+const univers = [u1, u2, u3].map((u, k) => { const L = []; for (let i = 0; i < 20; i++) L.push({ ...meilleur(u(i), 150000, i < 3 ? 12 : 40).niv, nom: NOMS[k][i] }); console.error("univers", k + 1, "fait"); return L; });
+// ----- défi du jour : trois difficultés, 40 plateaux chacune -----
+const jours = [{ h: [2, 3], v: [1, 1], n: [3, 4], long: 6, joueur: V, doit: ["virage"], decor: 3 }, { h: [2, 4], v: [2, 2], p: [0, 1], n: [5, 5], long: 7, joueur: T, doit: ["virage"], vides: 1, decor: 5 }, { h: [3, 4], v: [2, 3], p: [1, 2], n: [6, 7], long: 8, joueur: T, doit: ["virage", "pont"], vides: 1, decor: 6 }].map(c => Array.from({ length: 40 }, () => meilleur(c, 150000, 10).niv));
+const lignes = a => "[" + a.map(n => "\n" + JSON.stringify(n)).join(",") + "]";
+writeFileSync(new URL("./niveaux.json", import.meta.url), `{"univers":[${univers.map(lignes).join(",")}],"jours":[${jours.map(lignes).join(",")}]}\n`);
+for (const [k, L] of univers.entries()) L.forEach((n, i) => { const s = resous(n, pilesDe(n), n.pieces, 1)[0], r = simule(n, s.piles); console.log(k, i + 1, n.nom, JSON.stringify(n.pieces), "min", n.min, r.pas.map(p => p.x + "" + p.z + ":" + p.h + (p.forme === "droit" ? "" : p.forme[0])).join(" ")); });
