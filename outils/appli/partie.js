@@ -74,8 +74,8 @@
     let v2 = $("#paFin"); if (!v2) { v2 = document.createElement("div"); v2.id = "paFin"; v2.className = "rt-voile"; document.body.appendChild(v2); }
     v2.hidden = false;
     v2.innerHTML = '<div class="rt-f pa-fin"><div class="rt-tete"><img src="' + (gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp") + '" alt="" width="96" height="96"><h2>' +
-      (v.gagnant ? (gagne ? "Tu gagnes" + N + "!" : esc(v.gagnant) + " gagne" + N + "!") : "Égalité" + N + "!") + "</h2></div>" +
-      (v.pourquoi === "seul" ? "<p>Les autres joueurs sont partis.</p>" : v.pourquoi === "temps" ? "<p>Temps écoulé.</p>" : "") +
+      (v.gagnant ? (gagne ? "Tu gagnes" + N + "!" : esc(v.gagnant) + " gagne" + N + "!") : "Personne n'a marqué") + "</h2></div>" +
+      (v.pourquoi === "seul" ? "<p>Les autres joueurs sont partis.</p>" : v.pourquoi === "temps" ? "<p>Temps écoulé.</p>" : "") + (v.departage === "vitesse" ? "<p>Égalité : +1 point au plus rapide.</p>" : "") +
       '<div class="cl">' + tri.map((j, k) => '<div class="' + (j.name === v.gagnant ? "g" : "") + '"><span class="r">' + (k + 1) + "</span>" + RT.av(j.name, j.skin, 36) + '<span class="nm">' + esc(j.name === m ? "Toi" : j.name) + (j.parti ? " (parti)" : "") + '</span><span class="pt">' + j.pts + "</span></div>").join("") + "</div>" +
       '<p id="paGain">' + gainTxt(v, m) + "</p>" +
       '<button class="rt-b j" id="paRev2" type="button">' + (v.joueurs.some(j => j.name !== m && !j.parti) ? "Revanche" : "Nouvelle partie") + '</button><button class="rt-b" id="paAcc" type="button">Accueil</button></div>';
@@ -97,7 +97,7 @@
     if (!P.lance) { P.lance = true; if (P.cb.demarre) P.cb.demarre(v); }
     if (v.mode === "seq") {
       if (v.revele && P.rev !== v.revele.i) { P.rev = v.revele.i; revele(v.revele, v); }
-      if (v.item && !v.revele && P.i !== v.i) { P.i = v.i; if (P.cb.manche) P.cb.manche(v.item, v.i, v); }
+      if (v.item && !v.revele && P.i !== v.i) { P.i = v.i; if (v.deci && P.deci !== v.deci) { P.deci = v.deci; RT.toast("Égalité" + N + "! Manche décisive."); } if (P.cb.manche) P.cb.manche(v.item, v.i, v); }
     } else if (P.cb.libre) P.cb.libre(v);
   }
   // 19/12 (Juvenal) : points au classement selon la place — « 1er · +30 pts au classement (Normal) »

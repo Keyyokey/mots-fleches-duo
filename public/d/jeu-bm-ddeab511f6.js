@@ -274,7 +274,7 @@
   function multi(v) {
     if (!C || !P || !v.vies) return; const me = (C.moi() || {}).name, adv = v.joueurs.find(j => j.name !== me) || {};
     if (M.adv !== adv.name) { M.adv = adv.name; $("#bmAdv .bm-av").innerHTML = RT.av(adv.name, adv.skin, 64); $("#bmAdv .bm-nom").textContent = adv.name || ""; C.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[v.niv] || "") + " · contre " + adv.name); }
-    P.vies = [v.vies[me] ?? VIES, v.vies[adv.name] ?? VIES]; peintVies();
+    P.vies = [v.vies[me] ?? VIES, v.vies[adv.name] ?? VIES]; peintVies(); C.score((v.joueurs.find(j => j.name === me) || {}).pts || 0);
     if (v.syl && v.syl !== syl) {   // nouvelle syllabe
       syl = v.syl; $("#bmSyl").textContent = syl; montre(); pancarte(); humeur("calme", 1); saisie = ""; $("#bmMoi .bm-dit").innerHTML = ""; $("#bmAdv .bm-dit").innerHTML = "";
     }
@@ -282,12 +282,12 @@
     if (v.nMots > M.nMots) {   // un mot vient d'être joué : bulle, bombe passée à l'autre
       const d = P.joues[P.joues.length - 1]; M.nMots = v.nMots;
       if (d) { P.utilises.push(d.m); P.echanges = P.joues.length; bulle(d.qui === 0 ? "#bmMoi" : "#bmAdv", d.m); lancer(d.qui); serie();
-        if (d.qui === 0) { P.mots++; C.score(P.mots); flotte(longTxt(d.m) + "+1", "moi"); C.SONS.ok(); vibre(20); } else if (C.SONS.pop) C.SONS.pop(2); }
+        if (d.qui === 0) { P.mots++; flotte(longTxt(d.m) + "+1", "moi"); C.SONS.ok(); vibre(20); } else if (C.SONS.pop) C.SONS.pop(2); }
     }
     if (typeof v.alpha === "string") { P.alpha[0] = v.alpha; peintAlpha(); }
     if ((v.nBonus || 0) > M.nBonus) { M.nBonus = v.nBonus; if (v.bonusQ) setTimeout(() => C && bonusAlpha(v.bonusQ === me ? 0 : 1, true), 450); }
     peintJoues();
-    if (v.nExplo > M.nExplo) { M.nExplo = v.nExplo; if (v.explo) { const q = v.explo.qui === me ? 0 : 1; boum(q); $("#bmMsg").innerHTML = q === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (v.explo.ex ? " Il y avait <b>" + C.esc(v.explo.ex) + "</b>." : "") : "Boum" + C.N + "! " + C.esc(adv.name) + " perd un cœur."; } }
+    if (v.nExplo > M.nExplo) { M.nExplo = v.nExplo; if (v.explo) { const q = v.explo.qui === me ? 0 : 1; boum(q); $("#bmMsg").innerHTML = q === 0 ? "Boum" + C.N + "! Tu perds un cœur." + (v.explo.ex ? " Il y avait <b>" + C.esc(v.explo.ex) + "</b>." : "") : "Boum" + C.N + "! " + C.esc(adv.name) + " perd un cœur : <b>+3 points</b> pour toi."; } }
     if (v.tour) {
       const qui = v.tour === me ? 0 : 1, neuf = P.tour !== qui || phase !== "jeu"; P.tour = qui; duree = v.duree / 1000; t0 = performance.now() - (v.duree - v.reste);
       if (neuf) { phase = "jeu"; ticProchain = 0; saisie = ""; peintSaisie(); peintTour(); bombeVisible(); $("#bmMsg").innerHTML = qui === 0 ? "À toi" + C.N + "!" + alphaTxt() : C.esc(adv.name) + " cherche…"; }

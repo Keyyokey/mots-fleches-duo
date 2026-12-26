@@ -193,7 +193,7 @@ module.exports = function (D) {
     const actifs = x.joueurs.filter(j => !j.parti);
     if (actifs.length < (x.joueurs.length > 1 ? 2 : 1) && x.joueurs.length > 1) return termine(x, "seul");
     if (x.mode === "seq") {
-      if (x.revele && now >= x.revele.jusqua) { x.revele = null; x.i++; x.tItem = now; if (x.i >= x.items.length) return termine(x); }
+      if (x.revele && now >= x.revele.jusqua) { x.revele = null; x.i++; x.tItem = now; if (x.i >= x.items.length && !decisive(x)) return termine(x); }
       if (!x.revele && now - x.tItem > DUREE[x.jeu]) revele(x, null);
     } else if (x.mode === "bombe") {
       if (x.explo) { if (now < x.explo.jusqua) return; x.explo = null; if (x.joueurs.filter(j => !j.parti && x.vies[j.name] > 0).length < 2) return termine(x); return bmManche(x, x.perdant); }
@@ -211,27 +211,37 @@ module.exports = function (D) {
   }
   function bmExplose(x) {
     const j = x.joueurs[x.tour]; x.vies[j.name] = Math.max(0, x.vies[j.name] - 1); x.nExplo++; x.perdant = j.name; x.tape = null;
+    for (const o of x.joueurs) if (o !== j && !o.parti) o.pts += 3;   // 26/12 : la bombe explose chez l'adversaire = +3 points
     x.explo = { qui: j.name, ex: bombe.ex(x.syl, x.utilises), jusqua: Date.now() + BM_BOUM };
   }
+  // 26/12 (Juvenal : « un joueur qui gagne ne peut pas être à égalité ») : à égalité en tête après la dernière manche, on ajoute une
+  // manche décisive (3 au plus) ; s'ils restent à égalité, le premier arrivé à ce score l'emporte (voir termine)
+  function decisive(x) {
+    const a = x.joueurs.filter(j => !j.parti), m = Math.max(0, ...a.map(j => j.pts)); if (!m || a.filter(j => j.pts === m).length < 2 || (x.deci || 0) >= 3) return false;
+    x.deci = (x.deci || 0) + 1; const it = contenu(x.jeu, x.niv, hasard(x.seed + x.deci * 7919)).find(y => !x.items.some(z => z.pub.montre === y.pub.montre && z.rep === y.rep)); if (!it) return false; x.items.push(it); return true;
+  }
+  const marque = j => { j.pts++; j.tp = Date.now(); };
   function revele(x, gagnant) {
-    const it = x.items[x.i]; if (gagnant) { x.gagnes[x.i] = gagnant; x.joueurs.find(j => j.name === gagnant).pts++; }
+    const it = x.items[x.i]; if (gagnant) { x.gagnes[x.i] = gagnant; marque(x.joueurs.find(j => j.name === gagnant)); }
     x.revele = { i: x.i, gagnant, rep: x.jeu === "vf" ? { juste: it.rep, bon: it.bon } : { mot: it.rep, s: it.s }, jusqua: Date.now() + REVELE };
   }
   async function termine(x, pourquoi) {
     if (x.etat === "fin") return; x.etat = "fin"; x.fin = Date.now(); x.pourquoi = pourquoi || "";
     for (const j of x.joueurs) if (j.parti) j.pts = 0;   // 12/12 (audit) : règle de Juvenal — qui quitte ou perd la connexion repart avec 0 point (ni victoire ni points au classement)
-    const max = Math.max(...x.joueurs.map(j => j.pts)), gagnants = x.joueurs.filter(j => j.pts === max && max > 0);
-    x.gagnant = gagnants.length === 1 ? gagnants[0].name : null;
+    const tete = x.joueurs.filter(j => !j.parti && j.pts > 0).sort((a, b) => b.pts - a.pts || (a.tp || 0) - (b.tp || 0));   // à égalité : le premier arrivé à ce score
+    x.gagnant = tete.length ? tete[0].name : null;
     if (x.mode === "bombe") { const debout = x.joueurs.filter(j => !j.parti && x.vies[j.name] > 0); x.gagnant = debout.length === 1 ? debout[0].name : null; }   // le dernier debout gagne (points = mots trouvés)
     if (pourquoi === "seul") { const reste = x.joueurs.filter(j => !j.parti); if (reste.length === 1) x.gagnant = reste[0].name; }
+    // le vainqueur finit toujours devant : s'il est rejoint (ou dépassé en Bombe à mots), il passe un point au-dessus
+    { const g = x.joueurs.find(j => j.name === x.gagnant), autre = Math.max(0, ...x.joueurs.filter(j => j !== g).map(j => j.pts)); if (g && g.pts > 0 && g.pts <= autre) { x.departage = x.mode === "bombe" ? "debout" : "vitesse"; g.pts = autre + 1; } }
     statAdd(CLE_JEU[x.jeu] + ":finie-multi");
     const cle = CLE_JEU[x.jeu], day = DAYKEY();
     // 19/12 (Juvenal : « recadre le règlement de points » pour les parties à plusieurs) : points au classement SELON LA PLACE, même barème
-    // pour tous les jeux — 1er 20, 2e 10, 3e 6, 4e et suivants 3 — × niveau (Facile ×1, Normal ×1,5, Difficile ×2). Ex æquo = même place.
+    // pour tous les jeux — 1er 20, 2e 10, 3e 6, 4e et suivants 3 — × niveau (Facile ×1, Normal ×1,5, Difficile ×2). 26/12 : plus d'ex æquo (sauf à 0 point).
     // Il faut avoir marqué au moins 1 point dans la partie ; qui quitte ou perd la connexion : 0. Toujours 80 pts au plus par jour et par jeu.
     const BAREME = [20, 10, 6, 3], MULT = { facile: 1, normal: 1.5, difficile: 2 }[x.niv] || 1;
     const val = j => x.mode === "bombe" ? [x.gagnant === j.name ? 1 : 0, x.vies[j.name] || 0, j.pts] : [j.pts];
-    const plus = (a, b) => { const va = val(a), vb = val(b); for (let i = 0; i < va.length; i++) if (va[i] !== vb[i]) return vb[i] - va[i]; return 0; };
+    const plus = (a, b) => { const va = val(a), vb = val(b); for (let i = 0; i < va.length; i++) if (va[i] !== vb[i]) return vb[i] - va[i]; return a.pts > 0 ? (a.tp || 0) - (b.tp || 0) : 0; };
     const restants = x.joueurs.filter(j => !j.parti).sort(plus); x.rangs = {}; x.ajouts = {};
     restants.forEach((j, k) => { x.rangs[j.name] = k && plus(restants[k - 1], j) === 0 ? x.rangs[restants[k - 1].name] : k + 1; });
     for (const j of x.joueurs) {
@@ -249,7 +259,7 @@ module.exports = function (D) {
     const v = { code: x.code, jeu: x.jeu, nom: JEUX[x.jeu], niv: x.niv, etat: x.etat, mode: x.mode, joueurs: x.joueurs.map(j => ({ name: j.name, pts: j.pts, parti: j.parti, absent: !j.parti && x.etat !== "fin" && !!j.vu && now - j.vu > 9e3 && !estConnecte(x.code, j.name), skin: (PRES.get(j.name) || {}).skin || "" })), now };   // 14/12 : absent = connexion perdue, on l'attend encore
     if (x.etat === "jeu") v.depart = Math.max(0, x.debut - now);
     if (x.mode === "seq") {
-      v.n = x.items.length; v.i = x.i;
+      v.n = x.items.length; v.i = x.i; v.deci = x.deci || 0;
       if (x.etat === "jeu" && now >= x.debut && x.i < x.items.length) { v.item = x.items[x.i].pub; v.depuis = now - x.tItem; v.duree = DUREE[x.jeu]; v.rate = !!(x.rates[x.i] && x.rates[x.i].includes(moi)); }
       if (x.revele) v.revele = { i: x.revele.i, gagnant: x.revele.gagnant, rep: x.revele.rep, reste: Math.max(0, x.revele.jusqua - now) };
       v.histo = x.items.slice(0, Math.min(x.i + (x.revele ? 1 : 0), x.items.length)).map((it, k) => ({ i: k, gagnant: x.gagnes[k] || null, mot: x.jeu === "vf" ? it.pub.montre : it.rep }));
@@ -262,7 +272,7 @@ module.exports = function (D) {
       if (x.syl && !x.explo) { v.tour = x.joueurs[x.tour].name; v.reste = Math.max(0, Math.min(BM_TOUR, x.tTour + BM_TOUR - now)); }
       if (x.explo) v.explo = { qui: x.explo.qui, ex: x.explo.qui === moi ? x.explo.ex : "", reste: Math.max(0, x.explo.jusqua - now) };
     }
-    if (x.etat === "fin") { v.gagnant = x.gagnant; v.pourquoi = x.pourquoi; v.gains = Object.fromEntries(x.joueurs.map(j => [j.name, j.gain || 0])); v.rangs = x.rangs || {}; v.ajouts = x.ajouts || {}; }
+    if (x.etat === "fin") { v.gagnant = x.gagnant; v.pourquoi = x.pourquoi; v.departage = x.departage || ""; v.gains = Object.fromEntries(x.joueurs.map(j => [j.name, j.gain || 0])); v.rangs = x.rangs || {}; v.ajouts = x.ajouts || {}; }
     return v;
   }
 
@@ -296,7 +306,7 @@ module.exports = function (D) {
         if (op === "tape") { x.tape = { n: moi.name, t: strip(b.rep).slice(0, 20) }; pousse(x); return out(200, { ok: true }); }
         const r = bombe.mot(b.rep, x.syl, x.utilises);   // refuse aussi les verbes conjugués et un 2e mot de la même famille
         if (!r.ok) return out(200, { faux: true, raison: r.raison, ...vuePartie(x, moi.name) });
-        x.utilises.push(r.m); x.joues.push({ m: r.m, q: moi.name }); j.pts++; x.tape = null; x.tour = bmSuivant(x); x.tTour = Date.now();
+        x.utilises.push(r.m); x.joues.push({ m: r.m, q: moi.name }); marque(j); x.tape = null; x.tour = bmSuivant(x); x.tTour = Date.now();
         x.alpha = x.alpha || {}; let a = x.alpha[moi.name] || ""; for (const l of r.m) if (BM_ALPHA.includes(l) && !a.includes(l)) a += l;
         if (a.length >= BM_ALPHA.length) { a = ""; if (x.vies[moi.name] < BM_VIES) x.vies[moi.name]++; else j.pts += 2; x.nBonus = (x.nBonus || 0) + 1; x.bonusQ = moi.name; }
         x.alpha[moi.name] = a;
@@ -308,7 +318,7 @@ module.exports = function (D) {
         const c = Array.isArray(b.c) ? b.c.map(Number) : [], eq = (p, q) => p[0] === q[0] && p[1] === q[1];
         const a = [c[0], c[1]], z = [c[2], c[3]];
         if (!((eq(a, m.a) && eq(z, m.b)) || (eq(a, m.b) && eq(z, m.a)))) return out(200, { faux: true, ...vuePartie(x, moi.name) });
-        x.gagnes[i] = { name: moi.name }; j.pts++;
+        x.gagnes[i] = { name: moi.name }; marque(j);
         if (x.mots.every((_, k) => x.gagnes[k])) await termine(x);
         pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
       }
@@ -317,7 +327,7 @@ module.exports = function (D) {
         if (x.gagnes[m.id] || m.cases.every(k => x.rempli[k])) return out(200, { tard: true, ...vuePartie(x, moi.name) });
         const rep = strip(b.rep); if (rep.length !== m.cases.length || !m.cases.every((k, n) => x.rempli[k] || F.juste(k, rep[n]))) return out(200, { faux: true, ...vuePartie(x, moi.name) });
         m.cases.forEach((k, n) => { if (!x.rempli[k]) x.rempli[k] = F.sol[k] || rep[n]; });
-        x.gagnes[m.id] = { name: moi.name }; j.pts++;
+        x.gagnes[m.id] = { name: moi.name }; marque(j);
         for (const w of F.mots) if (!x.gagnes[w.id] && w.cases.every(k => x.rempli[k])) x.gagnes[w.id] = { name: null };   // mot complété par les croisements : personne ne le gagne
         if (F.toutes.every(k => x.rempli[k])) await termine(x);
         pousse(x); return out(200, { gagne: true, ...vuePartie(x, moi.name) });
@@ -335,7 +345,8 @@ module.exports = function (D) {
   // 15/12 (Juvenal) : chaque partie est recopiée dans Upstash (au plus toutes les 1,5 s) ; après un redémarrage, elle est relue au premier appel
   const ASAUVER = new Set(); let tSauve = null;
   function sauve(x) { if (!REDIS || !redis) return; ASAUVER.add(x.code); if (tSauve) return;
-    tSauve = setTimeout(async () => {   // 15/12 : une écriture toutes les 4 s au plus, et seulement quand la partie a changé (quota gratuit d'Upstash) tSauve = null; const l = [...ASAUVER]; ASAUVER.clear();
+    tSauve = setTimeout(async () => {   // 15/12 : une écriture toutes les 4 s au plus, et seulement quand la partie a changé (quota gratuit d'Upstash)
+      tSauve = null; const l = [...ASAUVER]; ASAUVER.clear();
       for (const c of l) { const y = PARTIES.get(c); if (!y) continue; try { const { cle: _c, ...o } = y; await redis(["SET", "ptx:" + c, JSON.stringify(o), "EX", "7200"]); } catch (e) {} } }, 4000); }
   async function retrouve(code) {
     code = String(code || "").toUpperCase(); let x = PARTIES.get(code); if (x || !REDIS || !redis || !/^[A-Z]{6}$/.test(code)) return x;
