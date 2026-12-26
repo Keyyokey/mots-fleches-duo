@@ -2145,6 +2145,8 @@ function adminStatsHtml(days, key, moi) {
   const pc = (a, b) => b ? ` <span class="mut">(${Math.round(100 * a / b)} %)</span>` : "";
   // 22/12 : Cascade, niveau par niveau — où les joueurs réussissent, ratent ou abandonnent (14 jours)
   const cz = {}; rows.forEach(r => Object.keys(r.c).forEach(x => { const m = x.match(/^cas:(\d+):(joue|reussi|rate)$/); if (m) (cz[m[1]] = cz[m[1]] || { joue: 0, reussi: 0, rate: 0 })[m[2]] += +r.c[x] || 0; }));
+  const ins = {}; rows.forEach(r => Object.keys(r.c).forEach(x => { const m = x.match(/^inst:(\w+):(\w+)$/); if (m) ins[m[2] + m[1]] = (ins[m[2] + m[1]] || 0) + (+r.c[x] || 0); }));
+  const instRows = [["android", "Android"], ["iphone", "iPhone"], ["ordi", "Ordinateur"]].map(([o, n]) => `<tr><td>${n}</td>${["vue", "interne", "clic", "ok", "lance"].map(e => `<td>${ins[o + e] || 0}</td>`).join("")}</tr>`).join("");
   const casRows = Object.keys(cz).filter(n => +n).sort((a, b) => a - b).map(n => { const o = cz[n], q = Math.max(0, o.joue - o.reussi - o.rate); return `<tr><td>Niveau ${n}</td><td>${o.joue}</td><td>${o.reussi}${pc(o.reussi, o.joue)}</td><td>${o.rate}</td><td>${q}${pc(q, o.joue)}</td></tr>`; }).join("") || `<tr><td colspan="5" class="mut">Pas encore de partie</td></tr>`;
   const errs = (rows.length && Array.isArray(days[0].erreurs) ? days[0].erreurs : []).slice(-30).reverse().map(e => `<li><b>${escH(e.t || "")}</b> · ${escH(e.p || "")} · ${escH(e.ua || "")}<br><span>${escH(e.m || "")}</span></li>`).join("") || `<li class="mut">Aucune erreur aujourd'hui</li>`;
   const hist = rows.map(r => `<tr><td>${fmtDay(r.jour)}</td><td>${r.humains || "—"}</td><td>${r.visites}</td><td>${r.lancees}</td><td>${r.finies}</td><td>${r.mjOk}</td><td>${r.erreurs}</td></tr>`).join("");
@@ -2189,6 +2191,7 @@ table.tc{font-size:.9rem}table.tc th,table.tc td{padding:7px 4px}table.tc td:fir
 <h2>Liens courts utilisés (14 jours)</h2><div class="box"><table><tr><th>Lien</th><th>Aujourd'hui</th><th>14 jours</th></tr>${refs}</table></div>
 <h2>Parties par jeu aujourd'hui</h2><p class="mut" style="margin:-4px 0 10px">« Page ouverte » : la page du jeu affichée par un lien direct (ex. Mot du jour depuis Facebook). Pour le Mot du jour, « Solo » = joueurs qui ont tapé au moins une lettre (avec ou sans pseudo). Le total « parties lancées » additionne les 3 colonnes.</p><div class="box"><table><tr><th>Jeu</th><th>Page ouverte</th><th>Solo</th><th>À plusieurs</th><th>Finies</th></tr>${games}</table></div>
 <h2>Cascade, niveau par niveau (14 jours)</h2><div class="box"><table><tr><th>Niveau</th><th>Joué</th><th>Réussi</th><th>Raté</th><th>Quitté</th></tr>${casRows}</table></div>
+<h2>Installer le jeu sur le téléphone (14 jours)</h2><p class="mut" style="margin:-4px 0 10px">Page motipop.fr/app. « Dans une appli » : ouverte depuis TikTok, Instagram… où l'installation est impossible. « 1re ouverture » : Motipop lancé depuis l'écran d'accueil, le chiffre le plus sûr.</p><div class="box"><table><tr><th>Téléphone</th><th>Page vue</th><th>Dans une appli</th><th>Bouton touché</th><th>Installé (Android)</th><th>1re ouverture</th></tr>${instRows}</table></div>
 <h2>Erreurs du jour</h2><div class="box"><ul>${errs}</ul></div>
 <h2>Jour par jour</h2><div class="box"><table><tr><th>Jour</th><th>Vrais visiteurs</th><th>Visites brutes</th><th>Lancées</th><th>Finies</th><th>Mot trouvé</th><th>Erreurs</th></tr>${hist}</table></div>
 <p class="mut">Chiffres anonymes. Données brutes : <a href="?key=${k}&amp;format=json">format JSON</a>.</p></main></body></html>`;
@@ -2331,6 +2334,14 @@ function handleHttp(req, res) {
     req.on("end", () => { try { const o = JSON.parse(body || "{}"), s = String(o.s || ""), ip = clientIp(req), d = parisDay();
       if (VU_IP.day !== d) { VU_IP.clear(); VU_IP.day = d; } const n = (VU_IP.get(ip) || 0) + 1; VU_IP.set(ip, n);
       if (n <= 6 && VU_IP.size < 50000 && /^[a-z]{3,12}$/.test(s) && cookieOf(req, "mp_moi") !== "1") { statAdd("h:tous"); statAdd("h:" + s); if (o.n) statAdd("hn:tous"); } } catch {} res.writeHead(204); res.end(); });
+    return;
+  }
+  // 26/12 (Juvenal : « une méthode pour que les gens installent le jeu sur le téléphone ») : page /app et mesure des installations
+  // vue / interne (ouverte dans l'appli TikTok…) / clic / ok (installée, Android) ; lance = 1re ouverture depuis l'écran d'accueil (tous téléphones)
+  if ((req.method === "GET" || req.method === "HEAD") && /^\/(app|installer)\/?$/.test(url.pathname)) return sendPage(req, res, path.join(__dirname, "public", "app.html"));
+  if (url.pathname === "/api/installe" && req.method === "POST") {
+    let body = ""; req.on("data", d => { body += d; if (body.length > 200) req.destroy(); });
+    req.on("end", () => { try { const o = JSON.parse(body || "{}"), k = "inst:" + clientIp(req); if (/^(vue|interne|clic|ok|lance)$/.test(o.e) && /^(iphone|android|ordi)$/.test(o.o) && !locked(k)) { fail(k, 20, 3600e3); if (cookieOf(req, "mp_moi") !== "1") statAdd("inst:" + o.e + ":" + o.o); } } catch {} res.writeHead(204); res.end(); });
     return;
   }
   if (url.pathname === "/api/suivi" && req.method === "POST") {   // parcours des visiteurs venus d'un lien : arrive, joue, fini, revient

@@ -48,6 +48,8 @@
   // 24/12 : &code=… → le code d'accès du salon (6 signes) à côté de son nom : il faut les deux pour entrer
   const CODE = (Q.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   if (SALON) { const s = $("sous"), gras = t => { const b = document.createElement("b"); b.textContent = t; return b; }; s.replaceChildren(...(CODE ? ["Salon ", gras(SALON), " · Code ", gras(CODE)] : ["Rejoins mon salon : ", gras(SALON)])); if (CODE) $("bandeau").classList.add("code"); }
+  // 26/12 : sur le live vertical, le titre du bandeau alterne avec l'adresse pour installer le jeu (&app=0 : jamais)
+  if (VERT && Q.get("app") !== "0") { const t = document.querySelector("#bandeau strong"), A = t.innerHTML, B = "Installe le jeu : <em>motipop.fr/app</em>"; let k = 0; setInterval(() => { k++; t.style.opacity = 0; setTimeout(() => { t.innerHTML = k % 2 ? B : A; t.style.opacity = 1; }, 250); }, 15000); }
   if (!CHAT && !MINI) return;   // chat non affiché : on ne le lit pas non plus (ni sons, ni messages de bienvenue)
 
   const lit = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };

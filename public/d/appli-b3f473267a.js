@@ -939,14 +939,18 @@
   // 30/11 : bannière « Installer l'appli » (téléphones seulement, pas dans l'appli déjà installée, revient au plus une fois par semaine)
   (() => {
     const deja = matchMedia("(display-mode: standalone)").matches || navigator.standalone, tel = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    // 26/12 : 1re ouverture depuis l'écran d'accueil comptée une fois ; ligne « Installer Motipop » toujours visible dans le Profil
+    if (deja) { if (LS.get("mp-inst-lance") !== "1") { LS.set("mp-inst-lance", "1"); try { navigator.sendBeacon("/api/installe", JSON.stringify({ e: "lance", o: /iPhone|iPad/i.test(navigator.userAgent) ? "iphone" : tel ? "android" : "ordi" })); } catch (e) {} } }
+    else $("#instLien").hidden = false;
+    const interne = /musical_ly|Bytedance|TikTok|trill_|Instagram|FBAN|FBAV|FB_IAB|Snapchat|; wv\)/i.test(navigator.userAgent);   // navigateur d'une appli : impossible d'installer d'ici, /app explique
     const vu = +(LS.get("mp-inst-vu") || 0); if (deja || !tel || Date.now() - vu < 7 * 864e5) return;
     let evt = null; const ios = /iPhone|iPad/i.test(navigator.userAgent);
     const montreB = () => { if (VUE === "accueil") $("#installe").hidden = false; };
     const cache = () => { $("#installe").hidden = true; LS.set("mp-inst-vu", String(Date.now())); };
     addEventListener("beforeinstallprompt", e => { e.preventDefault(); evt = e; setTimeout(montreB, 2500); });
-    addEventListener("appinstalled", cache);
-    if (ios) { $("#instS").textContent = "Touche Partager puis « Sur l'écran d'accueil »"; $("#instGo").hidden = true; setTimeout(montreB, 2500); }
-    $("#instGo").onclick = async () => { if (!evt) return cache(); evt.prompt(); try { await evt.userChoice; } catch (e) {} evt = null; cache(); };
+    addEventListener("appinstalled", () => { cache(); try { navigator.sendBeacon("/api/installe", JSON.stringify({ e: "ok", o: "android" })); } catch (e) {} });
+    if (ios || interne) { $("#instGo").textContent = "Comment faire"; setTimeout(montreB, 2500); }
+    $("#instGo").onclick = async () => { if (!evt) { cache(); location.href = "/app"; return; } evt.prompt(); try { await evt.userChoice; } catch (e) {} evt = null; cache(); };
     $("#instX").onclick = cache;
   })();
   // 30/11 : classement du jour dans la page du Mot du jour (bouton qui saute au-dessus de la grille)

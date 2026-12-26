@@ -144,6 +144,8 @@ _h = _h.replace("<title>Bille Pop</title>", "<title>Bille Pop, le défi du jour 
 _h = _h.replace('<script type="module" src="jeu.js"></script>', "".join('<link rel="modulepreload" href="' + u + '">' for u in _bpu.values()) + "<script>window.BILLE_FICHIERS=" + _json2.dumps({"niveaux": emit("bille-niveaux", "json", _bp("niveaux.json")), "img": _bpi}, separators=(",", ":")) + '</script><script type="module" src="' + _bpu["jeu.js"] + '"></script>')
 assert 'src="jeu.js"' not in _h and "img/bonjour" not in _h, "Bille Pop : page incomplète"
 open(os.path.join(PUB, "bille-pop.html"), "w", encoding="utf8").write(_h); print("Bille Pop :", _bpu["jeu.js"])
+# 26/12 : page « installer sur le téléphone » (/app)
+_ap2 = os.path.join(os.path.dirname(_AP), "app"); open(os.path.join(PUB, "app.html"), "w", encoding="utf8").write(open(os.path.join(_ap2, "app.html"), encoding="utf8").read().replace("<!--QR-->", open(os.path.join(_ap2, "qr.svg"), encoding="utf8").read()).replace("<!--POLICES-->", "<style>@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:200 1000;src:url(" + _unun + ") format('woff2')}</style>")); print("page /app écrite")
 # 06/12 : pages d'arrivée pour Google (public/l/)
 import importlib.util as _ilu
 _sp = _ilu.spec_from_file_location("pages_google", os.path.join(D, "pages_google.py")); _pg = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_pg)
