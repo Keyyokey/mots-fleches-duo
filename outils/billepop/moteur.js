@@ -10,7 +10,11 @@ export const PIECES = {
   petite: { nom: "Petite rampe", h: 1, forme: "pente" },
   virage: { nom: "Virage", h: 2, forme: "virage" },
   pont:   { nom: "Pont", h: 2, forme: "pont" },      // on roule dessus dans son sens, on passe dessous en travers, et il tient au-dessus du vide
+  tremplin: { nom: "Tremplin", h: 1, forme: "saut" },   // la bille saute par-dessus la case suivante et retombe à la même hauteur
+  porte:  { nom: "Porte magique", h: 2, forme: "porte" },   // toujours fixe, toujours par deux : on entre dans l'une, on ressort de l'autre dans le même sens
 };
+// l'autre porte du niveau, vue depuis la case x, z
+export function autrePorte(niv, x, z) { return (niv.fixes || []).find(f => f[f.length - 1] === "porte" && !(f[0] === x && f[1] === z)); }
 export const cle = (x, z) => x + "," + z;
 export const haut = pile => (pile || []).reduce((s, p) => s + PIECES[p.t].h, 0);
 export const sommet = pile => pile && pile.length ? pile[pile.length - 1] : null;
@@ -35,6 +39,7 @@ export function traverse(pile, d, h, trou) {
   if (s && PIECES[s.t].forme === "pont") return (s.r + d) % 2 ? { raison: "choc" } : { d, h, forme: "droit" };
   if (!s || PIECES[s.t].forme === "plat") return { d, h, forme: "droit" };
   if (PIECES[s.t].forme === "pente") return s.r === d ? { d, h: h - PIECES[s.t].h, forme: "pente" } : { raison: "choc" };
+  if (PIECES[s.t].forme === "saut" || PIECES[s.t].forme === "porte") return { d, h, forme: PIECES[s.t].forme };
   if (s.r === d) return { d: (d + 1) % 4, h, forme: "virage" };
   if ((s.r + 3) % 4 === d) return { d: (d + 3) % 4, h, forme: "virage" };
   return { raison: "choc" };
@@ -47,6 +52,10 @@ export function simule(niv, P) {
     if (niv.trou[0] === x && niv.trou[1] === z) { if (h > 0) return fini(false, "chute", { bas: 0 }); return fini(true, "trou"); }
     const r = traverse(P[cle(x, z)], d, h, vide(niv, x, z)); if (r.raison) return fini(false, r.raison, r);
     v = r.forme === "pente" ? Math.min(4.4, v + (h - r.h) * .55) : Math.max(2.1, v * (r.forme === "virage" ? .9 : .95));
+    if (r.forme === "saut") {   // la case survolée : hors du plateau ou trop haute, le saut est raté
+      const mx = x + DIR[d][0], mz = z + DIR[d][1], dur = haut(P[cle(mx, mz)]) > h + 2, dehors = !dedans(mx, mz);
+      pas.push({ x, z, d, ds: d, h, hs: h, forme: dur || dehors ? "droit" : "saut", t: dur || dehors ? 1 / v : .4 / v + .62 }); x = mx; z = mz; if (dehors) return fini(false, x < 0 || z < 0 ? "mur" : "bord"); if (dur) return fini(false, "choc"); x += DIR[d][0]; z += DIR[d][1]; continue; }
+    if (r.forme === "porte") { const o = autrePorte(niv, x, z); if (!o) return fini(false, "choc"); const h2 = haut(P[cle(o[0], o[1])]); pas.push({ x, z, d, ds: d, h, hs: h2, forme: "porte", vers: [o[0], o[1]], t: .9 / v + .55 }); h = h2; x = o[0] + DIR[d][0]; z = o[1] + DIR[d][1]; continue; }
     pas.push({ x, z, d, ds: r.d, h, hs: r.h, forme: r.forme, t: (r.forme === "virage" ? .785 : 1) / v });
     d = r.d; h = r.h; x += DIR[d][0]; z += DIR[d][1];
   }
@@ -61,10 +70,13 @@ export function resous(niv, P0, reste, max = 1, budget = 400000) {
     if (sols.length >= max || ++tours > budget || prof > 40 || !dedans(x, z)) return;
     if (niv.trou[0] === x && niv.trou[1] === z) { if (!h && A.length === lim) sols.push({ piles: P, ajouts: A }); return; }
     const c = cle(x, z), pile = P[c], T = haut(pile), trou = vide(niv, x, z);
-    const passe = (P, R, A) => { const r = traverse(P[c], d, h, trou); if (r.raison) return; const V = new Set(vus); const e = c + "/" + d; if (V.has(e)) return; V.add(e); V.add(c); va(x + DIR[r.d][0], z + DIR[r.d][1], r.d, r.h, P, R, A, V, prof + 1, lim); };
+    const passe = (P, R, A) => { const r = traverse(P[c], d, h, trou); if (r.raison) return; const V = new Set(vus); const e = c + "/" + d; if (V.has(e)) return; V.add(e); V.add(c);
+      if (r.forme === "saut") { const mx = x + DIR[d][0], mz = z + DIR[d][1]; if (!dedans(mx, mz) || haut(P[cle(mx, mz)]) > h + 2) return; V.add(cle(mx, mz)); return va(mx + DIR[d][0], mz + DIR[d][1], d, h, P, R, A, V, prof + 1, lim); }
+      if (r.forme === "porte") { const o = autrePorte(niv, x, z); if (!o) return; V.add(cle(o[0], o[1])); return va(o[0] + DIR[d][0], o[1] + DIR[d][1], d, haut(P[cle(o[0], o[1])]), P, R, A, V, prof + 1, lim); }
+      va(x + DIR[r.d][0], z + DIR[r.d][1], r.d, r.h, P, R, A, V, prof + 1, lim); };
     if (T === h || (T - 2 === h && sommet(pile)?.t === "pont")) passe(P, R, A);
     if (T >= h || vus.has(c) || !posable(niv, P, x, z, "pont")) return;
-    for (const [t, r] of [["rampe", d], ["petite", d], ["virage", d], ["virage", (d + 1) % 4], ["pont", d % 2], [null, 0]]) {
+    for (const [t, r] of [["rampe", d], ["petite", d], ["virage", d], ["virage", (d + 1) % 4], ["pont", d % 2], ["tremplin", 0], [null, 0]]) {
       if (trou && !pile && t !== "pont") continue;
       if (t && !(R[t] > 0)) continue; const creux = h - T - (t ? PIECES[t].h : 0); if (creux < 0 || (!t && !creux) || (trou && !pile && creux)) continue;
       for (let nc = Math.min(creux >> 1, R.cube || 0); nc >= 0; nc--) {

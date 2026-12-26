@@ -1,0 +1,247 @@
+// ===== Bille Pop : dessin 3D (Three.js). Ne connaît aucune règle : il montre ce que le moteur a calculé. =====
+import * as THREE from "/d/bille-three-abfebef5ca.js";
+const { RoundedBoxGeometry, RoomEnvironment } = THREE;
+import { Pop3D } from "/d/bille-pop3d-aa4ab50017.js";
+import { N, DIR, PIECES, haut, cle, dedans, vide } from "/d/bille-moteur-0329b11878.js";
+
+export const H = .44, R = .25;                       // hauteur d'un demi-cube, rayon de la bille
+const COUL = { cube: "#ff8fbb", demi: "#ffd23f", rampe: "#2ec4b6", petite: "#7fe0c8", virage: "#4a86f0", pont: "#ff9a52", tremplin: "#a66bf2", porte: "#fff3df", fixe: "#d99a52" };
+const calme = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const mat = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .42, clearcoat: .55, clearcoatRoughness: .3, envMapIntensity: .55, ...o });
+const M = Object.fromEntries(Object.entries(COUL).map(([k, c]) => [k, mat(c)]));
+M.creme = mat("#fff3df", { clearcoat: .2 }); M.piste = mat("#fffaf0", { clearcoat: .1, roughness: .6 });
+
+// veines de bois dessinées une fois
+function bois(base, veine) { const c = document.createElement("canvas"); c.width = 256; c.height = 64; const x = c.getContext("2d"); x.fillStyle = base; x.fillRect(0, 0, 256, 64); x.strokeStyle = veine; let g = 5; const al = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 15; i++) { const y = al() * 64; x.globalAlpha = .1 + al() * .22; x.lineWidth = .6 + al() * 1.8; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(80, y + al() * 9 - 4.5, 170, y + al() * 9 - 4.5, 256, y); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+const grain = bois("#eab676", "#9a5a22"), grainB = bois("#d9984f", "#7a4216");
+M.fixe = mat("#ffffff", { map: grainB, clearcoat: .3 }); M.cadre = mat("#ffffff", { map: grain, clearcoat: .35 });
+
+const flou = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), d = x.createRadialGradient(32, 32, 12, 32, 32, 32); d.addColorStop(0, "rgba(60,20,40,.62)"); d.addColorStop(1, "rgba(60,20,40,0)"); x.fillStyle = d; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+function spirale() { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.fillStyle = "#3a1470"; x.fillRect(0, 0, 128, 128); x.lineCap = "round"; [["#ff8fbb", 0], ["#7cf5ea", 2.09], ["#ffd23f", 4.19]].forEach(([k, d]) => { x.strokeStyle = k; x.lineWidth = 9; x.beginPath(); for (let i = 0; i <= 40; i++) { const r = 4 + i * 1.45, a = d + i * .085; i ? x.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r) : x.moveTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } x.stroke(); }); x.fillStyle = "#fff"; x.beginPath(); x.arc(64, 64, 7, 0, 7); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const G = {}, geo = (k, f) => G[k] || (G[k] = f());
+const boite = (w, h, d, r = .08) => geo("b" + [w, h, d, r], () => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, h / 2.05)));
+function profil(pts, larg, biseau) { const s = new THREE.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: larg - 2 * biseau, bevelEnabled: true, bevelSize: biseau, bevelThickness: biseau, bevelSegments: 3, curveSegments: 4 }); g.translate(0, 0, -larg / 2 + biseau); return g; }
+function secteur(r1, r2, h, biseau) { const s = new THREE.Shape(); s.absarc(0, 0, r2, 0, Math.PI / 2, false); s.absarc(0, 0, r1, Math.PI / 2, 0, true); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: biseau > 0, bevelSize: biseau, bevelThickness: biseau, bevelSegments: 2, curveSegments: 14 }); g.rotateX(Math.PI / 2); return g; }
+
+// une pièce, posée sur y = 0, tournée vers la direction 0 (+x)
+export function piece(t, fixe) {
+  const g = new THREE.Group(), h = PIECES[t].h * H, m = fixe ? M.fixe : M[t], add = (ge, ma, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(ge, ma); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  if (PIECES[t].forme === "plat") { add(boite(.95, h - .012, .95, .1), m, 0, h / 2, 0); if (!fixe) add(geo("pt", () => new THREE.CylinderGeometry(.25, .25, .012, 28)), M.creme, 0, h, 0).castShadow = false; else for (const [x, z] of [[-.33, -.33], [.33, .33], [-.33, .33], [.33, -.33]]) add(geo("clou", () => new THREE.CylinderGeometry(.045, .045, .014, 12)), M.fixe2 || (M.fixe2 = mat("#8a5220")), x, h, z).castShadow = false; }
+  else if (PIECES[t].forme === "pente") {
+    const b = .035, a = .475 - b; add(geo("pe" + h, () => profil([[-a, b], [a, b], [a, b + .012], [-a, h - b]], .95, b)), m);
+    // deux rebords de toboggan et des flèches qui montrent la descente
+    for (const z of [-.415, .415]) add(geo("re" + h, () => profil([[-a, h * .4], [a, .03], [a, .15], [-a, h + .1]], .12, .03)), m, 0, 0, z);
+    const p = Math.atan2(h, .95); for (const x of [-.24, .04, .3]) { const f = add(geo("ch", () => { const s = new THREE.Shape(); [[-.09, -.2], [.0, -.2], [.12, 0], [.0, .2], [-.09, .2], [.03, 0]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); const q = new THREE.ShapeGeometry(s); q.rotateX(-Math.PI / 2); return q; }), M.fl || (M.fl = new THREE.MeshBasicMaterial({ color: "#fffaf0", transparent: true, opacity: .92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), x, h * (1 - (x + .475) / .95) + .05, 0); f.rotation.z = -p; f.castShadow = false; }
+  } else if (PIECES[t].forme === "saut") {
+    // tremplin : un petit socle, un ressort et une toile ronde qui s'enfonce
+    add(boite(.95, h * .42, .95, .08), m, 0, h * .21, 0); for (const y of [.5, .62, .74]) { const o = add(geo("res", () => new THREE.TorusGeometry(.26, .035, 8, 26)), M.creme, 0, h * y, 0); o.rotation.x = Math.PI / 2; }
+    const c = add(geo("anneau", () => new THREE.TorusGeometry(.38, .06, 12, 36)), M.demi, 0, h - .055, 0); c.rotation.x = Math.PI / 2; add(geo("toile", () => new THREE.CylinderGeometry(.37, .37, .03, 32)), m, 0, h - .03, 0); add(geo("rond", () => new THREE.CylinderGeometry(.13, .13, .012, 24)), M.creme, 0, h - .012, 0).castShadow = false;
+  } else if (PIECES[t].forme === "porte") {
+    // porte magique : un bloc de bois, un anneau turquoise et une spirale qui tourne
+    add(boite(.95, h - .012, .95, .1), M.fixe, 0, h / 2, 0); const c = add(geo("pAn", () => new THREE.TorusGeometry(.37, .055, 12, 40)), M.rampe, 0, h + .01, 0); c.rotation.x = Math.PI / 2; const o = add(geo("spi", () => { const g = new THREE.CircleGeometry(.36, 40); return g; }), M.spi || (M.spi = new THREE.MeshBasicMaterial({ map: spirale() })), 0, h + .012, 0); o.rotation.x = -Math.PI / 2; o.castShadow = false; g.userData.spi = o;
+  } else if (PIECES[t].forme === "pont") {
+    // pont : on roule dessus le long de x, l'arche est ouverte le long de z
+    add(geo("po", () => { const b = .03, s = new THREE.Shape(), a = .475 - b, y = h - b; s.moveTo(-a, b); s.lineTo(-a, y); s.lineTo(a, y); s.lineTo(a, b); s.lineTo(.33, b); s.absellipse(0, .14, .33, h - .36, 0, Math.PI, false); s.lineTo(-.33, b); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: .95 - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 16 }); g.translate(0, 0, -.475 + b); return g; }), m);
+    for (const z of [-.42, .42]) add(boite(.95, .15, .11, .05), m, 0, h + .06, z); for (const x of [-.3, 0, .3]) add(boite(.2, .014, .66, .006), M.piste, x, h + .004, 0).castShadow = false;
+  } else {
+    // virage : entre par -x, sort par +z ; le centre du quart de tour est au coin (-.5, +.5)
+    add(boite(.95, h - .012, .95, .1), m, 0, h / 2, 0);
+    const q = (ge, ma, y) => { const o = add(ge, ma, -.475, y, .475); o.rotation.y = Math.PI / 2; return o; };
+    q(geo("pi", () => secteur(.3, .7, .006, 0)), M.piste, h + .008).castShadow = false;
+    q(geo("ba", () => secteur(.80, .87, .16, .025)), m, h + .16);
+  }
+  return g;
+}
+export const angle = r => -r * Math.PI / 2;
+
+// les univers : couleurs des murs, du sol, et ce qui les habille
+export const THEMES = {
+  atelier: { murs: ["#a884d6", "#9470ca"], sol: ["#fff1d8", "#f4d9b0"], bois: "#ffffff" },
+  jardin: { murs: ["#58b9a8", "#46a695"], sol: ["#fdf4dc", "#e3eec4"], bois: "#ffffff" },
+  fabrique: { murs: ["#f08bab", "#e27498"], sol: ["#fff0e2", "#f5d5c6"], bois: "#ffffff" },
+  ciel: { murs: ["#7cc4f5", "#64b0ea"], sol: ["#ffffff", "#dcefff"], bois: "#ffffff" },
+  grotte: { murs: ["#5b3fa8", "#4b3292"], sol: ["#efe6ff", "#d6c6f5"], bois: "#ffffff" },
+};
+const BASE = -.52, HAUT = 8 * H;
+export class Scene {
+  constructor(toile) {
+    const r = this.r = new THREE.WebGLRenderer({ canvas: toile, antialias: true, alpha: true, powerPreference: "low-power" });
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.06;
+    const s = this.s = new THREE.Scene(), pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .4;
+    this.cam = new THREE.OrthographicCamera(-5, 5, 5, -5, .1, 70); this.vers = new THREE.Vector3(1, 1.55, 1).normalize(); this.vue = { az: 0, zoom: 1, x: 0, y: 0 }; this.but = { az: 0, zoom: 1, x: 0, y: 0 };
+    s.add(new THREE.HemisphereLight("#fff1dc", "#5a3590", .85));
+    const l = this.sol = new THREE.DirectionalLight("#ffe2b4", 3.1); l.position.set(10, 11, 3); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.radius = 4; l.shadow.bias = -.0006; l.shadow.normalBias = .02; Object.assign(l.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 32 }); l.target.position.set(2.5, 0, 2.5); s.add(l, l.target);
+    this.socle(); this.habits = new THREE.Group(); s.add(this.habits); this.jeu = new THREE.Group(); s.add(this.jeu); this.aides = new THREE.Group(); s.add(this.aides);
+    this.anims = new Set(); this.piles = new Map(); this.tourne = []; this.ray = new THREE.Raycaster(); this.t0 = performance.now(); this.sale = true; this.dern = 0; this.trace = []; this.creePop();
+    const tic = t => { requestAnimationFrame(tic); if (!document.hidden && toile.clientWidth) this.image(t); }; requestAnimationFrame(tic);
+    new ResizeObserver(() => this.taille()).observe(toile);
+  }
+  // le plateau : socle, dalles, deux murs, le même pour tous les univers ; seules les couleurs changent
+  socle() {
+    const g = this.fond = new THREE.Group(), c = (N - 1) / 2, add = (ge, m, x, y, z) => { const o = new THREE.Mesh(ge, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    add(boite(N + .6, .42, N + .6, .17), M.cadre, c, -.31, c); const t = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ color: "#12051f", opacity: .42 })); t.rotation.x = -Math.PI / 2; t.position.set(c, BASE - .01, c); t.receiveShadow = true; g.add(t);
+    this.dalles = new THREE.InstancedMesh(boite(.95, .12, .95, .05), mat("#ffffff", { clearcoat: .15, roughness: .55 }), N * N); this.dalles.receiveShadow = true; g.add(this.dalles);
+    this.mMur = [0, 1].map(() => mat("#ffffff", { roughness: .6, clearcoat: .15 })); 
+    const top = HAUT + .07; add(geo("pot", () => new THREE.CylinderGeometry(.24, .24, top + .3, 24)), M.cadre, -.65, top / 2 - .02, -.65); add(geo("bou", () => new THREE.SphereGeometry(.25, 24, 16)), M.demi, -.65, top + .26, -.65);
+    // ombres douces dans les angles
+    const om = (w, x, y, z, rx, ry, rz) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w[0], w[1]), M.angle || (M.angle = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: .4, map: (() => { const k = document.createElement("canvas"); k.width = 4; k.height = 64; const q = k.getContext("2d"), d = q.createLinearGradient(0, 64, 0, 0); d.addColorStop(0, "rgba(50,15,60,.75)"); d.addColorStop(1, "rgba(50,15,60,0)"); q.fillStyle = d; q.fillRect(0, 0, 4, 64); return new THREE.CanvasTexture(k); })() }))); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); };
+    om([N, .8], c, .4, -.52, 0, 0, 0); om([N, .8], -.52, .4, c, 0, Math.PI / 2, 0); om([N, .7], c, .006, -.15, -Math.PI / 2, 0, Math.PI); om([N, .7], -.15, .007, c, -Math.PI / 2, 0, -Math.PI / 2); this.s.add(g);
+  }
+  // les deux murs en planches, avec la porte où se tient Pop, à la hauteur de départ de la bille
+  murs(D) {
+    const g = this.gMur || (this.gMur = new THREE.Group(), this.s.add(this.gMur), this.gMur); this.vide(g); const b0 = D.h * H, p0 = D.i - .95, p1 = D.i + .95;
+    for (const m of ["x", "z"]) { const pan = (u0, u1, y0, y1, ma, ep = .24, dec = 0) => { const L = u1 - u0, h = y1 - y0, o = new THREE.Mesh(m === "x" ? boite(ep, h - .025, L - .01, .06) : boite(L - .01, h - .025, ep, .06), ma); m === "x" ? o.position.set(-.65 + dec, (y0 + y1) / 2, (u0 + u1) / 2) : o.position.set((u0 + u1) / 2, (y0 + y1) / 2, -.65 + dec); o.castShadow = o.receiveShadow = true; g.add(o); };
+      for (let k = 0; k < 4; k++) { const y0 = k * 2 * H, y1 = y0 + 2 * H, ma = this.mMur[k % 2]; if (m !== D.mur || y1 <= b0 + .02) { pan(-.51, N - .49, y0, y1, ma); continue; } pan(-.51, p0, y0, y1, ma); if (y0 < b0 - .05) pan(p0, N - .49, y0, b0, ma); }
+      // la lisse de bois en haut ; à la place de Pop, le mur s'ouvre et devient son balcon
+      if (m !== D.mur) pan(-.66, N - .34, HAUT - .01, HAUT + .16, M.cadre, .38); else { pan(-.66, p0 + .02, HAUT - .01, HAUT + .16, M.cadre, .38); pan(p1 - .1, N - .34, b0 - .01, b0 + .16, M.cadre, .38); pan(p0 - .06, p0 + .07, b0, HAUT, M.cadre, .32); pan(p0 - .1, p1 + .1, b0 - .19, b0 + .012, M.cadre, 1.5, -.5); } }
+    for (const o of this.habits.children) { const t = o.userData.g; if (t) o.visible = !(t.m === (D.mur === "z" ? 1 : 0) && t.u > D.i - 1.15); }
+  }
+  // ----- ce qui habille chaque univers : une guirlande sur les murs, des objets autour du plateau -----
+  habille(nom) {
+    if (this.nomTheme === nom) return; this.nomTheme = nom; const T = THEMES[nom], g = this.habits; this.vide(g); this.tourne = []; T.murs.forEach((c, i) => this.mMur[i].color.set(c));
+    let tag = null; const K = M.k || (M.k = {}), ma = (c, o) => K[c] || (K[c] = mat(c, o)), add = (ge, m, x, y, z, rx = 0, ry = 0, rz = 0, e = 1, p = g) => { const o = new THREE.Mesh(ge, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.setScalar(e); o.castShadow = p === g ? x > -.7 && z > -.7 : p.position.x > -.7 && p.position.z > -.7; o.receiveShadow = true; if (tag && p === g) o.userData.g = tag; p.add(o); return o; };
+    const cyl = (a, b, h, n = 20) => geo("c" + [a, b, h, n], () => new THREE.CylinderGeometry(a, b, h, n)), sph = r => geo("s" + r, () => new THREE.SphereGeometry(r, 20, 14)), cone = (r, h, n = 20) => geo("n" + [r, h, n], () => new THREE.ConeGeometry(r, h, n));
+    const mur = f => { for (let i = 0; i < 9; i++) { const u = -.25 + i * .72; tag = { u, m: 0 }; f(u, i, 0); tag = { u, m: 1 }; f(u, i, 1); } tag = null; }, PAL = ["#ff8fbb", "#ffd23f", "#2ec4b6", "#4a86f0", "#ff9a52"];
+    if (nom === "atelier") {
+      const fan = geo("fan", () => { const s = new THREE.Shape(); s.moveTo(-.24, 0); s.lineTo(.24, 0); s.lineTo(0, -.46); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: .03, bevelEnabled: false }); });
+      mur((u, i, m) => m ? add(fan, ma(PAL[i % 5]), u, HAUT - .06, -.5) : add(fan, ma(PAL[(i + 2) % 5]), -.5, HAUT - .06, u, 0, Math.PI / 2));
+      const crayon = (x, z, h, c, inc) => { const p = new THREE.Group(); p.position.set(x, BASE, z); p.rotation.set(inc, 0, inc); g.add(p); add(cyl(.27, .27, h, 6), ma(c), 0, h / 2, 0, 0, 0, 0, 1, p); add(cone(.27, .5, 6), ma("#f2cf9b"), 0, h + .25, 0, 0, 0, 0, 1, p); add(cone(.1, .19, 6), ma(c), 0, h + .42, 0, 0, 0, 0, 1, p); };
+      crayon(-2.3, 1.9, 4.9, "#ffd23f", .05); crayon(-2.2, 3.1, 4.0, "#2ec4b6", -.05); crayon(1.9, -2.3, 4.6, "#ff8fbb", .04); crayon(3.1, -2.2, 5.1, "#4a86f0", -.04);
+      const jouet = (l, x, z, y, r, c) => { const f = this.cubeJouet(l, c); add(boite(.95, .95, .95, .12), f, x, BASE + .48 + y, z, 0, r, 0); }; jouet(0, 2.2, 7.35, 0, .3, "#ff8fbb"); jouet(1, 3.45, 7.5, 0, -.2, "#ffd23f"); jouet(2, 2.75, 7.4, .96, .05, "#2ec4b6");
+      const pot = (x, z, c) => { add(cyl(.5, .46, .8, 28), ma("#e9e2f2"), x, BASE + .4, z); add(cyl(.52, .52, .1, 28), ma("#d3c6e4"), x, BASE + .8, z); add(cyl(.44, .44, .05, 28), ma(c), x, BASE + .86, z); add(cyl(.505, .49, .3, 28), ma(c), x, BASE + .38, z); }; pot(7.35, 2.2, "#4a86f0"); pot(7.6, 3.5, "#ffd23f"); add(cyl(.07, .07, 1.5, 12), ma("#e0a45e"), 7.35, BASE + 1.3, 2.2, .3, 0, -.25); add(sph(.16), ma("#4a86f0"), 7.52, BASE + 2.05, 2.42);
+    } else if (nom === "jardin") {
+      mur((u, i, m) => { const x = m ? u : -.5, z = m ? -.5 : u, y = HAUT - .05 - (i % 3) * .1; add(sph(.27), ma(i % 2 ? "#2f9d6b" : "#48b97f"), x, y, z, 0, 0, 0, 1 - (i % 3) * .12); add(sph(.2), ma("#3fae76"), x + (m ? .3 : 0), y - .22, z + (m ? 0 : .3)); if (i % 2 === 0) { add(sph(.1), ma(PAL[i % 5]), x + (m ? .1 : .2), y + .02, z + (m ? .2 : .1)); add(sph(.05), ma("#fff3df"), x + (m ? .1 : .29), y + .03, z + (m ? .29 : .1)); } });
+      const arbre = (x, z, h, c, c2) => { add(cyl(.17, .24, h, 14), ma("#a56a36"), x, BASE + h / 2, z); add(sph(1), ma(c), x, BASE + h + .5, z, 0, 0, 0, .95); add(sph(1), ma(c2), x + .55, BASE + h + .1, z + .3, 0, 0, 0, .62); add(sph(1), ma(c2), x - .5, BASE + h + .2, z - .2, 0, 0, 0, .6); };
+      arbre(-2.4, 2.3, 4.2, "#48b97f", "#2f9d6b"); arbre(2.4, -2.4, 4.4, "#2f9d6b", "#48b97f"); arbre(-2.6, 4.6, 3.0, "#7fd08a", "#48b97f"); arbre(4.7, -2.6, 2.9, "#48b97f", "#7fd08a");
+      const champi = (x, z, e, c) => { add(cyl(.2, .26, .6, 18), ma("#fff3df"), x, BASE + .3 * e, z, 0, 0, 0, e); const k = add(geo("demi-s", () => new THREE.SphereGeometry(.55, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)), ma(c), x, BASE + .52 * e, z, 0, 0, 0, e); for (const [a, b] of [[0, .3], [2, .75], [4, .7], [5.3, .95]]) add(sph(.09), ma("#fff3df"), Math.cos(a) * Math.sin(b) * .55, Math.cos(b) * .55, Math.sin(a) * Math.sin(b) * .55, 0, 0, 0, 1, k); };
+      champi(2.5, 7.4, 1.5, "#ff5a7a"); champi(3.7, 7.7, .95, "#ff8fbb"); champi(7.5, 2.4, 1.35, "#ff9a52"); const fleur = (x, z, c) => { add(cyl(.05, .05, .9, 8), ma("#2f9d6b"), x, BASE + .45, z); for (let i = 0; i < 6; i++) add(sph(.14), ma(c), x + Math.cos(i * 1.047) * .2, BASE + .95, z + Math.sin(i * 1.047) * .2); add(sph(.13), ma("#ffd23f"), x, BASE + 1.0, z); }; fleur(1.4, 7.3, "#4a86f0"); fleur(7.5, 3.6, "#ff8fbb"); fleur(7.3, 1.3, "#ffd9f0");
+    } else if (nom === "ciel") {
+      const nuage = (x, y, z, e, v = 0) => { const q = new THREE.Group(); q.position.set(x, y, z); q.scale.setScalar(e); g.add(q); for (const [a, b, c, r] of [[0, 0, 0, .55], [.55, -.08, .1, .42], [-.55, -.1, 0, .4], [.2, .28, -.05, .4], [-.25, .2, .12, .34]]) add(sph(r), ma("#ffffff", { clearcoat: 0, roughness: .9 }), a, b, c, 0, 0, 0, 1, q); };
+      mur((u, i, m) => { if (i % 2) return; const x = m ? u : -.5, z = m ? -.5 : u, y = HAUT - .02 - (i % 4) * .06; add(sph(.24), ma("#ffffff", { clearcoat: 0, roughness: .9 }), x, y, z); add(sph(.18), ma("#ffffff"), x + (m ? .27 : 0), y - .05, z + (m ? 0 : .27)); add(sph(.17), ma("#ffffff"), x - (m ? .26 : 0), y - .06, z - (m ? 0 : .26)); });
+      nuage(-2.4, 1.6, 2.6, 1.5); nuage(-2.5, 3.3, 4.6, 1.0); nuage(2.8, 1.4, -2.5, 1.4); nuage(4.9, 3.0, -2.5, 1.0); nuage(2.4, .1, 7.5, 1.2); nuage(7.6, .1, 3.4, 1.1); nuage(4.2, -.1, 7.8, .7); nuage(7.7, -.1, 1.6, .65);
+      const ballon = (x, y, z, e, c, c2) => { const q = new THREE.Group(); q.position.set(x, y, z); q.scale.setScalar(e); g.add(q); const b = add(sph(.8), ma(c), 0, 1.2, 0, 0, 0, 0, 1, q); b.scale.set(1, 1.12, 1); for (let i = 0; i < 4; i++) { const o = add(geo("cote", () => new THREE.TorusGeometry(.79, .05, 8, 40)), ma(c2), 0, 1.2, 0, 0, i * Math.PI / 4, 0, 1, q); o.scale.set(1.01, 1.13, 1.01); } add(cyl(.34, .2, .3), ma(c2), 0, .26, 0, 0, 0, 0, 1, q); for (const [a, b2] of [[-.18, -.18], [.18, .18], [-.18, .18], [.18, -.18]]) add(cyl(.02, .02, .45, 6), ma("#fff3df"), a, .0, b2, 0, 0, 0, 1, q); add(boite(.5, .34, .5, .08), M.fixe, 0, -.32, 0, 0, 0, 0, 1, q); };
+      ballon(-2.5, 3.9, 1.4, 1.05, "#ff8fbb", "#fff3df"); ballon(5.6, 3.9, -2.6, .9, "#ffd23f", "#ff9a52");
+    } else if (nom === "grotte") {
+      const cri = (x, y, z, e, c, a = 0, b = 0, p) => { const k = ma(c, { roughness: .12, clearcoat: 1, emissive: c, emissiveIntensity: .28 }); add(cyl(.2, .26, .9, 6), k, x, y + .45 * e, z, a, 0, b, e, p); add(cone(.2, .4, 6), k, x - Math.sin(b) * 1.1 * e * .6, y + (.45 + .65) * e, z + Math.sin(a) * 1.1 * e * .6, a, 0, b, e, p); };
+      mur((u, i, m) => { const x = m ? u : -.47, z = m ? -.47 : u; add(geo("oct", () => new THREE.ConeGeometry(.13, .42, 6)), ma(PAL[(i * 2 + m) % 5], { roughness: .15, emissive: PAL[(i * 2 + m) % 5], emissiveIntensity: .3 }), x, HAUT - .22 - (i % 2) * .08, z, Math.PI, 0, 0); });
+      const bou = (x, z, L) => L.forEach(([a, b, e, c, r]) => cri(x + a, BASE, z + b, e, c, 0, r)); bou(-2.4, 2.4, [[0, 0, 3.4, "#7cf5ea", .06], [-.2, .9, 2.4, "#ff8fbb", -.1], [.3, -.8, 2.0, "#b98cff", .12]]); bou(2.6, -2.4, [[0, 0, 3.6, "#b98cff", .05], [.95, 0, 2.3, "#7cf5ea", -.12], [-.9, .1, 1.9, "#ffd23f", .12]]); bou(4.9, -2.5, [[0, 0, 1.7, "#ff8fbb", 0]]); bou(-2.5, 4.7, [[0, 0, 1.6, "#ffd23f", 0]]);
+      bou(2.4, 7.5, [[0, 0, 1.3, "#ff8fbb", .1], [.75, .1, .9, "#7cf5ea", -.15]]); bou(7.6, 2.4, [[0, 0, 1.35, "#7cf5ea", .08], [0, .8, .95, "#b98cff", -.12]]);
+      const lampe = (x, z, e, c) => { add(cyl(.12, .16, .5, 14), ma("#fff3df"), x, BASE + .25 * e, z, 0, 0, 0, e); add(geo("demi-s", () => new THREE.SphereGeometry(.55, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)), ma(c, { emissive: c, emissiveIntensity: .35 }), x, BASE + .45 * e, z, 0, 0, 0, e * .8); }; lampe(4.0, 7.7, 1.1, "#7cf5ea"); lampe(7.7, 4.4, .95, "#ff8fbb");
+    } else {
+      mur((u, i, m) => { const x = m ? u : -.42, z = m ? -.42 : u; add(sph(.15), new THREE.MeshBasicMaterial({ color: ["#ffe27a", "#ff9fc4", "#8ef0e2"][i % 3] }), x, HAUT - .3 - (i % 2) * .1, z).castShadow = false; add(cyl(.05, .06, .12, 10), ma("#7a4a9c"), x - (m ? 0 : .06), HAUT - .12 - (i % 2) * .1, z - (m ? .06 : 0)); });
+      const roue = (r, n, c, x, y, z, ax, v) => { const q = new THREE.Group(); q.position.set(x, y, z); if (ax) q.rotation.y = Math.PI / 2; g.add(q); const k = new THREE.Group(); q.add(k); const s = geo("ro" + r, () => { const s = new THREE.Shape(); for (let i = 0; i < n * 4; i++) { const a = i / (n * 4) * Math.PI * 2, R2 = i % 4 < 2 ? r : r * .82; i ? s.lineTo(Math.cos(a) * R2, Math.sin(a) * R2) : s.moveTo(R2, 0); } s.closePath(); const o = new THREE.Path(); o.absarc(0, 0, r * .3, 0, Math.PI * 2, true); s.holes.push(o); return new THREE.ExtrudeGeometry(s, { depth: .16, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }); }); add(s, ma(c), 0, 0, -.08, 0, 0, 0, 1, k); add(cyl(r * .22, r * .22, .3, 20), M.cadre, 0, 0, 0, Math.PI / 2, 0, 0, 1, k); this.tourne.push([k, v]); };
+      roue(1.25, 12, "#ffd23f", -2.4, HAUT + .1, 3.4, 1, .35); roue(.8, 8, "#4a86f0", -2.4, HAUT + .5, 5.25, 1, -.55); roue(1.2, 12, "#2ec4b6", 3.2, HAUT + .1, -2.4, 0, -.35); roue(.8, 8, "#ff9a52", 5.05, HAUT + .55, -2.4, 0, .55);
+      const cadeau = (x, z, e, c, c2, r) => { const q = new THREE.Group(); q.position.set(x, BASE, z); q.rotation.y = r; q.scale.setScalar(e); g.add(q); add(boite(1, .8, 1, .07), ma(c), 0, .4, 0, 0, 0, 0, 1, q); add(boite(1.08, .2, 1.08, .06), ma(c), 0, .84, 0, 0, 0, 0, 1, q); add(boite(.2, .98, 1.1, .02), ma(c2), 0, .48, 0, 0, 0, 0, 1, q); add(boite(1.1, .98, .2, .02), ma(c2), 0, .48, 0, 0, 0, 0, 1, q); for (const s of [-1, 1]) add(geo("noe", () => new THREE.TorusGeometry(.16, .06, 10, 20)), ma(c2), s * .17, 1.06, 0, 0, 0, s * .5, 1, q); };
+      cadeau(2.3, 7.5, 1.1, "#4a86f0", "#ffd23f", .3); cadeau(3.75, 7.6, .75, "#2ec4b6", "#fff3df", -.3); cadeau(7.55, 2.5, 1, "#ffd23f", "#ff5a8f", .2); cadeau(7.6, 3.8, .7, "#ff8fbb", "#fff3df", -.4);
+    }
+    this.ombre();
+  }
+  cubeJouet(k, c) { const q = document.createElement("canvas"); q.width = q.height = 128; const x = q.getContext("2d"); x.fillStyle = "#fff3df"; x.fillRect(0, 0, 128, 128); x.fillStyle = c; x.beginPath(); x.roundRect(12, 12, 104, 104, 20); x.fill(); x.fillStyle = "#fff"; x.beginPath(); if (k === 0) for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 16 : 36; x.lineTo(64 + Math.cos(a) * r, 66 + Math.sin(a) * r); } else if (k === 1) x.arc(64, 64, 30, 0, 7); else { x.moveTo(64, 98); x.bezierCurveTo(10, 62, 32, 26, 64, 50); x.bezierCurveTo(96, 26, 118, 62, 64, 98); } x.fill(); const t = new THREE.CanvasTexture(q); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshPhysicalMaterial({ map: t, roughness: .45, clearcoat: .5 }); }
+  sols(niv) { const d = this.dalles, m4 = new THREE.Matrix4(), co = new THREE.Color(), T = THEMES[this.nomTheme]; for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) { const i = x * N + z, v = vide(niv, x, z); d.setMatrixAt(i, v ? m4.makeScale(0, 0, 0) : m4.makeTranslation(x, -.06, z)); d.setColorAt(i, co.set(T.sol[(x + z) % 2])); if (v) { const o = new THREE.Mesh(geo("vi", () => { const g = new THREE.PlaneGeometry(1.0, 1.0); g.rotateX(-Math.PI / 2); return g; }), M.creux || (M.creux = new THREE.MeshBasicMaterial({ color: "#1d0b33" }))); o.position.set(x, -.094, z); this.jeu.add(o); } } d.instanceMatrix.needsUpdate = d.instanceColor.needsUpdate = true; d.computeBoundingSphere(); }
+  // ----- Pop, le lanceur -----
+  creePop() { const p = this.pop = new Pop3D(); this.s.add(p.g); const o = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshBasicMaterial({ map: flou, transparent: true, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .016; p.g.add(o); this.balle = "libre"; this.air = null; p.lancerEnLair = () => { if (this.balle === "main") this.air = 0; }; }
+  tient(dt) { const b = this.bille; if (!b) return; if (this.balle === "cachee") { b.visible = false; return; } if (this.balle !== "main") return; const m = this.pop.main(); m.y += .3; if (this.air !== null) { this.air += dt / .66; if (this.air >= 1) this.air = null; else { m.y += 2.6 * this.air * (1 - this.air); b.rotation.x += dt * 9; } } b.visible = true; b.position.copy(m); }
+  repos() { const f = this.suite; this.suite = null; f ? f() : this.pop.attend(); }
+  // ce que Pop mime : content d'une pièce bien posée, « non » du doigt, montre une case, a peur
+  mime(quoi, c) { const p = this.pop, v = c && new THREE.Vector3(c.x, (c.y || 0) * H + .4, c.z), f = { oui: () => p.oui(v), non: () => p.non(), montre: () => p.montre(v), peur: () => p.craint(), repos: () => p.attendApres() }[quoi]; if (!f) return; if (p.occupe && quoi !== "peur") { if (quoi === "montre") this.suite = f; return; } f(); }
+  fete() { this.pop.gagne(() => this.pop.salue()); if (calme) return; this.recadre(); const p = this.pop.base.clone(); p.y += .6; const q = p.applyMatrix4(this.cam.matrixWorldInverse), m = this.milieu; setTimeout(() => Object.assign(this.but, { zoom: 1.55, x: q.x + this.vue.x - m[0], y: q.y + this.vue.y - m[1] - 1.7 }), 250); }
+  // ----- caméra : fixe par défaut ; elle suit un peu la bille, et le doigt peut la tourner un instant -----
+  taille() { const e = this.r.domElement, w = e.clientWidth, h = e.clientHeight; if (!w || !h) return; this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); this.r.setSize(w, h, false);
+    const cam = this.cam, pts = []; for (const x of [-.95, N - .05]) for (const z of [-.95, N - .05]) for (const y of [-.55, x < 0 || z < 0 ? HAUT + .2 : 0]) pts.push(new THREE.Vector3(x, y, z)); const tete = new THREE.Vector3(-.65, HAUT + .6, -.65); this.placeCam(0, 1, 0, 0);
+    const inv = cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of pts) { p.applyMatrix4(inv); a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.y); d = Math.max(d, p.y); } d = Math.max(d, tete.applyMatrix4(inv).y);
+    // la toile déborde derrière l'interface (rien n'est coupé net) ; le plateau, lui, tient dans la partie visible
+    const v = e.parentElement, W = v.clientWidth, HT = v.clientHeight, gx = (w - W) / 2, gh = -e.offsetTop, mx = (a + b) / 2, my = (c + d) / 2, u = Math.max((b - a) * 1.02 / W, (d - c) * 1.01 / HT); Object.assign(cam, { left: mx - (W / 2 + gx) * u, right: mx + (W / 2 + gx) * u, top: my + (HT / 2 + gh) * u, bottom: my - (h - gh - HT / 2) * u }); this.milieu = [mx, my]; cam.updateProjectionMatrix(); this.applique(); this.ombre(); }
+  placeCam(az, zoom, dx, dy) { const cam = this.cam, c = new THREE.Vector3(2.5, 0, 2.5); cam.position.copy(this.vers).applyAxisAngle(new THREE.Vector3(0, 1, 0), az).multiplyScalar(30).add(c); cam.lookAt(c); cam.updateMatrixWorld(); if (dx || dy) { cam.translateX(dx); cam.translateY(dy); cam.updateMatrixWorld(); } if (cam.zoom !== zoom) { cam.zoom = zoom; cam.updateProjectionMatrix(); } }
+  applique() { const v = this.vue; this.placeCam(v.az, v.zoom, v.x, v.y); this.sale = true; }
+  suis(p, zoom) { if (calme) return; const m = this.milieu || [0, 0], q = p.clone().applyMatrix4(this.cam.matrixWorldInverse); const X = q.x + this.vue.x, Y = q.y + this.vue.y; Object.assign(this.but, { zoom, x: (X - m[0]) * .3, y: (Y - m[1]) * .3 }); }
+  recadre() { Object.assign(this.but, { zoom: 1, x: 0, y: 0, az: 0 }); }
+  incline(dx) { this.but.az = this.vue.az = Math.max(-.7, Math.min(.7, dx)); this.applique(); }
+  ombre() { this.r.shadowMap.needsUpdate = true; this.sale = true; }
+  // fait vivre une animation : f(progression 0→1), durée en secondes
+  anime(dur, f, fin, retard = 0) { const a = { t: -retard, dur: calme && dur < 1 ? .001 : dur, f, fin }; this.anims.add(a); return a; }
+  image(t) {
+    const dt = Math.min(.1, (t - (this.pt || t)) / 1000) * (this.vit || 1); this.pt = t; for (const a of [...this.anims]) { a.t += dt; if (a.t < 0) { this.sale = true; continue; } const u = Math.min(1, a.t / a.dur); a.f(u, dt); this.ombre(); if (u >= 1) { this.anims.delete(a); a.fin && a.fin(); } }
+    this.pop.image(dt); this.tient(dt);
+    const v = this.vue, b = this.but; let bouge = 0; for (const k in b) { const e = b[k] - v[k]; if (Math.abs(e) > .0008) { v[k] += e * Math.min(1, dt * (k === "az" ? 9 : 3.4)); bouge = 1; } else v[k] = b[k]; } if (bouge) this.applique(); if (!calme) { for (const [o, w] of this.tourne) o.rotation.z += w * dt; for (const o of this.spi || []) o.rotation.z += 1.6 * dt; }
+    // au repos, 24 images par seconde suffisent au halo : la batterie respire
+    if (!this.sale && !this.anims.size && !this.pop.occupe && t - this.dern < (calme ? 200 : 31)) return; const s = (t - this.t0) / 1000;
+    if (this.halo) { const k = calme ? .5 : .5 + .5 * Math.sin(s * 2.6); this.halo.scale.setScalar(1 + k * .1); this.halo.material.opacity = .9 - k * .45; }
+    for (const o of this.aides.children) if (o.userData.bat) o.traverse(q => { if (q.material && q.material.transparent) q.material.opacity = .42 + .28 * Math.sin(s * 5); });
+    this.r.render(this.s, this.cam); this.dern = t; this.sale = false;
+  }
+  vide(g) { while (g.children.length) g.remove(g.children[0]); }
+  // ----- niveau -----
+  niveau(niv, theme) {
+    this.habille(theme); this.murs(niv.depart); this.recadre(); this.vide(this.jeu); this.vide(this.aides); this.anims.clear(); this.piles.clear(); this.cont = null; this.spi = []; this.niv = niv; this.trace = []; const J = this.jeu, add = (ge, m, x, y, z, o = J) => { const q = new THREE.Mesh(ge, m); q.position.set(x, y, z); o.add(q); return q; };
+    this.sols(niv);
+    // le trou et son halo turquoise
+    const [tx, tz] = niv.trou, plat = q => { q.rotation.x = -Math.PI / 2; return q; };
+    plat(add(geo("tr", () => new THREE.CircleGeometry(.33, 40)), M.noir || (M.noir = new THREE.MeshBasicMaterial({ color: "#1a0a2b" })), tx, .004, tz)); const an = plat(add(geo("to", () => new THREE.TorusGeometry(.36, .045, 12, 44)), M.rampe, tx, .012, tz)); an.receiveShadow = true;
+    this.halo = plat(add(geo("ha", () => new THREE.RingGeometry(.4, .47, 44)), new THREE.MeshBasicMaterial({ color: "#19d8c5", transparent: true, depthWrite: false }), tx, .008, tz));
+    // la bille, dans la main de Pop
+    const D = niv.depart, y = D.h * H + R, d = D.mur === "x" ? 0 : 1; this.bille = add(geo("bi", () => new THREE.SphereGeometry(R, 36, 24)), M.bille || (M.bille = this.matBille()), 0, 0, 0); this.bille.castShadow = true; this.origine = D.mur === "x" ? new THREE.Vector3(-.5, y, D.i) : new THREE.Vector3(D.i, y, -.5); this.dDep = d;
+    this.pop.place(D.mur, D.i, D.h * H); this.suite = null; this.air = null; this.balle = "main"; this.pop.cible = null; this.pop.arrive(() => this.repos());
+    this.sale = true;
+  }
+  matBille() { const c = document.createElement("canvas"); c.width = 256; c.height = 128; const x = c.getContext("2d"); x.fillStyle = "#ff5a8f"; x.fillRect(0, 0, 256, 128); x.fillStyle = "#ffffff"; x.fillRect(0, 50, 256, 28); x.fillStyle = "#ffd23f"; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(32 + i * 64, 64, 9, 0, 7); x.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshPhysicalMaterial({ map: t, roughness: .12, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.3 }); }
+  reposeBille() { this.recadre(); this.vit = 1; const b = this.bille; b.scale.setScalar(1); if (this.balle !== "cachee") { this.balle = "main"; if (!this.pop.occupe) this.pop.attendApres(); } this.ombre(); }
+  // met les pièces à l'image des piles ; « neuve » : la case qui vient de changer rebondit
+  pose(niv, P, direct, neuve) {
+    const vus = new Set(); for (const k in P) { const [x, z] = k.split(",").map(Number); let y = 0; P[k].forEach((p, i) => { const id = k + "/" + i; vus.add(id); let e = this.piles.get(id); if (e && (e.t !== p.t || e.fixe !== !!p.fixe)) { this.jeu.remove(e.o); e = null; }
+      const y0 = y; if (!e) { const o = piece(p.t, p.fixe); if (!i && !(niv.vides && vide(niv, x, z))) { const c = new THREE.Mesh(geo("ct", () => { const g = new THREE.PlaneGeometry(1.5, 1.5); g.rotateX(-Math.PI / 2); return g; }), M.ct || (M.ct = new THREE.MeshBasicMaterial({ map: flou, transparent: true, depthWrite: false }))); c.position.y = .008; c.renderOrder = 1; c.raycast = () => {}; c.userData.ct = 1; o.add(c); } o.position.set(x, y0, z); o.rotation.y = angle(p.r); this.jeu.add(o); e = { t: p.t, fixe: !!p.fixe, o, r: p.r }; this.piles.set(id, e); if (o.userData.spi) this.spi.push(o.userData.spi); if (direct === "entree" && !calme) { o.position.y = y0 + 6; o.visible = false; const rt = .1 + (x + z) * .045 + i * .09; this.anime(.42, u => { o.visible = true; const c = u < .7 ? 1 - (u / .7) ** 2 : 0, q = u < .7 ? 0 : Math.sin((u - .7) / .3 * Math.PI); o.position.y = y0 + 3 * c; o.scale.set(1 + q * .07, 1 - q * .1, 1 + q * .07); }, () => { o.position.y = y0; o.scale.setScalar(1); }, rt); } if (!direct && neuve === k) { o.position.y = y0 + .9; this.anime(.34, u => { const c = u < .55 ? 1 - (u / .55) ** 2 : 0, q = u < .55 ? 0 : Math.sin((u - .55) / .45 * Math.PI); o.position.y = y0 + .9 * c; o.scale.set(1 + q * .09, 1 - q * .14, 1 + q * .09); }, () => { o.position.y = y0; o.scale.setScalar(1); }); } }
+      else if (e.r !== p.r) { const o = e.o, a = o.rotation.y; let f = angle(p.r); while (f - a > .1) f -= Math.PI * 2; while (f - a < -Math.PI * 1.6) f += Math.PI * 2; e.r = p.r; this.anime(.24, u => { const v = 1 - (1 - u) ** 3; o.rotation.y = a + (f - a) * v; o.position.y = y0 + Math.sin(u * Math.PI) * .16; }, () => { o.rotation.y = angle(p.r); o.position.y = y0; }); }
+      e.o.userData = { k, x, z, i, h: y }; y += PIECES[p.t].h * H; }); }
+    for (const [id, e] of this.piles) if (!vus.has(id)) { this.jeu.remove(e.o); this.piles.delete(id); }
+    this.ombre();
+  }
+  // ----- toucher -----
+  vise(px, py) { const b = this.r.domElement.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((px - b.left) / b.width * 2 - 1, -(py - b.top) / b.height * 2 + 1), this.cam); }
+  touche(px, py) { this.vise(px, py); const t = this.ray.intersectObjects([...this.piles.values()].map(e => e.o), true)[0]; if (t) { let o = t.object; while (o && !o.userData.k) o = o.parent; if (o) return { x: o.userData.x, z: o.userData.z, piece: true }; } const s = this.sol0(); return s && { ...s, piece: false }; }
+  // une pièce en main : on vise le dessus de la case libre la plus proche du doigt, même à moitié cachée par un bloc
+  touchePose(px, py, libres) { const b = this.r.domElement.getBoundingClientRect(), u = this.ecran(1, 0, 0), o = this.ecran(0, 0, 0), max = Math.hypot(u[0] - o[0], u[1] - o[1]) * .62; let m = null; for (const [x, h, z] of libres) { const [a, c] = this.ecran(x, h * H, z), d = Math.hypot(a - px + b.left, (c - py + b.top) * 1.15); if (d < max && (!m || d < m.d)) m = { x, z, d, piece: false }; } return m || this.touche(px, py); }
+  sol0() { const p = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); if (!p) return null; const x = Math.round(p.x), z = Math.round(p.z); return dedans(x, z) ? { x, z } : null; }
+  ecran(x, h, z) { const v = new THREE.Vector3(x, h, z).project(this.cam), e = this.r.domElement; return [(v.x + 1) / 2 * e.clientWidth, (1 - v.y) / 2 * e.clientHeight]; }
+  // ----- aides : cases vertes, fantôme, contour -----
+  marque(liste) { for (const o of [...this.aides.children]) if (o.userData.m) this.aides.remove(o); const m = M.ok || (M.ok = new THREE.MeshBasicMaterial({ color: "#1fb56a", transparent: true, opacity: .62, depthWrite: false, depthTest: false })); for (const [x, y, z] of liste) { const o = new THREE.Mesh(geo("ma", () => { const g = new THREE.RingGeometry(.2, .34, 4, 1, Math.PI / 4); g.rotateX(-Math.PI / 2); return g; }), m); o.position.set(x, y * H + .03, z); o.userData.m = 1; o.renderOrder = 5; this.aides.add(o); } this.sale = true; }
+  fantome(f) { for (const o of [...this.aides.children]) if (o.userData.f) this.aides.remove(o); if (f) { const o = piece(f.t); const m = new THREE.MeshPhysicalMaterial({ color: f.coul, transparent: true, opacity: .6, roughness: .5, depthWrite: true }); o.traverse(q => { if (q.isMesh) { q.material = m; q.castShadow = false; } }); o.position.set(f.x, f.y * H + .01, f.z); o.rotation.y = angle(f.r); o.userData = { f: 1, bat: f.bat }; this.aides.add(o); } this.sale = true; }
+  // la pièce choisie a un contour (jaune : choisie, rouge : à enlever)
+  eclaire(k, i, c) { if (this.cont) { this.cont.parent && this.cont.parent.remove(this.cont); this.cont = null; } const e = k && this.piles.get(k + "/" + i); if (e) { const o = e.o.children[0], b = PIECES[e.t].h * H, m = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide })), pl = PIECES[e.t].forme === "pente"; m.scale.set(1.13, 1 + .13 / b, 1.13); m.position.set(0, pl ? -.065 : o.position.y, 0); m.userData.contour = 1; e.o.add(m); this.cont = m; if (c !== "#ffd23f") e.o.children.forEach(q => { if (q !== m && q.material === M[e.t]) { q.material = q.material.clone(); q.material.color.set(c); e.rouge = 1; } }); } for (const [id, f] of this.piles) if (f.rouge && (id !== k + "/" + i || c === "#ffd23f")) { f.rouge = 0; f.o.children.forEach(q => { if (q.material.color && !Object.values(M).includes(q.material) && !q.userData.contour) q.material = M[f.t]; }); } this.sale = true; }
+  // ----- la bille roule : on suit pas à pas la liste donnée par le moteur -----
+  roule(res, ev) {
+    const b = this.bille, fin = p => new THREE.Vector3(...p), avant = new THREE.Vector3(), axe = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), va = (p, r = true) => { avant.copy(b.position); if (r) { der += avant.distanceTo(p); if (der > .16) { der = 0; this.etincelle(p); } this.suis(p, 1.16); } b.position.copy(p); const m = p.clone().sub(avant), l = m.length(); if (r && l > 1e-5) { axe.crossVectors(up, m).normalize(); b.quaternion.premultiply(q.setFromAxisAngle(axe, l / R)); } };
+    const pas = res.pas, p0 = this.origine.clone(); let i = -1; const T = this.jeton = {}; let der = 0; this.recadre();
+    const tour = () => { if (T !== this.jeton) return; i++; if (i >= pas.length) return this.arrivee(res, va, ev, T); const s = pas[i], a = DIR[s.d], y0 = s.h * H + R, y1 = s.hs * H + R, e = [s.x - a[0] / 2, s.z - a[1] / 2]; ev.pas && ev.pas(s, pas[i + 1], i); let saute = 0;
+      this.anime(s.t, u => { if (T !== this.jeton) return;         if (s.forme === "virage") { const o = DIR[s.ds], cx = e[0] + o[0] / 2, cz = e[1] + o[1] / 2, w = u * Math.PI / 2; va(fin([cx - o[0] / 2 * Math.cos(w) + a[0] / 2 * Math.sin(w), y0, cz - o[1] / 2 * Math.cos(w) + a[1] / 2 * Math.sin(w)])); }
+        else if (s.forme === "saut") {   // roule jusqu'au milieu, la toile s'enfonce, puis une belle courbe par-dessus la case suivante
+          const w = .3; if (u < w) return va(fin([e[0] + a[0] * u / w / 2, y0 - (u / w > .7 ? (u / w - .7) * .22 : 0), e[1] + a[1] * u / w / 2])); if (!saute) { saute = 1; ev.saut && ev.saut(); this.enfonce(s.x, s.z); } const v = (u - w) / (1 - w); va(fin([s.x + a[0] * 1.5 * v, y0 + 4 * 1.35 * v * (1 - v), s.z + a[1] * 1.5 * v])); }
+        else if (s.forme === "porte") {   // elle tourne et rétrécit dans la première, ressort de la seconde
+          const [vx, vz] = s.vers; if (u < .3) va(fin([e[0] + a[0] * u / .6, y0, e[1] + a[1] * u / .6])); else if (u < .5) { const k = (u - .3) / .2; if (!saute) { saute = 1; ev.porte && ev.porte(); this.onde(s.x, s.z, y0 - R, 1); } b.scale.setScalar(1 - k * .95); b.position.set(s.x, y0 - k * .3, s.z); b.rotation.y += .3; } else if (u < .7) { const k = (u - .5) / .2; if (saute === 1) { saute = 2; this.onde(vx, vz, y1 - R, 1); } b.scale.setScalar(.05 + k * .95); b.position.set(vx, y1 - .3 + k * .3, vz); } else { b.scale.setScalar(1); va(fin([vx + a[0] * (u - .7) / .6, y1, vz + a[1] * (u - .7) / .6])); } }
+        else { const pente = s.forme === "pente" ? (Math.hypot(1, y0 - y1) - 1) * R * 1.4 : 0; va(fin([e[0] + a[0] * u, y0 + (y1 - y0) * u + pente * Math.sin(u * Math.PI), e[1] + a[1] * u])); } }, tour); };
+    // Pop prend son élan et lâche la bille au ras du sol
+    this.balle = "main"; this.air = null; this.suite = null; b.scale.setScalar(1); this.pop.lance(() => { if (T !== this.jeton) return; this.balle = "libre"; ev.lache && ev.lache(); const m = b.position.clone(); this.anime(.09, u => { if (T === this.jeton) b.position.lerpVectors(m, p0, u); }, () => { this.pop.cible = b.position; tour(); }); }, () => { if (T === this.jeton && this.balle === "libre") this.pop.regarde(); });
+  }
+  etincelle(p) { if (calme) return; const n = this.nE = (this.nE || 0) + 1, o = new THREE.Mesh(geo("eti", () => new THREE.SphereGeometry(.07, 10, 8)), M["et" + n % 3] || (M["et" + n % 3] = new THREE.MeshBasicMaterial({ color: ["#ffd23f", "#ff8fbb", "#ffffff"][n % 3], transparent: true, opacity: .85 }))); o.position.set(p.x + Math.sin(n * 2.4) * .09, p.y - R * .4, p.z + Math.cos(n * 2.4) * .09); this.jeu.add(o); this.anime(.75, u => { o.scale.setScalar(1 - u); o.position.y = p.y - R * .4 + u * .22; }, () => this.jeu.remove(o)); }
+  arrivee(res, va, ev, T) {
+    const b = this.bille, { x, z, d, h, v } = res.arret, a = DIR[d], y = h * H + R, ex = x - a[0] / 2, ez = z - a[1] / 2, vif = () => T === this.jeton;
+    if (res.ok) return this.anime(.55 / v, u => vif() && va(new THREE.Vector3(ex + a[0] / 2 * u, y, ez + a[1] / 2 * u)), () => { ev.trou && ev.trou(); this.suis(b.position, 1.3); this.onde(x, z); this.anime(.42, u => { if (!vif()) return; const w = u * 7; b.position.set(x + Math.cos(w) * .1 * (1 - u), y - u * u * .75, z + Math.sin(w) * .1 * (1 - u)); b.scale.setScalar(1 - u * .5); }, () => { if (!vif()) return; b.visible = false; this.ombre(); ev.fin(); }); });
+    if (res.raison === "boucle") return this.casse(ev, vif);
+    if (res.raison === "chute" || res.raison === "bord") { // elle roule dans le vide, puis tombe
+      const bas = res.raison === "bord" || res.arret.bas < 0 ? -2.2 : res.arret.bas * H + R, g = 9, tC = Math.sqrt(2 * Math.max(.02, y - bas) / g), av = Math.min(.5 / v, .16); return this.anime(av + tC, u => { if (!vif()) return; const t = u * (av + tC), f = Math.max(0, t - av * .6); va(new THREE.Vector3(ex + a[0] * Math.min(.62, v * t * .8), Math.max(bas, y - g / 2 * f * f), ez + a[1] * Math.min(.62, v * t * .8))); }, () => vif() && this.casse(ev, vif)); }
+    // choc : contre un bloc, un mur ou le mauvais côté d'une pièce
+    const r = R * .9; this.casse(ev, vif, new THREE.Vector3(ex - a[0] * r, y, ez - a[1] * r));
+  }
+  enfonce(x, z) { const e = [...this.piles.values()].filter(e => e.o.userData.x === x && e.o.userData.z === z).pop(); if (!e || calme) return; const o = e.o; this.anime(.45, u => { o.scale.y = 1 - Math.sin(u * Math.PI * 3) * .28 * (1 - u); }, () => { o.scale.y = 1; }); }
+  onde(x, z, y = 0, seul) { if (calme) return; for (let i = 0; i < (seul ? 2 : 3); i++) { const o = new THREE.Mesh(geo("on", () => { const g = new THREE.RingGeometry(.36, .46, 44); g.rotateX(-Math.PI / 2); return g; }), new THREE.MeshBasicMaterial({ color: i % 2 ? "#ffd23f" : "#2ec4b6", transparent: true, depthWrite: false })); o.position.set(x, y + .02, z); o.visible = false; this.jeu.add(o); this.anime(.8, u => { o.visible = true; o.scale.setScalar(1 + u * 3.2); o.material.opacity = 1 - u; }, () => this.jeu.remove(o), (seul ? 0 : .22) + i * .16); } if (!seul) for (const [id, e] of this.piles) if (!e.fixe) { const o = e.o, y0 = o.userData.h; this.anime(.4, u => { o.position.y = y0 + Math.sin(u * Math.PI) * .22; }, () => { o.position.y = y0; }, .25 + (o.userData.x + o.userData.z) * .05); } }
+  casse(ev, vif, p) {
+    const b = this.bille; if (p) b.position.copy(p); ev.casse && ev.casse(); this.pop.rate(() => { this.balle = "main"; b.scale.setScalar(.1); this.anime(.25, u => b.scale.setScalar(.1 + .9 * u)); }, () => this.repos());
+    this.anime(.13, u => { b.scale.set(1 + u * .25, 1 - u * .3, 1 + u * .25); }, () => { if (!vif()) return; this.balle = this.balle === "main" ? "main" : "cachee"; b.visible = false; const mm = [M.eclat1 || (M.eclat1 = mat("#ff5a8f")), M.creme, M.demi], E = []; for (let i = 0; i < 18; i++) { const o = new THREE.Mesh(geo("ec" + i % 3, () => new THREE.TetrahedronGeometry(.07 + i % 3 * .025)), mm[i % 3]), w = i * 2.4; o.position.copy(b.position); o.castShadow = true; this.jeu.add(o); E.push({ o, vx: Math.cos(w) * (.8 + i % 4 * .45), vz: Math.sin(w) * (.8 + i % 5 * .35), vy: 1.6 + i % 6 * .45 }); }
+      this.anime(.95, (u, dt) => { for (const e of E) { e.vy -= 9 * dt; e.o.position.x += e.vx * dt; e.o.position.y += e.vy * dt; e.o.position.z += e.vz * dt; if (e.o.position.y < .05 && dedans(Math.round(e.o.position.x), Math.round(e.o.position.z))) { e.o.position.y = .05; e.vy *= -.35; e.vx *= .6; e.vz *= .6; } e.o.rotation.x += 9 * dt; e.o.rotation.y += 7 * dt; e.o.scale.setScalar(u > .65 ? (1 - u) / .35 : 1); } }, () => { E.forEach(e => this.jeu.remove(e.o)); if (vif()) ev.fin(); }); });
+  }
+  arrete() { this.jeton = null; this.vit = 1; if (this.pop.g.visible) { this.balle = "main"; } this.recadre(); }
+  // vignettes de l'inventaire : les vraies pièces, photographiées une fois
+  vignettes(types, px = 160) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(px, px, false); r.toneMapping = THREE.NeutralToneMapping; const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .6; s.add(new THREE.HemisphereLight("#fff4e0", "#7a4fa0", 1.2)); const l = new THREE.DirectionalLight("#ffe9c8", 2.4); l.position.set(5, 8, 2); s.add(l); const c = new THREE.OrthographicCamera(-.86, .86, .86, -.86, .1, 30), O = {}; for (const t of types) { const o = piece(t), y = PIECES[t].h * H / 2; s.add(o); c.position.copy(this.vers).multiplyScalar(10).add(new THREE.Vector3(0, y, 0)); c.lookAt(0, y, 0); r.render(s, c); O[t] = r.domElement.toDataURL("image/png"); s.remove(o); } r.dispose(); r.forceContextLoss(); return O; }
+}

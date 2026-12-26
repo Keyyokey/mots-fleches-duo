@@ -128,6 +128,22 @@ def page_defi(dossier, page, nom, tuto, donnees=()):
     open(os.path.join(PUB, page + ".html"), "w", encoding="utf8").write(h); print(nom, ":", len(h) // 1024, "Ko")
 page_defi("liberepop", "libere-pop", "Libère Pop", "-24 -24 652 648", ("jours", "niv"))
 page_defi("laronde", "la-ronde", "La Ronde", "0 0 600 600")
+# ---------- 26/12 : Bille Pop (/bille-pop), 4e défi du jour : page 3D en modules, chaque fichier à empreinte ; le moteur est aussi donné au serveur (moteur.cjs) ----------
+_BP = os.path.join(os.path.dirname(_AP), "billepop"); _bp = lambda n: open(os.path.join(_BP, n), encoding="utf8").read()
+_mo = _bp("moteur.js"); _noms = re.findall(r"^export (?:const|function) (\w+)", _mo, re.M)
+open(os.path.join(_BP, "moteur.cjs"), "w", encoding="utf8").write("// fabriqué par outils/site/partage.py à partir de moteur.js : ne pas modifier\n" + re.sub(r"^export ", "", _mo, flags=re.M) + "\nmodule.exports = { " + ", ".join(_noms) + " };\n")
+_bpu = {"three-0.186.1.js": emit("bille-three", "js", _bp("three-0.186.1.js"))}
+for _n, _p in (("moteur.js", "bille-moteur"), ("pop3d.js", "bille-pop3d"), ("rendu.js", "bille-rendu"), ("jeu.js", "bille-jeu")):
+    _t = _bp(_n)
+    for _k, _u in _bpu.items(): _t = _t.replace('"./' + _k + '"', '"' + _u + '"')
+    assert not re.search(r'from "\./', _t), "Bille Pop : import non remplacé dans " + _n
+    _bpu[_n] = emit(_p, "js", _t)
+_bpi = {n: emit_bin("bille-" + os.path.splitext(n)[0], n.rsplit(".", 1)[1], os.path.join(_BP, "img", n)) for n in ("bonjour.webp", "u0.jpg", "u1.jpg", "u2.jpg", "u3.jpg", "u4.jpg")}
+_h = _bp("index.html").replace('src="img/bonjour.webp"', 'src="' + _bpi["bonjour.webp"] + '"').replace("url(nunito.woff2)", "url(" + _unun + ")")
+_h = _h.replace("<title>Bille Pop</title>", "<title>Bille Pop, le défi du jour — Motipop</title>" + _bp("tete.html").replace("<!--APERCU-->", emit_bin("apercu-bille-pop", "jpg", os.path.join(_BP, "apercu.jpg"))))
+_h = _h.replace('<script type="module" src="jeu.js"></script>', "".join('<link rel="modulepreload" href="' + u + '">' for u in _bpu.values()) + "<script>window.BILLE_FICHIERS=" + _json2.dumps({"niveaux": emit("bille-niveaux", "json", _bp("niveaux.json")), "img": _bpi}, separators=(",", ":")) + '</script><script type="module" src="' + _bpu["jeu.js"] + '"></script>')
+assert 'src="jeu.js"' not in _h and "img/bonjour" not in _h, "Bille Pop : page incomplète"
+open(os.path.join(PUB, "bille-pop.html"), "w", encoding="utf8").write(_h); print("Bille Pop :", _bpu["jeu.js"])
 # 06/12 : pages d'arrivée pour Google (public/l/)
 import importlib.util as _ilu
 _sp = _ilu.spec_from_file_location("pages_google", os.path.join(D, "pages_google.py")); _pg = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_pg)

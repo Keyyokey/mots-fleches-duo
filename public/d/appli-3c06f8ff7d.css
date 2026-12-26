@@ -4135,11 +4135,11 @@ body.plein #v-ml .zone {
 @media (prefers-reduced-motion: reduce) { .plus-jeux { animation: none; } }
 
 /* ===== 24/12 : Défis du jour (Mot du jour, Libère Pop, La Ronde) — trois lignes fines à part, au-dessus de « Nos jeux » ===== */
-.defis { display: grid; gap: 14px; margin-bottom: 8px; }
-.defi { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 13px; padding: 7px 8px; border-radius: 20px; background: color-mix(in srgb, var(--jc) 26%, #34184f); box-shadow: 0 5px 0 color-mix(in srgb, var(--jc) 40%, #12061f); transition: transform 0.12s, box-shadow 0.12s; }
+.defis { display: grid; gap: 12px; margin-bottom: 8px; }
+.defi { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 13px; padding: 4px 8px; border-radius: 18px; background: color-mix(in srgb, var(--jc) 26%, #34184f); box-shadow: 0 5px 0 color-mix(in srgb, var(--jc) 40%, #12061f); transition: transform 0.12s, box-shadow 0.12s; }
 .defi:active { transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--jc) 40%, #12061f); }
 .defi:focus-visible { outline: 3px solid #fff3df; outline-offset: 3px; }
-.defi .ds { width: 66px; height: 52px; border-radius: 14px; background: var(--jc); flex: none; overflow: hidden; display: grid; place-items: center; }
+.defi .ds { width: 62px; height: 48px; border-radius: 14px; background: var(--jc); flex: none; overflow: hidden; display: grid; place-items: center; }
 .defi .dt { flex: 1; min-width: 0; color: #fff; }
 .defi .dt b { display: block; font: 1000 1.12rem/1.15 Nunito, sans-serif; }
 .defi .dt small { display: block; margin-top: 1px; font: 700 0.92rem/1.2 Nunito, sans-serif; color: rgba(255, 243, 223, 0.85); }
@@ -4147,7 +4147,9 @@ body.plein #v-ml .zone {
 .defi.fait .dg { background: #128277; color: #fff; }
 .mt { display: flex; gap: 3px; font-style: normal; }
 .mt b { width: 17px; height: 22px; border-radius: 5px; background: #fff3df; color: #5b2a91; display: grid; place-items: center; font: 1000 14px Nunito, sans-serif; box-shadow: 0 2px 0 #d9c3a0; }
-.lp-an { width: 48px; height: 48px; display: block; }
+.lp-an { width: 44px; height: 44px; display: block; }
+.bpB { animation: bpB 3.4s ease-in infinite; } @keyframes bpB { 0%, 12% { transform: translate(20px, 23px); } 38% { transform: translate(34px, 38px); } 62% { transform: translate(74px, 72px); opacity: 1; } 70% { transform: translate(75px, 80px) scale(.55); opacity: 1; } 74%, 90% { transform: translate(75px, 82px) scale(.3); opacity: 0; } 91% { transform: translate(20px, 12px); opacity: 0; } 100% { transform: translate(20px, 23px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bpB { animation: none; transform: translate(20px, 23px); } }
 .fin2 .f2-libre { background: rgba(255, 255, 255, 0.12); color: #fff; }
 @media (max-width: 370px) { .defi { gap: 10px; } .defi .ds { width: 60px; } .mt { gap: 2px; } .mt b { width: 16px; } .defi .dg { min-width: 64px; padding: 11px 8px; } }
 @media (prefers-reduced-motion: no-preference) {

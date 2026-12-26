@@ -77,7 +77,7 @@ const JEU={id:"lp",res:n=>n+(n>1?" coups":" coup"),indice:()=>", indice",vignett
 // duJour(n), niveau(n), lance(def), scene() (tutoriel, TUTO[étape][0] = texte), ouvreLien(#…) ; elle finit par demarre().
 const SITE="https://motipop.fr",paris=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Paris"});
 // l'ordre des défis du jour ; clé = carnet de l'appareil, deb = jour du défi n° 1
-const DEFIS=[{id:"md",nom:"Mot du jour",page:"/appli#motdujour"},{id:"lp",nom:"Libère Pop",page:"/libere-pop",route:"liberepop",cle:"pop",deb:Date.UTC(2026,11,22)},{id:"lr",nom:"La Ronde",page:"/la-ronde",route:"laronde",cle:"ronde",deb:Date.UTC(2026,11,24)}];
+const DEFIS=[{id:"md",nom:"Mot du jour",page:"/appli#motdujour"},{id:"lp",nom:"Libère Pop",page:"/libere-pop",route:"liberepop",cle:"pop",deb:Date.UTC(2026,11,22)},{id:"lr",nom:"La Ronde",page:"/la-ronde",route:"laronde",cle:"ronde",deb:Date.UTC(2026,11,24)},{id:"bp",nom:"Bille Pop",page:"/bille-pop",route:"billepop",cle:"bille",deb:Date.UTC(2026,11,26)}];
 Object.assign(JEU,DEFIS.find(d=>d.id===JEU.id));
 const MOI=(()=>{try{const m=JSON.parse(localStorage.getItem("fl-me"));return m&&m.name&&m.token&&!m.guest?m:null}catch(e){return null}})();
 const api=async(op,x={})=>{const r=await fetch("/api/p/"+JEU.route,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({op,...(MOI?{name:MOI.name,token:MOI.token}:{}),...x})});if(!r.ok)throw Error(r.status);return r.json()};

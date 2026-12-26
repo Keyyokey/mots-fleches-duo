@@ -26,6 +26,7 @@
   }
   // ---------- icônes au trait (même dessin que la barre d'onglets : trait 2, bouts arrondis, couleur du texte) ----------
   const ICP = {
+    bp: '<circle cx="8" cy="6.5" r="3.600"/><path d="M3 21V12.500l18 8.500z"/>',
     lr: '<circle cx="12" cy="12" r="9.3"/><path d="M12 6.5l5 5.5-5 5.500-5-5.500"/>',
     lp: '<rect x="3.5" y="9" width="11" height="6.5" rx="2"/><path d="M17.5 12.2h4M19.5 9.8l2.2 2.4-2.2 2.4M4 4.5h9M4 19.5h9"/>',
     cs: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="8" width="7.5" height="7.5" rx="2"/><path d="M7.2 14v6M4.5 17.5 7.2 20l2.7-2.5"/>',

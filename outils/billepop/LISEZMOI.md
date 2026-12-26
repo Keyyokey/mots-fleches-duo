@@ -1,6 +1,7 @@
-# Bille Pop (prototype, pas encore sur le site)
-- `moteur.js` : règles, simulation toujours identique, solveur. Aucun dessin.
-- `niveaux.json` : 60 niveaux en 3 univers et 120 plateaux du jour. `node gen.mjs` les fabrique et prouve qu'ils ont une solution.
+# Bille Pop (/bille-pop), 4e défi du jour depuis le 26/12/2026
+- `moteur.js` : règles, simulation toujours identique, solveur. Aucun dessin. `moteur.cjs` : la même chose pour le serveur, fabriquée par `outils/site/partage.py`.
+- `niveaux.json` : 100 niveaux en 5 univers et 120 plateaux du jour. `node gen.mjs` les fabrique et prouve qu'ils ont une solution.
 - `rendu.js` : plateau 3D, décor des univers, caméra, trajet de la bille. `pop3d.js` : Pop, son corps et ses chorégraphies.
-- `jeu.js` : partie, inventaire, sons, étoiles, accueil.
+- `jeu.js` : partie, inventaire, sons, étoiles, accueil, points et classement du jour. `index.html` et `tete.html` : la page.
 - `three-0.186.1.js` : Three.js réduit à ce qui sert, fabriqué depuis `three-entree.js`.
+- Serveur : `billepop.js` à la racine (rejoue les pièces posées), avec `defi_jour.js`. Test : `outils/tests/billepop.js`.
