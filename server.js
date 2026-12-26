@@ -776,6 +776,14 @@ function journalSolo(p, game, pts) {
   if (d && d.g === game && !d.vs && d.sc === undefined && Date.now() - d.t < 20 * 60e3) { d.pts = Math.round((d.pts + pts) * 10) / 10; d.t = Date.now(); return; }
   journal(p, { g: game, pts });
 }
+// 26/12 (Juvenal) : toutes les parties de Mot libre sont dans l'historique, même après le plafond de points du jour et même perdues.
+// Les mots joués à moins de 20 min d'écart font une seule ligne : début (t0), fin (t), nombre de mots (k) et de mots trouvés (f).
+function journalMl(p, id, pts, trouve) {
+  p.mlj = Array.isArray(p.mlj) ? p.mlj : []; if (p.mlj.includes(id)) return; p.mlj = [id, ...p.mlj].slice(0, 12);
+  p.jx = Array.isArray(p.jx) ? p.jx : []; const d = p.jx[0], n = trouve ? 1 : 0;
+  if (d && d.g === "motlibre" && !d.vs && d.sc === undefined && Date.now() - d.t < 20 * 60e3) { d.t0 = d.t0 || d.t; d.t = Date.now(); if (d.k) { d.k++; d.f += n; } d.pts = Math.round((d.pts + pts) * 10) / 10; return; }
+  journal(p, { g: "motlibre", pts }); Object.assign(p.jx[0], { k: 1, f: n });
+}
 // 30/11 : comptes de test, jamais au classement (Juvenal : « TESTTEL ne doit pas être dans le classement »)
 const HORS_CLASSEMENT = new Set(["TESTTEL"]);
 async function horsClassement() {
@@ -1114,7 +1122,7 @@ async function mlAward(who, pl, id, pts, jx) {
   const day = DAYKEY(); pl.mlday = pl.mlday && pl.mlday.d === day ? pl.mlday : { d: day, p: 0, n: 0 };
   const add = Math.max(0, Math.min(pts, ML.DAY_CAP - pl.mlday.p)); pl.mlday.p += add; pl.mlday.n++;
   pl.ml = pl.ml || { found: 0, words: 0 }; pl.ml.found++;
-  let real = 0; if (add) real = await addPoints(who, pl, "motlibre", add, jx); statAdd("motlibre:trouve"); savePlayer(who); return Math.round(real * 10) / 10;
+  let real = 0; if (add) real = await addPoints(who, pl, "motlibre", add, jx || false); if (jx === undefined) journalMl(pl, id, real, true); statAdd("motlibre:trouve"); savePlayer(who); return Math.round(real * 10) / 10;
 }
 // un essai sur une marche : renvoie { refus } ou met à jour l'état (s : { w, e, t, pts, m, fin, out })
 function mlpEssai(s, g0) {
@@ -1175,6 +1183,7 @@ async function mlpApi(b, out, ip) {
     if (s.fin || s.out) return out(200, { tok: b.tok, ...mlpView(s) });
     const r = mlpEssai(s, b.g); if (r.refus) return out(200, { refus: r.refus });
     let gained = 0; if (r.trouve) { s.pts = (s.pts || 0) + r.gain; if (who) gained = await mlAward(who, pl, s.id + ":" + (s.e - 1), r.gain); }
+    if (pl && s.out) { journalMl(pl, s.id + ":perdu", 0, false); savePlayer(who); }
     // 03/12 : r.L (longueur du mot qui vient d'être trouvé) écrasait la longueur de la marche suivante → grille à 4 cases pour un mot de 5 lettres
     return out(200, { tok: ML.seal(s), ...r, ...mlpView(s), last: s.last, gained });
   }
@@ -1424,9 +1433,11 @@ async function mlApi(b, out, ip) {
     const day = DAYKEY(); pl.mlday = pl.mlday && pl.mlday.d === day ? pl.mlday : { d: day, p: 0, n: 0 };
     const add = Math.max(0, Math.min(pts, ML.DAY_CAP - pl.mlday.p)); pl.mlday.p += add; pl.mlday.n++;
     pl.ml = pl.ml || { found: 0, words: 0 }; pl.ml.found++;
-    let real = 0; if (add) real = await addPoints(who, pl, "motlibre", add); statAdd("motlibre:trouve"); savePlayer(who); return Math.round(real * 10) / 10;
+    let real = 0; if (add) real = await addPoints(who, pl, "motlibre", add, false); statAdd("motlibre:trouve"); savePlayer(who); return Math.round(real * 10) / 10;
   };
+  const av = pl && (b.op === "essai" || b.op === "fin") ? ML.peek(b.tok) : null;
   const [code, o] = await ML.api(b, who, parisDay(), award);
+  if (av && !av.done && code === 200 && o.done) { journalMl(pl, av.id, Number(o.gained) || 0, o.ok); savePlayer(who); }
   if (b.op === "new" && code === 200) statAdd("motlibre:" + (b.mode === "prog" ? "progressif" : "libre"));
   if (pl && o && o.done !== undefined && b.op !== "new") o.today = pl.mlday && pl.mlday.d === DAYKEY() ? pl.mlday.p : 0;
   return out(code, o);
