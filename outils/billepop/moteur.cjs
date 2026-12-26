@@ -11,7 +11,7 @@ const PIECES = {
   petite: { nom: "Petite rampe", h: 1, forme: "pente" },
   virage: { nom: "Virage", h: 2, forme: "virage" },
   pont:   { nom: "Pont", h: 2, forme: "pont" },      // on roule dessus dans son sens, on passe dessous en travers, et il tient au-dessus du vide
-  tremplin: { nom: "Tremplin", h: 1, forme: "saut" },   // la bille saute par-dessus la case suivante et retombe à la même hauteur
+  tremplin: { nom: "Ressort", h: 1, forme: "saut" },   // la bille saute par-dessus la case suivante et retombe à la même hauteur
   porte:  { nom: "Porte magique", h: 2, forme: "porte" },   // toujours fixe, toujours par deux : on entre dans l'une, on ressort de l'autre dans le même sens
 };
 // l'autre porte du niveau, vue depuis la case x, z
