@@ -55,7 +55,9 @@ window.LIVE_BILAN = function (a) {
   if (AIDE) document.body.classList.add("aide-mode");
   // 24/12 (Juvenal : « supprime le chat et meilleurs joueurs du chat ») : sur la page verticale avec le jeu, rien que le bandeau et le jeu ; &chat=1 (ou &mode=devinette) remet les cartes du chat
   // 26/12 : après le 2e live (3 fois moins de j'aime par vue), Juvenal a dit oui à une seule ligne de chat, fine, sous le bandeau. C'est le réglage normal ; &chat=0 la retire
-  const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE, MINI = !CHAT && Q.get("chat") !== "0";
+  const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE, MINI = !CHAT && Q.get("chat") === "ligne";
+  // 27/12 (Juvenal : « enlève la partie rouge ») : ni ligne de chat, ni podium à l'écran ; le chat est seulement lu et compté pour le suivi. &chat=ligne les remet
+  const MUET = !CHAT && !MINI && Q.get("chat") !== "0";
   if (CHAT) $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = false; else document.body.classList.add("sanschat");
   if (MINI) { document.body.classList.add("mini"); $("ligne").hidden = false; if (Q.get("podium") !== "0") $("podium").hidden = false; else document.body.classList.add("sanspodium"); }
   $("bandeau").hidden = false;
@@ -64,7 +66,7 @@ window.LIVE_BILAN = function (a) {
   if (SALON) { const s = $("sous"), gras = t => { const b = document.createElement("b"); b.textContent = t; return b; }; s.replaceChildren(...(CODE ? ["Salon ", gras(SALON), " · Code ", gras(CODE)] : ["Rejoins mon salon : ", gras(SALON)])); if (CODE) $("bandeau").classList.add("code"); }
   // 26/12 : sur le live vertical, le titre du bandeau alterne avec l'adresse pour installer le jeu (&app=0 : jamais)
   if (VERT && Q.get("app") !== "0") { const t = document.querySelector("#bandeau strong"), A = t.innerHTML, B = "Installe le jeu : <em>motipop.fr/app</em>"; let k = 0; setInterval(() => { k++; t.style.opacity = 0; setTimeout(() => { t.innerHTML = k % 2 ? B : A; t.style.opacity = 1; }, 250); }, 15000); }
-  if (!CHAT && !MINI) return;   // chat non affiché : on ne le lit pas non plus (ni sons, ni messages de bienvenue)
+  if (!CHAT && !MINI && !MUET) return;   // chat non affiché : on ne le lit pas non plus (ni sons, ni messages de bienvenue)
 
   const lit = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const ecrit = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -136,9 +138,10 @@ window.LIVE_BILAN = function (a) {
   function message(login, nom, texte, chef) {
     const t = String(texte).trim(); if (!t) return;
     if (!poli(nom || login, true)) nom = "un joueur";
-    if (!MINI && login !== CHAINE && !SALUES.has(login)) { SALUES.add(login); salut(nom || login); }
+    if (!MINI && !MUET && login !== CHAINE && !SALUES.has(login)) { SALUES.add(login); salut(nom || login); }
     note1(login, t);
     if (t[0] === "!") { if (chef) commande(t.slice(1).toLowerCase().split(/\s+/)); return; }
+    if (MUET) return;
     if (AIDE) return propose(login, nom || login, t);
     if (!R || R.fini || PAUSE) return;
     if (norm(t) === R.m || t.split(/\s+/).slice(0, 5).some(x => norm(x) === R.m)) fin({ l: login, n: nom || login });
@@ -394,7 +397,7 @@ window.LIVE_BILAN = function (a) {
   }
 
   if (!DEMO) ouvreJournal();
-  classement(); if (MINI) { peintPodium(); setInterval(suitJeu, 400); } if (AIDE) peintProps(); else tour();
+  classement(); if (MINI) peintPodium(); if (MINI || MUET) setInterval(suitJeu, 400); if (AIDE) peintProps(); else tour();
   if (DEMO) demo(); else if (TIKTOK) connecteTikTok(); else connecte();
   window.__live = { message, commande, etat: () => R, props: () => compte(), jeu: () => JEU, journal: () => JO, sauve, compteEv, points: () => SC };   // pour les tests
 })();
