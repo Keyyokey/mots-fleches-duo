@@ -1,0 +1,23 @@
+// 27/12 : amis — demande, refus, acceptation, défi sans salon jusqu'à la partie, retrait. Serveur déjà lancé : BASE (http://localhost:3999), PW, CHROMIUM
+const { chromium } = require(process.env.PW || "playwright"), U = process.env.BASE || "http://localhost:3999", sleep = ms => new Promise(r => setTimeout(r, ms)); let ko = 0; const ok = (c, m) => { if (!c) ko++; console.log((c ? "✅ " : "❌ ") + m); };
+const post = async (route, b) => { const r = await fetch(U + "/api/p/" + route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); return { s: r.status, ...(await r.json()) }; };
+(async () => {
+  const n = () => Math.floor(Math.random() * 9000 + 1000), cree = async x => { const p = await post("create", { name: x + n(), pin: "1234" }); return { name: p.name, token: p.token }; };
+  const A = await cree("LEA"), B = await cree("TOM"), C = await cree("ZOE"), sal = (q, o) => post("sal", { ...q, ...o });
+  ok((await sal(A, { op: "amiDemande", qui: "NULLE9" })).s === 404, "pseudo inconnu refusé"); ok((await sal(A, { op: "amiDemande", qui: A.name })).s === 400, "pas soi-même");
+  ok((await sal(A, { op: "defie", a: [B.name], jeu: "vf" })).s === 400, "sans salon ni amitié : pas de défi");
+  ok((await sal(C, { op: "amiDemande", qui: B.name })).envoyee, "C demande B"); await sal(B, { op: "amiRepond", qui: C.name, ok: false }); await sal(C, { op: "amiRetire", qui: B.name }); await sal(C, { op: "amiDemande", qui: B.name });
+  ok(!(await sal(B, { op: "pres" })).demandes.length, "refusé : une 2e demande n'arrive plus");
+  const br = await chromium.launch({ executablePath: process.env.CHROMIUM }), errs = [], page = async q => { const c = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); await c.addInitScript(m => { localStorage.setItem("fl-me", m); localStorage.setItem("mp-tuto", "1"); localStorage.setItem("mp-inst-vu", String(Date.now())); }, JSON.stringify(q)); const p = await c.newPage(); p.on("pageerror", e => errs.push(e.message)); return p; };
+  const cap = async (p, f) => { if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/amis-" + f + ".png" }); };
+  const a = await page(A), b = await page(B); await b.goto(U + "/appli"); await a.goto(U + "/appli#salon"); await sleep(2500); await a.waitForSelector(`[data-plus="${B.name}"]`, { timeout: 25000 }); ok(true, "A voit B « en ligne maintenant »"); await cap(a, "1-salon");
+  await a.click(`[data-plus="${B.name}"]`); await b.waitForSelector("#rtVoile:not([hidden]) #rtOui", { timeout: 12000 }); ok((await b.textContent("#rtVoile")).includes(A.name), "B reçoit la fenêtre « Demande d'ami »"); await cap(b, "2-demande");
+  await b.click("#rtOui"); await a.waitForSelector(`.sl-amis [data-d="${B.name}"]`, { timeout: 12000 }); ok(true, "B accepte : il est dans les amis de A"); await cap(a, "3-amis");
+  await a.click(`.sl-amis [data-d="${B.name}"]`); await a.click('#cjListe [data-j="vf"]'); await a.waitForSelector("#rtGo:not([disabled])"); await cap(a, "4-choix"); await a.click("#rtGo");
+  await b.waitForSelector("#rtVoile:not([hidden]) #rtOui", { timeout: 12000 }); ok(/te défie/.test(await b.textContent("#rtVoile")), "B reçoit le défi, sans salon"); await b.click("#rtOui");
+  for (const p of [a, b]) await p.waitForURL(/vraifaux/, { timeout: 15000, waitUntil: "commit" }); await a.waitForSelector("#paBande, .pa-bande, [class*=pa-]", { timeout: 15000, state: "attached" }); await sleep(6000); await cap(a, "6-partie"); ok(true, "la partie démarre chez les deux");
+  const c = await page(C); await c.goto(U + "/appli#salon"); await c.waitForSelector("#amPlus"); await c.click("#amPlus"); await c.fill("#rtPs", "nulle9"); await c.click("#rtGo"); await sleep(600); ok(/Aucun joueur/.test(await c.textContent("#rtErr")), "ajout par pseudo : erreur claire"); await cap(c, "5-ajout"); await c.fill("#rtPs", A.name.toLowerCase()); await c.click("#rtGo"); await sleep(800); ok((await sal(A, { op: "pres" })).demandes.includes(C.name), "ajout par pseudo : demande reçue");
+  await sal(A, { op: "amiDemande", qui: C.name }); ok((await sal(C, { op: "pres" })).amis.some(x => x.name === A.name), "demandes croisées : amis tout de suite"); await sal(A, { op: "amiRetire", qui: C.name }); ok(!(await sal(C, { op: "pres" })).amis.length, "retiré des deux côtés");
+  ok((await post("delme", { ...B, pin: "1234" })).ok && !(await sal(A, { op: "pres" })).amis.length, "compte supprimé : il disparaît des amis"); ok(!errs.length, "aucune erreur de page " + errs.slice(0, 2));
+  await br.close(); console.log(ko ? ko + " KO" : "TOUT EST BON"); process.exit(ko ? 1 : 0);
+})().catch(e => { console.log("❌ " + e.stack); process.exit(1); });

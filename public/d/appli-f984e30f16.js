@@ -303,7 +303,7 @@
   const lundi = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); };
   const demSig = () => (MES_SALONS || []).filter(x => x.role === "owner").map(x => (x.pend || []).join(",")).join("|");
   function peintPtSalon() { try { const e = $("#ptSalon"); if (!e) return; const dem = demSig();
-    e.hidden = !((Number(LS.get("mp-salon-vu")) || 0) < lundi() || (dem.replace(/\|/g, "") && dem !== (LS.get("mp-salon-dem") || ""))); } catch (e) {} }
+    e.hidden = !((RT.dernier && (RT.dernier.demandes || []).length) || (Number(LS.get("mp-salon-vu")) || 0) < lundi() || (dem.replace(/\|/g, "") && dem !== (LS.get("mp-salon-dem") || ""))); } catch (e) {} }
   async function chargeAccueil() {
     let r; try { r = await api("champ"); } catch (e) { $("#champNom").textContent = "—"; return; }
     const c = r.champion;
@@ -409,7 +409,7 @@
           if (d.classList.contains("fait")) { bulle("Tu as déjà joué le défi d'aujourd'hui. Reviens demain pour le prochain" + N + "!"); return; }
           if (!d.dataset.jour) return; fermeFens(); ouvreNatif("mg", { defi: d.dataset.jour }); }; } }
     $("#fjReprendre").onclick = () => { fermeFens(); ouvreNatif(j.id, { reprendre: true }); };
-    // 04/12 : choisir un niveau ne lance plus la partie ; on lance avec « Jouer seul », « Défier des joueurs du salon » ou « Défier un inconnu »
+    // 04/12 : choisir un niveau ne lance plus la partie ; on lance avec « Jouer seul », « Défier des amis » ou « Défier un inconnu »
     $("#fjNivT").hidden = !c.nv; $("#fjNiv").hidden = !c.nv;
     let niv = c.nv ? RT.niveaux($("#fjNiv"), c.nv, dernier, v => { niv = v; LS.set(cle, v); }) : "";
     if (c.nv) LS.set(cle, niv);
@@ -609,8 +609,22 @@
     $("#cjListe").innerHTML = MULTI_JEUX.filter(([id]) => !(pre && pre.length > 1 && RT.MAXJ[id] < pre.length + 1)).map(([id, nom]) => '<button class="btn" type="button" data-j="' + id + '">' + RT.icone(id) + esc(nom) + "</button>").join("");
     $$("#cjListe button").forEach(b => b.onclick = () => { fermeFens(); RT.choisir(b.dataset.j, LS.get("mp-defi-niv") || "normal", pre); });
   }
+  // 27/12 (Juvenal) : amis — demandes reçues, amis (en ligne d'abord), joueurs en ligne à qui proposer. En haut de l'onglet Salon, avec ou sans salon
+  let SUG = [], SUG_T = 0, AMIS_TOUS = false;
+  async function chargeSug(force) { if (!ME || (!force && Date.now() - SUG_T < 20e3)) return; SUG_T = Date.now(); try { const r = await api("sal", { op: "amis" }); SUG = r.enLigne || []; if (RT.dernier) { RT.dernier.amis = r.amis; RT.dernier.demandes = r.demandes; } } catch (e) {} if (VUE === "salon" && MES_SALONS) peintSalon(RT.dernier); }
+  window.RT_AMIS = () => chargeSug(true);
+  function amisHTML(r) {
+    const amis = (r && r.amis) || [], dem = (r && r.demandes) || [], sug = SUG.filter(x => !amis.some(a => a.name === x.name) && !dem.includes(x.name)), co = amis.filter(a => a.enLigne).length, l = AMIS_TOUS ? amis : amis.slice(0, 6);
+    let h = '<section class="sl-amis"><h2 class="titre-s sl-titre">Mes amis <span class="sl-n">' + amis.length + "</span></h2>";
+    if (dem.length) h += '<ul class="membres sl-demandes">' + dem.map(n => '<li class="on">' + vignette("", n, false, 44) + '<span class="nm"><b>' + esc(n) + '</b><small>veut être ton ami</small></span><span class="sl-dem-b"><button class="btn petit jaune" type="button" data-aok="' + esc(n) + '">Accepter</button><button class="btn petit" type="button" data-anon="' + esc(n) + '">Refuser</button></span></li>').join("") + "</ul>";
+    h += amis.length ? '<ul class="membres">' + l.map(a => '<li class="' + (a.enLigne ? "on" : "") + '" data-fiche="' + esc(a.name) + '">' + vignette(a.skin, a.name, a.enLigne, 46) + '<span class="nm"><b>' + esc(a.name) + "</b><small>" + (a.enLigne ? (a.joue ? "joue à " + esc(a.joue) : "en ligne" + (RT.OU[a.ou] ? " · " + RT.OU[a.ou] : "")) : "hors ligne") + '</small></span><button class="btn petit' + (a.enLigne ? " jaune" : "") + '" type="button" data-d="' + esc(a.name) + '">' + RT.icone("defi") + "Défier</button></li>").join("") + "</ul>" + (amis.length > l.length ? '<button class="lien-bas" id="amTous" type="button">Voir mes ' + amis.length + " amis</button>" : "")
+      : '<p class="sl-aide">Ajoute des joueurs, même inconnus : quand ils acceptent, vous vous défiez sans salon.</p>';
+    h += '<div class="ligne-btn"><button class="btn' + (amis.length ? "" : " jaune") + '" id="amPlus" type="button">' + RT.icone("plus") + "Ajouter un ami</button></div>";
+    if (sug.length) h += '<h3 class="sous sl-sug">En ligne maintenant</h3><ul class="membres">' + sug.slice(0, 5).map(x => '<li class="on" data-fiche="' + esc(x.name) + '">' + vignette(x.skin, x.name, true, 46) + '<span class="nm"><b>' + esc(x.name) + '</b><small>joue sur Motipop</small></span><button class="btn petit" type="button" data-plus="' + esc(x.name) + '"' + (x.envoyee ? " disabled" : "") + ">" + (x.envoyee ? "Demandé" : "+ Ami") + "</button></li>").join("") + "</ul>";
+    return h + "</section>";
+  }
   async function chargeSalon() {
-    SAL_OUVERT = true; const box = $("#salonCorps");
+    SAL_OUVERT = true; const box = $("#salonCorps"); chargeSug();
     if (!ME) { box.innerHTML = '<section class="carte"><h2 class="titre-s" style="margin-top:0">Ton salon</h2><p class="muet">Un salon réunit ta famille ou tes amis : vous vous voyez connectés et vous vous lancez des défis.</p><button class="btn jaune" id="sPseudo" type="button">Créer mon pseudo d\'abord</button></section>'; $("#sPseudo").onclick = () => montre("profil"); return; }
     if (!MES_SALONS) box.innerHTML = '<p class="vide">Chargement…</p>';
     try { MES_SALONS = (await api("salons")).salons || []; if (VUE === "salon") LS.set("mp-salon-dem", demSig()); peintPtSalon(); } catch (e) { box.innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
@@ -653,7 +667,11 @@
       '<div class="ligne-btn sl-2"><button class="btn" id="sCree" type="button">' + RT.icone("plus") + 'Créer</button><button class="btn" id="sRejoint" type="button">' + RT.icone("cle") + "Rejoindre</button></div></section>" + h;
     if (cur && cur.role !== "owner") h += '<button class="sl-quitte" id="sQuitte" type="button">Quitter le salon « ' + esc(cur.name) + " »</button>";
     if (cur && cur.role === "owner") h += '<button class="sl-quitte" id="sSuppr" type="button">Supprimer le salon « ' + esc(cur.name) + " »</button>";
-    box.innerHTML = h;
+    box.innerHTML = amisHTML(r || RT.dernier) + h;
+    { const t = $("#amTous"); if (t) t.onclick = () => { AMIS_TOUS = true; peintSalon(RT.dernier); }; $("#amPlus").onclick = () => RT.ajouteAmi();
+      $$("#salonCorps [data-aok],#salonCorps [data-anon]").forEach(b => b.onclick = () => { b.disabled = true; RT.repondAmi(b.dataset.aok || b.dataset.anon, !!b.dataset.aok); });
+      $$("#salonCorps [data-plus]").forEach(b => b.onclick = async ev => { ev.stopPropagation(); b.disabled = true; try { await RT.demandeAmi(b.dataset.plus); chargeSug(true); } catch (e) { b.disabled = false; bulle(e.message); } });
+      $$("#salonCorps [data-fiche]").forEach(li => li.onclick = ev => { if (!ev.target.closest("button")) ouvreFiche(li.dataset.fiche); }); }
     const sd = $("#sDefi"); if (sd) sd.onclick = () => choixJeu();
     $$("#salonCorps [data-d]").forEach(b => b.onclick = () => choixJeu([b.dataset.d]));
     $$("#salonCorps [data-s]").forEach(b => b.onclick = () => { RT.setSalon(b.dataset.s); peintSalon(null); });
@@ -692,7 +710,7 @@
       try { const r = await api("sjoin", { sname: nom, scode: code }); bulle(r.msg); if (r.salon) RT.setSalon(r.salon.code); MES_SALONS = null; chargeSalon(); if (r.joined) confettis(60); } catch (e) { formRejoindre(code, nom); $("#fsErr").textContent = e.message; } }; if (ME) setTimeout(go, 300); else { bulle("Crée d'abord ton pseudo, puis rouvre le lien d'invitation."); montre("profil"); LS.set("mp-rejoindre", h); } }
   // présence : l'onglet Salon et la carte de l'accueil se mettent à jour toutes les 4 s
   RT.ecoute(r => {
-    if (VUE === "salon") peintSalon(r);
+    if (VUE === "salon") { chargeSug(); peintSalon(r); }
     peintPtSalon();
     peintSalonMini(r);
   });
@@ -723,18 +741,25 @@
       niv += '<p class="muet fi-aide">Bronze en Facile, argent en Normal, or en Difficile : 5 parties réussies. Plus c\'est difficile, plus ça rapporte (×1, ×1,5, ×2).</p></section>'; }
     let h = niv + '<div class="mc-s fi-s"><div><b>' + f.parties + "</b><span>partie" + (f.parties > 1 ? "s" : "") + "</span></div><div><b>" + RT.icone("trophee", "or") + N + f.victoires + "</b><span>victoire" + (f.victoires > 1 ? "s" : "") + " à plusieurs</span></div><div><b>" + RT.icone("flamme", "or") + N + f.serie + "</b><span>jour" + (f.serie > 1 ? "s" : "") + " d'affilée</span></div></div>";
     h += '<section class="carte fi-b"><h3 class="sous">' + qui + " jeux</h3>" + (f.jeux.length ? '<ul class="fi-jeux">' + f.jeux.map(j => '<li><span class="fi-ic">' + JEU_IC[j.g] + '</span><span class="fi-n"><b>' + esc(j.nom) + "</b><small>" + (j.n ? j.n + " partie" + (j.n > 1 ? "s" : "") + (j.v || j.d ? " · " + j.v + " gagnée" + (j.v > 1 ? "s" : "") + ", " + j.d + " perdue" + (j.d > 1 ? "s" : "") : "") : "") + '</small><i class="fi-bar"><i style="width:' + Math.max(4, Math.round(100 * j.pts / maxp)) + '%"></i></i></span><span class="fi-p">' + pts(j.pts) + "</span></li>").join("") + "</ul>" : vide("Aucune partie pour l'instant.")) + "</section>";
-    h += '<section class="carte fi-b"><h3 class="sous">' + qui + " adversaires</h3>" + (f.adv.length ? '<ul class="fi-adv">' + f.adv.map(a => '<li data-n="' + esc(a.name) + '">' + vignette(a.skin, a.name, false, 40) + '<span class="fi-n"><b>' + esc(a.name) + "</b><small>" + a.n + " partie" + (a.n > 1 ? "s" : "") + " ensemble</small></span>" + '<span class="fi-vd"><b class="v">' + a.v + '</b><i>–</i><b class="d">' + a.d + "</b></span></li>").join("") + '</ul><p class="muet fi-l">Victoires – défaites contre chaque joueur.</p>' : vide(moi ? "Défie un joueur de ton salon : il apparaîtra ici." : "Pas encore de partie à plusieurs.")) + "</section>";
+    h += '<section class="carte fi-b"><h3 class="sous">' + qui + " adversaires</h3>" + (f.adv.length ? '<ul class="fi-adv">' + f.adv.map(a => '<li data-n="' + esc(a.name) + '">' + vignette(a.skin, a.name, false, 40) + '<span class="fi-n"><b>' + esc(a.name) + "</b><small>" + a.n + " partie" + (a.n > 1 ? "s" : "") + " ensemble</small></span>" + '<span class="fi-vd"><b class="v">' + a.v + '</b><i>–</i><b class="d">' + a.d + "</b></span></li>").join("") + '</ul><p class="muet fi-l">Victoires – défaites contre chaque joueur.</p>' : vide(moi ? "Défie un ami ou un joueur de ton salon : il apparaîtra ici." : "Pas encore de partie à plusieurs.")) + "</section>";
     h += '<section class="carte fi-b"><h3 class="sous">Dernières parties</h3>' + (f.jx.length ? '<ul class="fi-hist">' + f.jx.map(e => { const r = e.res ? RES[e.res] : ["Seul", "s"];
       return '<li><span class="fi-ic">' + JEU_IC[e.g] + '</span><span class="fi-n"><b>' + esc(e.nom) + "</b><small>" + quand(e.t0 || e.t) + (e.t0 && e.t - e.t0 > 6e4 ? " à " + quand(e.t).split(", ").pop() : "") + (e.k ? " · " + e.k + " mot" + (e.k > 1 ? "s" : "") + ", " + e.f + " trouvé" + (e.f > 1 ? "s" : "") : "") + (e.vs ? " · contre " + e.vs.map(esc).join(", ") : "") + '</small></span><span class="fi-r"><em class="res ' + r[1] + '">' + r[0] + "</em><small>" + (e.pts > 0 ? "+" + pts(e.pts) : e.sc !== undefined ? "score " + e.sc : "") + "</small></span></li>"; }).join("") + "</ul>" : vide(moi ? "Joue une partie : elle s'affichera ici." : "Aucune partie récente.")) + "</section>";
     return h;
   }
   const branche = el => el.querySelectorAll(".fi-adv [data-n]").forEach(x => { x.onclick = () => ouvreFiche(x.dataset.n); });
+  function ficheAmi(n) {   // 27/12 : demander en ami, défier ou retirer, depuis la fiche d'un joueur
+    const b = $("#ffAmi"); if (!b) return; if (!ME || /^INVITE\d/.test(n)) { b.hidden = !!ME; b.innerHTML = '<button class="btn jaune" type="button">Créer mon pseudo pour jouer avec ' + esc(n) + "</button>"; b.firstChild.onclick = () => { fermeFens(); montre("profil"); }; return; }
+    if (RT.ami(n)) { b.innerHTML = '<button class="btn jaune" type="button" id="ffDefie">' + RT.icone("defi") + 'Défier</button><button class="btn" type="button" id="ffRet">Retirer de mes amis</button>';
+      $("#ffDefie").onclick = () => choixJeu([n]); $("#ffRet").onclick = async e => { if (!e.currentTarget.dataset.sur) { e.currentTarget.dataset.sur = "1"; e.currentTarget.textContent = "Confirmer ?"; return; } try { const r = await api("sal", { op: "amiRetire", qui: n }); bulle(r.msg); if (RT.dernier) RT.dernier.amis = (RT.dernier.amis || []).filter(a => a.name !== n); ficheAmi(n); RT.maj(); } catch (x) { bulle(x.message); } }; return; }
+    const recu = RT.dernier && (RT.dernier.demandes || []).includes(n); b.innerHTML = '<button class="btn jaune" type="button">' + RT.icone("plus") + (recu ? "Accepter sa demande d'ami" : "Demander en ami") + "</button>";
+    b.firstChild.onclick = async e => { const x = e.currentTarget; x.disabled = true; try { const r = await RT.demandeAmi(n); if (r.ami) { if (RT.dernier) (RT.dernier.amis = RT.dernier.amis || []).push({ name: n, enLigne: false }); ficheAmi(n); } else x.textContent = "Demande envoyée"; } catch (er) { x.disabled = false; bulle(er.message); } };
+  }
   async function ouvreFiche(nom) {
     if (ME && nom === ME.name) { montre("profil"); return; }
     $("#ffCorps").innerHTML = '<p class="vide">Chargement…</p>'; ouvreFen("#fenFiche");
     try { const f = await api("fiche", { qui: nom });
-      $("#ffCorps").innerHTML = '<div class="mc-h fi-h">' + vignette(f.skin, f.name, f.actif, 64) + '<div class="mc-l"><b>' + esc(f.name) + "</b><span>" + (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place" : "Pas encore classé") + (f.favNom ? " · " + esc(f.favNom) : "") + '</span></div><span class="mc-p">' + pts(f.pts) + "</span></div>" + (f.cour && (f.cour.d + f.cour.w + f.cour.m) ? '<section class="carte cour-moi">' + courHTML(f.cour, false) + "</section>" : "") + ficheHTML(f, false);
-      branche($("#ffCorps")); }
+      $("#ffCorps").innerHTML = '<div class="mc-h fi-h">' + vignette(f.skin, f.name, f.actif, 64) + '<div class="mc-l"><b>' + esc(f.name) + "</b><span>" + (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place" : "Pas encore classé") + (f.favNom ? " · " + esc(f.favNom) : "") + '</span></div><span class="mc-p">' + pts(f.pts) + "</span></div>" + (f.cour && (f.cour.d + f.cour.w + f.cour.m) ? '<section class="carte cour-moi">' + courHTML(f.cour, false) + "</section>" : "") + '<div class="ligne-btn" id="ffAmi"></div>' + ficheHTML(f, false);
+      branche($("#ffCorps")); ficheAmi(f.name); }
     catch (e) { $("#ffCorps").innerHTML = '<p class="vide">' + esc(e.message || "Fiche indisponible.") + "</p>"; }
   }
   async function chargeFiche() {
@@ -781,7 +806,7 @@
     } finally { if (!(RENOM > Date.now())) g.disabled = false; }
   };
   function chargeProfil() {
-    regChampion();
+    regSoir();
     const c = $("#compte"); $("#vaSuppr").hidden = !ME;
     if (ME) {
       c.classList.add("macarte");
@@ -931,7 +956,7 @@
     $("#finRejouer").textContent = mode === "course" ? "Revanche" : "Rejouer";
     // 15/12 (Juvenal) : vraie revanche de course (comme les autres jeux) : proposée tout de suite à l'adversaire, on suit sa réponse ici
     FIN_REJOUER = mode === "course" ? async () => { const adv = COURSE && COURSE.joueurs && COURSE.joueurs.filter(j => j.nom !== ME.name && !j.parti).map(j => j.nom), retour = () => ouvreFen("#fin");
-      if (adv && adv.length && RT.salon()) { try { const r = await api("sal", { op: "defie", salon: RT.salon(), a: adv, jeu: "ml", niv: "normal", rev: true }); quitteCourse(); if (r.croise) RT.attendre(r.defi, retour); else RT.suivre(r.defi, retour); return; } catch (e) { bulle(e.message); } }
+      if (adv && adv.length && (RT.salon() || RT.ami(adv[0]))) { try { const r = await api("sal", { op: "defie", salon: RT.salon(), a: adv, jeu: "ml", niv: "normal", rev: true }); quitteCourse(); if (r.croise) RT.attendre(r.defi, retour); else RT.suivre(r.defi, retour); return; } catch (e) { bulle(e.message); } }
       quitteCourse(); montre("accueil"); RT.choisir("ml", null, adv || []); } : jouerSolo;
     ouvreFen("#fin");
   }
@@ -1012,7 +1037,7 @@
     majCourse(c);
     if (c.attente) { $("#attS").innerHTML = c.pub ? "Partie rapide : on te trouve un adversaire." : "Envoie ce code à ton adversaire" + N + ": <b style=\"font-size:1.6rem;letter-spacing:.15em;color:var(--act)\">" + c.code + "</b>"; poll = setTimeout(suisCourse, 1500); return; }
     if (!$("#fenAttente").hidden) { fermeFens(); montre("ml"); }
-    if (c.depart > 0) { if ($("#depart").hidden) joue("depart", () => {}, .8); $("#depart").hidden = false; $("#depart").textContent = Math.ceil(c.depart / 1000); actif = false; poll = setTimeout(suisCourse, Math.min(500, c.depart)); return; }
+    if (c.depart > 0) { $("#depart").hidden = false; $("#depart").textContent = Math.ceil(c.depart / 1000); actif = false; poll = setTimeout(suisCourse, Math.min(500, c.depart)); return; }
     if (!$("#depart").hidden) { $("#depart").hidden = true; E = c.moi; marche(); }
     if (c.fini) { E = c.moi; return fin(); }
     poll = setTimeout(suisCourse, 2000);
@@ -1052,7 +1077,7 @@
   function proposeNotif() {
     if (!installe() || !pushOk()) return;
     if (LS.get("mp-notif-oui") === "1") {   // déjà d'accord : abonnement tenu à jour
-      if (Notification.permission === "granted") { abonnePush().then(proposeChampion).catch(() => {}); return; }
+      if (Notification.permission === "granted") { abonnePush().then(regSoir).catch(() => {}); return; }
       LS.set("mp-notif-oui", "");   // le téléphone a retiré la permission depuis : on reprend comme si le joueur n'avait pas répondu
     }
     if (Notification.permission === "denied" || LS.get("mp-notif-refus") === semaine()) return;
@@ -1062,26 +1087,18 @@
       $("#notifOui").onclick = async () => {
         let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} }
         f.hidden = true; if (p !== "granted") { LS.set("mp-notif-refus", semaine()); return; }
-        try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": tu seras prévenu chaque matin du nouveau Mot du jour."); }
+        try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": le Mot du jour à 8 h, et un rappel à 18 h 30 s'il te reste un défi."); }
         catch (e) { LS.set("mp-notif-refus", semaine()); bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
       };
     });
   }
   // attend qu'aucune autre fenêtre ne soit ouverte
   function quandLibre(fn, essais = 0) { if (essais > 80) return; if ($$(".voile").some(v => !v.hidden) || document.getElementById("demarrage")) return setTimeout(quandLibre, 1500, fn, essais + 1); fn(); }
-  // 24/12 (Juvenal) : « Champion du jour » — proposé une seule fois aux joueurs déjà prévenus du Mot du jour, avec un pseudo ; réglable dans le Profil
-  const avecPseudo = () => !!(ME && !ME.guest);
-  async function proposeChampion() {
-    if (!avecPseudo() || LS.get("mp-champ-vu")) return; const r = await api("push", { op: "champ" }); if (r.oui) { LS.set("mp-champ-vu", "1"); return; }
-    quandLibre(() => { const f = $("#fenNotif"), rep = async oui => { f.hidden = true; if (!oui) return; try { await api("push", { op: "champ", oui: true }); bulle("C'est noté" + N + ": tu seras prévenu si on te prend la 1re place du jour."); regChampion(); } catch (e) { bulle(e.message); } };
-      $("#fnH").textContent = "Garder ta 1re place ?"; $("#fnP").textContent = "Une notification quand un joueur te prend la 1re place du jour : 3 par jour au plus, jamais la nuit. Tu pourras l'arrêter dans ton Profil.";
-      $("#notifNon").textContent = "Non merci"; LS.set("mp-champ-vu", "1"); f.hidden = false; $("#notifOui").onclick = () => rep(true); $("#notifNon").onclick = () => rep(false); });
-  }
-  // l'interrupteur se montre quand les notifications sont actives et que le joueur a un pseudo
-  function regChampion() {
-    const l = $("#champReg"), sw = $("#champSw"); if (!l) return; if (!installe() || !pushOk() || !avecPseudo() || LS.get("mp-notif-oui") !== "1" || Notification.permission !== "granted") { l.hidden = true; return; }
-    api("push", { op: "champ" }).then(r => { sw.checked = r.oui; l.hidden = false; }).catch(() => {});
-    sw.onchange = async () => { const oui = sw.checked; try { await api("push", { op: "champ", oui }); LS.set("mp-champ-vu", "1"); bulle(oui ? "C'est noté" + N + ": tu seras prévenu si on te prend la 1re place du jour." : "Notification du champion du jour arrêtée."); } catch (e) { sw.checked = !oui; bulle(e.message); } };
+  // 27/12 (Juvenal : deux notifications par jour) : « Rappel du soir » dans le Profil, visible quand les notifications sont actives ; allumé au départ
+  async function regSoir() {
+    const l = $("#soirReg"), sw = $("#soirSw"); if (!l) return; if (!installe() || !pushOk() || LS.get("mp-notif-oui") !== "1" || Notification.permission !== "granted") { l.hidden = true; return; }
+    try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) { l.hidden = true; return; } const e = sub.endpoint; sw.checked = (await api("push", { op: "soir", endpoint: e })).oui; l.hidden = false;
+      sw.onchange = async () => { const oui = sw.checked; try { await api("push", { op: "soir", endpoint: e, oui }); bulle(oui ? "Rappel à 18 h 30 activé." : "Plus de rappel le soir."); } catch (x) { sw.checked = !oui; bulle(x.message); } }; } catch (e) {}
   }
   { const ic = $("#confortAp"); if (ic && RT.icone) ic.innerHTML = RT.icone("reglage");
     const resume = () => { const on = ["lettres", "calme", "temps", "lent"].filter(MP_CF), nom = { lettres: "grandes lettres", calme: "mouvements réduits", temps: "plus de temps", lent: "bulles tranquilles" };
@@ -1095,10 +1112,10 @@
     const l = $("#notifReg"), sw = $("#notifSw"); if (!l || !installe() || !pushOk()) return; l.hidden = false;
     sw.checked = LS.get("mp-notif-oui") === "1" && Notification.permission === "granted";
     sw.onchange = async () => {
-      if (!sw.checked) { LS.set("mp-notif-oui", ""); LS.set("mp-notif-refus", semaine()); await desabonnePush(); regChampion(); bulle("Notifications arrêtées."); return; }
+      if (!sw.checked) { LS.set("mp-notif-oui", ""); LS.set("mp-notif-refus", semaine()); await desabonnePush(); regSoir(); bulle("Notifications arrêtées."); return; }
       let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} }
       if (p !== "granted") { sw.checked = false; bulle(p === "denied" ? "Les notifications sont bloquées pour Motipop dans les réglages du téléphone." : "Touche « Autoriser » quand le téléphone le demande pour être prévenu.", 6000); return; }
-      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); regChampion(); bulle("C'est noté" + N + ": tu seras prévenu chaque matin."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
+      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); regSoir(); bulle("C'est noté" + N + ": à 8 h, puis à 18 h 30 s'il te reste un défi."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
     };
   }
   const DEMARRE = chargeMoi();

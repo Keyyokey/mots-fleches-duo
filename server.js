@@ -623,7 +623,10 @@ const backupReady = backupPlayers();
 const BAK_KEEP_S = 8 * 86400, BAK_CHUNK = 400000;
 const bakSkip = k => /^(bak:|salon:)/.test(k);
 const parisDay = (d = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }).replace(/-/g, "");
-const PUSH = require("./push")(redis, parisDay, () => REDIS, { lire: async n => { const p = await getPlayer(n); return !!(p && p.nc); }, ecrire: async (n, oui) => { const p = await getPlayer(n); if (p) { p.nc = oui ? 1 : 0; savePlayer(n); } } });   // 12/12 : notification « nouveau Mot du jour » (push.js)
+const PUSH = require("./push")(redis, parisDay, () => REDIS, {
+  mot: () => { const w = MJ.wordOf(parisDay()); return { l: w[0], n: w.length }; },
+  hier: async () => { const l = (await MJ.dayList(parisDay(new Date(Date.now() - 864e5)))).list || []; return { joue: l.length, trouve: l.filter(x => x.ok).length }; },
+  joueur: async n => { const p = await getPlayer(n); if (!p) return null; const st = (await MJ.load(parisDay())).get(n), reste = []; if (!(st && (st.ok || (st.t || []).length >= 6))) reste.push("Mot du jour"); for (const [k, D] of [["Libère Pop", LP], ["La Ronde", LR], ["Bille Pop", BP]]) if (!D.fait(p)) reste.push(k); return { serie: serieOf(p), reste }; } });   // 12/12 : notification « nouveau Mot du jour » (push.js)
 async function bakSnapshot() {
   const keys = []; let cur = "0";
   do { const r = await redis(["SCAN", cur, "COUNT", "500"]); cur = String(r[0]); (r[1] || []).forEach(k => { if (!bakSkip(k)) keys.push(k); }); } while (cur !== "0");
@@ -823,7 +826,7 @@ async function addPoints(name, p, game, raw, jx) {
     rd[game] = r2((rd[game] || 0) + brut);
     const rk = Object.keys(p.pts.r).sort(); if (rk.length > 60) rk.slice(0, rk.length - 60).forEach(k => delete p.pts.r[k]); }
   if (!isGuest(name)) {                             // un invité n'entre pas au classement (ses points le suivront dans son compte)
-    p.seen = Date.now(); if (addD > 0) perInc("d:" + day, name, addD).then(() => PUSH.tete(day, name)).catch(() => {}); if (addW > 0) { perInc("w:" + wk, name, addW); perInc("w:" + wk + ":g:" + game, name, addW); } if (addM > 0) perInc("m:" + day.slice(0, 7), name, addM);
+    p.seen = Date.now(); if (addD > 0) perInc("d:" + day, name, addD).catch(() => {}); if (addW > 0) { perInc("w:" + wk, name, addW); perInc("w:" + wk + ":g:" + game, name, addW); } if (addM > 0) perInc("m:" + day.slice(0, 7), name, addM);
     rankMem.set(name, p.pts.tot);
     if (REDIS) redis(["ZADD", "rank", String(p.pts.tot), name]).catch(e => console.error("Classement Redis :", e.message));
   }
@@ -1805,7 +1808,7 @@ async function api(req, res, route) {
     const h = await hashPin(b.pin, p && !p.guest && p.salt ? p.salt : DUMMY_SALT);
     const ok = !!p && !p.guest && !!p.h && h.length === p.h.length && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.h));
     if (!ok) { fail("pl:" + name, 5, 15 * 60e3); fail("ip:" + ip, 30, 15 * 60e3); return out(401, { error: "ident", msg: "Identifiants incorrects." }); }
-    try { await deleteAccount(name, p); } catch (e) { console.error("Suppression de compte :", e.message); return out(503, { error: "indispo", msg: "La suppression n'a pas pu se faire. Réessaie plus tard." }); }
+    try { await RT.oublieAmis(name, p); await deleteAccount(name, p); } catch (e) { console.error("Suppression de compte :", e.message); return out(503, { error: "indispo", msg: "La suppression n'a pas pu se faire. Réessaie plus tard." }); }
     statAdd("compte:supprime");
     return out(200, { ok: true, msg: "Ton compte " + name + " et ses données ont été supprimés." });
   }

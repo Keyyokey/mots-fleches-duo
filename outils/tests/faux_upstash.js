@@ -22,6 +22,7 @@ function run(c){const [cmd,...a]=c;const C=String(cmd).toUpperCase();const g=k=>
  case"ZRANK":{const v=g(a[0]);if(!v||!(a[1] in v.v))return null;return Object.entries(v.v).sort((x,y)=>x[1]-y[1]).findIndex(x=>x[0]===a[1])}
  case"HMGET":{const v=g(a[0]);return a.slice(1).map(f=>v&&f in v.v?v.v[f]:null)}
  case"HDEL":{const v=g(a[0]);let n=0;if(v)a.slice(1).forEach(f=>{if(f in v.v){delete v.v[f];n++}});return n}
+ case"HKEYS":{const v=g(a[0]);return v?Object.keys(v.v):[]}
  case"HGETALL":{const v=g(a[0]);return v?Object.entries(v.v).flat():[]}
  case"ZADD":{const v=g(a[0])||{t:"zset",v:{}};let i=1,n=0;while(i<a.length&&/^(NX|XX|GT|LT|CH|INCR)$/i.test(a[i]))i++;for(;i<a.length;i+=2){if(!(a[i+1] in v.v))n++;v.v[a[i+1]]=Number(a[i])}D.set(a[0],v);return n}
  case"ZCARD":{const v=g(a[0]);return v?Object.keys(v.v).length:0}

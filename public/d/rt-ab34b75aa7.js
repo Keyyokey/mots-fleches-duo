@@ -119,6 +119,7 @@
 .rt-etat{font-weight:1000;font-size:.9rem;padding:4px 10px;border-radius:999px;background:#55327a}
 .rt-etat.ok{background:#2ec4b6;color:#fff}.rt-etat.ko{background:#ff6b6b;color:#fff}
 .rt-temps{height:8px;border-radius:9px;background:#2b1442;overflow:hidden;margin:12px 0 2px}.rt-temps i{display:block;height:100%;background:#ffd23f;transform-origin:left;transition:transform 1s linear}
+.rt-h3{margin:14px 4px 0;font:1000 1rem Nunito,system-ui,sans-serif;color:#ffd23f}.rt-in{box-sizing:border-box;width:100%;min-height:54px;margin-top:10px;border:2px solid #7d5aa6;border-radius:16px;background:#2b1442;color:#fff3df;font:1000 1.2rem Nunito,system-ui,sans-serif;text-align:center;text-transform:uppercase}.rt-in:focus{outline:3px solid #ffd23f}.rt-f p.rt-err{color:#ffb3b3;min-height:1.3em}.rt-plus{all:unset;box-sizing:border-box;cursor:pointer;flex:none;padding:8px 12px;border-radius:999px;background:#ffd23f;color:#2a0f1a;font:1000 .85rem Nunito,system-ui,sans-serif}.rt-plus[disabled]{background:#55327a;color:#e2d3f2;cursor:default}
 .rt-tete{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:4px}
 .rt-niv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
 .rt-niv .btn.niv{padding-left:4px;padding-right:4px}
@@ -171,6 +172,8 @@
     const inv = r.invits.find(x => !fait("inv" + x.id));
     if (inv && (!FEN || FEN.type === "invit" || FEN.type === "choix")) peintInvit(inv);
     if (FEN && FEN.type === "invit" && !r.invits.some(x => x.id === FEN.id)) { ferme(); toast("Le défi n'est plus valable."); }
+    // 4. demande d'ami jamais montrée : seulement hors partie, quand aucune fenêtre n'est ouverte
+    if (!FEN && location.pathname === "/appli" && OU[ouAct] && !document.querySelector(".voile:not([hidden]),.rt-voile:not([hidden])") && !document.getElementById("demarrage")) { const vu = (LS.get("mp-ami-vu") || "").split(","), n = (r.demandes || []).find(x => !vu.includes(x)); if (n) peintDemande(n); }
   }
 
   // ---------- invitation reçue ----------
@@ -191,24 +194,41 @@
     tic(true);
   }
 
+  // ---------- 27/12 : amis (on se défie sans salon). Une demande reçue s'affiche une fois, hors partie ; elle reste ensuite dans l'onglet Salon ----------
+  RT.ami = n => !!(RT.dernier && (RT.dernier.amis || []).some(a => a.name === n));
+  RT.demandeAmi = async n => { const r = await api("sal", { op: "amiDemande", qui: n }); toast(r.msg); tic(true); return r; };
+  RT.ajouteAmi = function () {
+    if (!moi()) { toast("Choisis d'abord ton pseudo (onglet Profil)."); if (window.RT_PROFIL) window.RT_PROFIL(); return; }
+    FEN = { type: "choix" }; const f = ouvre('<h2>Ajouter un ami</h2><p>Écris son pseudo Motipop. Quand il accepte, vous pouvez vous défier à tous les jeux, sans salon.</p><input id="rtPs" class="rt-in" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Pseudo" aria-label="Pseudo de ton ami"><p id="rtErr" class="rt-err" role="alert"></p><button class="rt-b j" id="rtGo" type="button">Envoyer la demande</button><button class="rt-l" id="rtX" type="button">Fermer</button>'), i = f.querySelector("#rtPs");
+    const va = async () => { const n = i.value.trim(); if (!n) return; f.querySelector("#rtErr").textContent = ""; try { await RT.demandeAmi(n.toUpperCase()); ferme(); if (window.RT_AMIS) window.RT_AMIS(); } catch (e) { f.querySelector("#rtErr").textContent = e.message; } };
+    f.querySelector("#rtX").onclick = ferme; f.querySelector("#rtGo").onclick = va; i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") va(); }; setTimeout(() => i.focus(), 60);
+  };
+  RT.repondAmi = async (n, ok) => { try { const r = await api("sal", { op: "amiRepond", qui: n, ok }); toast(r.msg); } catch (e) { toast(e.message); } tic(true); if (window.RT_AMIS) window.RT_AMIS(); };
+  function peintDemande(n) {
+    LS.set("mp-ami-vu", ((LS.get("mp-ami-vu") || "").split(",").slice(-60).concat(n)).join(",")); ding(); FEN = { type: "choix" };
+    const f = ouvre('<div class="rt-tete">' + av(n, "", 64) + "<h2>Demande d'ami</h2></div><p><b>" + esc(n) + "</b> veut jouer avec toi. Si tu acceptes, vous pourrez vous défier quand vous voulez.</p>" + '<button class="rt-b j" id="rtOui" type="button">Accepter</button><button class="rt-b" id="rtNon" type="button">Refuser</button><button class="rt-l" id="rtX" type="button">Plus tard</button>');
+    f.querySelector("#rtOui").onclick = () => { ferme(); RT.repondAmi(n, true); }; f.querySelector("#rtNon").onclick = () => { ferme(); RT.repondAmi(n, false); }; f.querySelector("#rtX").onclick = ferme;
+  }
+
   // ---------- choisir qui défier ----------
   RT.choisir = async function (jeu, niv, pre) {
     if (!moi()) { toast("Choisis d'abord ton pseudo (onglet Profil)."); if (window.RT_PROFIL) window.RT_PROFIL(); return; }
-    if (!RT.salon()) { FEN = { type: "choix" }; const f = ouvre('<h2>Jouer à plusieurs</h2><p>Pour défier tes amis, rejoins ou crée d\'abord un <b>salon</b> : vous vous y retrouvez tous.</p><button class="rt-b j" id="rtSal" type="button">Aller au salon</button><button class="rt-l" id="rtX" type="button">Fermer</button>');
-      f.querySelector("#rtX").onclick = ferme; f.querySelector("#rtSal").onclick = () => { ferme(); if (window.RT_SALON) window.RT_SALON(); else location.href = "/appli#salon"; }; return; }
-    let r = RT.dernier; if (!r || !r.salon) { try { r = await api("sal", { op: "pres", salon: RT.salon(), ou: ouAct }); RT.dernier = r; } catch (e) { return toast(e.message); } }
-    if (!r.salon) return toast("Salon introuvable : choisis-en un dans l'onglet Salon.");
+    let r = RT.dernier; if (!r || !r.amis || (RT.salon() && !r.salon)) { try { r = await api("sal", { op: "pres", salon: RT.salon(), ou: ouAct }); RT.dernier = r; } catch (e) { return toast(e.message); } }
+    if (!r.salon && !(r.amis || []).length) { FEN = { type: "choix" }; const f = ouvre('<h2>Jouer à plusieurs</h2><p>Ajoute un ami par son pseudo, ou retrouve tes proches dans un <b>salon</b>.</p><button class="rt-b j" id="rtAmi" type="button">Ajouter un ami</button><button class="rt-b" id="rtSal" type="button">Voir les joueurs en ligne et les salons</button><button class="rt-l" id="rtX" type="button">Fermer</button>');
+      f.querySelector("#rtX").onclick = ferme; f.querySelector("#rtAmi").onclick = RT.ajouteAmi; f.querySelector("#rtSal").onclick = () => { ferme(); if (window.RT_SALON) window.RT_SALON(); else location.href = "/appli#salon"; }; return; }
     niv = niv || LS.get("mp-defi-niv") || "normal";
-    const max = MAXJ[jeu] - 1, autres = r.salon.membres.filter(m => m.name !== r.moi);
+    const max = MAXJ[jeu] - 1, amis = r.amis || [], memb = r.salon ? r.salon.membres.filter(m => m.name !== r.moi && !amis.some(a => a.name === m.name)) : [];
+    const ligne = m => '<label class="' + (m.enLigne ? "" : "off") + '"><input type="checkbox" value="' + esc(m.name) + '"' + (m.enLigne || amis.includes(m) ? (pre && pre.includes(m.name) ? " checked" : "") : " disabled") + ">" + av(m.name, m.skin, 40) + '<span class="n"><b>' + esc(m.name) + "</b><small>" + (m.enLigne ? (m.joue ? "joue à " + esc(m.joue) : "en ligne" + (OU[m.ou] ? " · " + OU[m.ou] : "")) : "hors ligne" + (amis.includes(m) ? " · on essaie de le prévenir" : "")) + '</small></span><i class="rt-pt' + (m.enLigne ? " on" : "") + '"></i></label>';
     FEN = { type: "choix" };
-    const f = ouvre("<h2>Qui veux-tu défier" + N + "?</h2><p><b>" + esc(JEUX[jeu]) + "</b> · salon « " + esc(r.salon.nom) + " »" + (max > 1 ? "<br>Choisis jusqu'à " + max + " joueurs." : "") + "</p>" +
+    const f = ouvre("<h2>Qui veux-tu défier" + N + "?</h2><p><b>" + esc(JEUX[jeu]) + "</b>" + (max > 1 ? "<br>Choisis jusqu'à " + max + " joueurs." : "") + "</p>" +
       (jeu === "ml" ? "" : '<div class="niveaux rt-niv" id="rtNiv"></div>') +
-      '<div class="rt-qui">' + (autres.length ? autres.map(m => '<label class="' + (m.enLigne ? "" : "off") + '"><input type="checkbox" value="' + esc(m.name) + '"' + (m.enLigne ? (pre && pre.includes(m.name) ? " checked" : "") : " disabled") + ">" + av(m.name, m.skin, 40) + '<span class="n"><b>' + esc(m.name) + "</b><small>" + (m.enLigne ? (m.joue ? "joue à " + esc(m.joue) : "en ligne" + (OU[m.ou] ? " · " + OU[m.ou] : "")) : "hors ligne") + '</small></span><i class="rt-pt' + (m.enLigne ? " on" : "") + '"></i></label>').join("") : '<p>Personne d\'autre dans ce salon pour l\'instant. Invite tes amis depuis l\'onglet Salon.</p>') + "</div>" +
+      (amis.length ? '<h3 class="rt-h3">Mes amis</h3><div class="rt-qui">' + amis.map(ligne).join("") + "</div>" : "") + (r.salon ? '<h3 class="rt-h3">Salon « ' + esc(r.salon.nom) + ' »</h3><div class="rt-qui">' + (memb.length ? memb.map(ligne).join("") : "<p>Personne d'autre dans ce salon pour l'instant.</p>") + "</div>" : "") +
+      '<button class="rt-l" id="rtPlus" type="button">Ajouter un ami</button>' +
       '<button class="rt-b j" id="rtGo" type="button"' + (pre && pre.length ? "" : " disabled") + '>Envoyer le défi</button><button class="rt-l" id="rtX" type="button">Annuler</button>');
     const coches = () => [...f.querySelectorAll(".rt-qui input:checked")].map(x => x.value);
     f.querySelectorAll(".rt-qui input").forEach(x => x.onchange = () => { if (coches().length > max) { x.checked = false; toast(JEUX[jeu] + " : " + max + " adversaire" + (max > 1 ? "s" : "") + " au plus."); } f.querySelector("#rtGo").disabled = !coches().length; });
     const rn = f.querySelector("#rtNiv"); if (rn) niv = niveaux(rn, Object.entries(NIVN), niv, v => { niv = v; LS.set("mp-defi-niv", v); });   // 04/12 : même sélecteur que la fenêtre du jeu
-    f.querySelector("#rtX").onclick = ferme;
+    f.querySelector("#rtX").onclick = ferme; f.querySelector("#rtPlus").onclick = RT.ajouteAmi;
     f.querySelector("#rtGo").onclick = async () => {
       try { const d = await api("sal", { op: "defie", salon: RT.salon(), a: coches(), jeu, niv }); FEN = { type: "defi", id: d.defi.id }; peintDefi(d.defi); tic(true); } catch (e) { toast(e.message); }
     };

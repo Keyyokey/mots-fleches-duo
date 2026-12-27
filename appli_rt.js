@@ -58,6 +58,50 @@ module.exports = function (D) {
     return m;
   }
 
+  // ---------------------------------------------------------------- amis (27/12, Juvenal : « demande d'amis pour jouer entre personnes qui ne se
+  // connaissent pas », « éviter l'exclusivité du multi au salon »). Dans la fiche du joueur : am = amis, ad = demandes reçues, ao = demandes envoyées,
+  // ax = demandes refusées (pas de nouvelle demande pendant 30 jours). Deux amis se défient sans salon. Aucun message écrit : rien à modérer.
+  const AMIS_MAX = 100, DEM_JOUR = 20, MOIS = 30 * 864e5;
+  const obj = (p, k) => (p[k] && typeof p[k] === "object" ? p[k] : (p[k] = {}));
+  const SKINS = new Map();
+  async function skinDe(n) { const x = PRES.get(n); if (x) return x.skin || ""; const c = SKINS.get(n); if (c && Date.now() - c.t < 10 * 60e3) return c.s; let s = ""; try { const q = await getPlayer(n); s = (q && q.skin) || ""; } catch (e) {} if (SKINS.size > 3000) SKINS.clear(); SKINS.set(n, { s, t: Date.now() }); return s; }
+  const joueA = n => { const y = [...PARTIES.values()].find(z => z.etat !== "fin" && z.joueurs.some(j => j.name === n && !j.parti)); return y ? JEUX[y.jeu] : ""; };
+  async function amisDe(p) {
+    const l = []; for (const n of Object.keys(p.am || {})) { const e = enLigne(n), x = PRES.get(n); l.push({ name: n, skin: await skinDe(n), enLigne: e, ou: e ? x.ou : "", joue: e ? joueA(n) : "" }); }
+    return l.sort((a, c) => (c.enLigne - a.enLigne) || a.name.localeCompare(c.name));
+  }
+  async function lie(a, pa, c, pc) { const t = Date.now(); obj(pa, "am")[c] = t; obj(pc, "am")[a] = t; for (const [p, n] of [[pa, c], [pc, a]]) for (const k of ["ad", "ao", "ax"]) if (p[k]) delete p[k][n]; savePlayer(a); savePlayer(c); }
+  async function amiApi(op, b, out, name, p) {
+    if (op === "amis") {   // ma liste, les demandes reçues, et des joueurs en ligne à qui proposer
+      const pris = n => n === name || (p.am && p.am[n]) || (p.ad && p.ad[n]) || isGuest(n), sug = [];
+      for (const n of PRES.keys()) if (enLigne(n) && !pris(n) && sug.length < 8) sug.push({ name: n, skin: await skinDe(n), envoyee: !!(p.ao && p.ao[n]) });
+      return out(200, { amis: await amisDe(p), demandes: Object.keys(p.ad || {}), envoyees: Object.keys(p.ao || {}), enLigne: sug });
+    }
+    const q = normPseudo(b.qui); if (!PSEUDO_RE.test(q) || q === name) return out(400, { error: "qui", msg: q === name ? "C'est ton propre pseudo." : "Un pseudo fait 2 à 7 lettres ou chiffres." });
+    if (op === "amiRetire") { const x = await getPlayer(q); if (p.am) delete p.am[q]; if (p.ao) delete p.ao[q]; savePlayer(name); if (x) { if (x.am) delete x.am[name]; if (x.ad) delete x.ad[name]; savePlayer(q); } return out(200, { ok: true, msg: q + " n'est plus dans tes amis." }); }
+    const x = isGuest(q) ? null : await getPlayer(q); if (!x) { if (p.ad && p.ad[q]) { delete p.ad[q]; savePlayer(name); } return out(404, { error: "qui", msg: "Aucun joueur ne s'appelle " + q + "." }); }
+    if (op === "amiRepond") {
+      if (!p.ad || !p.ad[q]) return out(200, { ok: true, msg: "Cette demande n'existe plus." });
+      if (b.ok) { if (Object.keys(p.am || {}).length >= AMIS_MAX) return out(400, { error: "plein", msg: "Ta liste d'amis est pleine (" + AMIS_MAX + ")." }); await lie(name, p, q, x); statAdd("ami:accepte"); return out(200, { ok: true, ami: true, msg: q + " est maintenant ton ami. Lance-lui un défi" + "\u00a0!" }); }
+      delete p.ad[q]; obj(p, "ax")[q] = Date.now(); if (x.ao) delete x.ao[name]; savePlayer(name); savePlayer(q); return out(200, { ok: true, msg: "Demande refusée." });
+    }
+    if (op === "amiDemande") {
+      if (p.am && p.am[q]) return out(200, { ok: true, ami: true, msg: q + " est déjà ton ami." });
+      if (Object.keys(p.am || {}).length >= AMIS_MAX) return out(400, { error: "plein", msg: "Ta liste d'amis est pleine (" + AMIS_MAX + ")." });
+      if (p.ad && p.ad[q]) { await lie(name, p, q, x); statAdd("ami:accepte"); return out(200, { ok: true, ami: true, msg: q + " t'avait aussi demandé : vous êtes amis" + "\u00a0!" }); }   // demandes croisées
+      const dit = () => out(200, { ok: true, envoyee: true, msg: "Demande envoyée à " + q + "." });
+      if (p.ao && p.ao[q]) return dit();
+      const j = DAYKEY(), c = p.an && p.an.d === j ? p.an : { d: j, n: 0 }; if (c.n >= DEM_JOUR) return out(429, { error: "trop", msg: DEM_JOUR + " demandes par jour au plus : réessaie demain." }); c.n++; p.an = c;
+      obj(p, "ao")[q] = Date.now(); savePlayer(name);
+      if (x.ax && Date.now() - (x.ax[name] || 0) < MOIS) return dit();   // il a déjà refusé : on ne le dérange plus, sans le dire à celui qui demande
+      if (Object.keys(x.ad || {}).length >= 50) return out(400, { error: "plein", msg: q + " a trop de demandes en attente." });
+      obj(x, "ad")[name] = Date.now(); savePlayer(q); statAdd("ami:demande"); return dit();
+    }
+    return out(400, { error: "op" });
+  }
+  // compte supprimé : il disparaît de la liste de ses amis
+  async function oublieAmis(name, p) { for (const n of new Set([...Object.keys(p.am || {}), ...Object.keys(p.ao || {}), ...Object.keys(p.ad || {})])) { try { const x = await getPlayer(n); if (!x) continue; for (const k of ["am", "ad", "ao", "ax"]) if (x[k]) delete x[k][name]; savePlayer(n); } catch (e) {} } }
+
   async function salApi(b, out) {
     const moi = await qui(b); if (!moi) return out(401, { error: "auth", msg: "Choisis d'abord ton pseudo (onglet Profil)." });
     const { name, p } = moi, op = String(b.op || "pres"), now = Date.now();
@@ -65,7 +109,7 @@ module.exports = function (D) {
       const ou = /^[a-z]{2,10}$/.test(String(b.ou || "")) ? String(b.ou) : "accueil";
       const salon = String(b.salon || "").toUpperCase();
       PRES.set(name, { t: now, salon, ou, skin: p.skin || "" });
-      const r = { moi: name, invits: [], defis: [] };
+      const r = { moi: name, invits: [], defis: [], amis: await amisDe(p), demandes: Object.keys(p.ad || {}) };
       for (const d of DEFIS.values()) {
         expire(d);
         if (d.a.includes(name) && d.etat === "attente" && d.rep[name] === undefined) r.invits.push(vueDefi(d, name));
@@ -88,11 +132,14 @@ module.exports = function (D) {
       }
       return out(200, r);
     }
+    if (/^ami/.test(op)) return amiApi(op, b, out, name, p);
     if (op === "defie") {
       const jeu = String(b.jeu || ""); if (!JEUX[jeu] || jeu === "md") return out(400, { error: "jeu", msg: "Ce jeu ne se joue pas à plusieurs." });
-      const m = await salonMembres(b.salon, name); if (!m) return out(403, { error: "salon", msg: "Tu ne fais pas partie de ce salon." });
-      const a = [...new Set((Array.isArray(b.a) ? b.a : []).map(normPseudo))].filter(n => n !== name && m.members[n]);
-      if (!a.length) return out(400, { error: "qui", msg: "Choisis au moins un joueur à défier." });
+      const m = await salonMembres(b.salon, name);
+      // on défie les membres de son salon, ses amis, et ceux avec qui on vient de finir une partie (revanche)
+      const connu = n => !!((m && m.members[n]) || (p.am && p.am[n]) || [...PARTIES.values()].some(y => y.etat === "fin" && now - y.fin < 10 * 60e3 && y.joueurs.some(j => j.name === name) && y.joueurs.some(j => j.name === n)));
+      const a = [...new Set((Array.isArray(b.a) ? b.a : []).map(normPseudo))].filter(n => n !== name && connu(n));
+      if (!a.length) return out(400, { error: "qui", msg: "Choisis au moins un ami ou un joueur de ton salon." });
       if (a.length + 1 > MAXJ[jeu]) return out(400, { error: "trop", msg: JEUX[jeu] + " : " + MAXJ[jeu] + " joueurs au plus." });
       // 14/12 (Juvenal) : défis croisés (les deux joueurs touchent « Revanche » en même temps) → le mien vaut acceptation du sien
       for (const x of DEFIS.values()) { expire(x);
@@ -102,7 +149,7 @@ module.exports = function (D) {
         } }
       for (const d of DEFIS.values()) if (d.de === name && d.etat === "attente") d.etat = "annule";   // un seul défi en attente à la fois
       const niv = ["facile", "normal", "difficile"].includes(b.niv) ? b.niv : "normal";
-      const d = { id: crypto.randomBytes(6).toString("base64url"), de: name, a, jeu, niv, salon: m.id, t: now, rep: {}, etat: "attente", rev: !!b.rev };
+      const d = { id: crypto.randomBytes(6).toString("base64url"), de: name, a, jeu, niv, salon: m ? m.id : "", t: now, rep: {}, etat: "attente", rev: !!b.rev };
       // 15/12 (Juvenal) : un joueur qui n'a pas l'appli ouverte (pas vu depuis 15 s) reçoit une notification, s'il les a acceptées
       if (prevenir) for (const n of a) { const pr = PRES.get(n); if (!pr || now - pr.t > 15e3) { d.ttl = 180e3; prevenir(n, { titre: (b.rev ? name + " veut sa revanche" : name + " te défie") + "\u00a0!", texte: JEUX[jeu] + " : ouvre Motipop vite pour répondre.", url: "/appli#salon", tag: "defi-" + d.id }); } }
       DEFIS.set(d.id, d); statAdd("defi:" + jeu);
@@ -365,5 +412,5 @@ module.exports = function (D) {
     const j = x.joueurs.find(y => y.name === moi.name); j.vu = Date.now(); if (j.parti && !j.quitte && x.etat !== "fin") j.parti = false; avance(x); pousse(x);
   }
   setInterval(() => { for (const x of PARTIES.values()) { if (x.etat === "fin" && Date.now() - x.fin > 8000) { ABOS.delete(x.code); continue; } avance(x); if (cle(x) !== x.cle) pousse(x); } }, 120).unref();
-  return { wsSub, salApi, partieApi, stats: () => ({ presents: [...PRES.keys()].filter(enLigne).length, defis: DEFIS.size, parties: PARTIES.size }) };
+  return { wsSub, salApi, partieApi, oublieAmis, stats: () => ({ presents: [...PRES.keys()].filter(enLigne).length, defis: DEFIS.size, parties: PARTIES.size }) };
 };

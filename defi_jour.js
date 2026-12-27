@@ -41,7 +41,8 @@ function defi(jeu, { redis, REDIS, SECRET, parisDay, normPseudo, PSEUDO_RE, getP
     const K = jeu.red + ":" + n; if (Number(await redis(["HSETNX", K + ":d", name, JSON.stringify(d)])) !== 1) return;
     await redis(["ZADD", K, String(s), name]); for (const k of [K, K + ":d"]) redis(["EXPIRE", k, DUREE]).catch(() => {});
   }
-  return async function api(b, out, ip) {
+  const fait = p => { const o = p && p[jeu.champ]; return !!(o && o.j && o.j[jeu.numDe(parisDay())]); };   // le défi du jour est-il déjà réussi ? (rappel du soir)
+  return Object.assign(async function api(b, out, ip) {
     const kc = jeu.red + ":" + ip; if (locked(kc)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kc, 120, 60e3);
     const name = normPseudo(b.name), auj = jeu.numDe(parisDay()); let p = null;
     if (PSEUDO_RE.test(name) && b.token && !isGuest(name)) { try { const q = await getPlayer(name); if (tokOk(q, b.token)) p = q; } catch {} }
@@ -69,6 +70,6 @@ function defi(jeu, { redis, REDIS, SECRET, parisDay, normPseudo, PSEUDO_RE, getP
       return out(200, { gain: Math.round(gain * 10) / 10, c, et, plafond: k.p >= CAP, ...(duJour ? { jour: await classement(auj, name) } : {}) });
     }
     return out(400, { error: "op" });
-  };
+  }, { fait });
 }
 module.exports = { defi, calendrier };

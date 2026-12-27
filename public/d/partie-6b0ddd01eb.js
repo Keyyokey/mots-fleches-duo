@@ -53,8 +53,8 @@
   // bruitages (sons_appli.js), en respectant le son coupé de l'appli et des jeux d'action
   const bruit = (n, v) => { try { if (localStorage.getItem("fl-sound") === "off" || localStorage.getItem("mp-act-muet") === "1") return; if (window.BRUIT) BRUIT.play(n, v); } catch (e) {} };
   function compte(ms) {
-    let e = $("#paCpt"); if (ms <= 0) { if (e) { e.remove(); bruit("ding"); } return; }
-    if (!e) { e = document.createElement("div"); e.id = "paCpt"; e.className = "pa-cpt"; document.body.appendChild(e); bruit("depart", 0.8); }   // 30/11 : son de départ des parties à plusieurs
+    let e = $("#paCpt"); if (ms <= 0) { if (e) e.remove(); return; }   // 27/12 (Juvenal : « le buzzer au début, enlève-le ») : compte à rebours sans aucun son
+    if (!e) { e = document.createElement("div"); e.id = "paCpt"; e.className = "pa-cpt"; document.body.appendChild(e); }
     const n = Math.ceil(ms / 1000); if (e.dataset.n !== String(n)) { e.dataset.n = n; e.innerHTML = "<div>" + n + "<small>" + esc(P.v ? P.v.nom : "") + " · prêt" + N + "?</small></div>"; if (P.cb.tic) P.cb.tic(n); }
   }
   function revele(r, v) {
@@ -76,9 +76,10 @@
     v2.innerHTML = '<div class="rt-f pa-fin"><div class="rt-tete"><img src="' + (gagne ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-saut-097d07117c.webp") + '" alt="" width="96" height="96"><h2>' +
       (v.gagnant ? (gagne ? "Tu gagnes" + N + "!" : esc(v.gagnant) + " gagne" + N + "!") : "Personne n'a marqué") + "</h2></div>" +
       (v.pourquoi === "seul" ? "<p>Les autres joueurs sont partis.</p>" : v.pourquoi === "temps" ? "<p>Temps écoulé.</p>" : "") + (v.departage === "vitesse" ? "<p>Égalité : +1 point au plus rapide.</p>" : "") +
-      '<div class="cl">' + tri.map((j, k) => '<div class="' + (j.name === v.gagnant ? "g" : "") + '"><span class="r">' + (k + 1) + "</span>" + RT.av(j.name, j.skin, 36) + '<span class="nm">' + esc(j.name === m ? "Toi" : j.name) + (j.parti ? " (parti)" : "") + '</span><span class="pt">' + j.pts + "</span></div>").join("") + "</div>" +
+      '<div class="cl">' + tri.map((j, k) => '<div class="' + (j.name === v.gagnant ? "g" : "") + '"><span class="r">' + (k + 1) + "</span>" + RT.av(j.name, j.skin, 36) + '<span class="nm">' + esc(j.name === m ? "Toi" : j.name) + (j.parti ? " (parti)" : "") + '</span>' + (j.name !== m && !RT.ami(j.name) ? '<button class="rt-plus" type="button" data-ami="' + esc(j.name) + '">+ Ami</button>' : "") + '<span class="pt">' + j.pts + "</span></div>").join("") + "</div>" +
       '<p id="paGain">' + gainTxt(v, m) + "</p>" +
       '<button class="rt-b j" id="paRev2" type="button">' + (v.joueurs.some(j => j.name !== m && !j.parti) ? "Revanche" : "Nouvelle partie") + '</button><button class="rt-b" id="paAcc" type="button">Accueil</button></div>';
+    v2.querySelectorAll("[data-ami]").forEach(b => { b.onclick = async () => { b.disabled = true; try { const r = await RT.demandeAmi(b.dataset.ami); b.textContent = r.ami ? "Ami" : "Demandé"; } catch (e) { b.disabled = false; RT.toast(e.message); } }; });
     $("#paRev2").onclick = async () => {
       const autres = v.joueurs.filter(j => j.name !== m && !j.parti).map(j => j.name); if (!autres.length) { v2.hidden = true; return RT.choisir(v.jeu, v.niv); }
       const b2 = $("#paRev2"); b2.disabled = true;   // 14/12 (Juvenal) : on suit les réponses ; refus ou pas de réponse → retour à cet écran
