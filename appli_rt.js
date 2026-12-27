@@ -102,6 +102,30 @@ module.exports = function (D) {
   // compte supprimé : il disparaît de la liste de ses amis
   async function oublieAmis(name, p) { for (const n of new Set([...Object.keys(p.am || {}), ...Object.keys(p.ao || {}), ...Object.keys(p.ad || {})])) { try { const x = await getPlayer(n); if (!x) continue; for (const k of ["am", "ad", "ao", "ax"]) if (x[k]) delete x[k][name]; savePlayer(n); } catch (e) {} } }
 
+  // ---------------------------------------------------------------- 27/12 (Juvenal : « oui, c'est tous les jeux multi ») : « Défier un inconnu »
+  // Une file par jeu : le premier arrivé attend, le suivant joue contre lui. Les joueurs en ligne hors partie voient qu'on cherche un adversaire.
+  const FILE = new Map();   // pseudo → { id, jeu, niv, t, vu } ; plus de nouvelles depuis 8 s : il n'attend plus
+  const TROUVE = new Map();   // pseudo → { go, t } : la partie trouvée pour celui qui attendait
+  const RANGN = ["facile", "normal", "difficile"], attend = (n, f) => Date.now() - f.vu < 8e3 && enLigne(n);
+  const libre = n => enLigne(n) && !joueA(n) && ["accueil", "salon", "classement", "profil", "regles"].includes(PRES.get(n).ou);
+  const refuse = (p, n) => !!(p.ax && Date.now() - (p.ax[n] || 0) < MOIS);
+  async function inconnu(b, out, name, p) {
+    const now = Date.now(); for (const [n, f] of FILE) if (now - f.vu > 30e3) FILE.delete(n); for (const [n, x] of TROUVE) if (now - x.t > 60e3) TROUVE.delete(n);
+    if (b.op === "inconnuStop") { FILE.delete(name); return out(200, { ok: true }); }
+    const jeu = String(b.jeu || ""), niv = RANGN.includes(b.niv) ? b.niv : "normal"; if (!JEUX[jeu] || jeu === "md") return out(400, { error: "jeu", msg: "Ce jeu ne se joue pas à plusieurs." });
+    // quelqu'un m'a trouvé depuis mon dernier passage
+    const tr = TROUVE.get(name); if (b.neuf) TROUVE.delete(name); else if (tr && now - tr.t < 30e3) return out(200, { go: tr.go });
+    const c = [...FILE].filter(([n, f]) => n !== name && f.jeu === jeu && attend(n, f) && !refuse(p, n)).sort((x, y) => (y[1].niv === niv) - (x[1].niv === niv) || x[1].t - y[1].t);
+    for (const [n, f] of c) {
+      const q = await getPlayer(n); if (!q || refuse(q, name) || FILE.get(n) !== f) continue;   // plus libre pendant la lecture : au suivant
+      FILE.delete(n); FILE.delete(name); const d = { id: crypto.randomBytes(6).toString("base64url"), de: n, a: [name], jeu, niv: RANGN[Math.min(RANGN.indexOf(f.niv), RANGN.indexOf(niv))], salon: "", t: now, rep: { [name]: true }, etat: "attente", inc: 1 };   // niveaux différents : le plus facile des deux
+      DEFIS.set(d.id, d); lance(d); TROUVE.set(n, { go: d.go, t: now }); TROUVE.delete(name); statAdd("inconnu:" + jeu); return out(200, { go: d.go });
+    }
+    const f = FILE.get(name); if (!f || f.jeu !== jeu || f.niv !== niv || b.neuf) FILE.set(name, { id: crypto.randomBytes(5).toString("base64url"), jeu, niv, t: now, vu: now }); else f.vu = now;
+    const x = PRES.get(name); if (x) x.t = now; else PRES.set(name, { t: now, salon: "", ou: "accueil", skin: p.skin || "" });
+    return out(200, { attente: true, libres: [...PRES.keys()].filter(n => n !== name && libre(n)).length });
+  }
+
   async function salApi(b, out) {
     const moi = await qui(b); if (!moi) return out(401, { error: "auth", msg: "Choisis d'abord ton pseudo (onglet Profil)." });
     const { name, p } = moi, op = String(b.op || "pres"), now = Date.now();
@@ -109,7 +133,7 @@ module.exports = function (D) {
       const ou = /^[a-z]{2,10}$/.test(String(b.ou || "")) ? String(b.ou) : "accueil";
       const salon = String(b.salon || "").toUpperCase();
       PRES.set(name, { t: now, salon, ou, skin: p.skin || "" });
-      const r = { moi: name, invits: [], defis: [], amis: await amisDe(p), demandes: Object.keys(p.ad || {}) };
+      const r = { moi: name, invits: [], defis: [], amis: await amisDe(p), demandes: Object.keys(p.ad || {}), cherche: [...FILE].filter(([n, f]) => n !== name && attend(n, f) && !refuse(p, n)).slice(0, 5).map(([n, f]) => ({ id: f.id, de: n, jeu: f.jeu, nom: JEUX[f.jeu], niv: f.niv })) };
       for (const d of DEFIS.values()) {
         expire(d);
         if (d.a.includes(name) && d.etat === "attente" && d.rep[name] === undefined) r.invits.push(vueDefi(d, name));
@@ -132,6 +156,7 @@ module.exports = function (D) {
       }
       return out(200, r);
     }
+    if (op === "inconnu" || op === "inconnuStop") return inconnu(b, out, name, p);
     if (/^ami/.test(op)) return amiApi(op, b, out, name, p);
     if (op === "defie") {
       const jeu = String(b.jeu || ""); if (!JEUX[jeu] || jeu === "md") return out(400, { error: "jeu", msg: "Ce jeu ne se joue pas à plusieurs." });

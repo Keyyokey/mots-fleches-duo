@@ -82,7 +82,7 @@
     // 29/11 : jouer à plusieurs — on choisit qui défier parmi les membres connectés de son salon (l'invité reçoit le défi)
     // (même fenêtre que celle de l'appli : niveau, défier des joueurs de mon salon, partie rapide, comment jouer)
     if (CFG.multi && window.RT) { $("#defierSalon").hidden = false; $("#defierSalon").onclick = () => RT.choisir(CFG.multi, LS.get("mp-act-niv-" + cfg.cle) || "normal"); }
-    if (CFG.rapide) { $("#rapide").hidden = false; $("#rapideT").textContent = "Défier un inconnu"; $("#rapide").onclick = () => CFG.rapide.fn(); }
+    if (CFG.multi && window.RT) { $("#rapide").hidden = false; $("#rapideT").textContent = "Défier un inconnu"; $("#rapide").onclick = () => RT.inconnu(CFG.multi, LS.get("mp-act-niv-" + cfg.cle) || "normal"); }
     if (window.RT) RT.ou(cfg.cle === "vraifaux" ? "vf" : "tm");
     const mp = location.hash.match(/^#partie\/([A-Z]{6})$/);
     if (mp && CFG.joueMulti) { history.replaceState(null, "", location.pathname); return multi(mp[1]); }

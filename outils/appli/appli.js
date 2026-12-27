@@ -372,7 +372,7 @@
   // ---------- fenêtre d'un jeu : reprendre, niveau (seul), défier des joueurs de son salon ----------
   const CONF = {
     md: { txt: "Un mot par jour (6 ou 7 lettres), le même pour tous. La première lettre est donnée, 6 essais.", seul: "Jouer au Mot du jour", regle: 5 },
-    ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.", seul: "Jouer seul", multi: "ml", rapide: "Défier un inconnu", regle: 6 },
+    ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.", seul: "Jouer seul", multi: "ml", regle: 6 },
     mg: { txt: "Lis la définition, puis attrape les syllabes dans l'ordre pour former le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
     fl: { txt: "Remplis la grille à l'aide des définitions.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", bot: true, save: "mp-fl-partie", regle: 8 },
     cs: { txt: "Échange deux lettres voisines pour former des mots. Un mot caché par niveau rejoint ton dictionnaire : 100 niveaux, 100 mots.", seul: "Jouer", cle: "cascade", regle: 3 },
@@ -419,8 +419,8 @@
       if (j.id === "ml") return jouerSolo(); ouvreNatif(j.id, { niv }); };
     $("#fjBot").hidden = !c.bot; $("#fjBot").onclick = () => { fermeFens(); ouvreNatif(j.id, { niv, bot: true }); };   // 06/12 : Mots fléchés contre l'ordinateur
     $("#fjMulti").hidden = !c.multi; $("#fjMulti").onclick = () => { fermeFens(); RT.choisir(c.multi, niv || "normal"); };
-    $("#fjRapide").hidden = !c.rapide; $("#fjRapideT").textContent = c.rapide || "";
-    $("#fjRapide").onclick = () => { fermeFens(); if (j.act) location.href = j.url + "#rapide/" + (niv || "normal"); else lanceCourse("cquick"); };
+    $("#fjRapide").hidden = !c.multi; $("#fjRapideT").textContent = "Défier un inconnu";
+    $("#fjRapide").onclick = () => { fermeFens(); RT.inconnu(c.multi, niv || "normal", () => $("#fjSeul").onclick()); };   // 27/12 : tous les jeux à plusieurs
     const cj = $("#fjCj"), et = COMMENT[j.id];
     const regles = () => { fermeFens(); montre("regles"); setTimeout(() => { const r = $$("#v-regles .regle")[c.regle]; if (r) r.scrollIntoView({ block: "start" }); }, 60); };
     cj.innerHTML = et ? et.map(t => "<li>" + esc(t) + "</li>").join("") + '<li class="fj-cj-plus"><button class="lien" type="button">Toutes les règles</button></li>' : "";

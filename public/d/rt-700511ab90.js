@@ -120,6 +120,8 @@
 .rt-etat.ok{background:#2ec4b6;color:#fff}.rt-etat.ko{background:#ff6b6b;color:#fff}
 .rt-temps{height:8px;border-radius:9px;background:#2b1442;overflow:hidden;margin:12px 0 2px}.rt-temps i{display:block;height:100%;background:#ffd23f;transform-origin:left;transition:transform 1s linear}
 .rt-h3{margin:14px 4px 0;font:1000 1rem Nunito,system-ui,sans-serif;color:#ffd23f}.rt-in{box-sizing:border-box;width:100%;min-height:54px;margin-top:10px;border:2px solid #7d5aa6;border-radius:16px;background:#2b1442;color:#fff3df;font:1000 1.2rem Nunito,system-ui,sans-serif;text-align:center;text-transform:uppercase}.rt-in:focus{outline:3px solid #ffd23f}.rt-f p.rt-err{color:#ffb3b3;min-height:1.3em}.rt-plus{all:unset;box-sizing:border-box;cursor:pointer;flex:none;padding:8px 12px;border-radius:999px;background:#ffd23f;color:#2a0f1a;font:1000 .85rem Nunito,system-ui,sans-serif}.rt-plus[disabled]{background:#55327a;color:#e2d3f2;cursor:default}
+.rt-ban{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;z-index:190;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:#2b1442;color:#fff3df;border:2px solid #2ec4b6;box-shadow:0 10px 30px rgba(10,2,20,.55);font:700 .95rem/1.25 Nunito,system-ui,sans-serif;animation:rtIn .35s cubic-bezier(.2,1.3,.4,1)}.rt-ban[hidden]{display:none}.rt-ban span:not(.rt-av){flex:1;min-width:0}.rt-ban b{font-weight:1000}.rt-ban small{display:block;color:#c9b5e3;font-size:.85rem}.rt-ban .rt-plus{min-height:28px}.rt-ban-x{all:unset;cursor:pointer;padding:8px 6px;font-size:1.4rem;line-height:1;color:#e2d3f2}
+.rt-loupe{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#6c4691;font-size:1.7rem;animation:rtLoupe 1.8s ease-in-out infinite}@keyframes rtLoupe{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}@media (prefers-reduced-motion:reduce){.rt-loupe{animation:none}}
 .rt-tete{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:4px}
 .rt-niv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
 .rt-niv .btn.niv{padding-left:4px;padding-right:4px}
@@ -172,6 +174,8 @@
     const inv = r.invits.find(x => !fait("inv" + x.id));
     if (inv && (!FEN || FEN.type === "invit" || FEN.type === "choix")) peintInvit(inv);
     if (FEN && FEN.type === "invit" && !r.invits.some(x => x.id === FEN.id)) { ferme(); toast("Le défi n'est plus valable."); }
+    { const e = $("#rtBan"), l = r.cherche || []; if (e && !e.hidden && (FEN || !l.some(x => x.id === e.dataset.id))) bandeau(null);
+      if (!FEN && location.pathname === "/appli" && OU[ouAct] && !document.getElementById("demarrage")) { const c = l.find(x => !fait("ch" + x.id)); if (c) { marque("ch" + c.id); bandeau(c); } } }
     // 4. demande d'ami jamais montrée : seulement hors partie, quand aucune fenêtre n'est ouverte
     if (!FEN && location.pathname === "/appli" && OU[ouAct] && !document.querySelector(".voile:not([hidden]),.rt-voile:not([hidden])") && !document.getElementById("demarrage")) { const vu = (LS.get("mp-ami-vu") || "").split(","), n = (r.demandes || []).find(x => !vu.includes(x)); if (n) peintDemande(n); }
   }
@@ -208,6 +212,32 @@
     LS.set("mp-ami-vu", ((LS.get("mp-ami-vu") || "").split(",").slice(-60).concat(n)).join(",")); ding(); FEN = { type: "choix" };
     const f = ouvre('<div class="rt-tete">' + av(n, "", 64) + "<h2>Demande d'ami</h2></div><p><b>" + esc(n) + "</b> veut jouer avec toi. Si tu acceptes, vous pourrez vous défier quand vous voulez.</p>" + '<button class="rt-b j" id="rtOui" type="button">Accepter</button><button class="rt-b" id="rtNon" type="button">Refuser</button><button class="rt-l" id="rtX" type="button">Plus tard</button>');
     f.querySelector("#rtOui").onclick = () => { ferme(); RT.repondAmi(n, true); }; f.querySelector("#rtNon").onclick = () => { ferme(); RT.repondAmi(n, false); }; f.querySelector("#rtX").onclick = ferme;
+  }
+
+  // ---------- 27/12 : défier un inconnu, à tous les jeux à plusieurs ----------
+  RT.inconnu = async function (jeu, niv, seul) {
+    if (!moi()) { toast("Choisis d'abord ton pseudo (onglet Profil)."); if (window.RT_PROFIL) window.RT_PROFIL(); return; }
+    const cle = {}, t0 = Date.now(); niv = niv || "normal"; FEN = { type: "file", cle }; bandeau(null);
+    const ici = () => FEN && FEN.cle === cle && !$("#rtVoile").hidden, stop = () => api("sal", { op: "inconnuStop" }).catch(() => {});
+    const f = ouvre('<div class="rt-tete"><span class="rt-loupe">' + icone("mm") + '</span><h2>On cherche un adversaire</h2></div><p><b>' + esc(JEUX[jeu]) + "</b>" + (jeu === "ml" ? "" : " · " + NIVN[niv]) + '</p><p id="rtFil" aria-live="polite">Un instant…</p><button class="rt-b" id="rtSeul" type="button">' + (jeu === "bm" ? "Jouer contre l'ordinateur" : "Jouer seul") + '</button><button class="rt-l" id="rtX" type="button">Annuler</button>');
+    if (!seul) f.querySelector("#rtSeul").hidden = true;
+    f.querySelector("#rtX").onclick = () => { ferme(); stop(); }; f.querySelector("#rtSeul").onclick = () => { ferme(); stop(); seul(); };
+    for (let neuf = true; ici(); neuf = false) {
+      let r = null; try { r = await api("sal", { op: "inconnu", jeu, niv, neuf }); } catch (e) { if (e.status && e.status < 500) { if (ici()) ferme(); return toast(e.message); } }
+      if (!ici()) return void stop();
+      if (r && r.go) { if (fait("go" + r.go.id)) return ferme(); marque("go" + r.go.id); const autre = r.go.joueurs.find(n => n !== moi().name); f.innerHTML = '<div class="rt-tete">' + av(autre, "", 64) + "<h2>Adversaire trouvé" + N + "!</h2></div><p>Tu joues contre <b>" + esc(autre) + "</b>.</p>"; setTimeout(() => { ferme(); RT.va(r.go); }, 900); return; }
+      const s = (Date.now() - t0) / 1000, e = $("#rtFil"); if (s > 180) { ferme(); stop(); return toast("Personne n'est libre pour l'instant. Réessaie un peu plus tard."); }
+      if (r && e) e.textContent = s > 25 ? "Personne n'a encore répondu. Tu peux attendre, ou jouer seul." : r.libres ? r.libres + " joueur" + (r.libres > 1 ? "s" : "") + " en ligne " + (r.libres > 1 ? "voient" : "voit") + " ta recherche." : "Le prochain joueur qui arrive verra ta recherche.";
+      await new Promise(ok => setTimeout(ok, 1500));
+    }
+    stop();
+  };
+  // quelqu'un cherche un adversaire : petit bandeau en bas, une fois par recherche, seulement hors partie
+  let banT = 0;
+  function bandeau(c) {
+    let e = $("#rtBan"); if (!c) { if (e) e.hidden = true; return; } if (!e) { e = document.createElement("div"); e.id = "rtBan"; e.className = "rt-ban"; e.setAttribute("role", "status"); document.body.appendChild(e); }
+    e.dataset.id = c.id; e.innerHTML = av(c.de, "", 38) + "<span><b>" + esc(c.de) + "</b> cherche un adversaire<small>" + esc(c.nom) + (c.jeu === "ml" ? "" : " · " + NIVN[c.niv]) + '</small></span><button type="button" class="rt-plus">Jouer</button><button type="button" class="rt-ban-x" aria-label="Fermer">×</button>'; e.hidden = false;
+    e.querySelector(".rt-plus").onclick = () => { bandeau(null); RT.inconnu(c.jeu, c.niv); }; e.querySelector(".rt-ban-x").onclick = () => bandeau(null); clearTimeout(banT); banT = setTimeout(() => bandeau(null), 20000);
   }
 
   // ---------- choisir qui défier ----------

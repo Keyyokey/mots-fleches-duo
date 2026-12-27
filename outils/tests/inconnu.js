@@ -1,0 +1,21 @@
+// 27/12 : « Défier un inconnu » à tous les jeux à plusieurs. Serveur déjà lancé : BASE (http://localhost:3999), PW, CHROMIUM
+const { chromium } = require(process.env.PW || "playwright"), U = process.env.BASE || "http://localhost:3999", sleep = ms => new Promise(r => setTimeout(r, ms)); let ko = 0; const ok = (c, m) => { if (!c) ko++; console.log((c ? "✅ " : "❌ ") + m); };
+const post = async (route, b) => (await fetch(U + "/api/p/" + route, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })).json();
+(async () => {
+  const n = () => Math.floor(Math.random() * 9000 + 1000), cree = async x => { const p = await post("create", { name: x + n(), pin: "1234" }); return { name: p.name, token: p.token }; };
+  const A = await cree("LEA"), B = await cree("TOM"), C = await cree("ZOE"), sal = (q, o) => post("sal", { ...q, ...o });
+  for (const jeu of ["vf", "tm", "mg", "mm", "fl", "bm", "ml"]) { const a = await sal(A, { op: "inconnu", jeu, niv: "difficile", neuf: true }), b = await sal(B, { op: "inconnu", jeu, niv: "facile", neuf: true }), a2 = await sal(A, { op: "inconnu", jeu, niv: "difficile" });
+    ok(a.attente && b.go && a2.go && a2.go.code === b.go.code && b.go.niv === "facile" && b.go.joueurs.length === 2, jeu + " : A attend, B arrive, même partie " + (b.go || {}).code + " (niveau le plus facile)");
+    if (jeu !== "ml") for (const q of [A, B]) await post("pt", { ...q, op: "quitte", code: b.go.code }); }
+  await sal(A, { op: "inconnu", jeu: "mg", neuf: true }); ok((await sal(B, { op: "inconnu", jeu: "mm", neuf: true })).attente, "jeux différents : chacun attend"); await sal(A, { op: "inconnuStop" }); ok((await sal(C, { op: "inconnu", jeu: "mg", neuf: true })).attente, "A a annulé : C attend"); await sal(B, { op: "inconnuStop" }); await sal(C, { op: "inconnuStop" });
+  await sal(A, { op: "amiDemande", qui: C.name }); await sal(C, { op: "amiRepond", qui: A.name, ok: false }); await sal(A, { op: "inconnu", jeu: "vf", neuf: true }); ok((await sal(C, { op: "inconnu", jeu: "vf", neuf: true })).attente, "C a refusé A en ami : ils ne tombent pas l'un sur l'autre"); await sal(A, { op: "inconnuStop" }); await sal(C, { op: "inconnuStop" });
+  const br = await chromium.launch({ executablePath: process.env.CHROMIUM }), errs = [], page = async q => { const c = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); await c.addInitScript(m => { localStorage.setItem("fl-me", m); localStorage.setItem("mp-tuto", "1"); localStorage.setItem("mp-inst-vu", String(Date.now())); }, JSON.stringify(q)); const p = await c.newPage(); p.on("pageerror", e => errs.push(e.message)); return p; };
+  const cap = async (p, f) => { if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/inc-" + f + ".png" }); };
+  for (const [jeu, url] of [["mg", /appli/], ["vf", /vraifaux/], ["ml", /appli/]]) {
+    const a = await page(await cree("ANA")), b = await page(await cree("BOB")); await b.goto(U + "/appli"); await a.goto(U + "/appli"); await sleep(5000);
+    await a.evaluate(j => document.querySelector(`#jeux .jeu[data-j="${j}"]`).click(), jeu); await a.waitForSelector("#fjRapide:not([hidden])"); if (jeu === "mg") { await sleep(400); await cap(a, "1-jeu"); } await a.click("#fjRapide"); await sleep(2200); if (jeu === "mg") await cap(a, "2-cherche");
+    await b.waitForSelector("#rtBan:not([hidden]) .rt-plus", { timeout: 9000 }); await sleep(400); if (jeu === "mg") await cap(b, "3-bandeau"); await b.click("#rtBan .rt-plus"); await sleep(1200); if (jeu === "mg") await cap(b, "4-trouve");
+    const la = p => p.waitForFunction(j => j === "ml" ? !document.querySelector("#adv").hidden && document.querySelector("#adv").textContent.includes("Toi") : document.querySelector(".pa-bande, #paCpt, #paBande"), jeu, { timeout: 20000 }).then(() => true, () => false); ok((await la(a)) && (await la(b)) && url.test(a.url()), jeu + " : bandeau chez l'autre joueur, un toucher, la partie s'ouvre chez les deux"); await sleep(4500); await cap(b, "5-" + jeu); await a.context().close(); await b.context().close();
+  }
+  ok(!errs.length, "aucune erreur de page " + errs.slice(0, 2)); await br.close(); console.log(ko ? ko + " KO" : "TOUT EST BON"); process.exit(ko ? 1 : 0);
+})().catch(e => { console.log("❌ " + e.stack); process.exit(1); });
