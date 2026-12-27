@@ -9,7 +9,7 @@
 <title>Motipop — jeux de mots en solo ou entre amis</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-57fe1c81b6.css">
+<link rel="stylesheet" href="/d/appli-efe40b8ec7.css">
 </head>
 <body>
 <!-- 12/12 : écran de démarrage — l'icône tombe et rebondit, le logo apparaît, une barre de chargement ; il s'efface quand l'appli est prête -->
@@ -64,8 +64,8 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
     <h2 class="titre-s">Classement</h2>
     <div class="onglets" id="cOng" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-p="d">Aujourd'hui</button><button type="button" role="tab" data-p="w">Semaine</button><button type="button" role="tab" data-p="m">Mois</button><button type="button" role="tab" data-p="g">Général</button></div>
     <section class="podium" id="podium" hidden></section>
-    <section class="carte"><p class="muet" id="cAide"></p><div id="clt"></div></section>
     <section class="carte macarte" id="maCarte" hidden></section>
+    <section class="carte"><p class="muet" id="cAide"></p><div id="clt"></div></section>
     <section class="carte champsem" id="champSem" hidden></section>
     <section class="cour-der" id="courDer" hidden></section>
     <h2 class="titre-s" id="roisT" hidden>Les rois de la semaine</h2>
@@ -99,36 +99,41 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
   <!-- ===== Règles ===== -->
   <main class="vue" id="v-regles" hidden>
     <h2 class="titre-s">Règles</h2>
-    <section class="carte regle" style="--jc:#ffd23f"><h3><i></i>Le classement général</h3>
+    <div class="rg-g" id="rgG"></div>
+    <div id="rgT" hidden>
+    <section class="regle" data-i="trophee" style="--jc:#ffd23f"><h3><i></i>Classement</h3>
       <ul><li>Chaque partie rapporte des points, seul ou à plusieurs.</li><li>Le 1er est le champion du moment.</li></ul></section>
-    <section class="carte regle" style="--jc:#ff5d8f"><h3><i></i>Jour, semaine, mois</h3>
+    <section class="regle" data-i="couronne" style="--jc:#ff5d8f"><h3><i></i>Couronnes</h3>
       <ul><li>Remis à zéro à minuit, le lundi et le 1er du mois.</li><li>Le 1er devient Roi ou Reine et gagne une couronne.</li></ul></section>
-    <section class="carte regle" style="--jc:#e2b97a"><h3><i></i>Énigme du jour</h3>
+    <section class="regle" data-i="enigme" style="--jc:#e2b97a"><h3><i></i>Énigme du jour</h3>
       <ul><li>Touche « ? » en haut de l'écran. Une seule réponse par jour.</li><li>Solution et +5 points le lendemain.</li></ul></section>
-    <section class="carte regle" style="--jc:#ffa94d"><h3><i></i>Tranche-mots</h3>
+    <section class="regle" data-i="tm" style="--jc:#ffa94d"><h3><i></i>Tranche-mots</h3>
       <ul><li>Lis la définition, tranche les syllabes dans l'ordre.</li><li>3 vies, 90 secondes. 1 point par syllabe, bonus par mot.</li><li><b>À plusieurs</b> : le premier qui écrit le mot marque. Erreur : 1,5 s de pause.</li></ul></section>
-    <section class="carte regle" style="--jc:#e84393"><h3><i></i>Cascade</h3>
+    <section class="regle" data-i="cs" style="--jc:#e84393"><h3><i></i>Cascade</h3>
       <ul><li>Échange deux lettres voisines pour former un mot de 3 lettres ou plus (→ ou ↓).</li><li>Les mots en cascade multiplient les points.</li><li>3 étoiles par niveau. La 3e demande aussi le mot caché.</li><li>Classement : 10, 15 ou 20 points selon les étoiles, +5 par mot caché, 150 par jour au plus.</li></ul></section>
-    <section class="carte regle" style="--jc:#ffd23f"><h3><i></i>Vrai ou faux</h3>
+    <section class="regle" data-i="vf" style="--jc:#ffd23f"><h3><i></i>Vrai ou faux</h3>
       <ul><li>Bien écrit ? Réponds avant la fin de la barre.</li><li>3 vies. 5 bonnes réponses d'affilée : points ×2, jusqu'à ×4.</li><li><b>À plusieurs</b> : le premier qui a juste marque. Une erreur te bloque jusqu'au mot suivant.</li></ul></section>
-    <section class="carte regle" style="--jc:#ff6b6b"><h3><i></i>Mot du jour</h3>
+    <section class="regle" data-i="md" style="--jc:#ff6b6b"><h3><i></i>Mot du jour</h3>
       <ul><li>Un mot par jour, le même pour tous. 6 essais, 1re lettre donnée.</li><li>Turquoise : bien placée. Orange : ailleurs. Gris : absente.</li><li>Classement : essais, puis temps.</li></ul></section>
-    <section class="carte regle" style="--jc:#ff6b6b"><h3><i></i>Mot libre</h3>
+    <section class="regle" data-i="ml" style="--jc:#ff6b6b"><h3><i></i>Mot libre</h3>
       <ul><li>6 mots, de 4 à 9 lettres. 6 essais par mot. Un raté : c'est fini.</li><li>Points : longueur du mot, +2 par essai restant.</li><li><b>À deux</b> : mêmes mots, le premier en haut gagne (+10).</li></ul></section>
-    <section class="carte regle" style="--jc:#8b5cf6"><h3><i></i>Magnético</h3>
+    <section class="regle" data-i="mg" style="--jc:#8b5cf6"><h3><i></i>Magnético</h3>
       <ul><li>Touche les syllabes dans l'ordre. Un piège : −5 points.</li><li>10 mots. 30 secondes chacun (26 en Normal, 22 en Difficile).</li><li><b>À plusieurs</b> : le premier qui forme le mot marque.</li></ul></section>
-    <section class="carte regle" style="--jc:#2ec4b6"><h3><i></i>Mots fléchés</h3>
+    <section class="regle" data-i="fl" style="--jc:#2ec4b6"><h3><i></i>Mots fléchés</h3>
       <ul><li>Touche une définition, tape le mot, puis Valider.</li><li>Les lettres justes restent, les fausses s'effacent.</li><li><b>À plusieurs ou contre l'ordinateur</b> : le premier qui valide un mot le prend.</li></ul></section>
-    <section class="carte regle" style="--jc:#8cc63f"><h3><i></i>Mots mêlés</h3>
+    <section class="regle" data-i="mm" style="--jc:#8cc63f"><h3><i></i>Mots mêlés</h3>
       <ul><li>Glisse ton doigt sur chaque mot caché, dans tous les sens.</li><li><b>À plusieurs</b> : un mot est à celui qui le trouve en premier.</li></ul></section>
-    <section class="carte regle" style="--jc:#ff8a3d"><h3><i></i>Bombe à mots</h3>
+    <section class="regle" data-i="bombe" style="--jc:#ff8a3d"><h3><i></i>Bombe à mots</h3>
       <ul><li>À ton tour, tape un mot qui contient la syllabe, avant l'explosion.</li><li>20 secondes par tour. Contre l'ordinateur : 17 en Normal, 14 en Difficile.</li><li>3 cœurs. Le dernier debout gagne (+20).</li><li>Refusés : verbes conjugués, mots déjà joués, mots de la même famille.</li><li>+1 point par lettre, +3 dès 8 lettres.</li><li>21 lettres différentes utilisées (sans K, W, X, Y, Z) : +1 cœur.</li></ul></section>
-    <section class="carte regle" style="--jc:#6c4691"><h3><i></i>Jouer à plusieurs</h3>
+    <section class="regle" data-i="groupe" style="--jc:#b9a6d3"><h3><i></i>À plusieurs</h3>
       <ul><li><b>Amis</b> : touche un joueur au classement, ou ajoute son pseudo dans l'onglet Salon.</li><li><b>Salon</b> : ton groupe privé, sur invitation.</li><li><b>Inconnu</b> : on te trouve un adversaire en ligne.</li><li>1er 20 points, 2e 10, 3e 6, puis 3. Normal ×1,5, Difficile ×2.</li><li>Il faut marquer au moins 1 point. Qui quitte a 0. 80 points par jour et par jeu au plus.</li></ul></section>
-    <section class="carte regle" style="--jc:#9a6cf0"><h3><i></i>Libère Pop</h3>
+    <section class="regle" data-i="lp" style="--jc:#9a6cf0"><h3><i></i>Libère Pop</h3>
       <ul><li>Glisse les blocs pour ouvrir la sortie.</li><li>Moins de coups, plus d'étoiles. Avec un indice : 2 au plus.</li><li>Défi du jour : 10, 15 ou 20 points. Niveau : 4, 6 ou 8. 150 par jour au plus.</li></ul></section>
-    <section class="carte regle" style="--jc:#2ec4b6"><h3><i></i>La Ronde</h3>
+    <section class="regle" data-i="lr" style="--jc:#2ec4b6"><h3><i></i>La Ronde</h3>
       <ul><li>Relie les lettres pour former les mots de la grille.</li><li>3 étoiles sans indice, 2 avec un ou deux, 1 au-delà.</li><li>Défi du jour : 10, 15 ou 20 points. Niveau : 4, 6 ou 8. Mot en plus : +1 (5 au plus). 150 par jour au plus.</li></ul></section>
+    <section class="regle" data-i="bp" style="--jc:#ff8fb8"><h3><i></i>Bille Pop</h3>
+      <ul><li>Pose les pièces, puis lance la bille jusqu'à l'arrivée.</li><li>3 étoiles : 2 lancers au plus, sans indice.</li><li>Défi du jour : 10, 15 ou 20 points. Niveau : 4, 6 ou 8. 150 par jour au plus.</li></ul></section>
+    </div>
   </main>
 
   <!-- ===== Salon (29/11) : les joueurs connectés de ton salon, défis ===== -->
@@ -230,6 +235,10 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
   <div id="ffCorps"></div>
   <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Fermer</button>
 </div></div>
+<div class="voile" id="fenRegle" hidden><div class="fen fen-regle" role="dialog" aria-modal="true" aria-labelledby="rgN">
+  <div id="rgC"></div>
+  <button class="btn jaune" type="button" onclick="this.closest('.voile').hidden=true">Compris</button>
+</div></div>
 <div class="voile" id="fenChoixJeu" hidden><div class="fen">
   <h2>À quel jeu ?</h2>
   <div class="actions" id="cjListe"></div>
@@ -320,7 +329,7 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
 <script src="/d/sons-appli-936b08d3be.js"></script>
 <script src="/d/rt-055f9efd5a.js"></script>
 <script src="/d/partie-4ad5134edd.js"></script>
-<script src="/d/appli-5a25ea310a.js"></script>
+<script src="/d/appli-222359a45d.js"></script>
 <script src="/d/fx-5dddec5160.js"></script>
 <script src="/d/bt-manifeste-bed2a18243.js"></script>
 <script src="/d/meles-gen-b1b38f0bf7.js"></script>

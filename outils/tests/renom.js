@@ -27,7 +27,7 @@ const post = async (route, body) => { const r = await fetch(U + '/api/p/' + rout
   ok(JSON.parse(await pa.evaluate(() => localStorage.getItem('fl-me'))).name === N, 'nouveau pseudo gardé sur l\'appareil');
   await pa.click('#pRenom'); await sleep(300);
   const info = await pa.textContent('#frInfo');
-  ok(await pa.isDisabled('#frGo') && /à nouveau le \d+ \S+ 20\d\d/.test(info), 'délai de 30 jours : modification désactivée (' + info + ')');
+  ok(await pa.isDisabled('#frGo') && /Prochain changement le \d+ \S+ 20\d\d/.test(info), 'délai de 30 jours : modification désactivée (' + info + ')');
   const again = await post('rename', { name: N, token: JSON.parse(await pa.evaluate(() => localStorage.getItem('fl-me'))).token, nouveau: 'RZ' + x });
   ok(again.s === 429 && again.j.next > Date.now() + 29 * 864e5, 'le serveur refuse un 2e changement dans le mois');
   ok((await post('login', { name: A, pin: '1357' })).s === 401, 'ancien pseudo : plus de connexion possible');
