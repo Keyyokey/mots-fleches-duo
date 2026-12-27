@@ -4162,3 +4162,38 @@ body.plein #v-ml .zone {
   #v-classement .mc-h { gap: 8px; }
   #v-classement .macarte .mc-p { font-size: 1.05rem; padding: 4px 10px; }
 }
+
+/* ===== 27/12 (Juvenal) : Mot du jour et Mot libre — clavier remonté, plateau, case en attente, essais en points, marches en escalier ===== */
+#v-ml .clavier { gap: 7px; padding: 6px 6px calc(clamp(26px, (var(--hv, 100dvh) - 560px) * 0.3, 88px) + env(safe-area-inset-bottom)); }
+#v-ml .clavier div { gap: 4px; }
+#v-ml .k { border-radius: 12px; font-size: 1.35rem; background: #6d4796; color: #fff9ef; box-shadow: 0 4px 0 #3b2059; transition: background 0.15s, transform 0.06s; }
+#v-ml .k:active { transform: translateY(3px); box-shadow: 0 1px 0 #3b2059; background: #8a62b5; }
+#v-ml .k.large { font-size: clamp(0.78rem, 3.4vw, 0.95rem); }
+#v-ml .k.s2 { background: var(--ok); color: var(--okI); box-shadow: 0 4px 0 var(--okB); }
+#v-ml .k.s1 { background: var(--mal); color: var(--malI); box-shadow: 0 4px 0 #c97a1f; }
+#v-ml .k.s0 { background: #2d1a45; color: #9a86b3; box-shadow: none; }
+#v-ml .k.ok-k { background: #6b5a3a; color: #fff3df; box-shadow: 0 4px 0 #3f3421; }
+#v-ml .k.ok-k.pret { background: var(--act); color: var(--actI); box-shadow: 0 4px 0 var(--actB); }
+#v-ml .grille { padding: 8px; border-radius: 20px; background: rgba(124, 92, 190, 0.2); box-shadow: inset 0 0 0 1.5px rgba(190, 160, 235, 0.22), 0 10px 28px rgba(10, 2, 20, 0.3); }
+#v-ml .c { background: #26133f; box-shadow: inset 0 3px 0 rgba(10, 2, 20, 0.35); }
+#v-ml .rang#enCours .c:not(.tape):not(.fixe) { background: #4d2d70; box-shadow: inset 0 0 0 2px rgba(255, 243, 223, 0.3); }
+#v-ml .rang#enCours .c.curseur:not(.tape):not(.fixe) { box-shadow: inset 0 0 0 3px var(--act); }
+#v-ml .c.tape { box-shadow: inset 0 -4px 0 var(--boisB), 0 3px 8px rgba(10, 2, 20, 0.3); }
+#v-ml .ml-pts { display: inline-flex; gap: 5px; padding: 5px 0 2px; }
+#v-ml .ml-pts i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(205, 188, 224, 0.5); }
+#v-ml .ml-pts i.on { background: var(--act); box-shadow: none; }
+#v-ml .echelle { align-items: flex-end; gap: 4px; height: 52px; padding: 0 12px 4px; }
+#v-ml .echelle[hidden] { display: none; }
+#v-ml .echelle .m { width: 44px; height: calc(24px + var(--h) * 4.5px); border: 0; border-radius: 10px 10px 5px 5px; font-size: 1rem; background: #432762; color: #cdbce0; animation: none !important; transform: none !important; margin: 0; }
+#v-ml .echelle .m.ici { background: var(--act); color: var(--actI); align-self: flex-end; }
+#v-ml .echelle .m.ok { background: var(--ok); color: var(--okI); }
+#v-ml .echelle .m.ko { background: var(--corail); color: #2a0f1a; }
+@media (prefers-reduced-motion: no-preference) {
+  #v-ml .c.neuve { animation: mlNeuve 0.16s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  #v-ml .c.curseur { animation: mlCurseur 1.3s ease-in-out infinite; }
+  #v-ml .c.flip { animation: flip 0.45s ease both, mlCache 0.22s step-end backwards; }
+}
+@keyframes mlNeuve { from { transform: scale(0.78); } }
+@keyframes mlCurseur { 50% { background: #65408f; } }
+@keyframes mlCache { from { background: var(--bois); color: var(--boisL); box-shadow: inset 0 -4px 0 var(--boisB); } }
+@media (min-width: 700px) { #v-ml .clavier div { gap: 6px; } #v-ml .k { max-width: 56px; } #v-ml .k.large { max-width: 92px; } }

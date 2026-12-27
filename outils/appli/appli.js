@@ -873,26 +873,31 @@
   const ESSAIS = 6, DELAI = 140;
   let E = null, TOK = null, saisie = "", occupe = false, actif = false, COURSE = null, poll = 0, mode = "solo";
   const LIGNES = ["AZERTYUIOP", "QSDFGHJKLM", ">WXCVBN<"];   // 05/12 (Juvenal) : Valider à gauche, Effacer à droite, sur tous les claviers
+  // 27/12 : les essais en points (pleins = restants), le texte reste pour les lecteurs d'écran
+  const points = r => '<span class="ml-pts" role="img" aria-label="' + r + " essai" + (r > 1 ? "s" : "") + " restant" + (r > 1 ? "s" : "") + '">' + Array.from({ length: ESSAIS }, (_, i) => "<i" + (i < r ? ' class="on"' : "") + "></i>").join("") + "</span>";
   function echelle() {
+    $("#score").style.visibility = mode === "md" && !E.fini ? "hidden" : "";
     $("#echelle").hidden = mode === "md"; $("#mdTop").hidden = mode !== "md";
-    if (mode === "md") { $("#num").textContent = "Mot du jour"; $("#score").textContent = pts(E.pts || 0); const r = ESSAIS - E.essais.length; $("#essais").textContent = E.fini ? (E.ok ? "Trouvé" + N + "!" : "Terminé") : r + " essai" + (r > 1 ? "s" : "") + " restant" + (r > 1 ? "s" : ""); return; }
-    $("#echelle").innerHTML = E.longueurs.map((L, k) => { const m = E.marches[k]; const cl = m ? (m.ok ? "ok" : "ko") : k === E.etape && !E.fini ? "ici" : ""; return (k ? "<i></i>" : "") + '<span class="m ' + cl + '" aria-label="' + L + ' lettres">' + L + "</span>"; }).join("");
+    if (mode === "md") { $("#num").textContent = "Mot du jour"; $("#score").textContent = pts(E.pts || 0); $("#essais").innerHTML = E.fini ? (E.ok ? "Trouvé" + N + "!" : "Terminé") : points(ESSAIS - E.essais.length); return; }
+    $("#echelle").innerHTML = E.longueurs.map((L, k) => { const m = E.marches[k]; const cl = m ? (m.ok ? "ok" : "ko") : k === E.etape && !E.fini ? "ici" : ""; return '<span class="m ' + cl + '" style="--h:' + k + '" aria-label="' + L + ' lettres">' + L + "</span>"; }).join("");
     $("#num").textContent = E.fini ? "Terminé" : "Marche " + (E.etape + 1) + "/" + E.longueurs.length;
     $("#score").textContent = pts(E.pts);
-    const r = ESSAIS - E.essais.length; $("#essais").textContent = E.fini ? "" : r + " essai" + (r > 1 ? "s" : "") + " restant" + (r > 1 ? "s" : "");
+    $("#essais").innerHTML = E.fini ? "" : points(ESSAIS - E.essais.length);
   }
-  function ajuste(L) { const g = $("#grille"), gap = L > 7 ? 4 : 6, z = $("#zone"); let c = Math.floor((z.clientWidth - 20 - (L - 1) * gap) / L); c = Math.min(c, Math.floor((z.clientHeight - 16 - 5 * gap) / ESSAIS)); c = Math.max(28, Math.min(68, c)); /* 05/12 : le message flotte au-dessus de la grille, les cases prennent toute la hauteur */ g.style.setProperty("--gap", gap + "px"); g.style.setProperty("--c", c + "px"); g.style.setProperty("--f", Math.round(c * .55) + "px"); }
+  function ajuste(L) { const g = $("#grille"), gap = L > 7 ? 4 : 6, z = $("#zone"); let c = Math.floor((z.clientWidth - 36 - (L - 1) * gap) / L); c = Math.min(c, Math.floor((z.clientHeight - 28 - 5 * gap) / ESSAIS)); c = Math.max(28, Math.min(68, c)); /* 05/12 : le message flotte au-dessus de la grille, les cases prennent toute la hauteur */ g.style.setProperty("--gap", gap + "px"); g.style.setProperty("--c", c + "px"); g.style.setProperty("--f", Math.round(c * .55) + "px"); }
+  let NEUVE = -1;   // case de la lettre qui vient d'être tapée (petit rebond)
+  const valide = () => { const b = $("#clavier .ok-k"); if (b) b.classList.toggle("pret", !!(actif && !E.fini && saisie.length === E.L)); };   // Valider s'allume quand le mot est complet
   function grille(L, essais, anime) {
     ajuste(L); const R = [];
     essais.forEach((e, r) => R.push('<div class="rang">' + [...e.g].map((l, i) => '<span class="c s' + e.c[i] + (r === anime ? " flip" : "") + '" style="' + (r === anime ? "animation-delay:" + i * DELAI + "ms" : "") + '">' + esc(l) + "</span>").join("") + "</div>"));
-    if (!E.fini && actif && essais.length < ESSAIS && L === E.L) { let h = ""; const f = fixes(); for (let i = 0; i < L; i++) h += saisie[i] ? '<span class="c tape' + (i && f[i] === saisie[i] ? " fixe" : "") + '">' + esc(saisie[i]) + "</span>" : f[i] ? '<span class="c fixe">' + esc(f[i]) + "</span>" : '<span class="c"></span>'; R.push('<div class="rang" id="enCours">' + h + "</div>"); }
+    if (!E.fini && actif && essais.length < ESSAIS && L === E.L) { let h = ""; const f = fixes(); for (let i = 0; i < L; i++) h += saisie[i] ? '<span class="c tape' + (i && f[i] === saisie[i] ? " fixe" : "") + (i === NEUVE ? " neuve" : "") + '">' + esc(saisie[i]) + "</span>" : f[i] ? '<span class="c fixe">' + esc(f[i]) + "</span>" : '<span class="c' + (i === saisie.length ? " curseur" : "") + '"></span>'; R.push('<div class="rang" id="enCours">' + h + "</div>"); }
     while (R.length < ESSAIS) R.push('<div class="rang">' + '<span class="c"></span>'.repeat(L) + "</div>");
-    $("#grille").innerHTML = R.join("");
+    $("#grille").innerHTML = R.join(""); NEUVE = -1; valide();
     requestAnimationFrame(() => ajuste(L));   // la zone n'a sa vraie hauteur qu'une fois l'écran affiché (barre d'adresse du téléphone comprise)
   }
   function clavier() {
     const st = {}; E.essais.forEach(e => [...e.g].forEach((l, i) => { st[l] = Math.max(st[l] == null ? -1 : st[l], e.c[i]); }));
-    $("#clavier").innerHTML = LIGNES.map(li => "<div>" + [...li].map(k => k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : '<button class="k' + (st[k] == null ? "" : " s" + st[k]) + '" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("");
+    $("#clavier").innerHTML = LIGNES.map(li => "<div>" + [...li].map(k => k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : '<button class="k' + (st[k] == null ? "" : " s" + st[k]) + '" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join(""); valide();
   }
   // 30/11 : les lettres déjà trouvées (vertes) sont reprises en transparence sur la ligne suivante ; le curseur les saute
   const fixes = () => { const f = {}; E.essais.forEach(e => { if (e.g.length === E.L) e.c.forEach((c, i) => { if (c === 2) f[i] = e.g[i]; }); }); return Object.assign(f, E.aides); };
@@ -919,7 +924,7 @@
     if (!actif || occupe || E.fini) return;
     if (k === "Enter") return void envoie();
     if (k === "Backspace") { const f = fixes(); while (saisie.length > 1 && f[saisie.length - 1]) saisie = saisie.slice(0, -1); if (saisie.length > 1) saisie = saisie.slice(0, -1); avance(); SONS.retour(); }
-    else if (/^[A-Z]$/.test(k) && saisie.length < E.L) { saisie += k; avance(); SONS.touche(); if (mode === "md" && !E.parti) { E.parti = 1; api("mj", { op: "start", guest: ENG }).catch(() => {}); } } else return;
+    else if (/^[A-Z]$/.test(k) && saisie.length < E.L) { NEUVE = saisie.length; saisie += k; avance(); SONS.touche(); if (mode === "md" && !E.parti) { E.parti = 1; api("mj", { op: "start", guest: ENG }).catch(() => {}); } } else return;
     $("#msg").textContent = ""; grille(E.L, E.essais);
   }
   let msgT = 0;
