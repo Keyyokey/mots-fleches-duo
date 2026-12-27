@@ -84,10 +84,10 @@ export class Pop3D {
   }
   arrive(fin) { this.humeur("rire"); const d = -.85, pas = (z, a, b) => ({ z, tour: 0, jM: a, jO: b, O: [a[0] * -1.1, .2, .4], M: [.62, .1, 1.35] }); this.v = plat({ ...REPOS, z: d, tour: 0 }); return this.joue([[.13, pas(d * .8, [.55, .3], [-.35, .5])], [.13, pas(d * .62, [.1, .1], [.2, .9])], [.13, pas(d * .44, [-.35, .5], [.55, .3])], [.13, pas(d * .24, [.2, .9], [.1, .1])], [.13, pas(d * .08, [.55, .3], [-.35, .5])], [.16, {}], [.25, { O: [.3, 2.55, .5], pen: -.1 }, "elan"], [.16, { O: [.3, 2.2, .1], pen: -.1 }], [.16, { O: [.3, 2.6, .6], pen: -.1 }], [.16, { O: [.3, 2.2, .1], pen: -.1 }], [.35, {}, "doux", fin]]); }
   // l'élan du joueur de bowling : il se ramasse, recule le bras, avance le pied, lâche la bille au ras du sol
-  lance(lache, fin) { this.cible = null; this.suit = this.pres = 0; this.fort = false; this.humeur("effort", -.35); return this.joue([
-    [.24, { tour: .1, M: [1.15, .1, 1.5], O: [1.1, .1, 1.4], sq: 1.05, y: .03 }, "sort"],
-    [.34, { z: -.2, tour: .12, inc: .28, tor: .5, M: [-1.75, .25, .1], O: [1.0, .5, .3], jM: [-.15, .55], jO: [.55, .95], sq: .95 }, "doux"],
-    [.13, { z: -.23, tour: .12, inc: .34, tor: .58, M: [-1.95, .25, .05], O: [1.1, .5, .3], jM: [-.15, .65], jO: [.6, 1.05], sq: .93 }, "sort"],
+  lance(lache, fin) { this.cible = null; this.suit = this.pres = 0; this.fort = false; this.humeur("effort", -.35); const pr = this.presse ? .62 : 1; return this.joue([
+    [.24 * pr, { tour: .1, M: [1.15, .1, 1.5], O: [1.1, .1, 1.4], sq: 1.05, y: .03 }, "sort"],
+    [.34 * pr, { z: -.2, tour: .12, inc: .28, tor: .5, M: [-1.75, .25, .1], O: [1.0, .5, .3], jM: [-.15, .55], jO: [.55, .95], sq: .95 }, "doux"],
+    [.13 * pr, { z: -.23, tour: .12, inc: .34, tor: .58, M: [-1.95, .25, .05], O: [1.1, .5, .3], jM: [-.15, .65], jO: [.6, 1.05], sq: .93 }, "sort"],
     [.17, { z: .1, tour: 0, inc: .72, tor: -.2, M: [.72, .02, .05], O: [-.9, .55, .25], jM: [-.75, .35], jO: [1.0, 1.35], sq: 1 }, "entre", lache],
     [.2, { z: .12, tour: 0, inc: .42, tor: -.5, M: [2.25, .05, .25], O: [-1.2, .6, .3], jM: [-.85, .5], jO: [.75, .95], sq: 1.04 }, "sort"],
     [.24, { z: .08, tour: 0, inc: .3, tor: -.3, M: [2.0, .1, .5], O: [-.8, .5, .4], jM: [-.7, .5], jO: [.6, .8] }, "doux", fin]]); }
