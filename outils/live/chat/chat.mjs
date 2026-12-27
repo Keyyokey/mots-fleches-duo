@@ -1,10 +1,12 @@
 // Chat du live Motipop : lit les commentaires du live TikTok et les donne à la page « Motipop live », sans TikFinity.
 // Utilise tiktok-live-connector 2.6.0 (AGPL-3.0, github.com/zerodytrash/TikTok-Live-Connector), outil non officiel.
 import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
 import { WebSocketServer, WebSocket } from "ws";
 import { TikTokLiveConnection, WebcastEvent, ControlEvent, UserOfflineError, SignatureRateLimitError } from "tiktok-live-connector";
 const COMPTE = (process.argv[2] || "cheetah_lom").replace(/^@/, "").toLowerCase(), ESSAI = process.argv.includes("--essai"), PORT = 21214;
-const heure = () => new Date().toLocaleTimeString("fr-FR"), dit = t => console.log(heure() + "  " + t), attends = s => new Promise(r => setTimeout(r, s * 1000));
+const heure = () => new Date().toLocaleTimeString("fr-FR"), JOURNAL = path.join(path.dirname(process.argv[1]), "chat-journal.txt"), dit = t => { console.log(heure() + "  " + t); try { fs.appendFileSync(JOURNAL, heure() + "  " + t + "\n"); } catch (e) {} }, attends = s => new Promise(r => setTimeout(r, s * 1000));
 let relie = false, vus = 0; const CLIENTS = new Set();
 const envoie = (event, data) => { const m = JSON.stringify({ event, data }); for (const c of CLIENTS) if (c.readyState === 1) c.send(m); };
 const etat = v => { relie = v; if (!v) for (const c of CLIENTS) c.close(); };
@@ -14,7 +16,7 @@ const srv = http.createServer((q, r) => { r.writeHead(200, { "content-type": "te
 const wss = new WebSocketServer({ server: srv, verifyClient: i => relie && PERMIS.test(i.origin || "") });
 wss.on("connection", c => { CLIENTS.add(c); dit("La page Motipop live reçoit le chat."); c.on("close", () => CLIENTS.delete(c)); c.on("error", () => {}); });
 wss.on("error", () => {}); srv.on("error", e => { dit(e.code === "EADDRINUSE" ? "Le chat est déjà ouvert dans une autre fenêtre. Celle-ci se ferme." : "Erreur : " + e.message); setTimeout(() => process.exit(0), 4000); });
-srv.listen(PORT, "127.0.0.1", () => { console.log("\n  CHAT DU LIVE MOTIPOP (@" + COMPTE + ")\n  Laisse cette fenêtre ouverte pendant le live. Tu peux la réduire.\n"); ESSAI ? essai() : boucle(); });
+srv.listen(PORT, "127.0.0.1", () => { try { fs.writeFileSync(JOURNAL, new Date().toLocaleString("fr-FR") + "\n"); } catch (e) {} console.log("\n  CHAT DU LIVE MOTIPOP (@" + COMPTE + ")\n  Laisse cette fenêtre ouverte pendant le live. Tu peux la réduire.\n"); ESSAI ? essai() : boucle(); });
 const qui = u => u ? { uniqueId: u.displayId || u.uniqueId || u.id || "", nickname: u.nickname || "", isModerator: !!(u.userAttr && (u.userAttr.isAdmin || u.userAttr.isSuperAdmin)) } : {};
 // une liaison : se termine quand le live s'arrête ou que la connexion se coupe
 function ecoute(c) { return new Promise(fin => {
