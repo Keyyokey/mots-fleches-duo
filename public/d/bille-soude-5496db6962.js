@@ -1,5 +1,5 @@
 // ===== Bille Pop : réunir des objets fixes en un seul (moins de travail pour le téléphone, même image) =====
-import * as THREE from "/d/bille-three-b4b3ccfca7.js";
+import * as THREE from "/d/bille-three-713f17e541.js";
 // L = [{ geometry, m: matrice, c: couleur }] ; une seule géométrie, la couleur de chaque objet est écrite dans ses points
 function reunit(L, couleurs) {
   let n = 0, k = 0; for (const { geometry: g } of L) { n += g.attributes.position.count; k += g.index ? g.index.count : g.attributes.position.count; }
