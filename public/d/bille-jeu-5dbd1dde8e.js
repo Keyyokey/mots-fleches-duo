@@ -1,6 +1,6 @@
 // ===== Bille Pop : la partie (toucher, inventaire, Pop, sons, étoiles). Les règles sont dans moteur.js, le dessin dans rendu.js. =====
 import { PIECES, pilesDe, posable, simule, resous, etoiles, haut, sommet, cle, vide } from "/d/bille-moteur-7c2b56cb60.js";
-import { Scene } from "/d/bille-rendu-561236303f.js";
+import { Scene } from "/d/bille-rendu-e5628e1b93.js";
 const FIC = window.BILLE_FICHIERS, SITE = !!FIC, NIVEAUX = await (await fetch(FIC ? FIC.niveaux : "niveaux.json")).json(), IMG = n => FIC ? FIC.img[n] : "img/" + n, $ = i => document.getElementById(i), ORDRE = Object.keys(PIECES).filter(t => t !== "porte"), JAUNE = "#ffd23f", ROUGE = "#ff4d5e", VERT = "#35d07f";
 const lit = (k, d) => { try { return JSON.parse(localStorage.getItem("mp-bille-" + k)) ?? d; } catch (e) { return d; } }, ecrit = (k, v) => { try { localStorage.setItem("mp-bille-" + k, JSON.stringify(v)); } catch (e) {} };
 // ----- compte Motipop : carnet par pseudo (comme les autres défis : { n12 ou j3 : { c: lancers, e: étoiles } }), points et classement du jour par le serveur -----

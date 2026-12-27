@@ -275,7 +275,7 @@ export class Scene {
   vide(g) { while (g.children.length) g.remove(g.children[0]); }
   // finesse : l'image se simplifie toute seule si le téléphone peine, et le jeu s'en souvient ; si ça n'aide pas (batterie économe), elle revient
   // à l'arrêt, l'image prend toute la finesse de l'écran ; pendant que la bille roule ou que la caméra tourne, un peu moins si le téléphone peine
-  points_() { const d = Math.max(2, devicePixelRatio || 1); /* sur un écran d'ordinateur, deux fois plus de points que l'écran : les bords sont lisses */ return Math.min(d, this.vif_ ? FIN[this.fin][0] : this.fin > 2 || this.lent ? 2 : 3); }
+  points_() { const d = Math.max(2, devicePixelRatio || 1); /* sur un écran d'ordinateur, deux fois plus de points que l'écran : les bords sont lisses */ return Math.min(d, this.vif_ ? (devicePixelRatio || 1) < 1.5 ? 1.5 : FIN[this.fin][0] : this.fin > 2 || this.lent ? 2 : 3); }
   net_(bouge) { const v = !!(this.jeton || bouge); if (v) this.tV = 14; else if (this.tV > 0) { this.tV--; return; } if (v === !!this.vif_) return; this.vif_ = v; const p = this.points_(); if (Math.abs(p - this.pr) < .05) return; this.pr = p; const e = this.r.domElement; this.r.setPixelRatio(p); this.r.setSize(e.clientWidth, e.clientHeight, false); this.sale = true; }
   mesure(t) { const d = t - this.dern;
     // au repos aussi : si l'écran a trop de points pour ce téléphone, deux par pixel suffisent
