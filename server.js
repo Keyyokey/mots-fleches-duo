@@ -1115,6 +1115,9 @@ const mlGiven = new Map();                // partie → déjà payée (secours s
 const MLP_L = [4, 5, 6, 7, 8, 9], COURSES = new Map();
 const mlpPts = (L, n) => L + 2 * (ML.TRIES - n);
 const mlpNew = () => MLP_L.map(L => ML.pick(L, parisDay()));
+// 27/12 (Juvenal : « rester à 6 lettres max » sur le live) : séries de 4, 5 et 6 lettres, sans redonner un des 120 derniers mots ; un mot raté n'arrête pas la série
+const MLP_VUS = [], mlpLive = () => [4, 5, 6, 4, 5, 6].map(L => { let w = ""; for (let k = 0; k < 40; k++) { w = ML.pick(L, parisDay()); if (!MLP_VUS.includes(w)) break; } MLP_VUS.push(w); if (MLP_VUS.length > 120) MLP_VUS.shift(); return w; });
+const mlpRate = (s, w) => { s.m.push({ L: w.length, ok: false, essais: s.t.length, mot: w }); s.e++; s.t = []; s.a = []; if (s.e >= s.w.length) s.fin = 1; };
 async function mlWho(b) { const name = normPseudo(b.name); if (PSEUDO_RE.test(name) && b.token) { try { const p = await getPlayer(name); if (tokOk(p, b.token)) return { who: name, pl: p }; } catch {} } return { who: null, pl: null }; }
 async function mlAward(who, pl, id, pts, jx) {
   if (!pl || !pts) return 0;
@@ -1132,13 +1135,14 @@ function mlpEssai(s, g0) {
   if (s.t.includes(g)) return { refus: "Mot déjà essayé." };
   if (!ML.valid.has(g)) return { refus: "« " + g + " » n'est pas dans le dictionnaire." };
   s.t.push(g); s.n = (s.n || 0) + 1;
-  if (g === w) { const pts = mlpPts(L, s.t.length); s.m.push({ L, ok: true, essais: s.t.length, mot: w }); s.last = { g, c: ML.colors(g, w) }; s.e++; s.t = []; if (s.e >= s.w.length) s.fin = 1; return { trouve: w, gain: pts, L }; }
+  if (g === w) { const pts = Math.max(1, Math.round(mlpPts(L, s.t.length) / (1 + (s.a || []).length))); s.a = []; s.m.push({ L, ok: true, essais: s.t.length, mot: w }); s.last = { g, c: ML.colors(g, w) }; s.e++; s.t = []; if (s.e >= s.w.length) s.fin = 1; return { trouve: w, gain: pts, L }; }
+  if (s.v && s.t.length >= ML.TRIES) { s.last = { g, c: ML.colors(g, w) }; mlpRate(s, w); return { rate: w, L }; }
   if (s.t.length >= ML.TRIES) { s.m.push({ L, ok: false, essais: ML.TRIES, mot: w }); s.last = { g, c: ML.colors(g, w) }; s.out = 1; return { rate: w, L }; }
   return {};
 }
 function mlpView(s) {
   const fini = !!(s.fin || s.out), w = s.w[Math.min(s.e, s.w.length - 1)];
-  return { longueurs: MLP_L, etape: s.e, L: w.length, premiere: w[0], essais: fini ? [] : s.t.map(g => ({ g, c: ML.colors(g, w) })), pts: s.pts || 0, fini, gagne: !!s.fin, marches: s.m };
+  return { ...(s.v ? { live: 1, aides: Object.fromEntries((s.a || []).map(i => [i, w[i]])) } : {}), longueurs: s.w.map(x => x.length), etape: s.e, L: w.length, premiere: w[0], essais: fini ? [] : s.t.map(g => ({ g, c: ML.colors(g, w) })), pts: s.pts || 0, fini, gagne: !!s.fin, marches: s.m };
 }
 function courseView(c, me) {
   const now = Date.now(), P = c.order.map(n => { const s = c.p[n]; return { nom: n, etape: s.e, essais: s.t.length, out: !!s.out, fin: !!s.fin, pts: s.pts || 0, robot: !!s.robot }; });
@@ -1169,13 +1173,22 @@ async function mlpApi(b, out, ip) {
   // ---- solo
   if (b.op === "new") {
     const k = "mlp:" + ip, f = fails.get(k); if (f && f.until > Date.now()) return out(429, { error: "trop", msg: "Trop de parcours d'affilée : souffle un instant." }); fail(k, 120, 3600e3);
-    const s = { ...mlpPlayer(mlpNew()), id: crypto.randomBytes(8).toString("hex"), u: who || "" }; statAdd("appli:motlibre");
+    const s = { ...mlpPlayer(b.live ? mlpLive() : mlpNew()), id: crypto.randomBytes(8).toString("hex"), u: who || "", ...(b.live ? { v: 1, a: [] } : {}) }; statAdd("appli:motlibre");
     return out(200, { tok: ML.seal(s), ...mlpView(s) });
   }
   if (b.op === "vue") {   // 05/12 : reprise après une actualisation — l'appli renvoie son jeton, on redonne l'état sans essai
     const s = ML.open(b.tok); if (!s || !Array.isArray(s.w)) return out(400, { error: "jeton", msg: "Parcours introuvable : relance une partie." });
     if (s.u && s.u !== (who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
     return out(200, { tok: b.tok, ...mlpView(s) });
+  }
+  if (b.op === "aide" || b.op === "passe") {   // mode live seulement : une lettre offerte (jamais la dernière qui manque), ou mot suivant
+    const s = ML.open(b.tok); if (!s || !Array.isArray(s.w) || !s.v) return out(400, { error: "jeton", msg: "Parcours introuvable : relance une partie." });
+    if (s.u && s.u !== (who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
+    if (s.fin || s.out) return out(200, { tok: b.tok, ...mlpView(s) });
+    const w = s.w[s.e]; if (b.op === "passe") { mlpRate(s, w); return out(200, { tok: ML.seal(s), rate: w, ...mlpView(s) }); }
+    const vu = new Set([0, ...(s.a || [])]); s.t.forEach(g => [...g].forEach((l, i) => { if (l === w[i]) vu.add(i); }));
+    const r = [...w].map((_, i) => i).filter(i => !vu.has(i)); if (r.length > 1) s.a = (s.a || []).concat(r[crypto.randomInt(r.length)]);
+    return out(200, { tok: ML.seal(s), donnee: r.length > 1, ...mlpView(s) });
   }
   if (b.op === "essai") {
     const s = ML.open(b.tok); if (!s || !Array.isArray(s.w)) return out(400, { error: "jeton", msg: "Parcours introuvable : relance une partie." });
@@ -1185,7 +1198,7 @@ async function mlpApi(b, out, ip) {
     let gained = 0; if (r.trouve) { s.pts = (s.pts || 0) + r.gain; if (who) gained = await mlAward(who, pl, s.id + ":" + (s.e - 1), r.gain); }
     if (pl && s.out) { journalMl(pl, s.id + ":perdu", 0, false); savePlayer(who); }
     // 03/12 : r.L (longueur du mot qui vient d'être trouvé) écrasait la longueur de la marche suivante → grille à 4 cases pour un mot de 5 lettres
-    return out(200, { tok: ML.seal(s), ...r, ...mlpView(s), last: s.last, gained });
+    return out(200, { tok: ML.seal(s), ...r, ...mlpView(s), last: r.trouve || r.rate ? s.last : undefined, gained });
   }
   // ---- course à deux (compte obligatoire : les deux joueurs sont nommés au classement)
   if (!/^c/.test(String(b.op || ""))) return out(400, { error: "op" });

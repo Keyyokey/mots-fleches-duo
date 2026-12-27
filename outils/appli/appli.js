@@ -12,6 +12,7 @@
   const LS = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} }, del: k => { try { localStorage.removeItem(k) } catch (e) {} } };
   let ME = null; try { ME = JSON.parse(LS.get("fl-me") || "null"); } catch (e) {} if (ME && !(ME.name && ME.token)) ME = null;
   // salon : /CODE (5 caractères) ; les jeux s'ouvrent alors dans le salon
+  const LIVE = (() => { try { return parent !== window && !!parent.MOTLIVE; } catch (e) { return false; } })();   // 27/12 : appli ouverte dans la page du live
   let SALON = new URLSearchParams(location.search).get("salon") || LS.get("mp-appli-salon") || "";
   if (!/^[A-Za-z0-9]{5}$/.test(SALON)) SALON = ""; else LS.set("mp-appli-salon", SALON);
 
@@ -385,7 +386,7 @@
   // 15/12 (Juvenal) : « Comment jouer ? » en 3 étapes, directement dans la fenêtre du jeu (ouverte d'office la 1re fois)
   const COMMENT = {
     md: ["Devine le mot du jour (6 ou 7 lettres). La première lettre est donnée.", "Tape un mot puis Valider. Turquoise : bien placée. Orange : ailleurs dans le mot. Gris : absente.", "Tu as 6 essais. Le même mot pour tous, un nouveau chaque jour."],
-    ml: ["Monte les 6 marches : des mots de 4, puis 5… jusqu'à 9 lettres.", "La première lettre est donnée, 6 essais par mot, avec les mêmes couleurs que le Mot du jour.", "Un mot raté et le parcours s'arrête. Va le plus haut possible" + N + "!"],
+    ml: LIVE ? ["Des mots de 4, 5 et 6 lettres, sans s'arrêter. Le chat propose, on joue" + N + "!", "La première lettre est donnée. Turquoise : bien placée. Orange : ailleurs dans le mot.", "Une lettre offerte après 1 min 30 si personne ne trouve."] : ["Monte les 6 marches : des mots de 4, puis 5… jusqu'à 9 lettres.", "La première lettre est donnée, 6 essais par mot, avec les mêmes couleurs que le Mot du jour.", "Un mot raté et le parcours s'arrête. Va le plus haut possible" + N + "!"],
     mg: ["Lis la définition en haut.", "Touche les syllabes qui rebondissent, dans le bon ordre : le mot se valide tout seul.", "Méfie-toi des pièges (−5 points). Plus tu es rapide, plus tu gagnes de points."],
     tm: ["Lis la définition.", "Tranche les bulles d'un glissement de doigt (ou touche-les) pour écrire le mot, syllabe par syllabe.", "Une mauvaise syllabe coûte une vie. Tu en as 3."],
     vf: ["Un mot s'affiche.", "Est-il bien écrit ? Touche Juste ou Faux avant la fin de la barre.", "5 bonnes réponses d'affilée : tes points comptent double. Tu as 3 vies."],
@@ -846,10 +847,26 @@
     $("#clavier").innerHTML = LIGNES.map(li => "<div>" + [...li].map(k => k === ">" ? '<button class="k large ok-k" type="button" data-k="Enter">Valider</button>' : k === "<" ? '<button class="k large" type="button" data-k="Backspace" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7z"/><path d="m12 9 5 6m0-6-5 6"/></svg></button>' : '<button class="k' + (st[k] == null ? "" : " s" + st[k]) + '" type="button" data-k="' + k + '">' + k + "</button>").join("") + "</div>").join("");
   }
   // 30/11 : les lettres déjà trouvées (vertes) sont reprises en transparence sur la ligne suivante ; le curseur les saute
-  const fixes = () => { const f = {}; E.essais.forEach(e => { if (e.g.length === E.L) e.c.forEach((c, i) => { if (c === 2) f[i] = e.g[i]; }); }); return f; };
+  const fixes = () => { const f = {}; E.essais.forEach(e => { if (e.g.length === E.L) e.c.forEach((c, i) => { if (c === 2) f[i] = e.g[i]; }); }); return Object.assign(f, E.aides); };
   const avance = () => { const f = fixes(); while (saisie.length < E.L && f[saisie.length]) saisie += f[saisie.length]; };
   const debut = () => { saisie = E.premiere; avance(); };
-  function marche() { debut(); actif = !E.fini && (mode === "solo" || mode === "md" || (COURSE && COURSE.depart === 0)); echelle(); grille(E.L, E.essais); clavier(); $("#msg").textContent = ""; }
+  // 27/12 : Mot libre du live (dans la page /live, qui pose MOTLIVE) : séries de 4, 5 et 6 lettres sans fin. Une lettre offerte à 1 min 30,
+  // une autre à 2 min 30, mot suivant à 3 min 30 ; le temps ne compte que pendant qu'on cherche. Ailleurs, rien ne change.
+  const LV = { t: 0, d: 0, n: 0 }, LV_T = [90, 150, 210];
+  async function lvFais(op) {
+    if (!E || !E.live || !actif || occupe) return; occupe = true; let r; try { r = await api("mlp", { op, tok: TOK }); } catch (e) { occupe = false; return bulle(e.message); }
+    occupe = false; TOK = r.tok; const garde = saisie; E = r; if (!r.fini) retiens({ id: "ml", tok: TOK });
+    if (op === "passe") { actif = false; return rate(r.rate); }
+    LV.n++; if (LV.t < LV_T[LV.n - 1]) LV.t = LV_T[LV.n - 1]; if (r.donnee) SONS.bonne(1); debut(); void garde; grille(E.L, E.essais); echelle();
+  }
+  function lvPeint() { const m = $("#lvMot"); if (!m) return; const k = Math.min(LV.n, 2), s = Math.max(0, Math.ceil(LV_T[k] - LV.t)); m.textContent = (k < 2 ? "Une lettre dans " : "Mot suivant dans ") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); m.className = s <= 10 ? "vite" : ""; $("#lvAide").disabled = k > 1; }
+  function lvBarre() {
+    let b = $("#lvBarre"); if (!E || !E.live || mode !== "solo") { if (b) b.hidden = true; return; }
+    if (!b) { b = document.createElement("div"); b.id = "lvBarre"; b.innerHTML = '<button type="button" id="lvAide">Une lettre</button><span id="lvMot"></span><button type="button" id="lvPasse">Mot suivant</button>'; $("#echelle").after(b); $("#lvAide").onclick = e => { e.currentTarget.blur(); lvFais("aide"); }; $("#lvPasse").onclick = e => { e.currentTarget.blur(); lvFais("passe"); };
+      setInterval(() => { const n = Date.now(), dt = Math.min(2, (n - LV.d) / 1000); LV.d = n; if (!E || !E.live || mode !== "solo" || !actif || occupe || $("#v-ml").hidden) return; LV.t += dt; lvPeint(); if (LV.t >= LV_T[Math.min(LV.n, 2)]) lvFais(LV.n < 2 ? "aide" : "passe"); }, 250); }
+    b.hidden = false; lvPeint();
+  }
+  function marche() { LV.t = LV.n = 0; lvBarre(); debut(); actif = !E.fini && (mode === "solo" || mode === "md" || (COURSE && COURSE.depart === 0)); echelle(); grille(E.L, E.essais); clavier(); $("#msg").textContent = ""; }
   function touche(k) {
     if (!actif || occupe || E.fini) return;
     if (k === "Enter") return void envoie();
@@ -877,6 +894,11 @@
       debut(); actif = true; echelle(); grille(E.L, E.essais); clavier(); }, L * DELAI + 450);
   }
   function reussi(mot, gain, gagne) {
+    if (E.live) {   // live : « Bravo » 3 secondes, puis le mot suivant tout seul ; à la fin de la série, une autre commence
+      const f = E.fini; if (f) { SONS.victoire(); confettis(90); } else SONS.ok(); echelle(); const z = $("#entre"); let ici = E;
+      z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Le mot était <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + '</div><button class="btn jaune" id="suite" type="button">' + (f ? "Nouvelle série" : "Mot suivant" + N + ": " + E.L + " lettres") + "</button>";
+      z.hidden = false; const va = () => { if (E !== ici || $("#v-ml").hidden) return; ici = null; z.hidden = true; f ? jouerSolo() : marche(); }; $("#suite").onclick = va; return void setTimeout(va, 3000);
+    }
     if (mode === "md" || E.fini) SONS.victoire(); else SONS.ok(); echelle();
     if (mode === "md") { confettis(90); return void setTimeout(fin, 700); }
     if (E.fini) { confettis(90); return void fin(); }
@@ -884,7 +906,8 @@
     const z = $("#entre"); z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Tu as trouvé <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + (gagne ? " au classement" : "") + '</div><button class="btn jaune" id="suite" type="button">Marche suivante' + N + ": " + E.L + " lettres</button>";
     z.hidden = false; $("#suite").onclick = () => { z.hidden = true; marche(); }; $("#suite").focus();
   }
-  function rate(mot) { SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; if (mode === "solo" || mode === "md") setTimeout(() => void fin(), 1600); else { actif = false; clavier(); $("#msg").innerHTML += " · tu attends la fin de la course"; } }
+  function rate(mot) { if (E.live) { const ici = E; SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; return void setTimeout(() => { if (E !== ici || $("#v-ml").hidden) return; E.fini ? jouerSolo() : marche(); }, 3200); }
+    SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; if (mode === "solo" || mode === "md") setTimeout(() => void fin(), 1600); else { actif = false; clavier(); $("#msg").innerHTML += " · tu attends la fin de la course"; } }
   function fin() {
     window.__suivi && window.__suivi("fini");   // 26/12 : partie terminée comptée par lien de suivi, même sans pseudo
     actif = false; clearTimeout(poll); echelle(); SS.set("mp-jeu-encours", "");
@@ -972,8 +995,8 @@
   }
   async function jouerSolo(tok) {   // tok : jeton gardé pendant la partie → « Reprendre le jeu » après une actualisation repart où on en était
     fermeFens(); quitteCourse(); mode = "solo"; COURSE = null; $("#adv").hidden = true; $("#depart").hidden = true; $("#entre").hidden = true;
-    let r = null; if (tok) { try { r = await api("mlp", { op: "vue", tok }); if (r.fini) r = null; } catch (e) { r = null; } }
-    try { if (!r) r = await api("mlp", { op: "new" }); TOK = r.tok; E = r; } catch (e) { return bulle(e.message); }
+    let r = null; if (tok) { try { r = await api("mlp", { op: "vue", tok }); if (r.fini || !!r.live !== LIVE) r = null; } catch (e) { r = null; } }
+    try { if (!r) r = await api("mlp", LIVE ? { op: "new", live: 1 } : { op: "new" }); TOK = r.tok; E = r; } catch (e) { return bulle(e.message); }
     montre("ml"); marche(); retiens({ id: "ml", tok: TOK });
   }
 

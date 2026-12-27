@@ -28,6 +28,7 @@
       const pg = /^\/[a-z0-9\/_-]*$/i.test(Q.get("page") || "") ? Q.get("page") : "/appli";
       const z = Math.min(3, Math.max(1, Number(Q.get("zoom")) || 1.95)), f = document.createElement("iframe");
       f.onload = () => { try { const s = f.contentDocument.createElement("style"); s.textContent = "html{scrollbar-width:none}::-webkit-scrollbar{display:none}"; f.contentDocument.head.appendChild(s); } catch (e) {} };   // pas de barre de défilement à l'écran (la molette marche toujours)
+      if (Q.get("lettres") !== "9") window.MOTLIVE = 6;   // 27/12 : Mot libre du live, 4 à 6 lettres (&lettres=9 : parcours normal)
       f.src = pg; f.title = "Motipop"; f.allow = "autoplay; clipboard-write"; $("cadre").style.setProperty("--z", z); $("cadre").appendChild(f);
     }
   }
@@ -41,11 +42,11 @@
   if (AIDE) document.body.classList.add("aide-mode");
   // 24/12 (Juvenal : « supprime le chat et meilleurs joueurs du chat ») : sur la page verticale avec le jeu, rien que le bandeau et le jeu ; &chat=1 (ou &mode=devinette) remet les cartes du chat
   // 26/12 : après le 2e live (3 fois moins de j'aime par vue), Juvenal a dit oui à une seule ligne de chat, fine, sous le bandeau. C'est le réglage normal ; &chat=0 la retire
-  const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE, MINI = !CHAT && Q.get("chat") === "ligne";
-  // 27/12 (Juvenal : « enlève la partie rouge ») : ni ligne de chat, ni podium à l'écran ; le chat est seulement lu et compté pour le suivi. &chat=ligne les remet
+  const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE, MINI = !CHAT && Q.get("chat") !== "muet" && Q.get("chat") !== "0";
+  // 27/12 (Juvenal : « enlève la partie rouge ») : la liaison marchait mal ; une fois réparée, il a redit oui à la ligne de chat, sans le podium (&podium=1 le remet). &chat=muet : rien à l'écran, chat seulement compté
   const MUET = !CHAT && !MINI && Q.get("chat") !== "0";
   if (CHAT) $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = false; else document.body.classList.add("sanschat");
-  if (MINI) { document.body.classList.add("mini"); $("ligne").hidden = false; if (Q.get("podium") !== "0") $("podium").hidden = false; else document.body.classList.add("sanspodium"); }
+  if (MINI) { document.body.classList.add("mini"); $("ligne").hidden = false; if (Q.get("podium") === "1") $("podium").hidden = false; else document.body.classList.add("sanspodium"); }
   $("bandeau").hidden = false;
   // 24/12 : &code=… → le code d'accès du salon (6 signes) à côté de son nom : il faut les deux pour entrer
   const CODE = (Q.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
