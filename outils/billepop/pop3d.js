@@ -57,17 +57,19 @@ export class Pop3D {
   applique(dt) {
     const v = this.v, L = this.lat, sou = calme ? 0 : Math.sin(this.t * 2.3), I = this.int, C = this.corps, jm = L < 0 ? 0 : 1;
     // le regard : les yeux d'abord, puis le corps qui accompagne
-    let gx = 0, gy = 0, su = 0; if (this.cible) { const p = this.corps.worldToLocal(this.cible.clone()); p.y -= .6; const n = p.length() || 1; gx = p.x / n; gy = p.y / n; const w = this.g.worldToLocal(this.cible.clone()); su = Math.max(-.75, Math.min(.75, Math.atan2(w.x, Math.max(.3, w.z)) * .7)); } this.suivi += (su - this.suivi) * Math.min(1, dt * 5); const libre = this.cible ? .25 : 1;
+    let gx = 0, gy = 0, su = 0; if (!this.cible && !calme) { this.tR = (this.tR || 0) - dt; if (this.tR <= 0) { this.tR = .7 + Math.random() * 1.8; this.rg = Math.random() < .45 ? [0, 0] : [Math.random() * 1.5 - .75, Math.random() * .9 - .55]; } [gx, gy] = this.rg; } if (this.cible) { const p = this.corps.worldToLocal(this.cible.clone()); p.y -= .6; const n = p.length() || 1; gx = p.x / n; gy = p.y / n; const w = this.g.worldToLocal(this.cible.clone()); su = Math.max(-.75, Math.min(.75, Math.atan2(w.x, Math.max(.3, w.z)) * .7)); } this.suivi += (su - this.suivi) * Math.min(1, dt * 5); const libre = this.cible ? .25 : 1;
     const ry = v.tour * L * libre + this.suivi, cr = .85 * E; I.rotation.set(v.rou, ry, 0, "YXZ"); I.position.set(v.x * L - Math.sin(ry) * Math.sin(v.rou) * (cr + v.y * E), (1 - Math.cos(v.rou)) * (cr + v.y * E), v.z - Math.cos(ry) * Math.sin(v.rou) * (cr + v.y * E));
     // ressorts : le corps, les bras et les sourcils suivent avec un léger retard, puis se calment
     const q = Math.min(.04, Math.max(.001, dt)), P0 = this.pv || (this.pv = { y: v.y, z: v.z, tor: v.tor }), dy = (v.y - P0.y) / q, dz = (v.z - P0.z) / q, dt2 = (v.tor - P0.tor) / q; P0.y = v.y; P0.z = v.z; P0.tor = v.tor; const S = this.sp || (this.sp = { b: 0, vb: 0, i: 0, vi: 0, t: 0, vt: 0 }), pousse = (a, va, f, k, c) => { S[va] += ((f - S[a]) * k - S[va] * c) * q; S[a] = Math.max(-.6, Math.min(.6, S[a] + S[va] * q)); }; if (!calme && dt) { pousse("b", "vb", -dy * .16, 150, 11); pousse("i", "vi", -dz * .1, 130, 10); pousse("t", "vt", -dt2 * .05, 140, 10); }
+    if (!calme) { const w = Math.sin(this.t * .83); I.position.x += w * .012; C.position.x = w * .01; }
     // jambes : la hanche descend juste ce qu'il faut pour garder le pied au sol
     const A = .16, B = .15, h = ([l, k]) => A * Math.cos(l) + B * Math.cos(k - l); const hM = h([v.jM0, v.jM1]), hO = h([v.jO0, v.jO1]), hanche = Math.max(hM, hO) + .105 + v.y;
     this.jambes.forEach((j, i) => { const [l, k] = i === jm ? [v.jM0, v.jM1] : [v.jO0, v.jO1]; j.h.position.y = hanche; j.h.rotation.x = -l; j.k.rotation.x = k; j.p.rotation.x = l - k + (v.y > .05 ? .5 : 0); });
-    const sq = v.sq + sou * .009 + Math.max(-.07, Math.min(.07, -S.b * .12)); C.position.y = hanche; C.scale.set(1 + (1 - sq) * .6, sq, 1 + (1 - sq) * .6); C.rotation.set(v.inc - .3 * this.droit + S.i * .35, (v.tor + S.t * .3) * L, v.pen * L + sou * .008);
-    this.bras.forEach((b, i) => { const m = i === jm, a = m ? [v.M0, v.M1, v.M2] : [v.O0, v.O1, v.O2]; b.e.rotation.set(-a[0], 0, b.s * (a[1] + sou * .02 + (m ? .4 : 1) * S.b * .55)); b.c.rotation.x = -a[2] - (m ? .3 : 1) * S.t * .6; });
+    const sq = v.sq + sou * .009 + Math.max(-.07, Math.min(.07, -S.b * .12)); C.position.y = hanche; C.scale.set(1 + (1 - sq) * .6, sq, 1 + (1 - sq) * .6); C.rotation.set(v.inc - .3 * this.droit + S.i * .35, (v.tor + S.t * .3) * L, v.pen * L + sou * .008 + (calme ? 0 : Math.sin(this.t * .83) * .014));
+    const G = this.lis || (this.lis = [[v.M0, v.M1, v.M2], [v.O0, v.O1, v.O2]]), suit = (g, c) => { for (let n = 0; n < 3; n++) g[n] += (c[n] - g[n]) * (calme || !dt ? 1 : 1 - Math.exp(-dt * [34, 26, 19][n])); return g; }; suit(G[0], [v.M0, v.M1, v.M2]); suit(G[1], [v.O0, v.O1, v.O2]);
+    this.bras.forEach((b, i) => { const m = i === jm, a = m ? G[0] : G[1]; b.m.rotation.x = Math.max(-.7, Math.min(.7, ((m ? v.M2 : v.O2) - a[2]) * -.9)); b.e.rotation.set(-a[0], 0, b.s * (a[1] + sou * .02 + (m ? .4 : 1) * S.b * .55)); b.c.rotation.x = -a[2] - (m ? .3 : 1) * S.t * .6; });
     // clignement, iris, sourcils
-    this.clin -= dt; if (this.clin < -.13) this.clin = 1.8 + (this.t * 7 % 3); const f = this.clin < 0 ? Math.max(.08, Math.abs(this.clin + .065) / .065) : 1;
+    this.clin -= dt; if (this.clin < -.13) this.clin = Math.random() < .22 ? .09 : 1.6 + Math.random() * 2.8; const f = this.clin < 0 ? Math.max(.08, Math.abs(this.clin + .065) / .065) : 1;
     for (const y of this.yeux) { y.o.scale.y += (f - y.o.scale.y) * (this.clin < 0 ? 1 : .5); y.r.position.x += (gx * .034 - y.r.position.x) * .25; y.r.position.y += (gy * .038 - y.r.position.y) * .25; y.q.position.y += (this.ySour + this.sc[1] - y.q.position.y) * .2; const c = y.s * (this.sc[0] - .1); y.q.rotation.z += (c - y.q.rotation.z) * .2; }
   }
   // ----- chorégraphies -----
@@ -75,25 +77,50 @@ export class Pop3D {
   libre(suite) { this.joue(suite); this.occupe = false; return this; }
   // au repos, Pop enchaîne de petites scènes, jamais deux fois la même de suite
   attend() {
-    const N = ["jongle", "salut", "guette", "danse", "tapote", "etire", "haut"]; let k = this.nA === undefined ? "jongle" : N[(this.nA + 1 + Math.floor(Math.random() * (N.length - 1))) % N.length]; this.nA = N.indexOf(k); this.fort = false; this.humeur("rire", -.06, .02);
+    const N = ["jongle", "salut", "guette", "danse", "tapote", "etire", "haut", "ecoute", "toupie", "bascule"]; let k = this.nA === undefined ? "jongle" : N[(this.nA + 1 + Math.floor(Math.random() * (N.length - 1))) % N.length]; this.nA = N.indexOf(k); this.fort = this.toupie = false; this.humeur("rire", -.06, .02);
     const T = { M: [.62, .1, 1.35] }, lance = () => this.lancerEnLair && this.lancerEnLair(), suite = () => this.attend(), S = [[.4, {}], [1.1 + Math.random() * 1.2, { pen: .03, tor: .05 }]];
     if (k === "jongle" || k === "haut") { const f = k === "haut"; S.push([.32, { jM: [.35, .7], jO: [.35, .7], M: [.4, .1, 1.35], sq: .94 }, "sort", () => { this.fort = f; }], [.2, { M: [f ? 1.35 : 1.0, .1, 1.35], y: f ? .1 : .04, sq: 1.05 }, "sort", lance], [.62, { ...T, inc: f ? -.12 : 0 }, "doux", () => f && this.humeur("oh", 0, .06)], [.16, { jM: [.3, .6], jO: [.3, .6], M: [.42, .1, 1.35], sq: .95 }, "sort", () => this.humeur("rire", -.06, .03)], [.4, T]); if (!f) S.push([.24, { jM: [.3, .6], jO: [.3, .6], M: [.42, .1, 1.35], sq: .95 }, "sort"], [.2, { M: [1.0, .1, 1.35], y: .04, sq: 1.04 }, "sort", lance], [.62, T], [.4, T]); }
     else if (k === "salut") S.push([.35, { O: [.3, 2.55, .5], pen: -.1, tour: .5 }, "elan"], [.17, { O: [.3, 2.15, .1], pen: -.1, tour: .5 }], [.17, { O: [.3, 2.6, .6], pen: -.12, tour: .5 }], [.17, { O: [.3, 2.15, .1], pen: -.1, tour: .5 }], [.17, { O: [.3, 2.6, .6], pen: -.12, tour: .5 }], [.45, {}]);
     else if (k === "guette") S.push([.4, { inc: .2, z: .06, tour: 0, tor: .35, O: [2.2, .25, 2.2] }, "doux", () => this.humeur("sourire", .15, .03)], [.9, { inc: .22, z: .06, tour: 0, tor: .4, O: [2.2, .25, 2.2] }], [.6, { inc: .22, z: .06, tour: 0, tor: -.35, O: [2.2, .25, 2.2] }], [.9, { inc: .2, z: .06, tour: 0, tor: -.4, O: [2.2, .25, 2.2] }], [.45, {}, "doux", () => this.humeur("rire", -.06, .04)]);
     else if (k === "danse") for (let i = 0; i < 6; i++) { const g = i % 2 ? 1 : -1; S.push([.16, { x: .05 * g, pen: .12 * g, y: .06, tor: -.15 * g, O: [.5, .9 + .5 * (i % 2), 1.4], jM: i % 2 ? [.4, .8] : [0, 0], jO: i % 2 ? [0, 0] : [.4, .8] }, "sort"], [.15, { x: .07 * g, pen: .14 * g, tor: -.15 * g, O: [.4, .8, 1.5], sq: .95, jM: [.15, .3], jO: [.15, .3] }, "entre"]); }
     else if (k === "tapote") { const h = { O: [.55, .8, 1.8], pen: .06, tour: .5 }; S.push([.35, h, "elan", () => this.humeur("sourire", .1, .03)]); for (let i = 0; i < 4; i++) S.push([.13, { ...h, jO: [.35, .5] }, "sort"], [.13, { ...h, jO: [.02, .02] }, "entre"]); S.push([.4, { ...h, pen: -.06, tor: .2 }], [.4, {}, "doux", () => this.humeur("rire", -.06, .02)]); }
+    // il secoue la bille contre son oreille pour savoir ce qu'il y a dedans
+    else if (k === "ecoute") { const h = { M: [2.1, .3, .95], O: [.3, .45, .9], tour: .5, pen: .12 }; S.push([.4, h, "elan", () => this.humeur("sourire", .1, .03)]); for (let q = 0; q < 2; q++) { for (let i = 0; i < 6; i++) S.push([.07, { ...h, M: [i % 2 ? 2.4 : 1.85, .3, i % 2 ? .6 : 1.2], pen: i % 2 ? .15 : .1, sq: i % 2 ? 1.02 : .98 }]); S.push([.5, { ...h, pen: .19, tor: .1 }, "sort", () => this.humeur("oh", q ? -.05 : .25, .07)]); } S.push([.4, { ...h, pen: 0, M: [1.7, .1, 1.0] }, "elan", () => this.humeur("rire", -.08, .05)]); }
+    else if (k === "toupie") { const h = { M: [1.75, .25, .75], O: [.4, .75, 1.6], tour: .5, inc: -.05 }; S.push([.18, { M: [.45, .1, 1.35], sq: .94, jM: [.3, .6], jO: [.3, .6] }, "sort"], [.24, h, "elan", () => { this.toupie = true; this.humeur("sourire", 0, .05); }]); for (let i = 0; i < 4; i++) S.push([.32, { ...h, x: i % 2 ? .04 : -.04, pen: i % 2 ? .07 : -.07, M: [1.75 + (i % 2) * .1, .25, .7] }]); S.push([.3, {}, "doux", () => { this.toupie = false; this.humeur("rire", -.06, .03); }]); }
+    // il se penche trop au bord du balcon, mouline des bras et se rattrape de justesse
+    else if (k === "bascule") { S.push([.4, { z: .12, inc: .3, tour: .1, O: [2.2, .25, 2.2] }, "doux", () => this.humeur("sourire", .15, .03)], [.35, { z: .15, inc: .42, tour: .1, O: [2.2, .25, 2.2] }], [.14, { z: .17, inc: .56, tour: .1, O: [-.6, 1.3, .2], M: [1.2, .7, .6], jM: [-.6, .5], jO: [.2, .3] }, "sort", () => this.humeur("oh", .5, .12)]); for (let i = 0; i < 3; i++) S.push([.1, { z: .16, inc: .46, tour: .1, O: [1.6, 1.5, .1], M: [1.0, .8, .6], jM: [-.7, .6], jO: [.2, .3], pen: .06 }], [.1, { z: .16, inc: .52, tour: .1, O: [-1.0, 1.3, .1], M: [1.3, .7, .6], jM: [-.6, .5], jO: [.2, .3], pen: -.06 }]); S.push([.22, { z: -.1, inc: -.18, tour: .2, O: [.5, 1.0, .8], sq: .95, jM: [.3, .6], jO: [.3, .6] }, "elan"], [.3, { O: [2.0, .1, 2.35], pen: -.05, tour: .4 }, "doux", () => this.humeur("rire", .3, .05)], [.5, { O: [2.0, .1, 2.3], pen: .04, tour: .4 }]); }
     else S.push([.6, { O: [.2, 2.7, .3], M: [.9, .5, 1.1], inc: -.16, sq: 1.08, y: .02 }, "doux", () => this.humeur("oh", -.1, .05)], [.7, { O: [.2, 2.85, .1], M: [1.0, .6, 1.0], inc: -.2, sq: 1.1, pen: .08, y: .03 }], [.25, { sq: .93, jM: [.3, .6], jO: [.3, .6] }, "sort", () => this.humeur("rire", 0, .06)], [.35, {}, "elan"]);
     S.push([.35, {}, "doux", suite]); return this.libre(S);
   }
   arrive(fin) { this.humeur("rire"); const d = -.85, pas = (z, a, b) => ({ z, tour: 0, jM: a, jO: b, O: [a[0] * -1.1, .2, .4], M: [.62, .1, 1.35] }); this.v = plat({ ...REPOS, z: d, tour: 0 }); return this.joue([[.13, pas(d * .8, [.55, .3], [-.35, .5])], [.13, pas(d * .62, [.1, .1], [.2, .9])], [.13, pas(d * .44, [-.35, .5], [.55, .3])], [.13, pas(d * .24, [.2, .9], [.1, .1])], [.13, pas(d * .08, [.55, .3], [-.35, .5])], [.16, {}], [.25, { O: [.3, 2.55, .5], pen: -.1 }, "elan"], [.16, { O: [.3, 2.2, .1], pen: -.1 }], [.16, { O: [.3, 2.6, .6], pen: -.1 }], [.16, { O: [.3, 2.2, .1], pen: -.1 }], [.35, {}, "doux", fin]]); }
-  // l'élan du joueur de bowling : il se ramasse, recule le bras, avance le pied, lâche la bille au ras du sol
-  lance(lache, fin) { this.cible = null; this.suit = this.pres = 0; this.fort = false; this.humeur("effort", -.35); const pr = this.presse ? .62 : 1; return this.joue([
-    [.24 * pr, { tour: .1, M: [1.15, .1, 1.5], O: [1.1, .1, 1.4], sq: 1.05, y: .03 }, "sort"],
-    [.34 * pr, { z: -.2, tour: .12, inc: .28, tor: .5, M: [-1.75, .25, .1], O: [1.0, .5, .3], jM: [-.15, .55], jO: [.55, .95], sq: .95 }, "doux"],
-    [.13 * pr, { z: -.23, tour: .12, inc: .34, tor: .58, M: [-1.95, .25, .05], O: [1.1, .5, .3], jM: [-.15, .65], jO: [.6, 1.05], sq: .93 }, "sort"],
-    [.17, { z: .1, tour: 0, inc: .72, tor: -.2, M: [.72, .02, .05], O: [-.9, .55, .25], jM: [-.75, .35], jO: [1.0, 1.35], sq: 1 }, "entre", lache],
-    [.2, { z: .12, tour: 0, inc: .42, tor: -.5, M: [2.25, .05, .25], O: [-1.2, .6, .3], jM: [-.85, .5], jO: [.75, .95], sq: 1.04 }, "sort"],
-    [.24, { z: .08, tour: 0, inc: .3, tor: -.3, M: [2.0, .1, .5], O: [-.8, .5, .4], jM: [-.7, .5], jO: [.6, .8] }, "doux", fin]]); }
+  // trois lancers, à tour de rôle : bowling, par-dessus la tête, et au pied. aide = { elan, pose, lache } ; aux essais suivants il va plus vite
+  lance(aide, fin) {
+    this.cible = null; this.suit = this.pres = 0; this.fort = this.toupie = false; this.humeur("sourire", -.3); const q = this.presse ? .66 : 1, k = this.style = this.nL === undefined ? 0 : (this.nL + 1) % 3; this.nL = k; const dur = () => this.humeur("effort", -.4), joie = () => this.humeur("rire", -.1, .07);
+    // il vise : la bille devant les yeux, un regard vers la piste
+    const vise = [.3 * q, { tour: .12, z: .02, inc: .1, M: [.85, .22, 1.2], O: [1.1, .05, 1.5], sq: 1.03, y: .02 }, "sort"];
+    if (k === 1) { const a = { tour: 0, M: [3.05, .3, .12], O: [1.5, .35, .2] }; return this.joue([vise,
+      [.26 * q, { ...a, z: -.12, inc: -.22, sq: 1.08, jM: [-.2, .4], jO: [.35, .3] }, "doux", dur],
+      [.16 * q, { ...a, z: -.14, inc: -.3, sq: .9, jM: [.55, 1.1], jO: [.55, 1.1] }, "doux", aide.elan],
+      [.17, { ...a, z: -.02, y: .3, inc: -.26, sq: 1.12, jM: [-.5, .9], jO: [-.3, .7] }, "sort"],
+      [.1, { tour: 0, z: .1, y: .2, inc: .5, M: [1.7, .05, .1], O: [-.7, .5, .3], jM: [.5, .3], jO: [-.5, .5], sq: 1.04 }, "entre", aide.lache],
+      [.14, { tour: 0, z: .12, inc: .62, M: [.5, .1, .15], O: [-1.0, .6, .3], jM: [.7, 1.3], jO: [.5, 1.1], sq: .86 }, "entre", joie],
+      [.16, { tour: 0, z: .1, inc: .3, M: [.4, .4, .5], O: [-.2, .6, .5], y: .05, sq: 1.05 }, "sort"], [.2, { z: .06, inc: .12 }, "doux", fin]]); }
+    if (k === 2) return this.joue([vise,
+      [.2 * q, { tour: 0, inc: .3, z: -.04, M: [1.1, 0, .35], O: [-.2, .7, .4], jM: [.1, .2], jO: [.1, .2] }, "doux", aide.pose],
+      [.24 * q, { tour: 0, z: -.2, inc: -.08, M: [-.5, .8, .3], O: [.9, .7, .4], jM: [-.95, 1.35], jO: [.12, .25], tor: .3, sq: .97 }, "doux", dur],
+      [.1 * q, { tour: 0, z: -.22, inc: -.12, M: [-.6, .9, .3], O: [1.0, .8, .4], jM: [-1.05, 1.5], jO: [.2, .4], tor: .36, sq: .95 }, "sort", aide.elan],
+      [.12, { tour: 0, z: -.02, inc: -.2, M: [.9, .8, .3], O: [-.7, .8, .3], jM: [.75, .05], jO: [.05, .1], tor: -.25 }, "entre", aide.lache],
+      [.16, { tour: 0, z: .02, inc: -.34, M: [1.1, 1.0, .4], O: [-.9, 1.0, .3], jM: [1.5, .1], jO: [-.05, .05], tor: -.35, y: .05, sq: 1.06 }, "sort", joie],
+      // il retombe sur un pied et bat des bras pour garder l'équilibre
+      [.15, { tour: 0, pen: .16, inc: -.1, M: [.3, 1.7, .4], O: [.3, 1.2, .4], jM: [.8, .9], jO: [.1, .2] }], [.15, { tour: 0, pen: -.12, inc: .05, M: [.3, 1.2, .4], O: [.3, 1.7, .4], jM: [.5, .8], jO: [.1, .2] }], [.2, { z: .04, inc: .1 }, "doux", fin]]);
+    return this.joue([vise,
+      [.3 * q, { z: -.2, tour: .12, inc: .28, tor: .5, M: [-1.6, .25, .1], O: [1.0, .5, .3], jM: [-.15, .55], jO: [.55, .95], sq: .95 }, "doux", dur],
+      [.15 * q, { z: -.27, tour: .12, inc: .38, tor: .64, M: [-2.2, .25, .05], O: [1.2, .5, .3], jM: [-.15, .7], jO: [.65, 1.15], sq: .9 }, "sort", aide.elan],
+      [.17, { z: .12, tour: 0, inc: .7, tor: .12, M: [.72, .02, .05], O: [-1.0, .6, .25], jM: [-.85, .35], jO: [1.05, 1.4], sq: 1.03 }, "entre", aide.lache],
+      [.18, { z: .16, tour: .2, inc: .3, tor: .05, M: [2.6, .05, .25], O: [-1.4, .65, .3], jM: [-1.15, .7], jO: [.6, .75], sq: 1.08, y: .03 }, "sort", joie],
+      // sur un pied, le bras en l'air : il tient la pose, vacille, puis repose le pied
+      [.16, { z: .14, tour: .3, inc: .24, tor: .05, pen: .1, M: [2.75, .1, .3], O: [-1.1, .9, .3], jM: [-1.0, .8], jO: [.3, .45] }], [.16, { z: .12, tour: .35, inc: .2, tor: .05, pen: -.07, M: [2.6, .15, .4], O: [-.8, 1.0, .3], jM: [-.8, .7], jO: [.3, .45] }],
+      [.22, { z: .08, tour: .3, inc: .16, M: [1.7, .1, .9], O: [.2, .4, .5] }, "doux", fin]]); }
   regarde() { this.suit = 1; this.humeur("oh", .1, .05); return this.joue([[.4, { z: .04, inc: .2, M: [1.35, -.12, 1.9], O: [1.35, -.12, 1.9], jM: [.1, .2], jO: [.1, .2] }], [.5, { z: .04, inc: .24, M: [1.3, -.12, 1.95], O: [1.4, -.12, 1.85], jM: [.2, .4], jO: [.2, .4] }], [.5, { z: .04, inc: .18, M: [1.4, -.12, 1.85], O: [1.3, -.12, 1.95], jM: [.05, .1], jO: [.05, .1] }]], true); }
   // à chaque pièce franchie, un geste : il glisse, il penche, il saute avec la bille ; tout près du trou, il retient son souffle
   suitPas(f, pres) {
