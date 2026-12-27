@@ -6,15 +6,16 @@ import path from "node:path";
 import { WebSocketServer, WebSocket } from "ws";
 import { TikTokLiveConnection, WebcastEvent, ControlEvent, UserOfflineError, SignatureRateLimitError } from "tiktok-live-connector";
 const COMPTE = (process.argv[2] || "cheetah_lom").replace(/^@/, "").toLowerCase(), ESSAI = process.argv.includes("--essai"), PORT = 21214;
-const heure = () => new Date().toLocaleTimeString("fr-FR"), JOURNAL = path.join(path.dirname(process.argv[1]), "chat-journal.txt"), dit = t => { console.log(heure() + "  " + t); try { fs.appendFileSync(JOURNAL, heure() + "  " + t + "\n"); } catch (e) {} }, attends = s => new Promise(r => setTimeout(r, s * 1000));
-let relie = false, vus = 0; const CLIENTS = new Set();
+const heure = () => new Date().toLocaleTimeString("fr-FR"), JOURNAL = path.join(path.dirname(process.argv[1]), "chat-journal.txt"), LOG = [], dit = t => { LOG.push(heure() + "  " + t); LOG.splice(0, LOG.length - 30); console.log(heure() + "  " + t); try { fs.appendFileSync(JOURNAL, heure() + "  " + t + "\n"); } catch (e) {} }, attends = s => new Promise(r => setTimeout(r, s * 1000));
+let relie = false, vus = 0, dernier = Date.now(); const CLIENTS = new Set();
 const envoie = (event, data) => { const m = JSON.stringify({ event, data }); for (const c of CLIENTS) if (c.readyState === 1) c.send(m); };
 const etat = v => { relie = v; if (!v) for (const c of CLIENTS) c.close(); };
 // serveur local : seul ce PC, et seule la page Motipop, peuvent s'y brancher
 const PERMIS = /^https?:\/\/((www\.)?motipop\.fr|localhost(:\d+)?|127\.0\.0\.1(:\d+)?)$/;
 const srv = http.createServer((q, r) => { r.writeHead(200, { "content-type": "text/plain; charset=utf-8" }); r.end(relie ? "relié" : "en attente"); });
-const wss = new WebSocketServer({ server: srv, verifyClient: i => relie && PERMIS.test(i.origin || "") });
-wss.on("connection", c => { CLIENTS.add(c); dit("La page Motipop live reçoit le chat."); c.on("close", () => CLIENTS.delete(c)); c.on("error", () => {}); });
+// 27/12 : /etat, pour l'alerte de la page de suivi (programme ouvert ? relié ?), répond même avant le live
+const wss = new WebSocketServer({ server: srv, verifyClient: i => (relie || i.req.url === "/etat") && PERMIS.test(i.origin || "") });
+wss.on("connection", (c, q) => { if (q.url === "/etat") { const f = () => c.readyState === 1 && c.send(JSON.stringify({ relie, vus, log: LOG })); f(); const h = setInterval(f, 5000); c.on("close", () => clearInterval(h)); c.on("error", () => {}); return; } CLIENTS.add(c); dit("La page Motipop live reçoit le chat."); c.on("close", () => CLIENTS.delete(c)); c.on("error", () => {}); });
 wss.on("error", () => {}); srv.on("error", e => { dit(e.code === "EADDRINUSE" ? "Le chat est déjà ouvert dans une autre fenêtre. Celle-ci se ferme." : "Erreur : " + e.message); setTimeout(() => process.exit(0), 4000); });
 srv.listen(PORT, "127.0.0.1", () => { try { fs.writeFileSync(JOURNAL, new Date().toLocaleString("fr-FR") + "\n"); } catch (e) {} console.log("\n  CHAT DU LIVE MOTIPOP (@" + COMPTE + ")\n  Laisse cette fenêtre ouverte pendant le live. Tu peux la réduire.\n"); ESSAI ? essai() : boucle(); });
 const qui = u => u ? { uniqueId: u.displayId || u.uniqueId || u.id || "", nickname: u.nickname || "", isModerator: !!(u.userAttr && (u.userAttr.isAdmin || u.userAttr.isSuperAdmin)) } : {};
@@ -44,3 +45,5 @@ async function boucle() {
 // essai sans live : de faux spectateurs, avec --essai
 function essai() { etat(true); dit("ESSAI : faux spectateurs."); const N = ["LunaMots", "Kev_59", "MamieRose"], W = ["maison", "arbre", "jardin", "orange"]; setInterval(() => { const n = N[Math.random() * 3 | 0]; envoie("chat", { uniqueId: n.toLowerCase(), nickname: n, comment: W[Math.random() * 4 | 0] }); envoie("roomUser", { viewerCount: 42 }); envoie("like", { likeCount: 3 }); }, 1500); }
 process.on("unhandledRejection", () => {}); process.on("uncaughtException", e => dit("Incident ignoré : " + e.message));
+// 27/12 : lancé sans fenêtre (Juvenal l'avait fermée pendant un live) : il s'arrête seul après 6 heures sans live
+setInterval(() => { if (relie) dernier = Date.now(); else if (Date.now() - dernier > 6 * 36e5) process.exit(0); }, 60e3);

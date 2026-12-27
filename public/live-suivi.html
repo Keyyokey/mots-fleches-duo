@@ -9,12 +9,14 @@
 header{display:flex;align-items:baseline;gap:14px;margin-bottom:16px}h1{font-size:24px;font-weight:900;margin:0;flex:1}#lien{color:var(--doux);display:flex;align-items:center;gap:8px}#lien i{width:11px;height:11px;border-radius:50%;background:var(--mal)}#lien.ok i{background:var(--bon)}
 .k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}.k div,.c{background:var(--carte);border-radius:18px;padding:14px 16px}.k small{display:block;color:var(--doux);font-size:14px}.k b{font-size:30px;font-weight:900;line-height:1.15;display:block}.k em{font-style:normal;color:var(--doux);font-size:14px}
 #avis{display:flex;gap:14px;align-items:center;background:var(--carte);border-radius:18px;padding:14px 16px;margin-bottom:14px;font-size:18px;font-weight:800;border-left:7px solid var(--doux)}#avis.haut{border-color:var(--bon)}#avis.bas{border-color:var(--mal)}#avis svg{width:28px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#alerte{background:#d92d3a;border-radius:18px;padding:18px 20px;margin-bottom:14px;font-size:20px;font-weight:800;line-height:1.3}#alerte b{display:block;font-size:30px;font-weight:1000}@media (prefers-reduced-motion:no-preference){#alerte{animation:al 1s steps(2,jump-none) infinite}}@keyframes al{to{background:#a3121f}}
 .c{margin-bottom:14px;position:relative}h2{font-size:17px;font-weight:900;margin:0 0 8px}svg.g{display:block;width:100%;overflow:visible}svg.g text{fill:var(--doux);font:700 12px Nunito,system-ui,sans-serif}
 table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px 6px;border-top:1px solid var(--bord);font-variant-numeric:tabular-nums}th{color:var(--doux);font-size:14px;font-weight:700;border:0}th:first-child,td:first-child{text-align:left}tr.top td{color:#fff;font-weight:900}tr.top td:first-child::after{content:"le plus actif";margin-left:10px;font-size:13px;font-weight:800;background:var(--bon);color:#0d2b1c;border-radius:9px;padding:2px 8px;white-space:nowrap}
 #bulle{position:fixed;pointer-events:none;background:#fff3df;color:#2a0f1a;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:800;z-index:5;white-space:nowrap}
 .vide{color:var(--doux);margin:0}.t{overflow-x:auto}
 </style></head><body>
 <header><h1>Suivi du live</h1><span id="lien"><i></i><span></span></span></header>
+<div id="alerte" role="alert" hidden><b>CHAT COUPÉ</b><span></span></div>
 <div id="avis"><svg viewBox="0 0 24 24"><path></path></svg><span></span></div>
 <div id="direct" hidden>
  <div class="k" id="k"></div>
@@ -61,10 +63,15 @@ window.LIVE_BILAN = function (a) {
     svg.onpointerleave = () => { $("bulle").hidden = true; z.setAttribute("visibility", "hidden"); };
   }
   function table(el, tete, L) { el.textContent = ""; const r = (c, x, k) => { const tr = document.createElement("tr"); if (k) tr.className = k; x.forEach(v => { const d = document.createElement(c); d.textContent = v; tr.append(d); }); el.append(tr); }; r("th", tete); L.forEach(([x, k]) => r("td", x, k)); }
+  // 27/12 : le programme du chat tourne-t-il ? (un live entier a été perdu, sa fenêtre était fermée) null : pas encore su
+  let PROG = null; (function sonde() { let w, vu = false; const fin = () => { if (!vu) PROG = false; else PROG = null; vu = false; setTimeout(sonde, 3000); }; try { w = new WebSocket("ws://localhost:21214/etat"); } catch (e) { return fin(); } w.onmessage = e => { vu = true; try { PROG = JSON.parse(e.data); } catch (x) {} }; w.onclose = fin; })();
+  let sans = 0;   // le chat est relié au programme mais n'arrive pas à la page : laisser 30 secondes
+  function alerte(ici, relie) { let t = ""; if (PROG === false && !relie) t = "Double-clique sur « Relancer le chat ». Ne touche pas à la page du live."; else if (PROG && PROG.relie && ici && !relie) { sans = sans || Date.now(); if (Date.now() - sans > 30e3) t = "La page du live ne reçoit pas le chat : recharge-la avec F5."; } if (!(PROG && PROG.relie && ici && !relie)) sans = 0; $("alerte").hidden = !t || !ici; if (t) $("alerte").lastElementChild.textContent = t; }
   let avant = "";
   function peint(force) {
     const a = lit("mp-live-journal", null), k = lit("mp-live-lien", null), ici = k && Date.now() - k.t < 20e3, relie = ici && k.ok, b = a && Date.now() - a.maj < 3 * 36e5 ? LIVE_BILAN(a) : null, bl = lit("mp-live-bilans", []);
     $("lien").className = relie ? "ok" : ""; $("lien").lastElementChild.textContent = a && a.fait && !relie ? "Live terminé" : relie ? "Chat relié" : ici ? "Chat non relié" : "Page du live fermée";
+    alerte(ici, relie);
     const sig = JSON.stringify([a && a.maj, a && a.l.length, bl.length, relie, ici, Math.floor(Date.now() / 60e3)]); if (sig === avant && !force) return; avant = sig;
     $("direct").hidden = !b;
     if (b) {
@@ -75,7 +82,7 @@ window.LIVE_BILAN = function (a) {
       trace($("g1"), T, "com"); trace($("g2"), T, "spec", true);
       const J = Object.entries(b.jeux).map(([n, g]) => ({ n, ...g, r: g.com / g.min })).sort((x, y) => y.r - x.r), top = J.find(g => g.min >= 5 && g.n !== "Accueil et menus");
       table($("tj"), ["Jeu", "Minutes", "Commentaires / min", "Arrivées / min", "J'aime / min", "Abonnés"], J.map(g => [[g.n, g.min, un(g.r), un(g.arr / g.min), un(g.like / g.min), nb(g.abo)], J.length > 1 && g === top ? "top" : ""]));
-      if (fini) avis("info", a.fait ? "Live terminé. Le résumé est ajouté en bas." : ici ? "Le chat n'est plus relié : regarde la fenêtre « Chat du live », elle se rebranche toute seule." : "La page du live est fermée. Relance « Lancer le live »."); else if (T.length < 8) avis("plat", "Le live démarre. Le conseil arrive après 8 minutes.");
+      if (fini) avis("info", a.fait ? "Live terminé. Le résumé est ajouté en bas." : ici ? "Le chat n'est plus relié : il se rebranche tout seul. Si une alerte rouge arrive, suis-la." : "La page du live est fermée. Relance « Lancer le live »."); else if (T.length < 8) avis("plat", "Le live démarre. Le conseil arrive après 8 minutes.");
       else if (c5 < moy * .55) avis("bas", "Le chat ralentit : change de jeu." + (top && top.n !== D.j ? " " + top.n + " marche le mieux ce soir (" + un(top.r) + " par minute)." : "")); else if (c5 > moy * 1.25) avis("haut", "Ça monte : garde " + (D.j === "Accueil et menus" ? "ce rythme." : D.j + ".")); else avis("plat", "Rythme stable.");
     } else avis("info", ici ? (relie ? "Tout est prêt. Les chiffres arrivent avec les premiers commentaires." : "La page du live est ouverte. Lance le live : le chat se relie tout seul.") : "Double-clique sur « Lancer le live » pour commencer.");
     const r = l => l.min ? l.com / l.min : 0, rec = Math.max(0, ...bl.map(r)); if (!bl.length) $("tl").innerHTML = '<tr><td class="vide">Ton premier résumé arrivera ici.</td></tr>';
