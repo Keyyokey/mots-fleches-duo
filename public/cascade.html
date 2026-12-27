@@ -811,7 +811,7 @@ async function comptePartie(partie, et) {
   const gid = await partie.gid; let t = "Points non comptés (pas de connexion).", gain = false;
   if (gid) try {
     const r = await serveur({ op: "fin", gid, n: partie.lv.num, et, score: partie.score, mot: partie.mc && partie.mc.trouve ? 1 : 0 });
-    gain = r.gain > 0; t = r.refus ? "Points non comptés." : gain ? "+" + r.gain.toLocaleString("fr-FR") + (r.gain >= 2 ? " points" : " point") + " au classement !" + (r.plafond ? " (maximum du jour atteint)" : "") : r.plafond ? "Maximum de points du jour atteint : reviens demain !" : "Pas de points cette fois.";
+    gain = r.gain > 0; t = r.refus ? "Points non comptés." : gain ? "+" + r.gain.toLocaleString("fr-FR") + (r.gain >= 2 ? " points" : " point") + " au classement !" + (r.plafond ? " (maximum du jour atteint)" : "") : r.plafond ? "Maximum du jour atteint !" : "Pas de points cette fois.";
   } catch (e) {}
   if (MOI && S === partie) { p.textContent = t; p.classList.toggle("gain", gain); }
   synchro();
@@ -1424,7 +1424,7 @@ async function resoudre(echanges, cadeau) {
     if (vague >= 3) secouer(vague >= 4);
     if (vague >= 2) { annonce(MSG[Math.min(vague, 6)]); dire(null, vague >= 4 ? "wow" : "joie"); if (vague >= 5) pluie(70); }
     else dire(cadeau ? "Mot cadeau !" : ms.length > 1 ? "Double !" : null, "joie");
-    if (neufs.length) dire("Un dictionnaire ! Touche-le pour voir tous les mots jouables.", "wow");
+    if (neufs.length) dire("Un dictionnaire ! Il montre tous les mots.", "wow");
     await dort(calme ? 60 : 230);
     for (const id of retire) { const e = els.get(id); if (e) { e.remove(); els.delete(id); } }
     S.grille = S.grille.map(col => col.filter(t => !retire.has(t.id)));
@@ -1607,7 +1607,7 @@ function indiceMot() {
     autour.forEach(x => { const e = els.get(x); if (e) e.classList.add("zone"); });
     setTimeout(() => autour.forEach(x => { const e = els.get(x); if (e) e.classList.remove("zone"); }), 7000);
   }
-  dire(S.mc.connu ? "Le mot caché se forme dans la zone qui brille !" : "Une lettre du mot caché est dévoilée. Cherche dans la zone qui brille !", "wow");
+  dire(S.mc.connu ? "Le mot caché se forme dans la zone qui brille !" : "Une lettre dévoilée. Cherche dans la zone qui brille !", "wow");
 }
 function fermerDico() { $("vDico").hidden = true; S.pause = false; }
 function majFrag() {
@@ -1622,7 +1622,7 @@ function fragments(n, m) {
   const b = document.querySelector('.boost[data-b="dico"]'), r = b.getBoundingClientRect();
   if (m && m.x) { const d = document.createElement("div"); d.className = "fragvol"; d.textContent = "✦"; d.style.left = m.x + "px"; d.style.top = m.y + "px"; document.body.appendChild(d);
     d.animate([{ transform: "translate(-50%,-50%) scale(.5)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.4)", opacity: 1, offset: .25 }, { transform: "translate(" + (r.left + r.width / 2 - m.x) + "px," + (r.top + r.height / 2 - m.y) + "px) scale(.7)", opacity: .9 }], { duration: calme ? 10 : 900, easing: "cubic-bezier(.4,0,.2,1)" }).onfinish = () => { d.remove(); b.classList.remove("recu"); b.offsetWidth; b.classList.add("recu"); }; }
-  if (gagne) { majBoosts(); dire("Une loupe ! Garde-la pour un moment difficile.", "wow"); sBrille(); }
+  if (gagne) { majBoosts(); dire("Une loupe ! Garde-la.", "wow"); sBrille(); }
   else dire("Fragment de loupe " + S.frag + "/3", "joie");
 }
 function vibre(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }

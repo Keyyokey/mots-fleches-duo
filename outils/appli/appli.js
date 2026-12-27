@@ -139,7 +139,7 @@
   function demandeQuitter() {
     const multi = VUE === "jeu" ? !!(window.PARTIE && PARTIE.actif()) : mode === "course", md = VUE === "ml" && mode === "md";
     if (!multi) pauseJeu(true);   // seul : le jeu s'arrête pendant qu'on choisit
-    $("#fqT").textContent = multi ? "La partie continue pour les autres pendant que tu choisis." : md ? "Le jeu est en pause. Tes essais du jour sont gardés." : "Le jeu est en pause.";
+    $("#fqT").textContent = multi ? "La partie continue pour les autres." : md ? "En pause. Tes essais sont gardés." : "Le jeu est en pause.";
     $("#fqPause").hidden = multi || md; $("#fqAnnuler").hidden = md;
     libelle($("#fqAnnuler"), multi ? "Abandonner la partie" : "Annuler la partie");
     libelle($("#fqAccueil"), multi ? "Accueil (je quitte la partie)" : "Accueil (partie gardée)");
@@ -222,14 +222,14 @@
   };
   const JEUX = [
     // 21/12 (Juvenal) : ordre des jeux — Mot du jour en tête, puis Mot libre, Magnético, Tranche-mots, Vrai ou faux, Cascade, Bombe à mots, Mots fléchés, Mots mêlés
-    { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres : jusqu'où iras-tu" + N + "?", badge: "Solo · Défi", scene: SC.ml },
-    { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes dans l'ordre", badge: "Solo · Défi", scene: SC.mg },
-    { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes au vol pour écrire le mot", url: "/tranche", act: true, badge: "Action · Défi", scene: SC.tm },
-    { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas ? Réponds vite !", url: "/vraifaux", act: true, badge: "Action · Défi", scene: SC.vf },
-    { id: "cs", nom: "Cascade", c: "#e84393", txt: "Échange deux lettres et fais tomber les mots en cascade", url: "/cascade", act: true, badge: "Nouveau", scene: SC.cs },
-    { id: "bm", nom: "Bombe à mots", c: "#ff8a3d", txt: "À tour de rôle, un mot avant que ça saute" + N + "!", badge: "", scene: SC.bm },
-    { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir, seul ou à plusieurs", badge: "Solo · Défi", scene: SC.fl },
-    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Retrouve les mots cachés dans la grille", badge: "Solo · Défi", scene: SC.mm }
+    { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres", badge: "Solo · Défi", scene: SC.ml },
+    { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes", badge: "Solo · Défi", scene: SC.mg },
+    { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes", url: "/tranche", act: true, badge: "Action · Défi", scene: SC.tm },
+    { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas" + N + "?", url: "/vraifaux", act: true, badge: "Action · Défi", scene: SC.vf },
+    { id: "cs", nom: "Cascade", c: "#e84393", txt: "Des mots en cascade", url: "/cascade", act: true, badge: "Nouveau", scene: SC.cs },
+    { id: "bm", nom: "Bombe à mots", c: "#ff8a3d", txt: "Un mot avant que ça saute", badge: "", scene: SC.bm },
+    { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir", badge: "Solo · Défi", scene: SC.fl },
+    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Trouve les mots cachés", badge: "Solo · Défi", scene: SC.mm }
   ];
   // 24/12 (Juvenal) : « Défis du jour » à part, au-dessus des jeux : une ligne par défi, « Fait » en vert quand il est réussi.
   // Les trois lignes prennent la place de l'ancienne grande carte du Mot du jour : Mot libre reste le premier jeu, au même endroit.
@@ -330,11 +330,11 @@
     if (ME && !MES_SALONS) api("salons").then(x => { if (!MES_SALONS) MES_SALONS = x.salons || []; peintPtSalon(); }).catch(() => {});
     const m = r.me;
     if (!ME) { $("#placeRg").textContent = "?"; $("#placeT").textContent = "Ta place au classement"; $("#placeS").innerHTML = 'Choisis un pseudo pour entrer au classement. <button class="lien" id="vaProfil" type="button">C\'est ici</button>'; $("#vaProfil").onclick = () => montre("profil"); $("#placeJ").hidden = true; return; }
-    if (!m) { $("#placeRg").textContent = "—"; $("#placeT").textContent = ME.name + ", à toi de jouer" + N + "!"; $("#placeS").textContent = "Ta première partie te fait entrer au classement."; $("#placeJ").hidden = true; return; }
+    if (!m) { $("#placeRg").textContent = "—"; $("#placeT").textContent = ME.name + ", à toi de jouer" + N + "!"; $("#placeS").textContent = "Joue pour entrer au classement."; $("#placeJ").hidden = true; return; }
     $("#placeRg").textContent = m.rank + (m.rank === 1 ? "er" : "e");
     $("#placeT").textContent = m.rank === 1 ? "Tu es le champion du moment" + N + "!" : pts(m.pts) + " au classement";
     if (r.devant) { $("#placeS").textContent = "Encore " + pts(r.ecart) + " pour dépasser " + r.devant.name; $("#placeJ").hidden = false; $("#placeJi").style.width = Math.max(4, Math.min(100, 100 * m.pts / Math.max(1, r.devant.pts))) + "%"; }
-    else { $("#placeS").textContent = "Défends ta place : les autres joueurs te suivent de près."; $("#placeJ").hidden = true; }
+    else { $("#placeS").textContent = "Défends ta place."; $("#placeJ").hidden = true; }
   }
 
   // ---------- classement ----------
@@ -371,29 +371,29 @@
 
   // ---------- fenêtre d'un jeu : reprendre, niveau (seul), défier des joueurs de son salon ----------
   const CONF = {
-    md: { txt: "Un mot par jour (6 ou 7 lettres), le même pour tous. La première lettre est donnée, 6 essais.", seul: "Jouer au Mot du jour", regle: 5 },
-    ml: { txt: "De 4 à 9 lettres, 6 essais par mot. Seul, ou en course contre un autre joueur.", seul: "Jouer seul", multi: "ml", regle: 6 },
-    mg: { txt: "Lis la définition, puis attrape les syllabes dans l'ordre pour former le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
-    fl: { txt: "Remplis la grille à l'aide des définitions.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", bot: true, save: "mp-fl-partie", regle: 8 },
-    cs: { txt: "Échange deux lettres voisines pour former des mots. Un mot caché par niveau rejoint ton dictionnaire : 100 niveaux, 100 mots.", seul: "Jouer", cle: "cascade", regle: 3 },
-    bm: { txt: "Une syllabe sur la bombe : à tour de rôle, chacun donne un mot qui la contient. Celui qui sèche la prend en pleine face.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], seul: "Jouer contre l'ordinateur", multi: "bm", regle: 10 },
-    mm: { txt: "Retrouve tous les mots cachés dans la grille, dans tous les sens.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie", regle: 9 },
+    md: { txt: "6 essais, le même mot pour tous.", seul: "Jouer au Mot du jour", regle: 5 },
+    ml: { txt: "De 4 à 9 lettres, 6 essais par mot.", seul: "Jouer seul", multi: "ml", regle: 6 },
+    mg: { txt: "Attrape les syllabes dans l'ordre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
+    fl: { txt: "Remplis la grille.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", bot: true, save: "mp-fl-partie", regle: 8 },
+    cs: { txt: "Échange deux lettres pour former des mots.", seul: "Jouer", cle: "cascade", regle: 3 },
+    bm: { txt: "Trouve un mot avec la syllabe, avant l'explosion.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], seul: "Jouer contre l'ordinateur", multi: "bm", regle: 10 },
+    mm: { txt: "Trouve les mots cachés.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie", regle: 9 },
     // jeux d'action : même fenêtre ; « Jouer seul » ouvre leur écran au niveau choisi et la partie démarre tout de suite
-    tm: { txt: "Lis la définition, puis tranche les syllabes dans l'ordre pour écrire le mot.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "tm", cle: "tranche", regle: 2 },
-    vf: { txt: "Un mot s'affiche : est-il bien écrit ? Réponds avant la fin de la barre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "vf", cle: "vraifaux", regle: 4 },
+    tm: { txt: "Tranche les syllabes dans l'ordre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "tm", cle: "tranche", regle: 2 },
+    vf: { txt: "Bien écrit ou pas ?", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "vf", cle: "vraifaux", regle: 4 },
   };
   function partieGardee(cle) { try { const g = JSON.parse(LS.get(cle) || "null"); return !!(g && !g.fini); } catch (e) { return false; } }
   // 15/12 (Juvenal) : « Comment jouer ? » en 3 étapes, directement dans la fenêtre du jeu (ouverte d'office la 1re fois)
   const COMMENT = {
-    md: ["Devine le mot du jour (6 ou 7 lettres). La première lettre est donnée.", "Tape un mot puis Valider. Turquoise : bien placée. Orange : ailleurs dans le mot. Gris : absente.", "Tu as 6 essais. Le même mot pour tous, un nouveau chaque jour."],
-    ml: LIVE ? ["Des mots de 4, 5 et 6 lettres, sans s'arrêter. Le chat propose, on joue" + N + "!", "La première lettre est donnée. Turquoise : bien placée. Orange : ailleurs dans le mot.", "Une lettre offerte après 1 min 30 si personne ne trouve."] : ["Monte les 6 marches : des mots de 4, puis 5… jusqu'à 9 lettres.", "La première lettre est donnée, 6 essais par mot, avec les mêmes couleurs que le Mot du jour.", "Un mot raté et le parcours s'arrête. Va le plus haut possible" + N + "!"],
-    mg: ["Lis la définition en haut.", "Touche les syllabes qui rebondissent, dans le bon ordre : le mot se valide tout seul.", "Méfie-toi des pièges (−5 points). Plus tu es rapide, plus tu gagnes de points."],
-    tm: ["Lis la définition.", "Tranche les bulles d'un glissement de doigt (ou touche-les) pour écrire le mot, syllabe par syllabe.", "Une mauvaise syllabe coûte une vie. Tu en as 3."],
-    vf: ["Un mot s'affiche.", "Est-il bien écrit ? Touche Juste ou Faux avant la fin de la barre.", "5 bonnes réponses d'affilée : tes points comptent double. Tu as 3 vies."],
-    fl: ["Touche une définition dans la grille : la flèche montre le sens du mot.", "Tape le mot avec le clavier, puis Valider.", "Les lettres justes restent, les fausses s'effacent. Remplis toute la grille" + N + "!"],
-    mm: ["Les mots à trouver sont écrits au-dessus de la grille.", "Fais glisser ton doigt sur les lettres d'un mot : il peut être dans tous les sens.", "Trouve-les tous, le plus vite possible."],
-    cs: ["Échange deux lettres voisines pour former un mot de 3 lettres ou plus, lu → ou ↓.", "Le mot éclate, les lettres tombent et forment d'autres mots : c'est la cascade, et les points se multiplient.", "Marque des points pour gagner les étoiles. La 3e demande aussi le mot caché, qui rejoint ton dictionnaire."],
-    bm: ["Une syllabe s'affiche sur la bombe.", "À ton tour, tape un mot qui contient cette syllabe, puis Valider, avant que la mèche ait brûlé.", "Si la bombe explose sur toi, tu perds un cœur. Le dernier debout gagne.", "Bonus : utilise toutes les lettres de l'alphabet dans tes mots pour gagner un cœur (compteur à côté de « À toi ! »)."]
+    md: ["6 essais, 1re lettre donnée.", "Turquoise : bien placée. Orange : ailleurs. Gris : absente.", "Un nouveau mot chaque jour."],
+    ml: LIVE ? ["Mots de 4 à 6 lettres, sans s'arrêter.", "Turquoise : bien placée. Orange : ailleurs.", "Une lettre offerte après 1 min 30."] : ["6 mots, de 4 à 9 lettres.", "6 essais par mot, 1re lettre donnée.", "Un mot raté : c'est fini."],
+    mg: ["Lis la définition.", "Touche les syllabes dans l'ordre.", "Piège : −5 points. Rapide : plus de points."],
+    tm: ["Lis la définition.", "Tranche les syllabes dans l'ordre.", "Une erreur coûte une vie. Tu en as 3."],
+    vf: ["Le mot est-il bien écrit ?", "Réponds avant la fin de la barre.", "3 vies. 5 bonnes d'affilée : points ×2."],
+    fl: ["Touche une définition.", "Tape le mot, puis Valider.", "Remplis toute la grille" + N + "!"],
+    mm: ["Les mots à trouver sont au-dessus de la grille.", "Glisse ton doigt dessus, dans tous les sens.", "Trouve-les tous, vite" + N + "!"],
+    cs: ["Échange deux lettres voisines : 3 lettres ou plus, → ou ↓.", "Les mots en cascade multiplient les points.", "3e étoile : trouve aussi le mot caché."],
+    bm: ["Tape un mot qui contient la syllabe.", "Vite, avant l'explosion" + N + "!", "3 cœurs. Le dernier debout gagne.", "21 lettres différentes : +1 cœur."]
   };
   function ouvreJeu(j) {
     const c = CONF[j.id], cle = c.cle ? "mp-act-niv-" + c.cle : "mp-appli-niv-" + j.id, dernier = LS.get(cle) || "normal";
@@ -401,12 +401,12 @@
     $("#fjReprendre").hidden = !(c.save && partieGardee(c.save));
     // 13/12 : défi Magnético du jour (mêmes mots pour tous, une partie classée par jour)
     { const d = $("#fjDefi"); d.hidden = j.id !== "mg"; d.disabled = false; d.classList.remove("fait");
-      if (j.id === "mg") { $("#fjDefiS").textContent = "Les mêmes 10 mots pour tous · classement du jour";
+      if (j.id === "mg") { $("#fjDefiS").textContent = "10 mots, les mêmes pour tous";
         api("mgdj", { op: "etat" }).then(r => { d.dataset.jour = r.jour;
           if (r.moi) { d.classList.add("fait"); $("#fjDefiS").textContent = "Fait : " + r.moi.s + " pts · " + r.moi.rang + (r.moi.rang === 1 ? "er" : "e") + " sur " + r.nb; }
-          else $("#fjDefiS").textContent = "Les mêmes 10 mots pour tous · " + (r.nb ? r.nb + " joueur" + (r.nb > 1 ? "s" : "") + " aujourd'hui" : "sois le premier aujourd'hui" + N + "!"); }).catch(() => {});
-        d.onclick = () => { if (!ME) { bulle("Crée ton pseudo (Profil) pour jouer le défi du jour et entrer dans son classement."); return; }
-          if (d.classList.contains("fait")) { bulle("Tu as déjà joué le défi d'aujourd'hui. Reviens demain pour le prochain" + N + "!"); return; }
+          else $("#fjDefiS").textContent = "10 mots · " + (r.nb ? r.nb + " joueur" + (r.nb > 1 ? "s" : "") + " aujourd'hui" : "sois le premier aujourd'hui" + N + "!"); }).catch(() => {});
+        d.onclick = () => { if (!ME) { bulle("Crée ton pseudo pour jouer le défi."); return; }
+          if (d.classList.contains("fait")) { bulle("Déjà joué. Reviens demain" + N + "!"); return; }
           if (!d.dataset.jour) return; fermeFens(); ouvreNatif("mg", { defi: d.dataset.jour }); }; } }
     $("#fjReprendre").onclick = () => { fermeFens(); ouvreNatif(j.id, { reprendre: true }); };
     // 04/12 : choisir un niveau ne lance plus la partie ; on lance avec « Jouer seul », « Défier des amis » ou « Défier un inconnu »
@@ -425,7 +425,7 @@
     const regles = () => { fermeFens(); montre("regles"); setTimeout(() => { const r = $$("#v-regles .regle")[c.regle]; if (r) r.scrollIntoView({ block: "start" }); }, 60); };
     cj.innerHTML = et ? et.map(t => "<li>" + esc(t) + "</li>").join("") + '<li class="fj-cj-plus"><button class="lien" type="button">Toutes les règles</button></li>' : "";
     if (et) cj.querySelector(".fj-cj-plus button").onclick = regles;
-    const montreCj = on => { cj.hidden = !on; $("#fjP").hidden = on && !!et; $("#fjRegles").textContent = on ? "Masquer les explications" : "Comment jouer ?"; $("#fjRegles").setAttribute("aria-expanded", on ? "true" : "false"); };
+    const montreCj = on => { cj.hidden = !on; $("#fjP").hidden = on && !!et; $("#fjRegles").textContent = on ? "Masquer" : "Comment jouer ?"; $("#fjRegles").setAttribute("aria-expanded", on ? "true" : "false"); };
     montreCj(!!et && !LS.get("mp-cj-" + j.id)); if (et) LS.set("mp-cj-" + j.id, "1");   // la 1re fois, les explications sont déjà ouvertes
     $("#fjRegles").onclick = () => { if (!et) return regles(); montreCj(cj.hidden); };
     ouvreFen("#fenJeu");
@@ -488,7 +488,7 @@
     let h = '<div class="cr-h"><b>' + (moi ? "Mes couronnes" : "Ses couronnes") + '</b>' + (tot ? '<span class="sl-n">' + tot + "</span>" : "") + "</div>" +
       '<div class="cr-meds">' + ["d", "w", "m"].map(k => medCour(k, c[k] || 0, neufs && neufs.has(k) ? "neuf" : "")).join("") + "</div>";
     if (c.h && c.h.length) h += '<ul class="cr-hist">' + c.h.slice(0, moi ? 5 : 3).map((e, i) => '<li class="' + (moi && i < (neufs ? neufs.n : 0) ? "neuf" : "") + '"><i class="k-' + e.k + '"></i><span><b>' + titreDe(e.k, t) + "</b><small>" + esc(perTxt(e.k, e.per)) + " · " + pts(e.pts) + "</small></span></li>").join("") + "</ul>";
-    else h += '<p class="muet cr-vide">' + (moi ? "Finis 1er du classement du jour, de la semaine ou du mois : tu gagnes une couronne et tout le monde le voit" + N + "!" : "Pas encore de couronne.") + "</p>";
+    else h += '<p class="muet cr-vide">' + (moi ? "Finis 1er du jour, de la semaine ou du mois pour en gagner une." : "Pas encore de couronne.") + "</p>";
     if (moi) h += '<div class="cr-titre"><span>On t\'appelle</span><div class="onglets"><button type="button" data-t="roi" class="' + (t !== "reine" ? "on" : "") + '">Roi</button><button type="button" data-t="reine" class="' + (t === "reine" ? "on" : "") + '">Reine</button></div></div>';
     return h;
   }
@@ -503,7 +503,7 @@
   function fete() {
     if (!COUR || !COUR.neuf || !COUR.h || !COUR.h[0]) return; const e = COUR.h[0]; if (LS.get("mp-cour-fete") === String(e.t)) return; LS.set("mp-cour-fete", String(e.t));
     $("#fcMed").innerHTML = medCour(e.k, 1, "grand"); $("#fcT").textContent = "Bravo" + N + "!";
-    $("#fcTxt").innerHTML = "Tu es <b>" + titreDe(e.k, COUR.titre) + "</b><br>" + esc(perTxt(e.k, e.per)) + " · " + pts(e.pts) + (e.n > 1 ? "<br>1er sur " + e.n + " joueurs" : "") + "<br>Ta couronne est sur ton profil, visible par tous.";
+    $("#fcTxt").innerHTML = "Tu es <b>" + titreDe(e.k, COUR.titre) + "</b><br>" + esc(perTxt(e.k, e.per)) + " · " + pts(e.pts) + (e.n > 1 ? "<br>1er sur " + e.n + " joueurs" : "") + "<br>Ta couronne est sur ton profil.";
     $("#fcGo").onclick = () => { fermeFens(); montre("profil"); };
     setTimeout(() => { ouvreFen("#fenCour"); confettis(90); if (SONS.victoire) SONS.victoire(); }, 600);
   }
@@ -517,12 +517,12 @@
   const TITRE_ROI = { motdujour: "Maître du Mot du jour", motlibre: "Roi de la course", magnetico: "Roi du Magnético", fleches: "Roi des Mots fléchés", meles: "Roi des Mots mêlés", tranche: "Roi du Tranche-mots", serpent: "Roi du Serpent", vraifaux: "Roi de l'orthographe" };
   const JEU_ID = { cascade: "cs", liberepop: "lp", laronde: "lr", billepop: "bp", bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
   const JEU_IC = new Proxy({}, { get: (_, k) => RT.icone(JEU_ID[k] || "etoile") });   // icônes au trait (plus d'émojis)
-  const AIDE = { m: "Les points de tes parties depuis le 1er du mois, comptés tels quels. Tout repart à zéro le 1er.", g: "Tous tes points depuis ton arrivée. Le premier est le champion du moment.", w: "Les points de tes parties depuis lundi, comptés tels quels. Tout repart à zéro lundi matin.", d: "Les points de tes parties aujourd'hui, comptés tels quels. Tout repart à zéro à minuit." };
+  const AIDE = { m: "", g: "Tous tes points depuis le début.", w: "", d: "" };
   // 06/12 : compte à rebours des classements qui se terminent
   const finJour = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const h = Math.floor((m - n) / 36e5), mn = Math.floor((m - n) % 36e5 / 6e4); return h ? "Fin dans " + h + " h " + String(mn).padStart(2, "0") : "Fin dans " + mn + " min"; };
   const PODIUM_T = { g: "Champion du moment", w: "En tête de la semaine", d: "En tête aujourd'hui", m: "En tête du mois" };
   const finMois = () => { const n = new Date(), f = new Date(n.getFullYear(), n.getMonth() + 1, 1), j = Math.ceil((f - n) / 864e5); return j <= 1 ? "Fin du mois ce soir à minuit" : "Fin du mois dans " + j + " jours"; };
-  const SACRE = { d: "À minuit, le 1er devient Roi ou Reine du jour.", w: "Dimanche à minuit, le 1er devient Roi ou Reine de la semaine.", m: "À la fin du mois, le 1er devient Roi ou Reine du mois." };
+  const SACRE = { d: "Le 1er gagne une couronne à minuit.", w: "Le 1er gagne une couronne dimanche.", m: "Le 1er gagne une couronne en fin de mois." };
   const finSemaine = () => { const j = (8 - new Date().getDay()) % 7 || 7; return j === 1 ? "Fin de la semaine ce soir à minuit" : "Fin de la semaine dans " + j + " jours"; };
   const vignette = (skin, nom, actif, taille) => '<span class="av" style="width:' + taille + "px;height:" + taille + "px;font-size:" + Math.round(taille * 0.46) + 'px">' + (skinImg(skin) ? '<img src="' + skinImg(skin) + '" alt="">' : esc((nom || "?").slice(0, 1))) + (actif ? '<i class="enligne" title="A joué il y a moins d\'une heure"></i>' : "") + "</span>";
   const tendance = t => !t ? "" : t > 0 ? '<span class="tend up" title="Places gagnées depuis ce matin">▲' + t + "</span>" : '<span class="tend down" title="Places perdues depuis ce matin">▼' + -t + "</span>";
@@ -558,7 +558,7 @@
     $("#cAide").hidden = true;
     let h = r.lignes.slice(3).map((l, i) => ligne(l, i + 4, ME && l.name === ME.name)).join("");
     if (r.me && r.me.rank > r.lignes.length) h += '<li class="sep" aria-hidden="true">…</li>' + (r.devant ? ligne(r.devant, r.me.rank - 1, false) : "") + ligne(r.me, r.me.rank, true);
-    const vide = per === "d" ? "Personne n'a encore joué aujourd'hui : prends la tête" + N + "!" : per === "m" ? "Personne n'a encore joué ce mois-ci : prends la tête" + N + "!" : per === "w" ? "Personne n'a encore joué cette semaine : prends la tête" + N + "!" : "Le classement est vide : sois le premier" + N + "!";
+    const vide = per === "d" ? "Personne n'a joué. Prends la tête" + N + "!" : per === "m" ? "Personne n'a joué. Prends la tête" + N + "!" : per === "w" ? "Personne n'a joué. Prends la tête" + N + "!" : "Le classement est vide : sois le premier" + N + "!";
     // toucher un joueur : sa fiche (statistiques, adversaires, dernières parties)
     setTimeout(() => $$("#clt li[data-n]").forEach(li => { li.style.cursor = "pointer"; li.onclick = () => ouvreFiche(li.dataset.n); }), 0);
     box.innerHTML = r.lignes.length ? (h ? '<ol class="clt">' + h + "</ol>" : "") + '<p class="nb">' + r.joueurs + " joueur" + (r.joueurs > 1 ? "s" : "") + (per === "g" ? " au classement" : per === "w" ? " cette semaine" : per === "m" ? " ce mois-ci" : " aujourd'hui") + ' · <i class="enligne"></i> a joué dans l\'heure</p>' : '<p class="vide">' + vide + "</p>";
@@ -569,7 +569,7 @@
       const m = r.me, serie = m ? m.serie : 0, obj = [];
       if (m && m.rank === 1) obj.push("Tu es en tête" + N + "! Garde ta place.");
       else if (m && r.devant) obj.push("Encore " + pts(r.ecart) + " pour " + (m.rank === 2 ? "prendre la 1re place" : "dépasser " + esc(r.devant.name)));
-      else obj.push(per === "g" ? "Joue une partie pour entrer au classement." : "Joue une partie pour entrer dans ce classement.");
+      else obj.push("Joue une partie pour entrer.");
       const pal = prochainePalier(serie); if (serie > 0 && per !== "w") obj.push("Encore " + (pal - serie) + " jour" + (pal - serie > 1 ? "s" : "") + " pour une série de " + pal);
       const best = m && m.meilleurSem && J[m.meilleurSem] ? JEU_IC[m.meilleurSem] + N + J[m.meilleurSem] : "—";
       c.hidden = false;
@@ -618,14 +618,14 @@
     let h = '<section class="sl-amis"><h2 class="titre-s sl-titre">Mes amis <span class="sl-n">' + amis.length + "</span></h2>";
     if (dem.length) h += '<ul class="membres sl-demandes">' + dem.map(n => '<li class="on">' + vignette("", n, false, 44) + '<span class="nm"><b>' + esc(n) + '</b><small>veut être ton ami</small></span><span class="sl-dem-b"><button class="btn petit jaune" type="button" data-aok="' + esc(n) + '">Accepter</button><button class="btn petit" type="button" data-anon="' + esc(n) + '">Refuser</button></span></li>').join("") + "</ul>";
     h += amis.length ? '<ul class="membres">' + l.map(a => '<li class="' + (a.enLigne ? "on" : "") + '" data-fiche="' + esc(a.name) + '">' + vignette(a.skin, a.name, a.enLigne, 46) + '<span class="nm"><b>' + esc(a.name) + "</b><small>" + (a.enLigne ? (a.joue ? "joue à " + esc(a.joue) : "en ligne" + (RT.OU[a.ou] ? " · " + RT.OU[a.ou] : "")) : "hors ligne") + '</small></span><button class="btn petit' + (a.enLigne ? " jaune" : "") + '" type="button" data-d="' + esc(a.name) + '">' + RT.icone("defi") + "Défier</button></li>").join("") + "</ul>" + (amis.length > l.length ? '<button class="lien-bas" id="amTous" type="button">Voir mes ' + amis.length + " amis</button>" : "")
-      : '<p class="sl-aide">Ajoute des joueurs, même inconnus : quand ils acceptent, vous vous défiez sans salon.</p>';
+      : '<p class="sl-aide">Ajoute des joueurs et défie-les.</p>';
     h += '<div class="ligne-btn"><button class="btn' + (amis.length ? "" : " jaune") + '" id="amPlus" type="button">' + RT.icone("plus") + "Ajouter un ami</button></div>";
     if (sug.length) h += '<h3 class="sous sl-sug">En ligne maintenant</h3><ul class="membres">' + sug.slice(0, 5).map(x => '<li class="on" data-fiche="' + esc(x.name) + '">' + vignette(x.skin, x.name, true, 46) + '<span class="nm"><b>' + esc(x.name) + '</b><small>joue sur Motipop</small></span><button class="btn petit" type="button" data-plus="' + esc(x.name) + '"' + (x.envoyee ? " disabled" : "") + ">" + (x.envoyee ? "Demandé" : "+ Ami") + "</button></li>").join("") + "</ul>";
     return h + "</section>";
   }
   async function chargeSalon() {
     SAL_OUVERT = true; const box = $("#salonCorps"); chargeSug();
-    if (!ME) { box.innerHTML = '<section class="carte"><h2 class="titre-s" style="margin-top:0">Ton salon</h2><p class="muet">Un salon réunit ta famille ou tes amis : vous vous voyez connectés et vous vous lancez des défis.</p><button class="btn jaune" id="sPseudo" type="button">Créer mon pseudo d\'abord</button></section>'; $("#sPseudo").onclick = () => montre("profil"); return; }
+    if (!ME) { box.innerHTML = '<section class="carte"><h2 class="titre-s" style="margin-top:0">Ton salon</h2><p class="muet">Joue avec ta famille et tes amis.</p><button class="btn jaune" id="sPseudo" type="button">Créer mon pseudo</button></section>'; $("#sPseudo").onclick = () => montre("profil"); return; }
     if (!MES_SALONS) box.innerHTML = '<p class="vide">Chargement…</p>';
     try { MES_SALONS = (await api("salons")).salons || []; if (VUE === "salon") LS.set("mp-salon-dem", demSig()); peintPtSalon(); } catch (e) { box.innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
     if (!RT.salon() && MES_SALONS.length) RT.setSalon(MES_SALONS[0].code);
@@ -643,7 +643,7 @@
     if (!cur) {
       if (MES_SALONS.length) h += '<section class="sl-hero"><div class="sl-h-txt"><small>Ton salon</small><b>Choisis un salon</b><span>Touche un salon dans la liste ci-dessous.</span></div></section>';
       else h += '<section class="sl-hero sl-accueil"><div class="sl-illu" aria-hidden="true"><i>M</i><i>O</i><i>T</i><b>' + RT.icone("groupe") + '</b></div>' +
-        '<b class="sl-gros">Jouez en famille</b><p>Crée ton salon, invite tes proches et lancez-vous des défis en direct.</p>' +
+        '<b class="sl-gros">Jouez en famille</b><p>Défiez-vous en direct.</p>' +
         '<ol class="sl-etapes"><li><i>1</i>Crée ton salon</li><li><i>2</i>Envoie l\'invitation</li><li><i>3</i>Défiez-vous</li></ol>' +
         '<div class="ligne-btn col"><button class="btn jaune" id="sCree" type="button">' + RT.icone("plus") + 'Créer un salon</button><button class="btn sl-blanc" id="sRejoint" type="button">' + RT.icone("cle") + 'Rejoindre un salon</button></div></section>';
     } else {
@@ -661,9 +661,9 @@
         return '<li class="' + (m.enLigne ? "on" : "") + (m.name === ME.name ? " moi" : "") + '">' + vignette(m.skin, m.name, m.enLigne, 46) + '<span class="nm"><b>' + esc(m.name) + (m.name === info.resp ? ' <span class="resp">responsable</span>' : "") + "</b><small>" + st + "</small></span>" +
           (m.name !== ME.name && m.enLigne ? '<button class="btn petit jaune" type="button" data-d="' + esc(m.name) + '">' + RT.icone("defi") + "Défier</button>" : "") + "</li>";
       }).join("") + "</ul>";
-      if (cur.role === "owner") h += '<section class="carte sl-inv"><h3 class="sous">Inviter des proches</h3><p class="muet">Envoie l\'invitation : la personne touche le lien et entre directement.</p><p class="code-acces"><small>Code d\'accès</small>' + tuiles(cur.acode) + '</p><button class="btn jaune" id="sInvite" type="button">' + RT.icone("envoi") + "Envoyer l\'invitation</button><button class=\"lien-bas\" id=\"sCode\" type=\"button\">Le lien a trop circulé ? Changer le lien</button></section>";
+      if (cur.role === "owner") h += '<section class="carte sl-inv"><h3 class="sous">Inviter des proches</h3><p class="muet">Un lien, et ils entrent.</p><p class="code-acces"><small>Code d\'accès</small>' + tuiles(cur.acode) + '</p><button class="btn jaune" id="sInvite" type="button">' + RT.icone("envoi") + "Envoyer l\'invitation</button><button class=\"lien-bas\" id=\"sCode\" type=\"button\">Changer le lien</button></section>";
     }
-    if (MES_SALONS.length) h = '<section class="sl-mes"><h2 class="titre-s sl-titre">Mes salons ' + nb(MES_SALONS.length) + '</h2><p class="sl-aide">Touche un salon pour voir ses joueurs.</p><div class="salons">' + MES_SALONS.map(x => '<button type="button" class="' + (x.code === RT.salon() ? "on" : "") + '" data-s="' + esc(x.code) + '"><span class="sl-ini" aria-hidden="true">' + esc((x.name || "?").replace(/^(salon|famille)\s+(de\s+)?/i, "").slice(0, 1).toUpperCase()) + "</span><span class=\"sl-st\"><b>" + esc(x.name) + "</b><small>" + (x.role === "owner" ? "ton salon" : "membre") + (x.live ? " · " + x.live + " en ligne" : "") + "</small></span>" + (x.code === RT.salon() ? '<span class="sl-ok" aria-label="salon choisi">' + RT.icone("juste") + "</span>" : "") + "</button>").join("") + "</div>" +
+    if (MES_SALONS.length) h = '<section class="sl-mes"><h2 class="titre-s sl-titre">Mes salons ' + nb(MES_SALONS.length) + '</h2><p class="sl-aide"></p><div class="salons">' + MES_SALONS.map(x => '<button type="button" class="' + (x.code === RT.salon() ? "on" : "") + '" data-s="' + esc(x.code) + '"><span class="sl-ini" aria-hidden="true">' + esc((x.name || "?").replace(/^(salon|famille)\s+(de\s+)?/i, "").slice(0, 1).toUpperCase()) + "</span><span class=\"sl-st\"><b>" + esc(x.name) + "</b><small>" + (x.role === "owner" ? "ton salon" : "membre") + (x.live ? " · " + x.live + " en ligne" : "") + "</small></span>" + (x.code === RT.salon() ? '<span class="sl-ok" aria-label="salon choisi">' + RT.icone("juste") + "</span>" : "") + "</button>").join("") + "</div>" +
       '<div class="ligne-btn sl-2"><button class="btn" id="sCree" type="button">' + RT.icone("plus") + 'Créer</button><button class="btn" id="sRejoint" type="button">' + RT.icone("cle") + "Rejoindre</button></div></section>" + h;
     if (cur && cur.role !== "owner") h += '<button class="sl-quitte" id="sQuitte" type="button">Quitter le salon « ' + esc(cur.name) + " »</button>";
     if (cur && cur.role === "owner") h += '<button class="sl-quitte" id="sSuppr" type="button">Supprimer le salon « ' + esc(cur.name) + " »</button>";
@@ -688,16 +688,16 @@
       $("#fqsTxt").textContent = "Voulez-vous vraiment quitter ce salon ? (« " + cur.name + " »)"; $("#fqsErr").textContent = ""; ouvreFen("#fenQuitSalon");
       $("#fqsGo").onclick = async () => { const b = $("#fqsGo"); b.disabled = true;
         try { const r = await api("sleave", { salon: cur.code }); fermeFens(); bulle(r.msg); RT.setSalon(""); MES_SALONS = null; await chargeSalon(); RT.maj(); }
-        catch (e) { $("#fqsErr").textContent = e.message || "Impossible de quitter le salon pour le moment."; }
+        catch (e) { $("#fqsErr").textContent = e.message || "Impossible pour le moment."; }
         finally { b.disabled = false; } };
     };
     // 06/12 : le responsable peut supprimer son salon (même fenêtre de confirmation que « Quitter »)
     const ss = $("#sSuppr"); if (ss) ss.onclick = () => {
       $("#fqsT").textContent = "Supprimer le salon"; $("#fqsGo").textContent = "Confirmer, supprimer";
-      $("#fqsTxt").textContent = "Voulez-vous vraiment supprimer le salon « " + cur.name + " » ? Tous ses membres en perdront l'accès et le code d'accès ne marchera plus. C'est définitif."; $("#fqsErr").textContent = ""; ouvreFen("#fenQuitSalon");
+      $("#fqsTxt").textContent = "Voulez-vous vraiment supprimer le salon « " + cur.name + " » ? Tous les membres perdront l'accès. C'est définitif."; $("#fqsErr").textContent = ""; ouvreFen("#fenQuitSalon");
       $("#fqsGo").onclick = async () => { const b = $("#fqsGo"); b.disabled = true;
         try { const r = await api("sdelete", { salon: cur.code }); fermeFens(); bulle(r.msg); RT.setSalon(""); MES_SALONS = null; await chargeSalon(); RT.maj(); }
-        catch (e) { $("#fqsErr").textContent = e.message || "Impossible de supprimer le salon pour le moment."; }
+        catch (e) { $("#fqsErr").textContent = e.message || "Impossible pour le moment."; }
         finally { b.disabled = false; } };
     };
   }
@@ -727,26 +727,53 @@
   const quand = t => { const d = new Date(t), j = new Date(); const h = d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); const jr = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     const ec = Math.round((jr(j) - jr(d)) / 864e5); return ec === 0 ? "Aujourd'hui, " + h : ec === 1 ? "Hier, " + h : "Le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
   const RES = { g: ["Gagné", "g"], p: ["Perdu", "p"], e: ["Égalité", "e"] };
+  // 27/12 (Juvenal : « plus des graphiques avec boutons qu'un tableau à rallonge ») : anneau de niveau, puis un graphique à la fois (Semaine, Jeux, Duels) ; on touche une barre pour le détail
+  let ONG_FICHE = "s";
+  const nb1 = n => Math.round(n).toLocaleString("fr-FR"), plur = (n, m) => n + N + m + (n > 1 ? "s" : "");
+  const anneau = (v, max, r, ep, cl, dedans) => { const c = 2 * Math.PI * r, t = 2 * r + ep, x = Math.max(0, Math.min(1, max ? v / max : 1)); return '<span class="gx-an ' + cl + '"><svg viewBox="0 0 ' + t + " " + t + '" aria-hidden="true"><circle class="f" cx="' + t / 2 + '" cy="' + t / 2 + '" r="' + r + '" stroke-width="' + ep + '"/>' + (x ? '<circle class="v" cx="' + t / 2 + '" cy="' + t / 2 + '" r="' + r + '" stroke-width="' + ep + '" stroke-dasharray="' + (c * x).toFixed(1) + " " + c.toFixed(1) + '"/>' : "") + "</svg><i>" + dedans + "</i></span>"; };
+  const vdBarre = (v, d, e) => '<span class="gx-vd" aria-hidden="true">' + (v ? '<i class="v" style="flex:' + v + '"></i>' : "") + (e ? '<i class="e" style="flex:' + e + '"></i>' : "") + (d ? '<i class="d" style="flex:' + d + '"></i>' : "") + "</span>";
+  const vide = t => '<p class="vide fi-vide">' + t + "</p>";
   function ficheHTML(f, moi) {
-    const qui = moi ? "Mes" : "Ses", vide = t => '<p class="vide fi-vide">' + t + "</p>";
-    const maxp = Math.max(1, ...f.jeux.map(j => j.pts));
-    // 05/12 : niveau du joueur (selon ses points) et médailles par jeu
-    const NOMJ = { bombe: "Bombe à mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", serpent: "Serpent des mots", magnetico: "Magnético", meles: "Mots mêlés", fleches: "Mots fléchés" };
-    let niv = "";
-    if (f.niveau) { const nv = f.niveau, pr = nv.seuil ? Math.max(0, Math.min(100, (f.pts - nv.min) / (nv.seuil - nv.min) * 100)) : 100;
-      niv = '<section class="carte fi-b fi-niv"><div class="fn-h"><b>' + esc(nv.nom) + "</b>" + (nv.suivant ? "<span>" + pts(Math.max(0, nv.seuil - f.pts)) + " pour devenir " + esc(nv.suivant) + "</span>" : "<span>Niveau maximum</span>") + '</div><div class="fn-barre"><i style="width:' + pr.toFixed(0) + '%"></i></div>';
-      const md = f.med || { jeux: {} }, lj = Object.keys(NOMJ);
-      niv += '<ul class="fi-meds">' + lj.map(j => { const x = md.jeux[j] || {}; return '<li><span class="fi-ic">' + JEU_IC[j] + '</span><span class="fi-n"><b>' + NOMJ[j] + "</b></span>" +
-        [["facile", "bronze"], ["normal", "argent"], ["difficile", "or"]].map(([n, t]) => { const c = x[n] || 0; return '<span class="mdl ' + t + (c >= 5 ? "" : " pas") + '" title="' + (n === "facile" ? "Facile" : n === "normal" ? "Normal" : "Difficile") + " : " + c + '/5">' + RT.icone("medaille") + (c >= 5 ? "" : c + "/5") + "</span>"; }).join("") + "</li>"; }).join("") + "</ul>";
-      niv += '<p class="muet fi-aide">Bronze en Facile, argent en Normal, or en Difficile : 5 parties réussies. Plus c\'est difficile, plus ça rapporte (×1, ×1,5, ×2).</p></section>'; }
-    let h = niv + '<div class="mc-s fi-s"><div><b>' + f.parties + "</b><span>partie" + (f.parties > 1 ? "s" : "") + "</span></div><div><b>" + RT.icone("trophee", "or") + N + f.victoires + "</b><span>victoire" + (f.victoires > 1 ? "s" : "") + " à plusieurs</span></div><div><b>" + RT.icone("flamme", "or") + N + f.serie + "</b><span>jour" + (f.serie > 1 ? "s" : "") + " d'affilée</span></div></div>";
-    h += '<section class="carte fi-b"><h3 class="sous">' + qui + " jeux</h3>" + (f.jeux.length ? '<ul class="fi-jeux">' + f.jeux.map(j => '<li><span class="fi-ic">' + JEU_IC[j.g] + '</span><span class="fi-n"><b>' + esc(j.nom) + "</b><small>" + (j.n ? j.n + " partie" + (j.n > 1 ? "s" : "") + (j.v || j.d ? " · " + j.v + " gagnée" + (j.v > 1 ? "s" : "") + ", " + j.d + " perdue" + (j.d > 1 ? "s" : "") : "") : "") + '</small><i class="fi-bar"><i style="width:' + Math.max(4, Math.round(100 * j.pts / maxp)) + '%"></i></i></span><span class="fi-p">' + pts(j.pts) + "</span></li>").join("") + "</ul>" : vide("Aucune partie pour l'instant.")) + "</section>";
-    h += '<section class="carte fi-b"><h3 class="sous">' + qui + " adversaires</h3>" + (f.adv.length ? '<ul class="fi-adv">' + f.adv.map(a => '<li data-n="' + esc(a.name) + '">' + vignette(a.skin, a.name, false, 40) + '<span class="fi-n"><b>' + esc(a.name) + "</b><small>" + a.n + " partie" + (a.n > 1 ? "s" : "") + " ensemble</small></span>" + '<span class="fi-vd"><b class="v">' + a.v + '</b><i>–</i><b class="d">' + a.d + "</b></span></li>").join("") + '</ul><p class="muet fi-l">Victoires – défaites contre chaque joueur.</p>' : vide(moi ? "Défie un ami ou un joueur de ton salon : il apparaîtra ici." : "Pas encore de partie à plusieurs.")) + "</section>";
-    h += '<section class="carte fi-b"><h3 class="sous">Dernières parties</h3>' + (f.jx.length ? '<ul class="fi-hist">' + f.jx.map(e => { const r = e.res ? RES[e.res] : ["Seul", "s"];
-      return '<li><span class="fi-ic">' + JEU_IC[e.g] + '</span><span class="fi-n"><b>' + esc(e.nom) + "</b><small>" + quand(e.t0 || e.t) + (e.t0 && e.t - e.t0 > 6e4 ? " à " + quand(e.t).split(", ").pop() : "") + (e.k ? " · " + e.k + " mot" + (e.k > 1 ? "s" : "") + ", " + e.f + " trouvé" + (e.f > 1 ? "s" : "") : "") + (e.vs ? " · contre " + e.vs.map(esc).join(", ") : "") + '</small></span><span class="fi-r"><em class="res ' + r[1] + '">' + r[0] + "</em><small>" + (e.pts > 0 ? "+" + pts(e.pts) : e.sc !== undefined ? "score " + e.sc : "") + "</small></span></li>"; }).join("") + "</ul>" : vide(moi ? "Joue une partie : elle s'affichera ici." : "Aucune partie récente.")) + "</section>";
-    return h;
+    const nv = f.niveau || { nom: "", min: 0, seuil: 0 }, ong = [["s", "Semaine"], ["j", "Jeux"], ["d", "Duels"]];
+    return '<section class="carte fi-b gx-tete">' + anneau(f.pts - nv.min, nv.seuil ? nv.seuil - nv.min : 0, 38, 10, "niv", RT.icone("etoile")) +
+      '<div class="gx-niv"><b>' + esc(nv.nom) + "</b><span>" + (nv.suivant ? "encore " + pts(Math.max(0, nv.seuil - f.pts)) + " pour " + esc(nv.suivant) : "Niveau maximum") + '</span></div><div class="gx-chif"><span><b>' + nb1(f.parties) + "</b>partie" + (f.parties > 1 ? "s" : "") + "</span><span><b>" + nb1(f.victoires) + "</b>victoire" + (f.victoires > 1 ? "s" : "") + "</span><span><b>" + f.serie + N + "j</b>de suite</span></div></section>" +
+      '<section class="carte fi-b gx"><div class="onglets gx-ong" role="tablist">' + ong.map(([k, t]) => '<button type="button" role="tab" data-o="' + k + '">' + t + "</button>").join("") + '</div><div class="gx-c"></div></section>';
   }
-  const branche = el => el.querySelectorAll(".fi-adv [data-n]").forEach(x => { x.onclick = () => ouvreFiche(x.dataset.n); });
+  const GRAPH = {
+    // points des 7 derniers jours ; un jour touché montre les jeux qui les ont rapportés ; puis les dernières parties
+    s(f, c, moi) {
+      const l = f.sem || [], max = Math.max(1, ...l.map(x => x.p)), tot = l.reduce((t, x) => t + x.p, 0), jr = x => new Date(x.j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long" }), jx = f.jx.slice(0, 12);
+      c.innerHTML = '<p class="gx-t"><b>' + pts(tot) + '</b> en 7 jours</p><div class="gx-col sem">' + l.map((x, i) => '<button type="button" data-i="' + i + '" aria-label="' + jr(x) + " : " + pts(x.p) + '"><em>' + (x.p ? nb1(x.p) : "") + '</em><span class="gx-b"><i style="height:' + (x.p ? Math.max(5, 100 * x.p / max) : 0) + '%"></i></span><small>' + (i === l.length - 1 ? "Auj." : jr(x).slice(0, 3)) + "</small></button>").join("") + '</div><div class="gx-d"></div>' +
+        (jx.length ? '<h3 class="sous">Dernières parties</h3><div class="gx-der">' + jx.map((e, i) => '<button type="button" class="' + (e.res || "s") + '" data-k="' + i + '" aria-label="' + esc(e.nom) + ", " + (e.res ? RES[e.res][0] : "seul") + '">' + JEU_IC[e.g] + "</button>").join("") + '</div><div class="gx-e"></div>' : tot ? "" : vide(moi ? "Joue une partie pour remplir ton graphique" + N + "!" : "Aucune partie récente."));
+      const jour = i => { choisi(c, ".gx-col button", i); const x = l[i]; if (!x) return; c.querySelector(".gx-d").innerHTML = "<b>" + jr(x) + "</b>" + (x.g.length ? x.g.slice(0, 4).map(([g, p]) => '<span class="gx-ch">' + JEU_IC[g] + nb1(p) + "</span>").join("") : "<span>0 point</span>"); };
+      const der = i => { choisi(c, ".gx-der button", i); const e = jx[i]; if (!e) return; c.querySelector(".gx-e").innerHTML = "<b>" + esc(e.nom) + "</b><span>" + (e.res ? RES[e.res][0] + (e.vs ? " contre " + e.vs.map(esc).join(", ") : "") : "Seul") + (e.pts > 0 ? " · +" + pts(e.pts) : "") + "</span><span>" + quand(e.t0 || e.t) + "</span>"; };
+      c.querySelectorAll(".gx-col button").forEach((b, i) => b.onclick = () => jour(i)); c.querySelectorAll(".gx-der button").forEach((b, i) => b.onclick = () => der(i));
+      let i = l.length - 1; while (i > 0 && !l[i].p) i--; jour(l[i] && l[i].p ? i : l.length - 1); der(0);
+    },
+    // points par jeu ; le jeu touché montre ses parties, ses victoires et ses trois médailles
+    j(f, c, moi) {
+      const l = f.jeux; if (!l.length) { c.innerHTML = vide(moi ? "Joue une partie pour remplir ton graphique" + N + "!" : "Aucune partie."); return; }
+      const max = Math.max(1, ...l.map(x => x.pts)), md = (f.med && f.med.jeux) || {}, MD = ["bombe", "tranche", "vraifaux", "serpent", "magnetico", "meles", "fleches"];
+      c.innerHTML = '<div class="gx-col jeux">' + l.map((x, i) => '<button type="button" data-i="' + i + '" aria-label="' + esc(x.nom) + " : " + pts(x.pts) + '"' + (i > 5 ? " hidden" : "") + '><span class="gx-b"><i style="height:' + (x.pts ? Math.max(5, 100 * x.pts / max) : 0) + '%"></i></span><span class="gx-ic">' + JEU_IC[x.g] + "</span></button>").join("") + "</div>" + (l.length > 6 ? '<button type="button" class="lien gx-plus">Voir les ' + l.length + " jeux</button>" : "") + '<div class="gx-d dj"></div>';
+      const jeu = i => { choisi(c, ".gx-col button", i); const x = l[i], m = md[x.g] || {}; c.querySelector(".gx-d").innerHTML = '<p class="gx-t"><b>' + esc(x.nom) + "</b><span>" + pts(x.pts) + "</span></p><p>" + (x.n ? plur(x.n, "partie") : "") + (x.v || x.d || x.e ? " · " + plur(x.v, "gagnée") + ", " + plur(x.d, "perdue") : "") + "</p>" + (x.v || x.d || x.e ? vdBarre(x.v, x.d, x.e) : "") +
+        (MD.includes(x.g) ? '<div class="gx-med">' + [["facile", "bronze", "Facile"], ["normal", "argent", "Normal"], ["difficile", "or", "Difficile"]].map(([n, t, nom]) => { const k = Math.min(5, m[n] || 0); return "<span>" + anneau(k, 5, 19, 6, t + (k >= 5 ? " fait" : ""), RT.icone("medaille")) + "<small>" + nom + "<br>" + k + "/5</small></span>"; }).join("") + "</div>" : ""); };
+      c.querySelectorAll(".gx-col button").forEach((b, i) => b.onclick = () => jeu(i)); const pl = c.querySelector(".gx-plus"); if (pl) pl.onclick = () => { c.querySelectorAll(".gx-col button").forEach(b => b.hidden = false); pl.remove(); }; jeu(0);
+    },
+    // victoires, défaites et égalités, puis une barre par adversaire (toucher ouvre sa fiche)
+    d(f, c, moi) {
+      const e = f.jeux.reduce((t, x) => t + x.e, 0), t = f.victoires + f.defaites + e; if (!t && !f.adv.length) { c.innerHTML = vide(moi ? "Défie quelqu'un" + N + "!" : "Pas encore de duel."); return; }
+      const pc = t ? Math.round(100 * f.victoires / t) : 0;
+      c.innerHTML = (t ? '<div class="gx-duel">' + anneau(f.victoires, t, 44, 14, "duel" + (f.defaites || e ? "" : " plein"), "<b>" + pc + N + "%</b>") + '<ul><li class="v"><b>' + f.victoires + "</b>gagné" + (f.victoires > 1 ? "s" : "") + '</li><li class="d"><b>' + f.defaites + "</b>perdu" + (f.defaites > 1 ? "s" : "") + "</li>" + (e ? '<li class="e"><b>' + e + "</b>égalité" + (e > 1 ? "s" : "") + "</li>" : "") + "</ul></div>" : "") +
+        f.adv.map(a => '<button type="button" class="gx-adv" data-n="' + esc(a.name) + '">' + vignette(a.skin, a.name, false, 40) + "<span><b>" + esc(a.name) + "</b>" + (a.n ? vdBarre(a.v, a.d, Math.max(0, a.n - a.v - a.d)) : "") + '</span><em aria-label="' + plur(a.v, "victoire") + ", " + plur(a.d, "défaite") + '">' + a.v + " – " + a.d + "</em></button>").join("");
+      c.querySelectorAll("[data-n]").forEach(x => { x.onclick = () => ouvreFiche(x.dataset.n); });
+    }
+  };
+  const choisi = (c, s, i) => c.querySelectorAll(s).forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+  function branche(el, f, moi) {
+    const c = el.querySelector(".gx-c"), bs = el.querySelectorAll(".gx-ong button"); if (!c) return;
+    const va = k => { if (moi) ONG_FICHE = k; bs.forEach(b => { b.classList.toggle("on", b.dataset.o === k); b.setAttribute("aria-selected", b.dataset.o === k ? "true" : "false"); }); GRAPH[k](f, c, moi); };
+    bs.forEach(b => b.onclick = () => va(b.dataset.o)); va(moi ? ONG_FICHE : "s");
+  }
   function ficheAmi(n) {   // 27/12 : demander en ami, défier ou retirer, depuis la fiche d'un joueur
     const b = $("#ffAmi"); if (!b) return; if (!ME || /^INVITE\d/.test(n)) { b.hidden = !!ME; b.innerHTML = '<button class="btn jaune" type="button">Créer mon pseudo pour jouer avec ' + esc(n) + "</button>"; b.firstChild.onclick = () => { fermeFens(); montre("profil"); }; return; }
     if (RT.ami(n)) { b.innerHTML = '<button class="btn jaune" type="button" id="ffDefie">' + RT.icone("defi") + 'Défier</button><button class="btn" type="button" id="ffRet">Retirer de mes amis</button>';
@@ -759,14 +786,14 @@
     $("#ffCorps").innerHTML = '<p class="vide">Chargement…</p>'; ouvreFen("#fenFiche");
     try { const f = await api("fiche", { qui: nom });
       $("#ffCorps").innerHTML = '<div class="mc-h fi-h">' + vignette(f.skin, f.name, f.actif, 64) + '<div class="mc-l"><b>' + esc(f.name) + "</b><span>" + (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place" : "Pas encore classé") + (f.favNom ? " · " + esc(f.favNom) : "") + '</span></div><span class="mc-p">' + pts(f.pts) + "</span></div>" + (f.cour && (f.cour.d + f.cour.w + f.cour.m) ? '<section class="carte cour-moi">' + courHTML(f.cour, false) + "</section>" : "") + '<div class="ligne-btn" id="ffAmi"></div>' + ficheHTML(f, false);
-      branche($("#ffCorps")); ficheAmi(f.name); }
+      branche($("#ffCorps"), f, false); ficheAmi(f.name); }
     catch (e) { $("#ffCorps").innerHTML = '<p class="vide">' + esc(e.message || "Fiche indisponible.") + "</p>"; }
   }
   async function chargeFiche() {
     const box = $("#maFiche"); if (!ME) { box.innerHTML = ""; return; }
-    try { const f = await api("fiche", { qui: ME.name }); box.innerHTML = '<h2 class="titre-s">Mes statistiques</h2>' + ficheHTML(f, true); branche(box);
+    try { const f = await api("fiche", { qui: ME.name }); box.innerHTML = '<h2 class="titre-s">Mes statistiques</h2>' + ficheHTML(f, true); branche(box, f, true);
       const pl = $("#pPlace"); if (pl) pl.textContent = (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place · " : "") + pts(f.pts); }
-    catch (e) { box.innerHTML = '<h2 class="titre-s">Mes statistiques</h2><p class="vide">Pas encore de partie : joue pour remplir ta fiche' + N + "!</p>"; }
+    catch (e) { box.innerHTML = '<h2 class="titre-s">Mes statistiques</h2><p class="vide">Joue pour remplir ta fiche' + N + "!</p>"; }
   }
   function peintSkinBox() {
     const o = (SK.LIST || []).find(x => x.id === moiSkin); $("#skinNom").textContent = o ? o.skinNom : "Choisis ton personnage";
@@ -785,7 +812,7 @@
   const dateFr = t => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   function ouvreRenom() {
     const bloque = RENOM > Date.now(), i = $("#frNom"), g = $("#frGo");
-    $("#frInfo").textContent = bloque ? "Tu as déjà changé de pseudo ce mois-ci. Tu pourras le changer à nouveau le " + dateFr(RENOM) + "." : "Tu peux changer de pseudo une fois par mois. Tes points, tes salons et ton skin te suivent.";
+    $("#frInfo").textContent = bloque ? "Déjà changé ce mois-ci. Prochain changement le " + dateFr(RENOM) + "." : "Une fois par mois. Tu gardes tout.";
     i.value = ""; i.disabled = bloque; g.disabled = bloque; $("#frErr").textContent = "";
     ouvreFen("#fenRenom"); if (!bloque) setTimeout(() => i.focus(), 50);
   }
@@ -974,10 +1001,10 @@
   (() => {
     if (LS.get("mp-tuto") || ME) return;
     // 15/12 (Juvenal) : le tutoriel commence par jouer, puis les points, puis le salon
-    const P = [["Bienvenue sur Motipop" + N + "!", "9 jeux de mots gratuits et sans pub. Touche un jeu pour commencer : pas besoin de compte."],
-      ["1. Comment jouer ?", "Chaque jeu s'explique en 3 étapes avant de commencer. Tu peux les revoir avec « Comment jouer ? »."],
-      ["2. Garde tes points", "Choisis un pseudo dans l'onglet Profil : tes points et ta place au classement sont gardés."],
-      ["3. Joue avec tes proches", "Onglet Salon : crée ton salon et envoie le lien. Ils entrent d'un simple toucher, et vous pouvez vous défier."]];
+    const P = [["Bienvenue sur Motipop" + N + "!", "Des jeux de mots gratuits, sans pub ni compte."],
+      ["1. Comment jouer ?", "Chaque jeu s'explique en 3 étapes."],
+      ["2. Garde tes points", "Choisis un pseudo dans l'onglet Profil."],
+      ["3. Joue à plusieurs", "Ajoute des amis dans l'onglet Salon et défie-les."]];
     let i = 0; const fin = () => { LS.set("mp-tuto", "1"); $("#fenTuto").hidden = true; };
     const peint = () => { $("#tuPas").textContent = i ? i + " / 3" : ""; $("#tuT").textContent = P[i][0]; $("#tuX").textContent = P[i][1]; $("#tuGo").textContent = i === P.length - 1 ? "C'est parti" + N + "!" : "Suivant"; };
     $("#tuGo").onclick = () => { if (i < P.length - 1) { i++; peint(); } else fin(); };
@@ -1043,7 +1070,7 @@
     poll = setTimeout(suisCourse, 2000);
   }
   async function lanceCourse(op, code) {
-    if (!ME) { fermeFens(); montre("profil"); bulle("Choisis d'abord ton pseudo pour faire une course."); return; }
+    if (!ME) { fermeFens(); montre("profil"); bulle("Choisis d'abord ton pseudo."); return; }
     mode = "course"; $("#entre").hidden = true;
     let c; try { c = await api("mlp", { op, code }); } catch (e) { mode = "solo"; return bulle(e.message); }
     COURSE = c; E = c.moi; RT.code = c.code; retiens({ id: "ml", course: c.code });
@@ -1088,7 +1115,7 @@
         let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} }
         f.hidden = true; if (p !== "granted") { LS.set("mp-notif-refus", semaine()); return; }
         try { await abonnePush(true); LS.set("mp-notif-oui", "1"); bulle("C'est noté" + N + ": le Mot du jour à 8 h, et un rappel à 18 h 30 s'il te reste un défi."); }
-        catch (e) { LS.set("mp-notif-refus", semaine()); bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
+        catch (e) { LS.set("mp-notif-refus", semaine()); bulle("Notifications indisponibles sur ce téléphone."); }
       };
     });
   }
@@ -1114,8 +1141,8 @@
     sw.onchange = async () => {
       if (!sw.checked) { LS.set("mp-notif-oui", ""); LS.set("mp-notif-refus", semaine()); await desabonnePush(); regSoir(); bulle("Notifications arrêtées."); return; }
       let p = Notification.permission; if (p !== "granted") { try { p = await Notification.requestPermission(); } catch (e) {} }
-      if (p !== "granted") { sw.checked = false; bulle(p === "denied" ? "Les notifications sont bloquées pour Motipop dans les réglages du téléphone." : "Touche « Autoriser » quand le téléphone le demande pour être prévenu.", 6000); return; }
-      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); regSoir(); bulle("C'est noté" + N + ": à 8 h, puis à 18 h 30 s'il te reste un défi."); } catch (e) { sw.checked = false; bulle("Les notifications ne sont pas disponibles sur ce téléphone pour le moment."); }
+      if (p !== "granted") { sw.checked = false; bulle(p === "denied" ? "Notifications bloquées dans les réglages du téléphone." : "Touche « Autoriser » pour être prévenu.", 6000); return; }
+      try { await abonnePush(true); LS.set("mp-notif-oui", "1"); regSoir(); bulle("C'est noté" + N + ": à 8 h, puis à 18 h 30 s'il te reste un défi."); } catch (e) { sw.checked = false; bulle("Notifications indisponibles sur ce téléphone."); }
     };
   }
   const DEMARRE = chargeMoi();

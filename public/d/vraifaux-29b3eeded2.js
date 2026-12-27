@@ -87,7 +87,7 @@
   addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "j" || e.key === "J") repond(true); if (e.key === "ArrowLeft" || e.key === "f" || e.key === "F") repond(false); });
   window.__vf = { etat: () => G };   // pour les tests automatiques
   A.init({
-    cle: "vraifaux", txt: "Un mot s'affiche : est-il bien écrit ? Réponds avant la fin de la barre.", nom: "Vrai ou faux",
+    cle: "vraifaux", txt: "Bien écrit ou pas ?", nom: "Vrai ou faux",
     regles: ["Un mot s'affiche : est-il <b>bien écrit</b>" + A.N + "?", "Touche <b>Juste</b> ou <b>Faux</b> avant la fin de la barre.", "3 vies. 5 bonnes réponses d'affilée : tes points comptent double, jusqu'à ×4."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
     demarre, multi: "vf", joueMulti, finBuzzer: true,

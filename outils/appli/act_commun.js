@@ -110,12 +110,12 @@
   // après une actualisation de la page pendant une partie : on propose de la reprendre
   function repriseApresActualisation() {
     let o = null; try { o = JSON.parse(SS.get("mp-act-encours") || "null"); } catch (e) {} if (!o || o.cle !== CFG.cle) return false;
-    REPRISE = o; $("#quitTxt").textContent = o.code ? "Ta partie à plusieurs est encore en cours." : "Ta partie a été interrompue. Reprendre la relance au même niveau.";
+    REPRISE = o; $("#quitTxt").textContent = o.code ? "Ta partie à plusieurs est encore en cours." : "Partie interrompue. Reprendre la relance.";
     $("#quitPause").hidden = true; libelle($("#quitAnnule"), o.code ? "Abandonner la partie" : "Annuler la partie"); ouvre("quitter"); return true;
   }
   function demandeQuitter() {
     if (!enCours || fige) return; fige = !MULTI;
-    $("#quitTxt").textContent = MULTI ? "La partie continue pour les autres pendant que tu choisis." : "Le jeu est en pause.";
+    $("#quitTxt").textContent = MULTI ? "La partie continue pour les autres." : "Le jeu est en pause.";
     $("#quitPause").hidden = MULTI; libelle($("#quitAnnule"), MULTI ? "Abandonner la partie" : "Annuler la partie"); libelle($("#quitOui"), MULTI ? "Accueil (je quitte la partie)" : "Accueil");
     ouvre("quitter"); $("#quitNon").focus();
   }
@@ -140,7 +140,7 @@
     $("#finRec").classList.toggle("neuf", nouveau && sc > 0);
     $("#finRec").innerHTML = nouveau && sc > 0 ? (window.RT ? RT.icone("trophee") + " " : "") + "Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
     $("#finPop").src = sc > 0 ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp";
-    $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo dans l'appli (Profil) pour gagner des points au classement.";
+    $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo pour gagner des points.";
     if (sc > 0 && window.FX) FX.spectacle(nouveau ? 7 : 4);
     window.__suivi && window.__suivi("fini");   // 26/12 : partie terminée comptée par lien de suivi, même sans pseudo
     ouvre("fin"); if (nouveau && sc > 0) SON.victoire(); else SON.fin();   // 14/12 (Juvenal) : plus aucun buzzer de fin de partie
@@ -152,7 +152,7 @@
       const r = await api("act", { op: "fin", jeu: CFG.cle, gid: GID, score: sc });
       { let m = $("#finMed"); if (!m) { m = document.createElement("p"); m.id = "finMed"; m.className = "act-med"; $("#finPts").after(m); } m.innerHTML = window.RT ? RT.finMed(r) : ""; if (r.med && r.med.nouvelle) SON.victoire(); }
       $("#finPts").classList.toggle("gain", r.gain > 0);
-      $("#finPts").textContent = r.gain > 0 ? "+" + (window.RT ? RT.nb(r.gain) : r.gain) + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Plafond du jour atteint pour ce jeu : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
+      $("#finPts").textContent = r.gain > 0 ? "+" + (window.RT ? RT.nb(r.gain) : r.gain) + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Maximum du jour atteint : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
     } catch (e) { $("#finPts").textContent = e.message; }
   }
   window.ACT = { multi: () => MULTI, init, fin, vies, score, SON, vibre, LS, N, api, lance, ouvre, ferme, moi: () => ME, en: () => enCours, fige: () => fige, pause: demandeQuitter, niveau: () => NIV, quitte: () => { enCours = false; } };

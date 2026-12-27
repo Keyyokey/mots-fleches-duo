@@ -771,8 +771,11 @@ async function ficheJoueur(qui) {
   const advs = Object.entries(adv).map(([n, a]) => ({ name: n, n: a[0], v: a[1], d: a[2] })).sort((a, b) => b.n - a.n).slice(0, 6);
   const sk = await skinsOf([qui].concat(advs.map(a => a.name))); advs.forEach(a => { if (sk[a.name]) a.skin = sk[a.name]; });
   const jx = (p.jx || []).map(e => ({ ...e, nom: JEUX_NOM[e.g] || e.g }));
+  // 27/12 : points des 7 derniers jours, jeu par jeu (graphique du profil)
+  const sem = Array.from({ length: 7 }, (_, i) => { const j = new Date(new Date(DAYKEY() + "T12:00:00Z").getTime() - (6 - i) * 864e5).toISOString().slice(0, 10), x = jourPts(p, j) || {};
+    const l = Object.entries(x).map(([k, v]) => [k, Math.round(Number(v) || 0)]).filter(e => e[1] > 0 && JEUX_NOM[e[0]]).sort((a, b) => b[1] - a[1]); return { j, p: l.reduce((t, e) => t + e[1], 0), g: l }; });
   const tot = jeux.reduce((s, j) => ({ n: s.n + j.n, v: s.v + j.v, d: s.d + j.d }), { n: 0, v: 0, d: 0 });
-  return [200, { name: qui, skin: sk[qui] || "", rang: r.me ? r.me.rank : null, niveau: rangJoueur((p.pts && p.pts.tot) || 0), med: medailles(p), pts: Math.round((p.pts && p.pts.tot) || 0), serie: serieOf(p), fav: favOf(p), favNom: JEUX_NOM[favOf(p)] || "", jeux, adv: advs, jx, parties: tot.n, victoires: tot.v, defaites: tot.d, actif: !!(p.seen && Date.now() - p.seen < 3600e3), cour: courOut(p, false) }];
+  return [200, { name: qui, skin: sk[qui] || "", rang: r.me ? r.me.rank : null, niveau: rangJoueur((p.pts && p.pts.tot) || 0), med: medailles(p), pts: Math.round((p.pts && p.pts.tot) || 0), serie: serieOf(p), fav: favOf(p), favNom: JEUX_NOM[favOf(p)] || "", jeux, adv: advs, jx, sem, parties: tot.n, victoires: tot.v, defaites: tot.d, actif: !!(p.seen && Date.now() - p.seen < 3600e3), cour: courOut(p, false) }];
 }
 function journalSolo(p, game, pts) {
   p.jx = Array.isArray(p.jx) ? p.jx : []; const d = p.jx[0];

@@ -21,8 +21,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await a.click('#nav [data-v=classement]'); const cltOk = () => document.querySelector('#clt li') || (document.querySelector('#podium') && !document.querySelector('#podium').hidden) || /classement est vide|Personne n'a encore joué/i.test(document.querySelector('#v-classement').textContent);   // 06/12 : podium des 3 premiers, onglet Aujourd'hui par défaut
   await a.waitForFunction(cltOk, null, { timeout: 5000 }).catch(() => {}); ok(await a.evaluate(cltOk), 'classement affiché (podium, liste, ou « personne n\'a encore joué » sur une base neuve)');
   ok(!(await a.locator('#maCarte').isHidden()) && /place|classé|pseudo/.test(await a.locator('#maCarte').innerText()), 'ta carte au-dessus du classement');
-  await a.click('#cOng [data-p=w]'); await sleep(900); ok(/lundi/.test(await a.locator('#cAide').innerText()), 'onglet semaine');
-  await a.click('#cOng [data-p=d]'); await sleep(900); ok(/minuit/.test(await a.locator('#cAide').innerText()), 'onglet aujourd\'hui');
+  await a.click('#cOng [data-p=w]'); await sleep(900); ok(/dimanche|semaine/.test(await a.locator('#cAide').innerText()), 'onglet semaine');
+  await a.click('#cOng [data-p=d]'); await sleep(900); ok(await a.locator('#cOng [data-p=d]').evaluate(e => e.getAttribute('aria-selected') === 'true' || e.classList.contains('on')), 'onglet aujourd\'hui');
   await a.click('#cOng [data-p=g]'); await sleep(700);
   // 29/11 : énigme du jour sur l'accueil ; niveau à choisir et partie à plusieurs depuis la carte d'un jeu
   await a.click('#nav [data-v=accueil]'); await sleep(900);
@@ -42,7 +42,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // course à deux
   const b = await mk(); await b.goto(U + '/appli#profil'); await sleep(800); await b.fill('#pNom', 'BQ' + sfx); await b.fill('#pPin', '1357'); await b.click('#pGo'); await sleep(1000);
   await b.click('#nav [data-v=accueil]'); await sleep(300); await b.click('[data-j=ml]'); await b.click('#fjRapide'); await sleep(1200);
-  ok(!(await b.isHidden('#fenAttente')), 'B attend un adversaire');
+  ok(/On cherche un adversaire/.test(await b.textContent('#rtVoile')), 'B attend un adversaire');
   await a.click('#mlRetour'); await sleep(300); if (await a.isVisible('#fenQuit')) await a.click('#fqAccueil'); await sleep(300); await a.click('[data-j=ml]'); await a.click('#fjRapide'); await sleep(1500);
   ok(!(await a.isHidden('#depart')), 'A rejoint : compte à rebours');
   await sleep(4000); ok(await a.locator('#adv .lg').count() === 2, 'barres de progression des deux joueurs');

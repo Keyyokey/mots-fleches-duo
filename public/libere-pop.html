@@ -157,7 +157,7 @@ function resoudre(e){const n=e.length,P=e.map(b=>({h:b.h,f:b.f,n:b.n})),dep=e.ma
 let G=null,T=null;const copie=x=>JSON.parse(JSON.stringify(x));
 const note=(c,p,aide)=>Math.min(aide?2:3,c<=p?3:c<=Math.ceil(p*1.4)?2:1);
 function lance(def){if(G)clearTimeout(G.calc);G={def,e:lire(def.niv[1]),coups:0,hist:[],joues:[],gid:null,fin:false,aide:false};T=null;const cr=!!def.creer;
- $("accueil").hidden=$("fin").hidden=true;$("jeu").hidden=false;if(!cr&&!def.ami){const P=G;api("start",{id:def.id}).then(r=>P.gid=r.gid).catch(()=>{})}entete(def);$("but").textContent=cr?"Mélange les blocs et recule Pop pour bloquer la sortie.":"Fais glisser les blocs pour ouvrir la sortie à Pop.";
+ $("accueil").hidden=$("fin").hidden=true;$("jeu").hidden=false;if(!cr&&!def.ami){const P=G;api("start",{id:def.id}).then(r=>P.gid=r.gid).catch(()=>{})}entete(def);$("but").textContent=cr?"Mélange les blocs et recule Pop pour bloquer la sortie.":"Ouvre la sortie à Pop.";
  $("indice").hidden=cr;$("valide").hidden=!cr;$("outils").classList.toggle("deux",cr);dessine();arrive();scrollTo(0,0);if(!lit("tuto",0)&&!cr)tuto()}
 function arrive(){const p=$("plateau");p.classList.add("entre");setTimeout(()=>p.classList.remove("entre"),1200)}
 // remet les blocs en place en les faisant glisser (annuler, recommencer)
@@ -195,7 +195,7 @@ function ouvreCode(txt){const m=(txt.replace(/^.*#d-/,"").toUpperCase().match(/[
  let r,g=m.replace(/0/g,".");try{const e=lire(g);if(e.length<2||e.some(b=>b.n<2||b.n>3)||!e[0].h||e[0].f!==2||e[0].n!==2||ecrire(e)!==g)return faux();r=resoudre(e)}catch(x){return faux()}if(!r||!r.length)return faux();
  $("err").hidden=true;$("code").value="";lance({id:"ami",ami:true,titre:"Défi d'un ami",sous:r.length+" coups minimum",niv:[r.length,g]})}
 // --- tutoriel : trois petites scènes jouées par un doigt
-const DEMO="C.DD..C...E.CAA.E.....EF.GG..F...HH.",TUTO=[["Glisse un bloc. Couché, il va de gauche à droite. Debout, il va de haut en bas.",[[6,2],[3,3],[6,3],[6,2],[3,1],[6,3]]],["Ouvre le chemin : Pop sort par la porte jaune.",[[6,2],[3,3],[0,4]]],["Moins tu fais de coups, plus tu gagnes d'étoiles. Bloqué ? Touche Indice.",[[6,2],[3,3],[0,4]],1]];
+const DEMO="C.DD..C...E.CAA.E.....EF.GG..F...HH.",TUTO=[["Glisse un bloc.",[[6,2],[3,3],[6,3],[6,2],[3,1],[6,3]]],["Pop sort par la porte jaune.",[[6,2],[3,3],[0,4]]],["Moins de coups, plus d'étoiles.",[[6,2],[3,3],[0,4]],1]];
 const milieu=b=>b.h?[(b.s+b.n/2)*C,(b.f+.6)*C]:[(b.f+.5)*C,(b.s+b.n/2+.1)*C];
 async function scene(){const j=++tJ,[,pas,et]=TUTO[tE],S=$("tSvg"),vif=()=>j===tJ&&!$("tuto").hidden;
  do{const e=lire(DEMO);S.innerHTML=vue(e)+'<g id="doigt" opacity="0"><circle r="44" fill="#fff" opacity=".35"/><circle r="24" fill="#fff" stroke="#5b2a91" stroke-width="6"/></g>';const D=S.querySelector("#doigt"),va=b=>{const[x,y]=milieu(b);D.style.transform=`translate(${x}px,${y}px)`};

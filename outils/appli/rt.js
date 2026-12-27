@@ -194,7 +194,7 @@
     try { await api("sal", { op: "repond", id: inv.id, ok }); } catch (e) { toast(e.message); ferme(); return; }
     if (!ok) { ferme(); toast(inv.rev ? "Revanche refusée." : "Défi refusé."); return; }
     SS.set("rt-accepte", inv.id); FEN = { type: "attente", id: inv.id };
-    ouvre('<div class="rt-tete">' + av(inv.de, "", 56) + '<h2>Défi accepté' + N + '!</h2></div><p>La partie de <b>' + esc(inv.nom) + "</b> démarre dès que tout le monde a répondu…</p><button class=\"rt-l\" id=\"rtAnn\" type=\"button\">Fermer</button>").querySelector("#rtAnn").onclick = () => { SS.set("rt-accepte", ""); ferme(); };
+    ouvre('<div class="rt-tete">' + av(inv.de, "", 56) + '<h2>Défi accepté' + N + '!</h2></div><p>La partie de <b>' + esc(inv.nom) + "</b> va démarrer…</p><button class=\"rt-l\" id=\"rtAnn\" type=\"button\">Fermer</button>").querySelector("#rtAnn").onclick = () => { SS.set("rt-accepte", ""); ferme(); };
     tic(true);
   }
 
@@ -203,14 +203,14 @@
   RT.demandeAmi = async n => { const r = await api("sal", { op: "amiDemande", qui: n }); toast(r.msg); tic(true); return r; };
   RT.ajouteAmi = function () {
     if (!moi()) { toast("Choisis d'abord ton pseudo (onglet Profil)."); if (window.RT_PROFIL) window.RT_PROFIL(); return; }
-    FEN = { type: "choix" }; const f = ouvre('<h2>Ajouter un ami</h2><p>Écris son pseudo Motipop. Quand il accepte, vous pouvez vous défier à tous les jeux, sans salon.</p><input id="rtPs" class="rt-in" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Pseudo" aria-label="Pseudo de ton ami"><p id="rtErr" class="rt-err" role="alert"></p><button class="rt-b j" id="rtGo" type="button">Envoyer la demande</button><button class="rt-l" id="rtX" type="button">Fermer</button>'), i = f.querySelector("#rtPs");
+    FEN = { type: "choix" }; const f = ouvre('<h2>Ajouter un ami</h2><p>Écris son pseudo.</p><input id="rtPs" class="rt-in" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Pseudo" aria-label="Pseudo de ton ami"><p id="rtErr" class="rt-err" role="alert"></p><button class="rt-b j" id="rtGo" type="button">Envoyer la demande</button><button class="rt-l" id="rtX" type="button">Fermer</button>'), i = f.querySelector("#rtPs");
     const va = async () => { const n = i.value.trim(); if (!n) return; f.querySelector("#rtErr").textContent = ""; try { await RT.demandeAmi(n.toUpperCase()); ferme(); if (window.RT_AMIS) window.RT_AMIS(); } catch (e) { f.querySelector("#rtErr").textContent = e.message; } };
     f.querySelector("#rtX").onclick = ferme; f.querySelector("#rtGo").onclick = va; i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") va(); }; setTimeout(() => i.focus(), 60);
   };
   RT.repondAmi = async (n, ok) => { try { const r = await api("sal", { op: "amiRepond", qui: n, ok }); toast(r.msg); } catch (e) { toast(e.message); } tic(true); if (window.RT_AMIS) window.RT_AMIS(); };
   function peintDemande(n) {
     LS.set("mp-ami-vu", ((LS.get("mp-ami-vu") || "").split(",").slice(-60).concat(n)).join(",")); ding(); FEN = { type: "choix" };
-    const f = ouvre('<div class="rt-tete">' + av(n, "", 64) + "<h2>Demande d'ami</h2></div><p><b>" + esc(n) + "</b> veut jouer avec toi. Si tu acceptes, vous pourrez vous défier quand vous voulez.</p>" + '<button class="rt-b j" id="rtOui" type="button">Accepter</button><button class="rt-b" id="rtNon" type="button">Refuser</button><button class="rt-l" id="rtX" type="button">Plus tard</button>');
+    const f = ouvre('<div class="rt-tete">' + av(n, "", 64) + "<h2>Demande d'ami</h2></div><p><b>" + esc(n) + "</b> veut jouer avec toi.</p>" + '<button class="rt-b j" id="rtOui" type="button">Accepter</button><button class="rt-b" id="rtNon" type="button">Refuser</button><button class="rt-l" id="rtX" type="button">Plus tard</button>');
     f.querySelector("#rtOui").onclick = () => { ferme(); RT.repondAmi(n, true); }; f.querySelector("#rtNon").onclick = () => { ferme(); RT.repondAmi(n, false); }; f.querySelector("#rtX").onclick = ferme;
   }
 
@@ -226,8 +226,8 @@
       let r = null; try { r = await api("sal", { op: "inconnu", jeu, niv, neuf }); } catch (e) { if (e.status && e.status < 500) { if (ici()) ferme(); return toast(e.message); } }
       if (!ici()) return void stop();
       if (r && r.go) { if (fait("go" + r.go.id)) return ferme(); marque("go" + r.go.id); const autre = r.go.joueurs.find(n => n !== moi().name); f.innerHTML = '<div class="rt-tete">' + av(autre, "", 64) + "<h2>Adversaire trouvé" + N + "!</h2></div><p>Tu joues contre <b>" + esc(autre) + "</b>.</p>"; setTimeout(() => { ferme(); RT.va(r.go); }, 900); return; }
-      const s = (Date.now() - t0) / 1000, e = $("#rtFil"); if (s > 180) { ferme(); stop(); return toast("Personne n'est libre pour l'instant. Réessaie un peu plus tard."); }
-      if (r && e) e.textContent = s > 25 ? "Personne n'a encore répondu. Tu peux attendre, ou jouer seul." : r.libres ? r.libres + " joueur" + (r.libres > 1 ? "s" : "") + " en ligne " + (r.libres > 1 ? "voient" : "voit") + " ta recherche." : "Le prochain joueur qui arrive verra ta recherche.";
+      const s = (Date.now() - t0) / 1000, e = $("#rtFil"); if (s > 180) { ferme(); stop(); return toast("Personne pour l'instant. Réessaie plus tard."); }
+      if (r && e) e.textContent = s > 25 ? "Personne pour l'instant. Attends, ou joue seul." : r.libres ? r.libres + " joueur" + (r.libres > 1 ? "s" : "") + " en ligne " + (r.libres > 1 ? "voient" : "voit") + " ta recherche." : "On attend le prochain joueur.";
       await new Promise(ok => setTimeout(ok, 1500));
     }
     stop();
@@ -244,7 +244,7 @@
   RT.choisir = async function (jeu, niv, pre) {
     if (!moi()) { toast("Choisis d'abord ton pseudo (onglet Profil)."); if (window.RT_PROFIL) window.RT_PROFIL(); return; }
     let r = RT.dernier; if (!r || !r.amis || (RT.salon() && !r.salon)) { try { r = await api("sal", { op: "pres", salon: RT.salon(), ou: ouAct }); RT.dernier = r; } catch (e) { return toast(e.message); } }
-    if (!r.salon && !(r.amis || []).length) { FEN = { type: "choix" }; const f = ouvre('<h2>Jouer à plusieurs</h2><p>Ajoute un ami par son pseudo, ou retrouve tes proches dans un <b>salon</b>.</p><button class="rt-b j" id="rtAmi" type="button">Ajouter un ami</button><button class="rt-b" id="rtSal" type="button">Voir les joueurs en ligne et les salons</button><button class="rt-l" id="rtX" type="button">Fermer</button>');
+    if (!r.salon && !(r.amis || []).length) { FEN = { type: "choix" }; const f = ouvre('<h2>Jouer à plusieurs</h2><p>Ajoute un ami par son pseudo.</p><button class="rt-b j" id="rtAmi" type="button">Ajouter un ami</button><button class="rt-b" id="rtSal" type="button">Joueurs en ligne et salons</button><button class="rt-l" id="rtX" type="button">Fermer</button>');
       f.querySelector("#rtX").onclick = ferme; f.querySelector("#rtAmi").onclick = RT.ajouteAmi; f.querySelector("#rtSal").onclick = () => { ferme(); if (window.RT_SALON) window.RT_SALON(); else location.href = "/appli#salon"; }; return; }
     niv = niv || LS.get("mp-defi-niv") || "normal";
     const max = MAXJ[jeu] - 1, amis = r.amis || [], memb = r.salon ? r.salon.membres.filter(m => m.name !== r.moi && !amis.some(a => a.name === m.name)) : [];
@@ -270,7 +270,7 @@
     if (d.etat === "annule" || d.etat === "expire") return termine(d.etat === "expire" ? (d.rev ? "Pas de réponse à ta revanche." : "Personne n'a répondu à temps.") : "Défi annulé.");
     const oui = d.a.filter(n => d.rep[n] === true), tous = d.a.every(n => d.rep[n] !== undefined);
     if (tous && !oui.length) return termine(d.rev ? (d.a.length > 1 ? "Personne ne veut de revanche cette fois." : d.a[0] + " ne veut pas de revanche cette fois.") : "Défi refusé par tout le monde.");
-    const f = ouvre("<h2>" + (d.rev ? "Revanche proposée" : "Défi envoyé") + N + "!</h2><p><b>" + esc(d.nom) + "</b> (" + esc(NIVN[d.niv] || "") + ") : la partie démarre dès que tout le monde a répondu.</p>" +
+    const f = ouvre("<h2>" + (d.rev ? "Revanche proposée" : "Défi envoyé") + N + "!</h2><p><b>" + esc(d.nom) + "</b> (" + esc(NIVN[d.niv] || "") + "). On attend les réponses.</p>" +
       '<div class="rt-qui">' + d.a.map(n => '<div class="rt-x">' + av(n, "", 36) + '<span class="n"><b>' + esc(n) + '</b></span><span class="rt-etat ' + (d.rep[n] === true ? "ok" : d.rep[n] === false ? "ko" : "") + '">' + (d.rep[n] === true ? "Accepte" : d.rep[n] === false ? "Refuse" : "Réfléchit…") + "</span></div>").join("") + "</div>" +
       '<div class="rt-temps"><i style="transform:scaleX(' + Math.min(1, d.reste / 75) + ')"></i></div>' +
       '<button class="rt-b j" id="rtLance" type="button"' + (oui.length ? "" : " disabled") + ">Lancer maintenant" + (oui.length ? " avec " + esc(oui.join(", ")) : "") + '</button><button class="rt-l" id="rtAnn" type="button">Annuler le défi</button>');

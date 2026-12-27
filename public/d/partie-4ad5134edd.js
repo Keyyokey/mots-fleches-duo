@@ -117,7 +117,7 @@
   // 14/12 (Juvenal) : bandeau quand ma connexion coupe (la partie reprend toute seule dès qu'elle revient)
   let echecs = 0;
   function reseau(ok) { echecs = ok ? 0 : echecs + 1; let b = $("#paReseau");
-    if (echecs >= 2 && P && !P.fini) { if (echecs === 2 && RT.panne) RT.panne("reseau", "connexion perdue en partie (" + (P.cb.ou || "jeu") + ")"); if (!b) { b = document.createElement("div"); b.id = "paReseau"; b.className = "pa-reseau"; b.setAttribute("role", "status"); b.textContent = "Connexion perdue… la partie reprend dès qu'elle revient"; document.body.appendChild(b); } }
+    if (echecs >= 2 && P && !P.fini) { if (echecs === 2 && RT.panne) RT.panne("reseau", "connexion perdue en partie (" + (P.cb.ou || "jeu") + ")"); if (!b) { b = document.createElement("div"); b.id = "paReseau"; b.className = "pa-reseau"; b.setAttribute("role", "status"); b.textContent = "Connexion perdue… on t'attend"; document.body.appendChild(b); } }
     else if (b) b.remove(); }
   // 14/12 (Juvenal, iPhone) : l'écran reste allumé pendant une partie à plusieurs (sinon la veille coupe la partie)
   let VEILLE = null;

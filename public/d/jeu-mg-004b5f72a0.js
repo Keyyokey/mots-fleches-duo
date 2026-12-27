@@ -302,7 +302,7 @@
       const em = g => [...(g || "")].map(c => c === "p" ? "⭐" : c === "v" ? "🟩" : "🟥").join("");
       const jj = (P.defi || "").split("-").reverse().slice(0, 2).join("/");
       DEFI_TXT = "🧲 Magnético du jour " + jj + "\n" + em(grille) + "\n" + P.trouves + "/10 mots · " + P.score + " points" + (r && r.moi ? " · " + r.moi.rang + (r.moi.rang === 1 ? "er" : "e") + " sur " + r.nb : "") + "\nÀ toi de faire mieux sur motipop.fr" + C.N + "!";
-      det = '<div class="mgdj"><div class="mgdj-g">' + em(grille) + "</div>" + (r && r.moi ? '<p class="mgdj-r">Tu es <b>' + r.moi.rang + (r.moi.rang === 1 ? "er" : "e") + "</b> sur " + r.nb + " aujourd'hui</p>" : P.dgid ? "" : '<p class="mgdj-r">Partie d\'entraînement : le défi du jour ne compte qu\'une fois.</p>') +
+      det = '<div class="mgdj"><div class="mgdj-g">' + em(grille) + "</div>" + (r && r.moi ? '<p class="mgdj-r">Tu es <b>' + r.moi.rang + (r.moi.rang === 1 ? "er" : "e") + "</b> sur " + r.nb + " aujourd'hui</p>" : P.dgid ? "" : '<p class="mgdj-r">Entraînement : le défi ne compte qu\'une fois.</p>') +
         (r && r.top && r.top.length ? '<ol class="mgdj-top">' + r.top.slice(0, 5).map((x, k) => '<li class="' + (C.moi() && x.name === C.moi().name ? "moi" : "") + '"><b>' + (k + 1) + "</b><span>" + C.esc(x.name) + "</span><em>" + x.s + " pts</em></li>").join("") + "</ol>" : "") +
         '<button class="btn mgdj-part" id="mgdjPart" type="button">Partager mon résultat</button></div>' + det;
       setTimeout(() => { const b = document.getElementById("mgdjPart"); if (b) b.onclick = partageDefi; }, 50);
@@ -376,7 +376,7 @@
       if (g && !g.fini && g.mots && g.i <= g.mots.length) { P = g; TEMPS = TPS[g.niv] || 30; }   // 15/12 (audit) : gardée après le résultat du 10e mot, elle reprend sur l'écran de fin (avant : nouvelle partie en Normal, score perdu)
       else if (opts.defi) {   // défi du jour : Normal, 26 s par mot, mêmes mots pour tous
         TEMPS = TPS.normal; RND = graine("mgdj:" + opts.defi); P = { niv: "normal", defi: opts.defi, mots: tirage("normal", true), i: 0, score: 0, trouves: 0, bilan: [], gid: null, dgid: null }; RND = Math.random;
-        ctx.api("mgdj", { op: "start" }).then(r => { if (r.deja) { ctx.bulle("Tu as déjà joué le défi d'aujourd'hui : cette partie ne compte pas."); return; } P.dgid = r.dgid; garde(); }).catch(() => {});
+        ctx.api("mgdj", { op: "start" }).then(r => { if (r.deja) { ctx.bulle("Défi déjà joué : partie d'entraînement."); return; } P.dgid = r.dgid; garde(); }).catch(() => {});
         if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv: "normal" }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
       }
       else { const niv = opts.niv || "normal"; TEMPS = (TPS[niv] || 30) * (window.MP_CF && MP_CF("temps") ? 1.25 : 1); P = { tBase: TPS[niv] || 30, niv, mots: tirage(niv), i: 0, score: 0, trouves: 0, bilan: [], gid: null }; if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {}); }

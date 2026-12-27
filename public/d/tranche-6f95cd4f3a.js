@@ -201,8 +201,8 @@
   }
   window.__tm = { etat: () => G };   // pour les tests automatiques
   A.init({
-    cle: "tranche", txt: "Lis la définition, puis tranche les syllabes dans l'ordre pour écrire le mot.", nom: "Tranche-mots",
-    regles: ["Lis la définition : il faut écrire le mot qui va avec.", "<b>Tranche</b> les bulles (glisse le doigt) ou <b>touche-les</b>, syllabe par syllabe, dans l'ordre.", "Une syllabe qui n'est pas dans le mot : une vie en moins. 3 vies, 90 secondes.", "Attention aux objets lancés avec les syllabes : les trancher coûte aussi une vie."],
+    cle: "tranche", txt: "Tranche les syllabes dans l'ordre.", nom: "Tranche-mots",
+    regles: ["Lis la définition.", "<b>Tranche</b> les bulles (glisse le doigt) ou <b>touche-les</b>, syllabe par syllabe, dans l'ordre.", "Une erreur : une vie en moins. 3 vies, 90 secondes.", "Ne tranche pas les objets : une vie en moins."],
     niveaux: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]],
     demarre, multi: "tm", joueMulti,
   });
