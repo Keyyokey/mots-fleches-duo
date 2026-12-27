@@ -304,7 +304,7 @@
   }
 
 
-  // ---------- chat TikTok : TikFinity (gratuit, Windows) doit être ouvert et connecté au pseudo ----------
+  // ---------- chat TikTok : lu par « Chat du live » (lancé par Lancer le live.bat, ?ws=ws://localhost:21214/), ou par TikFinity sans ?ws ----------
   // Format reçu : { event: "chat", data: { uniqueId, nickname, comment, isModerator, userBadges } } (même format que TikTok-Live-Connector).
   const WSURL = /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(Q.get("ws") || "") ? Q.get("ws") : "ws://localhost:21213/";
   function connecteTikTok() {
@@ -321,7 +321,7 @@
       const chef = login === TIKTOK || !!(u.isModerator || d.isModerator) || badges.indexOf("moderator") >= 0;
       message(login, u.nickname || login, d.comment || "", chef);
     };
-    ws.onclose = () => { etat(false); setTimeout(connecteTikTok, delai); delai = Math.min(30000, delai * 2); };
+    ws.onclose = () => { etat(false); setTimeout(connecteTikTok, 3000); };
   }
 
   // ---------- démo : de faux spectateurs, pour placer l'overlay dans OBS ----------
