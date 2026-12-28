@@ -39,12 +39,18 @@ module.exports = function makeMotLibre(D) {
   // mots à ne jamais proposer ailleurs (entraînement, direct) : Défis de l'année en cours et de la suivante, fin de l'ancienne liste
   function reserved(day) { const y = +day.slice(0, 4), s = new Set(OLD2026); [y, y + 1].forEach(k => { if (k >= 2027) yearList(k, OLD2026).forEach(w => s.add(w)); }); return s; }
 
+  // 28/12 : relu à la main (4 à 6 lettres) — jamais donnés à deviner (le jeu passe en live sur TikTok) : noms propres, mots coupés, anglais, sexe et drogue.
+  // Un joueur peut toujours les écrire.
+  const HORS = new Set(("BILL BUSH JACK MARC MARK MALI CUBA MAYA SAXE JANV GIRL FULL HART KHAN LADY LORD INSU INDE DELA PETE LAND SELF OPEN BABY COKE COCA ANAL ANUS SEXE SEXY HOMO JUIF NOVA YANG HOME MIMI TRIP FIAT BOOM CACA PIPI "
+    + "BLAIR CAMUS CESAR CONDE DIANE DOUAI FACTO GALLO GREEN GROUP HENRY JENNY JESUS JUDAS JULES JUSQU LOUIS LEDIT MARIE MARNE MOISE PEKIN PERSE PHONE PRIMO ROBIN SAHEL SERGE SERRA SEINE JAPON CHINE MALTE SUEDE PARME BERNE VICHY WEBER TOMMY BLACK DRIVE SMART ABOUT GAROU FOUTU PENIS PORNO VAGIN JOUIR SUCER LECHE URINE CRACK GLAND OPIUM "
+    + "AIRBUS BENOIT BOSTON BRUNET CANADA CARTER CASTEL CHRIST DRIVER FIGARO FRANCO GLORIA GOLDEN GUINEE HARPER HAVANE INSTAR JOSEPH JULIEN LIVING MAGNUM MARTEL MOREAU OXFORD PALMER PANAMA PASCAL PICARD PRIORI ROCKET SABINE SINGER SOUDAN SPIDER TINTIN VERSUS WALLON OLYMPE BANDER LECHER LIBIDO PISSER SEXUEL SPERME UTERUS VIOLER BRANLE DEALER BRESIL").split(" "));
+
   // ---------- réserves du mode Journalier ----------
   let POOL = null, poolDay = "";
   function pools(day) {
     if (POOL && poolDay === day.slice(0, 4)) return POOL;
     const res = reserved(day); POOL = {};
-    for (const L of LENS) { const p = (data.pool || {})[String(L)] || { n: [], d: [] }; POOL[L] = { n: p.n.filter(w => !res.has(w)), d: p.d.filter(w => !res.has(w)) }; }
+    for (const L of LENS) { const p = (data.pool || {})[String(L)] || { n: [], d: [] }; POOL[L] = { n: p.n.filter(w => !res.has(w) && !HORS.has(w)), d: p.d.filter(w => !res.has(w) && !HORS.has(w)) }; }
     poolDay = day.slice(0, 4); return POOL;
   }
   // tirage vraiment aléatoire (crypto) ; jamais deux mots voisins dans le dictionnaire (au moins 10 places d'écart avec les 40 derniers mots)

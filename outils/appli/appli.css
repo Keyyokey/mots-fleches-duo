@@ -4227,3 +4227,8 @@ body.plein #fond i { color: transparent; }   /* en partie : tuiles sans lettre, 
 @media (min-width: 621px) { .barre-h { background: none; } .barre-h::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: linear-gradient(var(--prune) 60%, transparent); pointer-events: none; } html { overflow-x: clip; } }
 /* jeux d'action (Magnético, Bombe…) : pas de tuiles derrière, on les prendrait pour des objets du jeu */
 body:has(#v-jeu:not([hidden])) #fond i { display: none; }
+/* 28/12 : live, le spectateur qui a trouvé le mot */
+.lv-qui { color: var(--doux); font: 800 1.15rem Nunito, sans-serif; text-align: center; max-width: 100%; }
+.lv-qui b { display: block; width: fit-content; max-width: min(320px, 86vw); margin: 6px auto 4px; padding: 10px 24px; border-radius: 18px; background: var(--act); color: var(--actI); font: 1000 1.9rem/1.2 Nunito, sans-serif; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { .lv-qui b { animation: lvQui 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); } }
+@keyframes lvQui { from { transform: scale(0.4); opacity: 0; } }

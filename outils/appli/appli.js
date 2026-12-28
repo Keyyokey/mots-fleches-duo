@@ -919,7 +919,7 @@
       setInterval(() => { const n = Date.now(), dt = Math.min(2, (n - LV.d) / 1000); LV.d = n; if (!E || !E.live || mode !== "solo" || !actif || occupe || $("#v-ml").hidden) return; LV.t += dt; lvPeint(); if (LV.t >= LV_T[Math.min(LV.n, 2)]) lvFais(LV.n < 2 ? "aide" : "passe"); }, 250); }
     b.hidden = false; lvPeint();
   }
-  function marche() { LV.t = LV.n = 0; lvBarre(); debut(); actif = !E.fini && (mode === "solo" || mode === "md" || (COURSE && COURSE.depart === 0)); echelle(); grille(E.L, E.essais); clavier(); $("#msg").textContent = ""; }
+  function marche() { T_MOT = Date.now(); LV.t = LV.n = 0; lvBarre(); debut(); actif = !E.fini && (mode === "solo" || mode === "md" || (COURSE && COURSE.depart === 0)); echelle(); grille(E.L, E.essais); clavier(); $("#msg").textContent = ""; }
   function touche(k) {
     if (!actif || occupe || E.fini) return;
     if (k === "Enter") return void envoie();
@@ -946,17 +946,20 @@
       if (r.rate) return rate(r.rate);
       debut(); actif = true; echelle(); grille(E.L, E.essais); clavier(); }, L * DELAI + 450);
   }
+  let T_MOT = 0;   // live : heure d'arrivée du mot à l'écran
+  const quiLive = mot => { if (!LIVE) return ""; try { const n = parent.MOTQUI(mot, T_MOT); return n === "un joueur" ? "le chat" : n; } catch (e) { return ""; } };   // spectateur qui a écrit le mot en premier
   function reussi(mot, gain, gagne) {
+    const qui = quiLive(mot);
     { const l = $$("#grille .rang").filter(x => x.querySelector(".s2")).pop(); if (l) { l.classList.add("danse"); [...l.children].forEach((c, i) => c.style.animationDelay = i * 55 + "ms"); } }
     if (E.live) {   // live : « Bravo » 3 secondes, puis le mot suivant tout seul ; à la fin de la série, une autre commence
       const f = E.fini; if (f) { SONS.victoire(); confettis(90); } else SONS.ok(); echelle(); const z = $("#entre"); let ici = E;
-      z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Le mot était <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + '</div><button class="btn jaune" id="suite" type="button">' + (f ? "Nouvelle série" : "Mot suivant" + N + ": " + E.L + " lettres") + "</button>";
-      z.hidden = false; const va = () => { if (E !== ici || $("#v-ml").hidden) return; ici = null; z.hidden = true; f ? jouerSolo() : marche(); }; $("#suite").onclick = va; return void setTimeout(va, 3000);
+      z.innerHTML = '<div class="ttl">Bravo' + N + '!</div>' + (qui ? '<div class="lv-qui">Trouvé par<b>' + esc(qui) + "</b></div>" : "") + '<div>Le mot était <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + '</div><button class="btn' + (qui ? "" : " jaune") + '" id="suite" type="button">' + (f ? "Nouvelle série" : "Mot suivant" + N + ": " + E.L + " lettres") + "</button>";
+      z.hidden = false; const va = () => { if (E !== ici || $("#v-ml").hidden) return; ici = null; z.hidden = true; f ? jouerSolo() : marche(); }; $("#suite").onclick = va; if (qui && !f) confettis(40); return void setTimeout(va, qui ? 5000 : 3000);   // le temps de lire le pseudo à voix haute
     }
     if (mode === "md" || E.fini) SONS.victoire(); else SONS.ok(); echelle();
     if (mode === "md") { confettis(90); return void setTimeout(fin, 700); }
     if (E.fini) { confettis(90); return void fin(); }
-    if (mode === "course") { bulle("Bravo" + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts. Marche suivante" + N + "!"); return marche(); }
+    if (mode === "course") { bulle(qui ? "Trouvé par " + qui + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts" : "Bravo" + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts. Marche suivante" + N + "!"); return marche(); }
     const ici = E; return void setTimeout(() => { if (E === ici && !$("#v-ml").hidden) bravo(mot, gain, gagne); }, 750);   // 28/12 : on voit d'abord le mot danser
   }
   function bravo(mot, gain, gagne) {

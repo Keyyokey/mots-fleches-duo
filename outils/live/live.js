@@ -123,11 +123,15 @@
     else if (c === "raz") { SC = {}; ecrit(KS, SC); classement(); }
     else if (c === "niveau" && NIVS.includes(a[1])) { NIV = a[1]; }
   }
+  // 28/12 (Juvenal : « le facteur de la récompense ») : qui a écrit le bon mot en premier ? L'appli le demande quand le mot est trouvé et l'affiche pendant « Bravo »
+  const ECRITS = [];
+  function retiensMots(nom, t) { const l = Date.now(); while (ECRITS.length && (l - ECRITS[0].t > 6 * 60e3 || ECRITS.length > 1500)) ECRITS.shift(); ECRITS.push({ t: l, nom, m: new Set([...t.split(/[^\p{L}\p{M}]+/u), t].map(norm)) }); }
+  window.MOTQUI = (mot, depuis) => { const m = norm(mot), x = ECRITS.find(e => e.t >= depuis && e.m.has(m)); return x ? [...x.nom.trim()].slice(0, 22).join("") : ""; };
   function message(login, nom, texte, chef) {
     const t = String(texte).trim(); if (!t) return;
     if (!poli(nom || login, true)) nom = "un joueur";
     if (!MINI && !MUET && login !== CHAINE && !SALUES.has(login)) { SALUES.add(login); salut(nom || login); }
-    note1(login, t);
+    note1(login, t); if (login !== CHAINE) retiensMots(nom || login, t);
     if (t[0] === "!") { if (chef) commande(t.slice(1).toLowerCase().split(/\s+/)); return; }
     if (MUET) return;
     if (AIDE) return propose(login, nom || login, t);
