@@ -13,6 +13,9 @@ header{display:flex;align-items:baseline;gap:14px;margin-bottom:16px}h1{font-siz
 .c{margin-bottom:14px;position:relative}h2{font-size:17px;font-weight:900;margin:0 0 8px}svg.g{display:block;width:100%;overflow:visible}svg.g text{fill:var(--doux);font:700 12px Nunito,system-ui,sans-serif}
 table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px 6px;border-top:1px solid var(--bord);font-variant-numeric:tabular-nums}th{color:var(--doux);font-size:14px;font-weight:700;border:0}th:first-child,td:first-child{text-align:left}tr.top td{color:#fff;font-weight:900}tr.top td:first-child::after{content:"le plus actif";margin-left:10px;font-size:13px;font-weight:800;background:var(--bon);color:#0d2b1c;border-radius:9px;padding:2px 8px;white-space:nowrap}
 #bulle{position:fixed;pointer-events:none;background:#fff3df;color:#2a0f1a;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:800;z-index:5;white-space:nowrap}
+.ap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0 14px}.ap button{font:900 17px Nunito,system-ui,sans-serif;border:0;border-radius:14px;padding:13px 20px;min-height:48px;background:#5a3a80;color:#fff;cursor:pointer}.ap button:focus-visible{outline:3px solid #fff;outline-offset:2px}.ap.la button{background:#ffd23f;color:#3b1d5c}.ap.la span{color:#ffd23f;font-size:20px;font-weight:900}.ap #apX{background:none;text-decoration:underline;padding:8px}
+@media (prefers-reduced-motion:no-preference){.ap.la button{animation:ap .9s ease-in-out infinite alternate}}@keyframes ap{to{background:#fff3df}}
+h3{font-size:15px;font-weight:800;margin:14px 0 4px;color:var(--doux)}#ver{font-size:18px;font-weight:800;margin:14px 0 4px}
 .vide{color:var(--doux);margin:0}.t{overflow-x:auto}
 </style></head><body>
 <header><h1>Suivi du live</h1><span id="lien"><i></i><span></span></span></header>
@@ -22,8 +25,14 @@ table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px 6px
  <div class="k" id="k"></div>
  <div class="c"><h2>Commentaires par minute</h2><svg class="g" id="g1"></svg></div>
  <div class="c"><h2>Spectateurs en même temps</h2><svg class="g" id="g2"></svg></div>
+ <div class="c t"><h2>J'aime et mise en avant</h2>
+  <div class="ap" id="ap"><button type="button" id="apB">J'ai demandé des j'aime</button><span id="apT" role="status"></span><button type="button" id="apX" hidden>Annuler</button></div>
+  <h3>J'aime par minute</h3><svg class="g" id="g3"></svg>
+  <h3>Arrivées par minute (TikTok te montre)</h3><svg class="g" id="g4"></svg>
+ </div>
  <div class="c t"><h2>Par jeu</h2><table id="tj"></table></div>
 </div>
+<div class="c t"><h2>Les j'aime font-ils venir du monde ?</h2><p id="ver"></p><table id="te"></table></div>
 <div class="c t"><h2>Tous tes lives</h2><table id="tl"></table></div>
 <div id="bulle" hidden></div>
 <script>// 26/12 (Juvenal : « un tracker pour la performance du live ») : résumé d'un journal de live, partagé par la page du live et /live-suivi.
@@ -43,23 +52,24 @@ window.LIVE_BILAN = function (a) {
 </script>
 <script>
 (function () {
-  const $ = i => document.getElementById(i), lit = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, nb = n => Math.round(n).toLocaleString("fr-FR"), un = n => (Math.round(n * 10) / 10).toLocaleString("fr-FR"), h = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), duree = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
+  const $ = i => document.getElementById(i), lit = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, nb = n => Math.round(n).toLocaleString("fr-FR"), un = n => (Math.round(n * 10) / 10 || 0).toLocaleString("fr-FR"), h = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), duree = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
   // lives d'avant le suivi, donnés dans l'adresse (#h=date,minutes,commentaires,pic;…) : ils restent dans ce navigateur
-  { const x = /[#&]h=([^&]+)/.exec(decodeURIComponent(location.hash)); if (x) { const l = lit("mp-live-bilans", []); for (const v of x[1].split(";")) { const [d, m, c, p, a] = v.split(","), t = Date.parse(d); if (t && !l.some(o => Math.abs(o.t0 - t) < 30 * 60e3)) l.push({ t0: t, min: +m, com: +c, pic: +p || 0, abo: a ? +a : null, vieux: 1 }); } l.sort((a, b) => a.t0 - b.t0); try { localStorage.setItem("mp-live-bilans", JSON.stringify(l)); } catch (e) {} history.replaceState(null, "", location.pathname); } }
+  { const x = /[#&]h=([^&]+)/.exec(decodeURIComponent(location.hash)); if (x) { const l = lit("mp-live-bilans", []); for (const v of x[1].split(";")) { const [d, m, c, p, a, ar, li] = v.split(","), t = Date.parse(d); if (!t) continue; const n = { t0: t, min: +m, com: +c, pic: +p || 0, abo: a ? +a : null, arr: ar ? +ar : null, like: li ? +li : null, vieux: 1 }, i = l.findIndex(o => Math.abs(o.t0 - t) < 30 * 60e3); if (i < 0) l.push(n); else if (l[i].vieux) l[i] = n; } l.sort((a, b) => a.t0 - b.t0); try { localStorage.setItem("mp-live-bilans", JSON.stringify(l)); } catch (e) {} history.replaceState(null, "", location.pathname); } }
   const F = { haut: "M4 17l6-6 4 4 6-8M15 7h5v5", bas: "M4 7l6 6 4-4 6 8M15 17h5v-5", plat: "M4 12h16", info: "M12 11v6M12 7v.01M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0" };
   function avis(sens, t) { const a = $("avis"); a.className = sens; a.querySelector("path").setAttribute("d", F[sens]); a.querySelector("span").textContent = t; }
   const E = (n, a, t) => { const e = document.createElementNS("http://www.w3.org/2000/svg", n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
   const pas = m => { const p = 10 ** Math.floor(Math.log10(Math.max(1, m) / 2)); return Math.max(1, [1, 2, 5, 10].map(k => k * p).find(k => m / k <= 3.2) || 10 * p); };
-  function trace(svg, T, cle, ligne) {
-    const W = svg.clientWidth, H = 180, g = 40, b = 24, haut = ligne ? 8 : 26, max = Math.max(1, ...T.map(o => o[cle])), p = pas(max), M = Math.ceil(max / p) * p, y = v => H - b - (v / M) * (H - b - haut), l = (W - g) / T.length; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.height = H + "px"; svg.textContent = "";
+  function trace(svg, T, cle, ligne, o3) {
+    const W = svg.clientWidth, H = o3 ? 140 : 180, g = 40, b = 24, haut = ligne ? 8 : o3 ? 22 : 26, max = Math.max(1, ...T.map(o => o[cle])), p = pas(max), M = Math.ceil(max / p) * p, y = v => H - b - (v / M) * (H - b - haut), l = (W - g) / T.length; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.height = H + "px"; svg.textContent = "";
     for (let v = 0; v <= M; v += p) { svg.append(E("line", { x1: g, x2: W, y1: y(v), y2: y(v), stroke: "#4a2f6b" }), E("text", { x: g - 8, y: y(v) + 4, "text-anchor": "end" }, nb(v))); }
     const n = Math.max(1, Math.ceil(T.length / Math.max(2, Math.floor(W / 110)))); T.forEach((o, i) => { if (i % n === 0) svg.append(E("text", { x: g + (i + .5) * l, y: H - 6, "text-anchor": i ? "middle" : "start" }, h(o.t * 60e3))); });
     if (ligne) svg.append(E("path", { d: T.map((o, i) => (i ? "L" : "M") + (g + (i + .5) * l).toFixed(1) + " " + y(o[cle]).toFixed(1)).join(""), fill: "none", stroke: "var(--spec)", "stroke-width": 2, "stroke-linejoin": "round" }));
-    else { T.forEach((o, i) => { if (!o[cle]) return; const w = Math.max(1, Math.min(24, l - 2)), x = g + (i + .5) * l - w / 2, t = y(o[cle]), r = Math.min(4, w / 2, H - b - t); svg.append(E("path", { d: `M${x} ${H - b}V${t + r}Q${x} ${t} ${x + r} ${t}H${x + w - r}Q${x + w} ${t} ${x + w} ${t + r}V${H - b}Z`, fill: "var(--com)" })); });
+    else { T.forEach((o, i) => { if (!o[cle]) return; const w = Math.max(1, Math.min(24, l - 2)), x = g + (i + .5) * l - w / 2, t = y(o[cle]), r = Math.min(4, w / 2, H - b - t); svg.append(E("path", { d: `M${x} ${H - b}V${t + r}Q${x} ${t} ${x + r} ${t}H${x + w - r}Q${x + w} ${t} ${x + w} ${t + r}V${H - b}Z`, fill: o3 ? o3.c : "var(--com)" })); });
+      if (o3) { for (const m of o3.m) { const i = m - T[0].t; if (i < 0 || i >= T.length) continue; const x = g + (i + .5) * l; svg.append(E("line", { x1: x, x2: x, y1: 16, y2: H - b, stroke: "#ffd23f", "stroke-width": 2, "stroke-dasharray": "4 3" }), E("path", { d: `M${x - 6} 6h12l-6 9z`, fill: "#ffd23f" })); } } else
       // les jeux, au-dessus
       for (let i = 0; i < T.length;) { let j = i; while (j < T.length && T[j].j === T[i].j) j++; const x = g + i * l; if (i) svg.append(E("line", { x1: x, x2: x, y1: 4, y2: H - b, stroke: "#8a6fb0", "stroke-dasharray": "3 4" })); if ((j - i) * l > T[i].j.length * 7 + 10) svg.append(E("text", { x: x + 5, y: 15 }, T[i].j)); i = j; } }
     const z = E("line", { y1: haut, y2: H - b, stroke: "#fff", "stroke-opacity": .6, visibility: "hidden" }); svg.append(z);
-    svg.onpointermove = e => { const i = Math.max(0, Math.min(T.length - 1, Math.floor((e.clientX - svg.getBoundingClientRect().left - g) / l))), o = T[i], x = g + (i + .5) * l; z.setAttribute("x1", x); z.setAttribute("x2", x); z.setAttribute("visibility", "visible"); const B = $("bulle"); B.hidden = false; B.textContent = `${h(o.t * 60e3)}, ${o.j} : ${nb(o.com)} commentaire${o.com > 1 ? "s" : ""}, ${nb(o.spec)} spectateur${o.spec > 1 ? "s" : ""}, ${nb(o.arr)} arrivée${o.arr > 1 ? "s" : ""}`; B.style.left = Math.max(8, Math.min(innerWidth - B.offsetWidth - 8, e.clientX + 14)) + "px"; B.style.top = e.clientY - 46 + "px"; };
+    svg.onpointermove = e => { const i = Math.max(0, Math.min(T.length - 1, Math.floor((e.clientX - svg.getBoundingClientRect().left - g) / l))), o = T[i], x = g + (i + .5) * l; z.setAttribute("x1", x); z.setAttribute("x2", x); z.setAttribute("visibility", "visible"); const B = $("bulle"); B.hidden = false; B.textContent = `${h(o.t * 60e3)}, ${o.j} : ${nb(o.com)} commentaire${o.com > 1 ? "s" : ""}, ${nb(o.spec)} spectateur${o.spec > 1 ? "s" : ""}, ${nb(o.arr)} arrivée${o.arr > 1 ? "s" : ""}, ${nb(o.like)} j'aime`; B.style.left = Math.max(8, Math.min(innerWidth - B.offsetWidth - 8, e.clientX + 14)) + "px"; B.style.top = e.clientY - 46 + "px"; };
     svg.onpointerleave = () => { $("bulle").hidden = true; z.setAttribute("visibility", "hidden"); };
   }
   function table(el, tete, L) { el.textContent = ""; const r = (c, x, k) => { const tr = document.createElement("tr"); if (k) tr.className = k; x.forEach(v => { const d = document.createElement(c); d.textContent = v; tr.append(d); }); el.append(tr); }; r("th", tete); L.forEach(([x, k]) => r("td", x, k)); }
@@ -67,12 +77,46 @@ window.LIVE_BILAN = function (a) {
   let PROG = null; (function sonde() { let w, vu = false; const fin = () => { if (!vu) PROG = false; else PROG = null; vu = false; setTimeout(sonde, 3000); }; try { w = new WebSocket("ws://localhost:21214/etat"); } catch (e) { return fin(); } w.onmessage = e => { vu = true; try { PROG = JSON.parse(e.data); } catch (x) {} }; w.onclose = fin; })();
   let sans = 0;   // le chat est relié au programme mais n'arrive pas à la page : laisser 30 secondes
   function alerte(ici, relie) { let t = ""; if (PROG === false && !relie) t = "Double-clique sur « Relancer le chat ». Ne touche pas à la page du live."; else if (PROG && PROG.relie && ici && !relie) { sans = sans || Date.now(); if (Date.now() - sans > 30e3) t = "La page du live ne reçoit pas le chat : recharge-la avec F5."; } if (!(PROG && PROG.relie && ici && !relie)) sans = 0; $("alerte").hidden = !t || !ici; if (t) $("alerte").lastElementChild.textContent = t; }
+  // 28/12 (Juvenal : « un tracker des j'aime et référencement ») : la page choisit des moments au hasard pour demander des j'aime, puis compare
+  // les 5 minutes d'avant et d'après. On retire la tendance du live autour de la demande (droite sur ±15 minutes, sans les minutes qui suivent une demande).
+  const KA = "mp-live-appels", KT = "mp-live-tests", KP = "mp-live-plan", ecrit = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, moyen = l => l.reduce((x, y) => x + y, 0) / l.length, alea = (a, b) => (a + Math.random() * (b - a)) * 60e3;
+  function essais(T, ap) {   // T : minutes pleines ; ap : heures des demandes
+    const m0 = T.length ? T[0].t : 0, A = ap.map(t => Math.floor(t / 60e3) - m0), f = (k, i, d) => moyen(T.slice(i, i + d).map(o => o[k])), pris = i => A.some(a => i >= a && i <= a + 5);
+    return ap.map((t, k) => {
+      const i = A[k]; if (i < 5 || i + 5 >= T.length) return null; const X = []; for (let q = Math.max(0, i - 15); q <= Math.min(T.length - 1, i + 15); q++) if (!pris(q)) X.push([q, T[q].arr]); if (X.length < 8) return null;
+      const mx = moyen(X.map(x => x[0])), my = moyen(X.map(x => x[1])), v = X.reduce((s, x) => s + (x[0] - mx) ** 2, 0), pente = v ? X.reduce((s, x) => s + (x[0] - mx) * (x[1] - my), 0) / v : 0;
+      return { t, l0: f("like", i - 5, 5), l1: f("like", i, 5), a0: f("arr", i - 5, 5), a1: f("arr", i + 1, 5), n: pente * 6 };   // 6 minutes entre le milieu de l'avant et celui de l'après
+    }).filter(Boolean);
+  }
+  const bons = l => l.filter(e => e.l1 > e.l0 * 1.2 && e.l1 - e.l0 >= 5);   // seulement si les j'aime ont vraiment monté
+  function verdict(l) {
+    const B = bons(l), n = B.length, g = B.map(e => e.a1 - e.a0 - e.n); if (n < 6) return { n, t: n ? n + " essai" + (n > 1 ? "s" : "") + " sur 6. La réponse arrive au 6e." : "Demande des j'aime quand la page te le dit. La réponse arrive après 6 essais." };
+    const m = moyen(g), s = Math.sqrt(g.reduce((x, v) => x + (v - m) ** 2, 0) / (n - 1) / n), sur = Math.abs(m) > 2.6 * s && Math.abs(m) >= 1;
+    return { n, m, t: sur && m > 0 ? "Oui, sans doute : environ " + un(m) + " arrivées de plus par minute après une demande (" + n + " essais)." : sur ? "Non : il arrive plutôt moins de monde après une demande (" + n + " essais)." : "Pas d'effet visible pour l'instant (" + n + " essais)." };
+  }
+  window.LIVE_ESSAIS = { essais, verdict };
+  $("apB").onclick = () => { const l = lit(KA, []), t = Date.now(); if (l.length && t - l[l.length - 1] < 60e3) return; l.push(t); ecrit(KA, l.slice(-200)); const p = lit(KP, {}); ecrit(KP, { ...p, t: t + alea(13, 17), av: p.t }); peint(true); };
+  $("apX").onclick = () => { const l = lit(KA, []); l.pop(); ecrit(KA, l); const p = lit(KP, {}); ecrit(KP, { ...p, t: p.av || Date.now() + alea(3, 6) }); peint(true); };
+  function appels(b, T, fini) {
+    const t = Date.now(), l = lit(KA, []).filter(x => x >= b.t0 - 60e3), der = l[l.length - 1] || 0; let p = lit(KP, null); $("ap").hidden = fini; if (fini) return l;
+    if (!p || p.id !== b.t0) { p = { id: b.t0, t: Math.max(b.t0 + alea(8, 12), t + 60e3) }; ecrit(KP, p); }
+    if (t - p.t > 150e3) { p.t = t + alea(5, 9); ecrit(KP, p); }   // moment raté : un autre plus tard
+    const la = t >= p.t, r = Math.ceil((p.t - t) / 60e3); $("ap").className = "ap" + (la ? " la" : ""); $("apX").hidden = t - der > 25e3;
+    $("apT").textContent = t - der < 5 * 60e3 ? "C'est noté. Mesure en cours, encore " + Math.max(1, Math.ceil((der + 6 * 60e3 - t) / 60e3)) + " min." : la ? "Demande des j'aime maintenant, puis touche le bouton." : r <= 1 ? "Prépare-toi : prochaine demande dans moins d'une minute." : "Attends : la page te dira quand demander.";
+    return l;
+  }
+  function peintEssais(T, l) {
+    let x = lit(KT, []); if (T && l.length) { const n = essais(T, l), id = new Set(l); x = x.filter(e => !id.has(e.t) || !n.some(o => o.t === e.t)).concat(n).sort((a, c) => a.t - c.t).slice(-60); ecrit(KT, x); }
+    { const A = new Set(lit(KA, [])); x = x.filter(e => A.has(e.t)); }
+    $("ver").textContent = verdict(x).t; const B = bons(x); if (!x.length) { $("te").textContent = ""; return; }
+    table($("te"), ["Demande", "J'aime / min", "Arrivées / min", "Tendance du live", "Effet"], x.slice(-12).reverse().map(e => [[new Date(e.t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + ", " + h(e.t), un(e.l0) + " → " + un(e.l1), un(e.a0) + " → " + un(e.a1), (e.n > 0 ? "+" : "") + un(e.n), B.includes(e) ? (e.a1 - e.a0 - e.n > 0 ? "+" : "") + un(e.a1 - e.a0 - e.n) : "j'aime stables, non compté"], ""]));
+  }
   let avant = "";
   function peint(force) {
     const a = lit("mp-live-journal", null), k = lit("mp-live-lien", null), ici = k && Date.now() - k.t < 20e3, relie = ici && k.ok, b = a && Date.now() - a.maj < 3 * 36e5 ? LIVE_BILAN(a) : null, bl = lit("mp-live-bilans", []);
     $("lien").className = relie ? "ok" : ""; $("lien").lastElementChild.textContent = a && a.fait && !relie ? "Live terminé" : relie ? "Chat relié" : ici ? "Chat non relié" : "Page du live fermée";
     alerte(ici, relie);
-    const sig = JSON.stringify([a && a.maj, a && a.l.length, bl.length, relie, ici, Math.floor(Date.now() / 60e3)]); if (sig === avant && !force) return; avant = sig;
+    const sig = JSON.stringify([a && a.maj, a && a.l.length, bl.length, relie, ici, Math.floor(Date.now() / 5e3)]); if (sig === avant && !force) return; avant = sig;
     $("direct").hidden = !b;
     if (b) {
       const mn = Math.floor(Date.now() / 60e3), fini = !relie, T = b.T.slice(); if (!fini) for (let t = T[T.length - 1].t + 1; t < mn; t++) T.push({ ...T[T.length - 1], t, com: 0, like: 0, arr: 0, abo: 0 });
@@ -80,13 +124,14 @@ window.LIVE_BILAN = function (a) {
       const tuile = (n, v, s) => `<div><small>${n}</small><b>${v}</b><em>${s}</em></div>`;
       $("k").innerHTML = tuile("Spectateurs", nb(D.spec), "pic " + nb(b.pic)) + tuile("Commentaires / min", un(c5), "moyenne " + un(moy)) + tuile("Personnes qui écrivent", nb(b.gens), nb(b.com) + " commentaires") + tuile("Nouveaux abonnés", nb(b.abo), nb(b.arr) + " arrivées") + tuile("J'aime", nb(b.like), un(b.like / b.min) + " par minute") + tuile("Durée", duree(T.length), "depuis " + h(b.t0));
       trace($("g1"), T, "com"); trace($("g2"), T, "spec", true);
+      { const l = appels(b, T, fini), m = l.map(t => Math.floor(t / 60e3)); trace($("g3"), T, "like", false, { c: "#ff7fb0", m }); trace($("g4"), T, "arr", false, { c: "#8fb4ff", m }); peintEssais(pleins, l); }
       const J = Object.entries(b.jeux).map(([n, g]) => ({ n, ...g, r: g.com / g.min })).sort((x, y) => y.r - x.r), top = J.find(g => g.min >= 5 && g.n !== "Accueil et menus");
       table($("tj"), ["Jeu", "Minutes", "Commentaires / min", "Arrivées / min", "J'aime / min", "Abonnés"], J.map(g => [[g.n, g.min, un(g.r), un(g.arr / g.min), un(g.like / g.min), nb(g.abo)], J.length > 1 && g === top ? "top" : ""]));
       if (fini) avis("info", a.fait ? "Live terminé. Le résumé est ajouté en bas." : ici ? "Le chat n'est plus relié : il se rebranche tout seul. Si une alerte rouge arrive, suis-la." : "La page du live est fermée. Relance « Lancer le live »."); else if (T.length < 8) avis("plat", "Le live démarre. Le conseil arrive après 8 minutes.");
       else if (c5 < moy * .55) avis("bas", "Le chat ralentit : change de jeu." + (top && top.n !== D.j ? " " + top.n + " marche le mieux ce soir (" + un(top.r) + " par minute)." : "")); else if (c5 > moy * 1.25) avis("haut", "Ça monte : garde " + (D.j === "Accueil et menus" ? "ce rythme." : D.j + ".")); else avis("plat", "Rythme stable.");
-    } else avis("info", ici ? (relie ? "Tout est prêt. Les chiffres arrivent avec les premiers commentaires." : "La page du live est ouverte. Lance le live : le chat se relie tout seul.") : "Double-clique sur « Lancer le live » pour commencer.");
+    } else { peintEssais(null, []); avis("info", ici ? (relie ? "Tout est prêt. Les chiffres arrivent avec les premiers commentaires." : "La page du live est ouverte. Lance le live : le chat se relie tout seul.") : "Double-clique sur « Lancer le live » pour commencer."); }
     const r = l => l.min ? l.com / l.min : 0, rec = Math.max(0, ...bl.map(r)); if (!bl.length) $("tl").innerHTML = '<tr><td class="vide">Ton premier résumé arrivera ici.</td></tr>';
-    else table($("tl"), ["Date", "Durée", "Commentaires", "Par minute", "Pic", "Abonnés"], bl.slice().reverse().map(l => [[new Date(l.t0).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + ", " + h(l.t0), duree(l.min), nb(l.com), un(r(l)), l.pic ? nb(l.pic) : "–", l.abo == null ? "–" : "+" + nb(l.abo)], bl.length > 1 && r(l) === rec ? "top" : ""]));
+    else table($("tl"), ["Date", "Durée", "Commentaires / min", "J'aime / min", "Arrivées / min", "Pic", "Abonnés"], bl.slice().reverse().map(l => [[new Date(l.t0).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + ", " + h(l.t0), duree(l.min), un(r(l)), l.like ? nb(l.like / l.min) : "–", l.arr ? un(l.arr / l.min) : "–", l.pic ? nb(l.pic) : "–", l.abo == null ? "–" : "+" + nb(l.abo)], bl.length > 1 && r(l) === rec ? "top" : ""]));
   }
   peint(); setInterval(peint, 2000); addEventListener("resize", () => peint(true));
 })();
