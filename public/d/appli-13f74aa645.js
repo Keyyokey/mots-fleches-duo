@@ -948,18 +948,21 @@
   }
   let T_MOT = 0;   // live : heure d'arrivée du mot à l'écran
   const quiLive = mot => { if (!LIVE) return ""; try { const n = parent.MOTQUI(mot, T_MOT); return n === "un joueur" ? "le chat" : n; } catch (e) { return ""; } };   // spectateur qui a écrit le mot en premier
+  // le pseudo doit se lire sur un petit téléphone, où TikTok réduit l'image et couvre le bas : le plus grand possible selon sa longueur
+  const quiHTML = qui => '<div class="lv-qui' + ([...qui].length > 14 ? " l" : [...qui].length > 9 ? " m" : "") + '">Trouvé par<b>' + esc(qui) + "</b></div>";
+  function bandeauQui(qui) { let e = $("#lvBan"); if (!e) { e = document.createElement("div"); e.id = "lvBan"; e.setAttribute("role", "status"); $("#v-ml").append(e); } e.innerHTML = quiHTML(qui); e.hidden = false; clearTimeout(bandeauQui.t); bandeauQui.t = setTimeout(() => { e.hidden = true; }, 4500); }   // duel : la course continue dessous
   function reussi(mot, gain, gagne) {
     const qui = quiLive(mot);
     { const l = $$("#grille .rang").filter(x => x.querySelector(".s2")).pop(); if (l) { l.classList.add("danse"); [...l.children].forEach((c, i) => c.style.animationDelay = i * 55 + "ms"); } }
     if (E.live) {   // live : « Bravo » 3 secondes, puis le mot suivant tout seul ; à la fin de la série, une autre commence
       const f = E.fini; if (f) { SONS.victoire(); confettis(90); } else SONS.ok(); echelle(); const z = $("#entre"); let ici = E;
-      z.innerHTML = '<div class="ttl">Bravo' + N + '!</div>' + (qui ? '<div class="lv-qui">Trouvé par<b>' + esc(qui) + "</b></div>" : "") + '<div>Le mot était <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + '</div><button class="btn' + (qui ? "" : " jaune") + '" id="suite" type="button">' + (f ? "Nouvelle série" : "Mot suivant" + N + ": " + E.L + " lettres") + "</button>";
-      z.hidden = false; const va = () => { if (E !== ici || $("#v-ml").hidden) return; ici = null; z.hidden = true; f ? jouerSolo() : marche(); }; $("#suite").onclick = va; if (qui && !f) confettis(40); return void setTimeout(va, qui ? 5000 : 3000);   // le temps de lire le pseudo à voix haute
+      z.innerHTML = '<div class="ttl">Bravo' + N + '!</div>' + (qui ? quiHTML(qui) : "") + '<div>Le mot était <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + '</div><button class="btn' + (qui ? "" : " jaune") + '" id="suite" type="button">' + (f ? "Nouvelle série" : "Mot suivant" + N + ": " + E.L + " lettres") + "</button>";
+      z.hidden = false; const va = () => { if (E !== ici || $("#v-ml").hidden) return; ici = null; z.hidden = true; f ? jouerSolo() : marche(); }; z.classList.toggle("lv-haut", !!qui); $("#suite").onclick = va; if (qui && !f) confettis(40); return void setTimeout(va, qui ? 6000 : 3000);   // le temps de lire le pseudo à voix haute
     }
     if (mode === "md" || E.fini) SONS.victoire(); else SONS.ok(); echelle();
     if (mode === "md") { confettis(90); return void setTimeout(fin, 700); }
     if (E.fini) { confettis(90); return void fin(); }
-    if (mode === "course") { bulle(qui ? "Trouvé par " + qui + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts" : "Bravo" + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts. Marche suivante" + N + "!"); return marche(); }
+    if (mode === "course") { if (qui) bandeauQui(qui); else bulle("Bravo" + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts. Marche suivante" + N + "!"); return marche(); }
     const ici = E; return void setTimeout(() => { if (E === ici && !$("#v-ml").hidden) bravo(mot, gain, gagne); }, 750);   // 28/12 : on voit d'abord le mot danser
   }
   function bravo(mot, gain, gagne) {

@@ -4228,7 +4228,12 @@ body.plein #fond i { color: transparent; }   /* en partie : tuiles sans lettre, 
 /* jeux d'action (Magnético, Bombe…) : pas de tuiles derrière, on les prendrait pour des objets du jeu */
 body:has(#v-jeu:not([hidden])) #fond i { display: none; }
 /* 28/12 : live, le spectateur qui a trouvé le mot */
-.lv-qui { color: var(--doux); font: 800 1.15rem Nunito, sans-serif; text-align: center; max-width: 100%; }
-.lv-qui b { display: block; width: fit-content; max-width: min(320px, 86vw); margin: 6px auto 4px; padding: 10px 24px; border-radius: 18px; background: var(--act); color: var(--actI); font: 1000 1.9rem/1.2 Nunito, sans-serif; overflow-wrap: anywhere; }
+.lv-qui { color: var(--bois); font: 900 1.5rem/1.2 Nunito, sans-serif; text-align: center; max-width: 100%; }
+.lv-qui b { display: block; width: fit-content; max-width: 100%; margin: 8px auto 6px; padding: 12px 26px; border-radius: 22px; background: var(--act); color: var(--actI); font: 1000 3.4rem/1.1 Nunito, sans-serif; overflow-wrap: anywhere; }
+.lv-qui.m b { font-size: 2.6rem; }
+.lv-qui.l b { font-size: 2rem; padding-inline: 18px; }
+#v-ml .entre.lv-haut { justify-content: flex-start; padding-top: 18px; }
+#lvBan { position: absolute; z-index: 30; left: 12px; right: 12px; top: 4px; padding: 10px 12px 6px; border-radius: 24px; background: #2a1547; box-shadow: 0 0 0 3px var(--act), 0 16px 40px rgba(10, 2, 20, 0.6); pointer-events: none; }
+#lvBan[hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) { .lv-qui b { animation: lvQui 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); } }
 @keyframes lvQui { from { transform: scale(0.4); opacity: 0; } }
