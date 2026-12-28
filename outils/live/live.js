@@ -42,8 +42,9 @@
   if (AIDE) document.body.classList.add("aide-mode");
   // 24/12 (Juvenal : « supprime le chat et meilleurs joueurs du chat ») : sur la page verticale avec le jeu, rien que le bandeau et le jeu ; &chat=1 (ou &mode=devinette) remet les cartes du chat
   // 26/12 : après le 2e live (3 fois moins de j'aime par vue), Juvenal a dit oui à une seule ligne de chat, fine, sous le bandeau. C'est le réglage normal ; &chat=0 la retire
-  const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE, MINI = !CHAT && Q.get("chat") !== "muet" && Q.get("chat") !== "0";
+  const CHAT = !VERT || Q.get("jeu") === "0" || Q.get("chat") === "1" || !AIDE, MINI = !CHAT && (Q.get("chat") === "ligne" || Q.get("podium") === "1");
   // 27/12 (Juvenal : « enlève la partie rouge ») : la liaison marchait mal ; une fois réparée, il a redit oui à la ligne de chat, sans le podium (&podium=1 le remet). &chat=muet : rien à l'écran, chat seulement compté
+  // 28/12 (Juvenal : « enlève la barre… ça ne marche pas ») : plus rien à l'écran d'office, le chat est seulement compté pour le suivi ; &chat=ligne remet la barre
   const MUET = !CHAT && !MINI && Q.get("chat") !== "0";
   if (CHAT) $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = false; else document.body.classList.add("sanschat");
   if (MINI) { document.body.classList.add("mini"); $("ligne").hidden = false; if (Q.get("podium") === "1") $("podium").hidden = false; else document.body.classList.add("sanspodium"); }
