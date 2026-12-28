@@ -616,7 +616,7 @@
   }
   async function chargeSalon() {
     SAL_OUVERT = true; const box = $("#salonCorps"); chargeSug();
-    if (!ME) { box.innerHTML = '<section class="carte"><h2 class="titre-s" style="margin-top:0">Ton salon</h2><p class="muet">Joue avec ta famille et tes amis.</p><button class="btn jaune" id="sPseudo" type="button">Créer mon pseudo</button></section>'; $("#sPseudo").onclick = () => montre("profil"); return; }
+    if (!ME) { box.innerHTML = '<section class="carte sl-vide"><img src="/d/pop-saut-097d07117c.webp" alt="" width="130" height="130"><h2 class="titre-s" style="margin-top:0">Ton salon</h2><p class="muet">Joue avec ta famille et tes amis.</p><button class="btn jaune" id="sPseudo" type="button">Créer mon pseudo</button></section>'; $("#sPseudo").onclick = () => montre("profil"); return; }
     if (!MES_SALONS) box.innerHTML = '<p class="vide">Chargement…</p>';
     try { MES_SALONS = (await api("salons")).salons || []; if (VUE === "salon") LS.set("mp-salon-dem", demSig()); peintPtSalon(); } catch (e) { box.innerHTML = '<p class="vide">' + esc(e.message) + "</p>"; return; }
     if (!RT.salon() && MES_SALONS.length) RT.setSalon(MES_SALONS[0].code);
@@ -947,6 +947,7 @@
       debut(); actif = true; echelle(); grille(E.L, E.essais); clavier(); }, L * DELAI + 450);
   }
   function reussi(mot, gain, gagne) {
+    { const l = $$("#grille .rang").filter(x => x.querySelector(".s2")).pop(); if (l) { l.classList.add("danse"); [...l.children].forEach((c, i) => c.style.animationDelay = i * 55 + "ms"); } }
     if (E.live) {   // live : « Bravo » 3 secondes, puis le mot suivant tout seul ; à la fin de la série, une autre commence
       const f = E.fini; if (f) { SONS.victoire(); confettis(90); } else SONS.ok(); echelle(); const z = $("#entre"); let ici = E;
       z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Le mot était <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + '</div><button class="btn jaune" id="suite" type="button">' + (f ? "Nouvelle série" : "Mot suivant" + N + ": " + E.L + " lettres") + "</button>";
@@ -956,6 +957,9 @@
     if (mode === "md") { confettis(90); return void setTimeout(fin, 700); }
     if (E.fini) { confettis(90); return void fin(); }
     if (mode === "course") { bulle("Bravo" + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts. Marche suivante" + N + "!"); return marche(); }
+    const ici = E; return void setTimeout(() => { if (E === ici && !$("#v-ml").hidden) bravo(mot, gain, gagne); }, 750);   // 28/12 : on voit d'abord le mot danser
+  }
+  function bravo(mot, gain, gagne) {
     const z = $("#entre"); z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Tu as trouvé <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + (gagne ? " au classement" : "") + '</div><button class="btn jaune" id="suite" type="button">Marche suivante' + N + ": " + E.L + " lettres</button>";
     z.hidden = false; $("#suite").onclick = () => { z.hidden = true; marche(); }; $("#suite").focus();
   }

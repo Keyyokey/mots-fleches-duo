@@ -53,7 +53,7 @@ function mesure(cfg) {
     const lettre = (cfg.lettres && e.closest(cfg.lettres)) || false, mobile = cfg.mobiles && e.closest(cfg.mobiles);
     const min = lettre ? 18 : (petitMin(e) ?? 12);
     if (fs < min - 0.05) defauts.push({ type: lettre ? "lettre trop petite" : "texte trop petit", el: nomDe(e), v: fs.toFixed(1) + " px < " + min });
-    if (s.display !== "inline" && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && s.overflowX !== "visible") defauts.push({ type: "texte coupé", el: nomDe(e), v: e.scrollWidth + " > " + e.clientWidth + " px" + (s.textOverflow === "ellipsis" ? " (…)" : "") });
+    if (!e.matches(".mg-b.clone") /* son anneau décoratif dépasse, pas ses lettres */ && s.display !== "inline" && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && s.overflowX !== "visible") defauts.push({ type: "texte coupé", el: nomDe(e), v: e.scrollWidth + " > " + e.clientWidth + " px" + (s.textOverflow === "ellipsis" ? " (…)" : "") });
     // le texte doit rester dans son cadre (le plus proche ancêtre-ou-lui avec fond, bordure ou débordement caché)
     const rg = document.createRange(); let tr = null;
     for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { rg.selectNodeContents(n); const q = rg.getBoundingClientRect(); tr = tr ? { left: Math.min(tr.left, q.left), right: Math.max(tr.right, q.right), top: Math.min(tr.top, q.top), bottom: Math.max(tr.bottom, q.bottom) } : { left: q.left, right: q.right, top: q.top, bottom: q.bottom }; }
