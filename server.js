@@ -1173,6 +1173,9 @@ async function courseBonus(c) { if (!c.win || c.paid) return 0; c.paid = 1; stat
     // 29/11 : la prime de victoire (+10) demande au moins une marche réussie (sinon, deux comptes pourraient la « fabriquer » par abandon immédiat)
     if (n === c.win && ((c.p[n] && c.p[n].e) || 0) >= 1) g = await addPoints(n, p, "motlibre", 10, jx); else journal(p, { ...jx, g: "motlibre" }); savePlayer(n); } catch {} }
   return g; }
+// 28/12 : en live, les mots de 7 à 9 lettres vident le chat (33 commentaires par minute à 4 lettres, 13 à 7 et plus). Si un des deux joueurs diffuse, la course reste à 6 lettres au plus.
+// Le 1er mot ne change pas (l'adversaire l'a peut-être déjà à l'écran), et plus rien ne bouge dès qu'un essai est joué.
+function courseLive(c, b) { if (!b.live || c.live || c.win || c.order.some(n => c.p[n].e || c.p[n].t.length)) return; c.live = 1; c.w = [c.w[0], ...mlpLive().slice(1)]; for (const n of c.order) c.p[n].w = c.w; }
 const mlpPlayer = w => ({ w, e: 0, t: [], m: [], pts: 0, n: 0 });
 async function mlpApi(b, out, ip) {
   const { who, pl } = await mlWho(b);
@@ -1211,17 +1214,17 @@ async function mlpApi(b, out, ip) {
   if (!who) return out(401, { error: "compte", msg: "Choisis d'abord ton pseudo pour faire une course." });
   courseSweep();
   if (b.op === "cnew" || b.op === "cquick") {
-    if (b.op === "cquick") { const now = Date.now(); for (const c of COURSES.values()) if (c.pub && !c.go && c.order.length === 1 && c.order[0] !== who && now - c.at < 180e3) { c.p[who] = mlpPlayer(c.w); c.order.push(who); c.go = now + 3500; statAdd("appli:course"); return out(200, courseView(c, who)); } }
+    if (b.op === "cquick") { const now = Date.now(); for (const c of COURSES.values()) if (c.pub && !c.go && c.order.length === 1 && c.order[0] !== who && now - c.at < 180e3) { c.p[who] = mlpPlayer(c.w); c.order.push(who); c.go = now + 3500; courseLive(c, b); statAdd("appli:course"); return out(200, courseView(c, who)); } }
     const c = { code: courseCode(), w: mlpNew(), p: { [who]: mlpPlayer(null) }, order: [who], go: null, at: Date.now(), pub: b.op === "cquick", win: null, id: crypto.randomBytes(6).toString("hex") };
-    c.p[who].w = c.w; COURSES.set(c.code, c); return out(200, courseView(c, who));
+    c.p[who].w = c.w; COURSES.set(c.code, c); courseLive(c, b); return out(200, courseView(c, who));
   }
   const c = COURSES.get(String(b.code || "").toUpperCase()); if (!c) return out(404, { error: "course", msg: "Course introuvable ou terminée." });
   if (b.op === "cjoin") {
     if (!c.p[who]) { if (c.go || c.order.length >= 2) return out(409, { error: "pleine", msg: "Cette course a déjà ses deux joueurs." }); c.p[who] = mlpPlayer(c.w); c.order.push(who); c.go = Date.now() + 3500; statAdd("appli:course"); }
-    return out(200, courseView(c, who));
+    courseLive(c, b); return out(200, courseView(c, who));
   }
   if (!c.p[who]) return out(403, { error: "joueur", msg: "Tu ne fais pas partie de cette course." });
-  if (b.op === "cget") return out(200, courseView(c, who));
+  if (b.op === "cget") { courseLive(c, b); return out(200, courseView(c, who)); }
   if (b.op === "cquit") { const s = c.p[who]; if (!c.go) { COURSES.delete(c.code); return out(200, { ok: 1 }); } if (!s.fin && !s.out) { s.out = 1; s.quit = 1; s.at = Date.now(); } courseJudge(c); await courseBonus(c); return out(200, courseView(c, who)); }
   if (b.op === "cessai") {
     if (!c.go || Date.now() < c.go) return out(200, { refus: "La course n'a pas encore commencé." });

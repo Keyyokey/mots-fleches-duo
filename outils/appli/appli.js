@@ -1065,7 +1065,7 @@
   function quitteCourse() { clearTimeout(poll); if (mode === "course" && COURSE && !COURSE.fini) api("mlp", { op: "cquit", code: COURSE.code }).catch(() => {}); COURSE = null; }
   async function suisCourse() {
     clearTimeout(poll); if (!COURSE) return;
-    let c; try { c = await api("mlp", { op: "cget", code: COURSE.code }); } catch (e) { bulle(e.message); return; }
+    let c; try { c = await api("mlp", { op: "cget", code: COURSE.code, ...(LIVE ? { live: 1 } : {}) }); } catch (e) { bulle(e.message); return; }
     majCourse(c);
     if (c.attente) { $("#attS").innerHTML = c.pub ? "Partie rapide : on te trouve un adversaire." : "Envoie ce code à ton adversaire" + N + ": <b style=\"font-size:1.6rem;letter-spacing:.15em;color:var(--act)\">" + c.code + "</b>"; poll = setTimeout(suisCourse, 1500); return; }
     if (!$("#fenAttente").hidden) { fermeFens(); montre("ml"); }
@@ -1077,7 +1077,7 @@
   async function lanceCourse(op, code) {
     if (!ME) { fermeFens(); montre("profil"); bulle("Choisis d'abord ton pseudo."); return; }
     mode = "course"; $("#entre").hidden = true;
-    let c; try { c = await api("mlp", { op, code }); } catch (e) { mode = "solo"; return bulle(e.message); }
+    let c; try { c = await api("mlp", { op, code, ...(LIVE ? { live: 1 } : {}) }); } catch (e) { mode = "solo"; return bulle(e.message); }
     COURSE = c; E = c.moi; RT.code = c.code; retiens({ id: "ml", course: c.code });
     $("#attT").textContent = c.attente ? "En attente d'un adversaire…" : "C'est parti" + N + "!";
     $("#attA").innerHTML = (c.pub ? "" : '<button class="btn jaune" id="attPartage" type="button">Envoyer le lien</button>') + '<button class="btn" id="attX" type="button">Annuler</button>';
