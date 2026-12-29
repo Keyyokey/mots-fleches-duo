@@ -91,8 +91,8 @@ print("jeux d'action :", u_actcss, u_actjs, u_vfmots, u_mgmots)
 _LV = os.path.join(os.path.dirname(_AP), "live")
 _bil = open(os.path.join(_LV, "bilan.js"), encoding="utf8").read()
 u_live = emit("live", "js", _bil + open(os.path.join(_LV, "live.js"), encoding="utf8").read())
-open(os.path.join(PUB, "live.html"), "w", encoding="utf8").write(open(os.path.join(_LV, "live.html"), encoding="utf8").read().replace("{{DATA}}", u_mgmots).replace("{{JS}}", u_live).replace("{{LOGO}}", u_alogo))
-open(os.path.join(PUB, "live-suivi.html"), "w", encoding="utf8").write(open(os.path.join(_LV, "suivi.html"), encoding="utf8").read().replace("{{BILAN}}", _bil))   # 26/12 : suivi du live, lu dans le même navigateur
+open(os.path.join(PUB, "live.html"), "w", encoding="utf8").write(open(os.path.join(_LV, "live.html"), encoding="utf8").read().replace("{{DATA}}", u_mgmots).replace("{{JS}}", u_live).replace("{{LOGO}}", u_alogo).replace("{{POP}}", "/d/pop-victoire-d9b3c764d3.webp"))
+open(os.path.join(PUB, "live-suivi.html"), "w", encoding="utf8").write(open(os.path.join(_LV, "suivi.html"), encoding="utf8").read().replace("{{BILAN}}", _bil).replace("{{AFFICHE}}", open(os.path.join(_LV, "affiche.js"), encoding="utf8").read()).replace("{{LOGO}}", u_alogo))   # 26/12 : suivi du live, lu dans le même navigateur
 print("live :", u_live)
 # ---------- 21/12 : Cascade, le jeu pivot (/cascade) — page du jeu tel qu'il a été créé, images, décor et dictionnaire à empreinte ----------
 # Sources : outils/cascade/cascade.html (le jeu), tuiles/*.webp, decor/*.svg, mots.json (130 260 mots, formes fléchies de Lexique 383)

@@ -17,10 +17,21 @@ table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:8px 6px
 @media (prefers-reduced-motion:no-preference){.ap.la button{animation:ap .9s ease-in-out infinite alternate}}@keyframes ap{to{background:#fff3df}}
 h3{font-size:15px;font-weight:800;margin:14px 0 4px;color:var(--doux)}#ver{font-size:18px;font-weight:800;margin:14px 0 4px}
 .vide{color:var(--doux);margin:0}.t{overflow-x:auto}
+/* 29/12 : podium des spectateurs et post du vainqueur */
+#pod ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}#pod li{display:flex;align-items:center;gap:12px;background:#24113d;border-radius:14px;padding:9px 14px;font-size:18px;font-weight:800}#pod li i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#5a3a80;font-style:normal;font-weight:900;font-size:16px}#pod li:nth-child(1) i{background:#ffd23f;color:#2a0f1a}#pod li:nth-child(2) i{background:#d9d4e6;color:#2a0f1a}#pod li:nth-child(3) i{background:#e8ab74;color:#2a0f1a}#pod li b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pod li span{color:var(--doux)}
+.b{font:900 17px Nunito,system-ui,sans-serif;border:0;border-radius:14px;padding:13px 20px;min-height:48px;background:#5a3a80;color:#fff;cursor:pointer}.b.j{background:#ffd23f;color:#2a0f1a}.b:disabled{opacity:.5;cursor:default}.b:focus-visible,#post input:focus-visible,#post textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#post{display:grid;grid-template-columns:234px minmax(0,1fr);gap:20px;align-items:start}#post h2{grid-column:1/-1;margin:0}#post canvas{width:234px;height:416px;border-radius:18px;display:block;background:#1a0b2f}#post label{display:block;font-size:15px;font-weight:800;color:var(--doux);margin-bottom:12px}#post input,#post textarea{display:block;width:100%;margin-top:4px;font:800 18px/1.35 Nunito,system-ui,sans-serif;color:#fff;background:#24113d;border:2px solid var(--bord);border-radius:12px;padding:10px 12px}#post textarea{resize:vertical;min-height:104px;font-size:16px}#post .r{display:flex;flex-wrap:wrap;gap:10px}#pEt{margin:12px 0 0;font-weight:800;color:var(--spec)}#pEt:empty{display:none}
+@media (max-width:560px){#post{grid-template-columns:minmax(0,1fr)}#post canvas{margin:auto}}
 </style></head><body>
 <header><h1>Suivi du live</h1><span id="lien"><i></i><span></span></span></header>
 <div id="alerte" role="alert" hidden><b>CHAT COUPÉ</b><span></span></div>
 <div id="avis"><svg viewBox="0 0 24 24"><path></path></svg><span></span></div>
+<div class="c" id="pod"><h2 id="poT">Podium du live</h2><ol id="poL"></ol><p class="vide" id="poV">Le podium se remplit au premier mot trouvé par le chat.</p><button type="button" class="b j" id="poB">Montrer le podium final</button></div>
+<div class="c" id="post"><h2>Post TikTok du vainqueur</h2>
+ <canvas id="pC" width="1080" height="1920" role="img" aria-label="Aperçu de la vidéo du vainqueur"></canvas>
+ <div><label>Pseudo du vainqueur<input id="pN" maxlength="40" autocomplete="off" spellcheck="false"></label><label>Mots trouvés en premier (vide : pas affiché)<input id="pM" inputmode="numeric" maxlength="3" autocomplete="off"></label><label>Légende à coller dans TikTok<textarea id="pL" spellcheck="false"></textarea></label>
+ <div class="r"><button type="button" class="b j" id="pV">Créer la vidéo</button><button type="button" class="b" id="pI">Image seule</button><button type="button" class="b" id="pK">Copier la légende</button></div><p id="pEt" role="status"></p></div>
+</div>
 <div id="direct" hidden>
  <!-- 28/12 : tout en haut ; sous les graphiques, il n'a pas été vu pendant un live entier -->
  <div class="ap" id="ap"><button type="button" id="apB">J'ai demandé des j'aime</button><span id="apT" role="status"></span><button type="button" id="apX" hidden>Annuler</button></div>
@@ -37,6 +48,7 @@ h3{font-size:15px;font-weight:800;margin:14px 0 4px;color:var(--doux)}#ver{font-
 <div class="c t"><h2>Tous tes lives</h2><table id="tl"></table></div>
 <div id="bulle" hidden></div>
 <script>{{BILAN}}</script>
+<script>{{AFFICHE}}</script>
 <script>
 (function () {
   const $ = i => document.getElementById(i), lit = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, nb = n => Math.round(n).toLocaleString("fr-FR"), un = n => (Math.round(n * 10) / 10 || 0).toLocaleString("fr-FR"), h = t => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), duree = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
@@ -98,11 +110,41 @@ h3{font-size:15px;font-weight:800;margin:14px 0 4px;color:var(--doux)}#ver{font-
     $("ver").textContent = verdict(x).t; const B = bons(x); if (!x.length) { $("te").textContent = ""; return; }
     table($("te"), ["Demande", "J'aime / min", "Arrivées / min", "Tendance du live", "Effet"], x.slice(-12).reverse().map(e => [[new Date(e.t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + ", " + h(e.t), un(e.l0) + " → " + un(e.l1), un(e.a0) + " → " + un(e.a1), (e.n > 0 ? "+" : "") + un(e.n), B.includes(e) ? (e.a1 - e.a0 - e.n > 0 ? "+" : "") + un(e.a1 - e.a0 - e.n) : "j'aime stables, non compté"], ""]));
   }
+  // ---------- 29/12 : podium des spectateurs, tenu par la page du live (mp-live-podium), et vidéo du vainqueur ----------
+  const range = p => Object.entries(p || {}).map(([l, o]) => ({ l, ...o })).sort((a, b) => b.w - a.w || a.s / (a.w || a.a) - b.s / (b.w || b.a) || a.t - b.t), mots = n => n + (n > 1 ? " mots" : " mot");
+  let FINAL = 0, poSig = "", vainq = null;
+  function peintPod(ici) {
+    const T = lit("mp-live-podium", null), l = T ? range(T.p).slice(0, 5) : [], direct = ici && T && !T.fini, sig = JSON.stringify([T && T.maj, T && T.fini, direct, FINAL > Date.now()]); if (sig === poSig) return; poSig = sig;
+    $("poT").textContent = T && T.fini ? "Podium du live du " + new Date(T.t0).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "Podium du live"; $("poV").hidden = !!l.length; $("poL").textContent = "";
+    l.forEach((o, i) => { const li = document.createElement("li"), n = document.createElement("i"), b = document.createElement("b"), d = document.createElement("span"); n.textContent = i + 1; b.textContent = o.n; d.textContent = o.w ? mots(o.w) : "bien vu"; li.append(n, b, d); $("poL").append(li); });
+    $("poB").hidden = !direct || !l.length; $("poB").textContent = FINAL > Date.now() ? "Cacher le podium" : "Montrer le podium final"; $("post").hidden = !!direct;
+    const v = l[0] && l[0].w ? l[0] : null; if (v && (!vainq || vainq.l !== v.l || vainq.w !== v.w)) { vainq = { ...v, t0: T.t0 }; $("pN").value = v.n; $("pM").value = v.w; legende(); }
+    if (!direct) apercu();
+  }
+  $("poB").onclick = () => { const on = !(FINAL > Date.now()); FINAL = on ? Date.now() + 90e3 : 0; ecrit("mp-live-final", { t: Date.now(), on }); poSig = ""; peint(true); };
+  const IMG = {}, charge = (k, u) => { const i = new Image(); i.onload = () => { IMG[k] = i; apercu(); }; i.src = u; }; charge("attend", "/d/pop-bonjour-c9931f8ee8.webp"); charge("gagne", "/d/pop-victoire-d9b3c764d3.webp"); charge("logo", "{{LOGO}}"); if (document.fonts) document.fonts.load("1000 80px Nunito").then(() => apercu());
+  const donnees = () => ({ nom: $("pN").value.trim() || "PSEUDO", mots: +$("pM").value.replace(/\D/g, "") || 0, date: "Live du " + new Date(vainq ? vainq.t0 : Date.now() - 6 * 36e5).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) }), cx = $("pC").getContext("2d");   // après minuit, le live est encore celui de la veille
+  let film = false; function apercu() { if (!film) AFFICHE.dessine(cx, AFFICHE.finale, donnees(), IMG); }
+  function legende() { const d = donnees(), at = vainq && vainq.n === $("pN").value.trim() && !vainq.l.startsWith("tw:") ? "@" + vainq.l : $("pN").value.trim() || "PSEUDO"; $("pL").value = "Bravo " + at + ", vainqueur du live !" + (d.mots ? " " + mots(d.mots) + (d.mots > 1 ? " trouvés" : " trouvé") + " en premier." : "") + " Qui prend sa place au prochain live ?\n#jeudemots #motipop #live #devinelemot"; }
+  for (const i of ["pN", "pM"]) $(i).oninput = () => { apercu(); legende(); };
+  const nomF = x => "vainqueur-live-" + ($("pN").value.normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "motipop") + "." + x, donne = (b, n) => { const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 9e3); };
+  $("pI").onclick = () => { apercu(); $("pC").toBlob(b => { donne(b, nomF("png")); $("pEt").textContent = "Image dans tes Téléchargements."; }, "image/png"); };
+  $("pK").onclick = async () => { try { await navigator.clipboard.writeText($("pL").value); } catch (e) { $("pL").select(); document.execCommand("copy"); } $("pEt").textContent = "Légende copiée."; };
+  $("pV").onclick = async () => {
+    if (film) return; if (!$("pN").value.trim()) { $("pN").focus(); return void ($("pEt").textContent = "Écris d'abord le pseudo."); }
+    const type = window.MediaRecorder && ['video/mp4;codecs="avc1.640028,mp4a.40.2"', 'video/mp4;codecs="avc1.42E01F,mp4a.40.2"', 'video/mp4;codecs="avc1.42E01F,opus"', "video/webm;codecs=vp9,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)); if (!type) return void ($("pEt").textContent = "Ce navigateur ne crée pas de vidéo : prends l'image.");
+    film = true; $("pV").disabled = true; const d = donnees(), A = new AudioContext(), dest = A.createMediaStreamDestination(); try { await A.resume(); } catch (e) {}
+    const flux = $("pC").captureStream(30); dest.stream.getAudioTracks().forEach(t => flux.addTrack(t)); const m = new MediaRecorder(flux, { mimeType: type, videoBitsPerSecond: 9e6, audioBitsPerSecond: 160e3 }), bouts = []; m.ondataavailable = e => e.data.size && bouts.push(e.data);
+    m.onstop = () => { film = false; $("pV").disabled = false; A.close(); const mp4 = type.startsWith("video/mp4"); donne(new Blob(bouts, { type: mp4 ? "video/mp4" : "video/webm" }), nomF(mp4 ? "mp4" : "webm")); $("pEt").textContent = "Vidéo dans tes Téléchargements. Poste-la sur TikTok avec la légende."; };
+    AFFICHE.dessine(cx, 0, d, IMG); m.start(500); AFFICHE.sons(A, dest, A.currentTime + .05, d); const t0 = performance.now();
+    const h = setInterval(() => { const t = (performance.now() - t0) / 1000; AFFICHE.dessine(cx, Math.min(t, AFFICHE.finale), d, IMG); $("pEt").textContent = "Vidéo en cours : " + Math.min(100, Math.round(t / AFFICHE.DUREE * 100)) + " %. Garde cette fenêtre au premier plan."; if (t >= AFFICHE.DUREE) { clearInterval(h); m.stop(); flux.getTracks().forEach(x => x.stop()); } }, 1000 / 30);
+  };
+  legende();
   let avant = "";
   function peint(force) {
     const a = lit("mp-live-journal", null), k = lit("mp-live-lien", null), ici = k && Date.now() - k.t < 20e3, relie = ici && k.ok, b = a && Date.now() - a.maj < 3 * 36e5 ? LIVE_BILAN(a) : null, bl = lit("mp-live-bilans", []);
     $("lien").className = relie ? "ok" : ""; $("lien").lastElementChild.textContent = a && a.fait && !relie && Date.now() - a.maj < 36e5 ? "Live terminé" : relie ? (k.tw ? "TikTok et Twitch reliés" : "Chat relié") : ici ? "En attente du live" : "Page du live fermée";
-    alerte(ici, relie);
+    alerte(ici, relie); peintPod(ici);
     const sig = JSON.stringify([a && a.maj, a && a.l.length, bl.length, relie, ici, Math.floor(Date.now() / 5e3)]); if (sig === avant && !force) return; avant = sig;
     $("direct").hidden = !b;
     if (b) {

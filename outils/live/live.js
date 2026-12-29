@@ -127,13 +127,55 @@
   }
   // 28/12 (Juvenal : « le facteur de la récompense ») : qui a écrit le bon mot en premier ? L'appli le demande quand le mot est trouvé et l'affiche pendant « Bravo »
   const ECRITS = [];
-  function retiensMots(nom, t) { const l = Date.now(); while (ECRITS.length && (l - ECRITS[0].t > 6 * 60e3 || ECRITS.length > 1500)) ECRITS.shift(); ECRITS.push({ t: l, nom, m: new Set([...t.split(/[^\p{L}\p{M}]+/u), t].map(norm)) }); }
+  function retiensMots(login, nom, t) { const l = Date.now(); while (ECRITS.length && (l - ECRITS[0].t > 6 * 60e3 || ECRITS.length > 1500)) ECRITS.shift(); ECRITS.push({ t: l, l: login, nom, m: new Set([...t.split(/[^\p{L}\p{M}]+/u), t].map(norm)) }); }
   window.MOTQUI = (mot, depuis) => { const m = norm(mot), x = ECRITS.find(e => e.t >= depuis && e.m.has(m)); return x ? [...x.nom.trim()].slice(0, 22).join("") : ""; };
+
+  // ---------- 29/12 (Juvenal : « les gens apprécient quand ils voient leur nom… crée un podium à la fin de chaque cycle ») : podium des spectateurs ----------
+  // Compte les mots trouvés en premier, par manche (6 mots, un duel ou le Mot du jour) et pour tout le live. À égalité, le plus rapide passe devant :
+  // jamais d'ex aequo. Celui qui a écrit le mot après le premier entre au podium s'il reste une place. Gardé dans ce navigateur, jamais envoyé.
+  const KPO = "mp-live-podium", KFI = "mp-live-final"; let TOP = lit(KPO, null), MID = TOP ? TOP.m.id : "";
+  const top = () => { if (!TOP || TOP.fini || Date.now() - TOP.maj > 3 * 36e5) TOP = { t0: Date.now(), maj: Date.now(), mots: 0, nm: 0, p: {}, m: { id: "", mots: 0, p: {} } }; return TOP; };   // un nouveau live repart de zéro
+  const range = p => Object.entries(p).map(([l, o]) => ({ l, ...o })).sort((a, b) => b.w - a.w || a.s / (a.w || a.a) - b.s / (b.w || b.a) || a.t - b.t);
+  const vide = id => ({ id, mots: 0, p: {} });
+  window.MANCHE = id => { MID = id; if (TOP && !TOP.fini && TOP.m.id !== id) { TOP.m = vide(id); ecrit(KPO, TOP); } };   // le vainqueur d'un live terminé reste, même si le jeu continue
+  // un mot vient d'être trouvé dans le jeu ; rend le nombre de mots du premier depuis le début du live
+  window.MOTTROUVE = (mot, depuis) => {
+    const m = norm(mot), vus = new Set(), l = []; for (const e of ECRITS) if (e.t >= depuis && e.m.has(m) && !vus.has(e.l)) { vus.add(e.l); l.push(e); }
+    if (!l.length) return 0; const T = TOP && TOP.fini && l[l.length - 1].t <= TOP.fini ? TOP : top(); if (T.m.id !== MID) T.m = vide(MID); T.mots++; T.m.mots++; T.maj = Date.now(); let nb = 0;
+    l.forEach((e, i) => { if (e.nom === "un joueur") return; for (const P of [T.p, T.m.p]) { const o = P[e.l] = P[e.l] || { w: 0, a: 0, s: 0, t: e.t }; { const c = [...e.nom.trim()]; o.n = c.length > 22 ? c.slice(0, 21).join("").trim() + "…" : c.join(""); }
+      if (!i) { if (!o.w) o.s = 0; o.w++; o.s += Math.max(1, (e.t - depuis) / 1000); if (P === T.p) nb = o.w; } else if (!o.w) { o.a++; o.s += (e.t - depuis) / 1000; } } });
+    ecrit(KPO, T); return nb;
+  };
+  const nMots = n => n + (n > 1 ? " mots" : " mot"), sec = s => { s = Math.max(1, Math.round(s)); return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0"); };
+  let pdT = [], pdSuite = null;
+  function fermePodium() { pdT.forEach(clearTimeout); pdT = []; const s = pdSuite; pdSuite = null; $("pdm").hidden = true; if (s) try { s(); } catch (e) {} }
+  // quoi : "manche", "mot" (Mot du jour) ou "final" ; suite : ce que le jeu fait après. Rend false s'il n'y a personne à montrer
+  window.PODIUM = (quoi, suite) => {
+    if (!VERT || Q.get("podium") === "0") return false; const T = TOP; if (!T || (T.fini && quoi !== "final")) return false; const P = quoi === "final" ? T.p : T.m.p, l = range(P).slice(0, 3); if (!l.length) return false;
+    fermePodium(); if (quoi !== "final") T.nm++; const chef = range(T.p)[0], z = $("pdm");
+    $("pdmT").textContent = quoi === "final" ? "Le podium du live" : quoi === "mot" ? "Les plus rapides" : "Podium"; $("pdmS").textContent = quoi === "final" ? nMots(T.mots) + " trouvés par le chat" : quoi === "mot" ? "Mot du jour" : "Manche " + T.nm;
+    const pied = $("pdmP"); pied.textContent = ""; if (quoi === "final") pied.textContent = "Merci à tous !"; else if (chef && chef.w && T.nm > 1) { const b = document.createElement("b"); b.textContent = chef.n; pied.append("En tête du live : ", b, ", " + nMots(chef.w)); } else pied.textContent = "Écris le mot en premier et entre au podium !";
+    const ol = $("pdmL"); ol.textContent = "";
+    const li = l.map((o, i) => { const e = document.createElement("li"), r = document.createElement("i"), n = document.createElement("b"), d = document.createElement("em"); r.textContent = i + 1; n.textContent = o.n;
+      const egal = l.some(x => x !== o && x.w === o.w); d.textContent = quoi === "mot" ? "en " + sec(o.s / (o.w || o.a)) : !o.w ? "bien vu" : nMots(o.w) + (egal ? " en " + sec(o.s) : ""); e.append(r, n, d); ol.appendChild(e); return e; });
+    for (let i = l.length; i < 3; i++) { const e = document.createElement("li"), r = document.createElement("i"), n = document.createElement("b"); e.className = "libre"; r.textContent = i + 1; n.textContent = "Place libre"; e.append(r, n); ol.appendChild(e); }
+    z.className = "pdm"; z.hidden = false;
+    // le pseudo le plus grand possible, sans être coupé
+    li.forEach((e, i) => { const n = e.children[1]; let f = [92, 68, 60][i]; n.style.fontSize = f + "px"; while (f > 36 && n.scrollWidth > n.clientWidth) n.style.fontSize = (f -= 3) + "px"; });
+    const apres = (ms, f) => pdT.push(setTimeout(f, ms));
+    [...li].reverse().forEach((e, k) => { const un = k === li.length - 1; apres(500 + k * 950 + (un && k ? 500 : 0), () => { e.classList.add("la"); if (un) { z.classList.add("gagne"); if (SON) [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(f, i * .1, .12, "triangle")); pluie(); } else if (SON) note([440, 523.25][k], 0, .09, "triangle"); }); });
+    pdSuite = suite || null; if (quoi !== "final") { TOP.m = vide(""); TOP.maj = Date.now(); ecrit(KPO, TOP); }
+    apres(quoi === "final" ? 90e3 : 11e3, fermePodium); return true;
+  };
+  function pluie() { const coul = ["#ffd23f", "#2ec4b6", "#ffa94d", "#fff3df", "#b388ff"], z = $("pdm"); for (let i = 0; i < 70; i++) { const d = document.createElement("i"); d.className = "pl"; d.style.left = Math.random() * 100 + "%"; d.style.background = coul[i % 5]; d.style.animationDelay = (Math.random() * 1.4).toFixed(2) + "s"; d.style.setProperty("--dx", (Math.random() * 200 - 100) + "px"); d.style.setProperty("--r", (Math.random() * 900 - 450) + "deg"); z.prepend(d); setTimeout(() => d.remove(), 5200); } }
+  $("pdm").onclick = fermePodium;
+  // bouton « Montrer le podium final » du suivi (autre fenêtre du même navigateur)
+  addEventListener("storage", e => { if (e.key !== KFI || !e.newValue) return; let v; try { v = JSON.parse(e.newValue); } catch (x) { return; } if (v.on) PODIUM("final"); else fermePodium(); });
   function message(login, nom, texte, chef) {
     const t = String(texte).trim(); if (!t) return;
     if (!poli(nom || login, true)) nom = "un joueur";
     if (!MINI && !MUET && login !== CHAINE && !SALUES.has(login)) { SALUES.add(login); salut(nom || login); }
-    note1(login, t); if (login !== CHAINE) retiensMots(nom || login, t);
+    note1(login, t); if (login !== CHAINE) retiensMots(login, nom || login, t);
     if (t[0] === "!") { if (chef) commande(t.slice(1).toLowerCase().split(/\s+/)); return; }
     if (MUET) return;
     if (AIDE) return propose(login, nom || login, t);
@@ -332,7 +374,7 @@
       let o; try { o = JSON.parse(e.data); } catch (x) { return; }
       const ev = String(o.event || o.type || "").toLowerCase(), d = o.data || {}, u = d.user || d;
       if (ev === "like") compteEv("like", Number(d.likeCount) || 1); else if (ev === "member") compteEv("arr", 1); else if (ev === "follow") compteEv("abo", 1); else if (ev === "share") compteEv("part", 1); else if (ev === "gift") compteEv("cad", 1); else if (ev === "roomuser") compteEv("spec", Number(d.viewerCount) || 0, true);
-      else if (ev === "streamend") { sauve(); if (JO) { garde(JO); JO.fait = 1; ecrit(KJ, JO); } }
+      else if (ev === "streamend") { sauve(); if (JO) { garde(JO); JO.fait = 1; ecrit(KJ, JO); } if (TOP && TOP.mots) { TOP.fini = Date.now(); ecrit(KPO, TOP); } }
       if (ev !== "chat" && ev !== "comment") return;
       const login = String(u.uniqueId || u.unique_id || "").toLowerCase(); if (!login) return;
       const badges = JSON.stringify(u.userBadges || d.userBadges || []).toLowerCase();

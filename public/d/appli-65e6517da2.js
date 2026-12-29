@@ -980,20 +980,25 @@
   let T_MOT = 0;   // live : heure d'arrivée du mot à l'écran
   const quiLive = mot => { if (!LIVE) return ""; try { const n = parent.MOTQUI(mot, T_MOT); return n === "un joueur" ? "le chat" : n; } catch (e) { return ""; } };   // spectateur qui a écrit le mot en premier
   // le pseudo doit se lire sur un petit téléphone, où TikTok réduit l'image et couvre le bas : le plus grand possible selon sa longueur
-  const quiHTML = qui => '<div class="lv-qui' + ([...qui].length > 14 ? " l" : [...qui].length > 9 ? " m" : "") + '">Trouvé par<b>' + esc(qui) + "</b></div>";
-  function bandeauQui(qui) { let e = $("#lvBan"); if (!e) { e = document.createElement("div"); e.id = "lvBan"; e.setAttribute("role", "status"); $("#v-ml").append(e); } e.innerHTML = quiHTML(qui); e.hidden = false; clearTimeout(bandeauQui.t); bandeauQui.t = setTimeout(() => { e.hidden = true; }, 4500); }   // duel : la course continue dessous
+  // 29/12 (Juvenal : un podium à la fin de chaque manche) : la page du live compte les mots trouvés par les spectateurs et montre le podium, puis le jeu reprend
+  const compteLive = mot => { if (LIVE) try { return parent.MOTTROUVE(mot, T_MOT) || 0; } catch (e) {} return 0; };
+  const manche = id => { if (LIVE) try { parent.MANCHE(id); } catch (e) {} };
+  const podium = (quoi, suite) => { let vu = false; const va = () => { if (vu) return; vu = true; suite(); }; if (LIVE) try { if (parent.PODIUM(quoi, va)) return; } catch (e) {} va(); };
+  let PODC = "";   // course dont le podium est montré ou passé
+  const quiHTML = (qui, nb) => '<div class="lv-qui' + ([...qui].length > 14 ? " l" : [...qui].length > 9 ? " m" : "") + '">Trouvé par<b>' + esc(qui) + "</b>" + (nb > 1 ? "<small>déjà " + nb + " mots" + N + "!</small>" : "") + "</div>";
+  function bandeauQui(qui, nb) { let e = $("#lvBan"); if (!e) { e = document.createElement("div"); e.id = "lvBan"; e.setAttribute("role", "status"); $("#v-ml").append(e); } e.innerHTML = quiHTML(qui, nb); e.hidden = false; clearTimeout(bandeauQui.t); bandeauQui.t = setTimeout(() => { e.hidden = true; }, 4500); }   // duel : la course continue dessous
   function reussi(mot, gain, gagne) {
-    const qui = quiLive(mot);
+    const qui = quiLive(mot), nb = compteLive(mot);
     { const l = $$("#grille .rang").filter(x => x.querySelector(".s2")).pop(); if (l) { l.classList.add("danse"); [...l.children].forEach((c, i) => c.style.animationDelay = i * 55 + "ms"); } }
     if (E.live) {   // live : « Bravo » 3 secondes, puis le mot suivant tout seul ; à la fin de la série, une autre commence
       const f = E.fini; if (f) { SONS.victoire(); confettis(90); } else SONS.ok(); echelle(); const z = $("#entre"); let ici = E;
-      z.innerHTML = '<div class="ttl">Bravo' + N + '!</div>' + (qui ? quiHTML(qui) : "") + '<div>Le mot était <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + '</div><button class="btn' + (qui ? "" : " jaune") + '" id="suite" type="button">' + (f ? "Nouvelle série" : "Mot suivant" + N + ": " + E.L + " lettres") + "</button>";
-      z.hidden = false; const va = () => { if (E !== ici || $("#v-ml").hidden) return; ici = null; z.hidden = true; f ? jouerSolo() : marche(); }; z.classList.toggle("lv-haut", !!qui); $("#suite").onclick = va; if (qui && !f) confettis(40); return void setTimeout(va, qui ? 6000 : 3000);   // le temps de lire le pseudo à voix haute
+      z.innerHTML = '<div class="ttl">Bravo' + N + '!</div>' + (qui ? quiHTML(qui, nb) : "") + '<div>Le mot était <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + '</div><button class="btn' + (qui ? "" : " jaune") + '" id="suite" type="button">' + (f ? "Nouvelle série" : "Mot suivant" + N + ": " + E.L + " lettres") + "</button>";
+      z.hidden = false; const va = () => { if (E !== ici || $("#v-ml").hidden) return; ici = null; z.hidden = true; f ? podium("manche", () => { if (!$("#v-ml").hidden) jouerSolo(); }) : marche(); }; z.classList.toggle("lv-haut", !!qui); $("#suite").onclick = va; if (qui && !f) confettis(40); return void setTimeout(va, qui ? 6000 : 3000);   // le temps de lire le pseudo à voix haute
     }
     if (mode === "md" || E.fini) SONS.victoire(); else SONS.ok(); echelle();
-    if (mode === "md") { confettis(90); return void setTimeout(fin, 700); }
+    if (mode === "md") { confettis(90); return void setTimeout(() => podium("mot", fin), 700); }
     if (E.fini) { confettis(90); return void fin(); }
-    if (mode === "course") { if (qui) bandeauQui(qui); else bulle("Bravo" + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts. Marche suivante" + N + "!"); return marche(); }
+    if (mode === "course") { if (qui) bandeauQui(qui, nb); else bulle("Bravo" + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts. Marche suivante" + N + "!"); return marche(); }
     const ici = E; return void setTimeout(() => { if (E === ici && !$("#v-ml").hidden) bravo(mot, gain, gagne); }, 750);   // 28/12 : on voit d'abord le mot danser
   }
   // défis du jour réussis avant l'inscription : le carnet de l'appareil devient celui du pseudo (sinon l'accueil les affiche « à faire »)
@@ -1002,9 +1007,10 @@
     const z = $("#entre"); z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Tu as trouvé <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + (gagne && ME ? " au classement" : "") + '</div><button class="btn jaune" id="suite" type="button">Marche suivante' + N + ": " + E.L + " lettres</button>";
     z.hidden = false; $("#suite").onclick = () => { z.hidden = true; marche(); }; $("#suite").focus();
   }
-  function rate(mot) { if (E.live) { const ici = E; SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; return void setTimeout(() => { if (E !== ici || $("#v-ml").hidden) return; E.fini ? jouerSolo() : marche(); }, 3200); }
+  function rate(mot) { if (E.live) { const ici = E; SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; return void setTimeout(() => { if (E !== ici || $("#v-ml").hidden) return; E.fini ? podium("manche", () => { if (!$("#v-ml").hidden) jouerSolo(); }) : marche(); }, 3200); }
     SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; if (mode === "solo" || mode === "md") setTimeout(() => void fin(), 1600); else { actif = false; clavier(); $("#msg").innerHTML += " · tu attends la fin de la course"; } }
   function fin() {
+    if (LIVE && mode === "course" && COURSE && PODC !== COURSE.code) { const c = COURSE.code; if (PODC === c + "…") return; PODC = c + "…"; clearTimeout(poll); actif = false; return podium("manche", () => { PODC = c; if (COURSE && COURSE.code === c) fin(); }); }
     window.__suivi && window.__suivi("fini");   // 26/12 : partie terminée comptée par lien de suivi, même sans pseudo
     actif = false; clearTimeout(poll); echelle(); SS.set("mp-jeu-encours", "");
     const n = E.longueurs.length, ok = E.marches.filter(m => m.ok).length;
@@ -1099,13 +1105,13 @@
   async function jouerMd() {
     fermeFens(); quitteCourse(); mode = "md"; COURSE = null; $("#adv").hidden = true; $("#depart").hidden = true; $("#entre").hidden = true;
     let r; try { r = await api("mj", { op: "etat", guest: ENG }); } catch (e) { return bulle(e.message); }
-    E = versMd(r); montre("ml"); marche(); if (!E.fini) retiens({ id: "md" });
+    E = versMd(r); if (!E.fini) manche("md" + jourParis()); montre("ml"); marche(); if (!E.fini) retiens({ id: "md" });
     if (E.fini) setTimeout(fin, 400);
   }
   async function jouerSolo(tok) {   // tok : jeton gardé pendant la partie → « Reprendre le jeu » après une actualisation repart où on en était
     fermeFens(); quitteCourse(); mode = "solo"; COURSE = null; $("#adv").hidden = true; $("#depart").hidden = true; $("#entre").hidden = true;
     let r = null; if (tok) { try { r = await api("mlp", { op: "vue", tok }); if (r.fini || !!r.live !== LIVE) r = null; } catch (e) { r = null; } }
-    try { if (!r) r = await api("mlp", LIVE ? { op: "new", live: 1 } : { op: "new" }); TOK = r.tok; E = r; } catch (e) { return bulle(e.message); }
+    try { if (!r) r = await api("mlp", LIVE ? { op: "new", live: 1 } : { op: "new" }), manche("s" + Date.now()); TOK = r.tok; E = r; } catch (e) { return bulle(e.message); }
     montre("ml"); marche(); retiens({ id: "ml", tok: TOK });
   }
 
@@ -1130,7 +1136,7 @@
     if (!ME) { fermeFens(); montre("profil"); bulle("Choisis d'abord ton pseudo."); return; }
     mode = "course"; $("#entre").hidden = true;
     let c; try { c = await api("mlp", { op, code, ...(LIVE ? { live: 1 } : {}) }); } catch (e) { mode = "solo"; return bulle(e.message); }
-    COURSE = c; E = c.moi; RT.code = c.code; retiens({ id: "ml", course: c.code });
+    COURSE = c; E = c.moi; RT.code = c.code; manche("c" + c.code); retiens({ id: "ml", course: c.code });
     $("#attT").textContent = c.attente ? "En attente d'un adversaire…" : "C'est parti" + N + "!";
     $("#attA").innerHTML = (c.pub ? "" : '<button class="btn jaune" id="attPartage" type="button">Envoyer le lien</button>') + '<button class="btn" id="attX" type="button">Annuler</button>';
     const pa = $("#attPartage"); if (pa) pa.onclick = async () => { const url = location.origin + "/appli#course/" + c.code, t = "Viens faire une course de Mot libre contre moi sur Motipop" + N + "! Code " + c.code; try { if (navigator.share) await navigator.share({ title: "Motipop", text: t, url }); else { await navigator.clipboard.writeText(t + " " + url); bulle("Lien copié."); } } catch (e) {} };

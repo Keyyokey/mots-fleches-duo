@@ -158,6 +158,32 @@ body.vertical { background: #0b0616; }
 .vertical.mini .cadre { top: 384px; height: 1520px; } .vertical.mini.sanspodium .cadre { top: 316px; height: 1588px; }
 .vertical.mini.sansbandeau .ligne { top: 84px; } .vertical.mini.sansbandeau .podium { top: 198px; } .vertical.mini.sansbandeau .cadre { top: 268px; height: 1636px; }
 
+/* 29/12 : podium des spectateurs, sur toute la page. Les noms restent au-dessus du tiers bas, que TikTok couvre de commentaires */
+.pdm { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; padding: 120px 40px 0; background: radial-gradient(circle at 50% 24%, #6a3a9e 0%, #3b1d5c 42%, #1c0d31 100%); overflow: hidden; cursor: pointer; animation: pdm .35s ease-out; }
+.pdm[hidden] { display: none; }
+.pdm::before { content: ""; position: absolute; left: 50%; top: 270px; width: 2200px; height: 2200px; margin: -1100px 0 0 -1100px; background: repeating-conic-gradient(rgba(255, 210, 63, .16) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 62%); mask: radial-gradient(circle, #000 0, transparent 62%); opacity: 0; transition: opacity .6s; }
+.pdm.gagne::before { opacity: 1; }
+.pdm img { position: relative; height: 300px; width: auto; }
+.pdm h2 { position: relative; margin-top: 6px; font-size: 84px; line-height: 1.05; font-weight: 1000; letter-spacing: -.01em; }
+.pdm h2 + p { position: relative; font-size: 40px; line-height: 1.2; font-weight: 800; color: #e6d8f5; }
+.pdm ol { position: relative; list-style: none; width: 100%; padding: 0; margin-top: 30px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.pdm li { display: flex; align-items: center; gap: 26px; height: 144px; padding: 0 36px 0 24px; border-radius: 34px; color: var(--actI); background: #d9d4e6; }
+.pdm li:first-child { height: 196px; background: var(--act); } .pdm li:nth-child(3) { background: #e8ab74; }
+.pdm li i { flex: none; width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; background: rgba(42, 15, 26, .9); color: #d9d4e6; font-style: normal; font-size: 54px; font-weight: 1000; } .pdm li:first-child i { width: 120px; height: 120px; font-size: 74px; color: var(--act); } .pdm li:nth-child(3) i { color: #e8ab74; }
+.pdm li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 1000; line-height: 1.2; }
+.pdm li em { flex: none; font-style: normal; font-size: 40px; font-weight: 900; white-space: nowrap; } .pdm li:first-child em { font-size: 46px; }
+/* avant son tour, la place reste vide : on attend le nom */
+.pdm li:not(.la) { background: rgba(255, 243, 223, .1); } .pdm li:not(.la) b, .pdm li:not(.la) em { visibility: hidden; }
+/* moins de trois noms : la place reste à prendre */
+.pdm li.libre { background: none; box-shadow: inset 0 0 0 4px rgba(255, 243, 223, .3); } .pdm li.libre b { visibility: visible; color: #e6d8f5; font-size: 52px; } .pdm li.libre i { background: rgba(255, 243, 223, .14); }
+.pdm .pdm-pied { position: relative; margin-top: 30px; max-width: 100%; font-size: 40px; font-weight: 800; text-align: center; } .pdm-pied b { color: var(--act); font-weight: 1000; }
+.pdm .pl { position: absolute; top: -40px; width: 18px; height: 28px; border-radius: 5px; animation: pluie 3.4s linear both; }
+@keyframes pdm { from { opacity: 0; } } @keyframes pluie { to { transform: translate(var(--dx), 2000px) rotate(var(--r)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .pdm li.la { animation: pdmLi .5s cubic-bezier(.2, 1.5, .4, 1); } .pdm.gagne img { animation: pdmPop .7s cubic-bezier(.3, 0, .5, 1) 3; }
+  .pdm.gagne::before { animation: pdmTour 60s linear infinite; }
+}
+@keyframes pdmLi { from { transform: scale(.7); opacity: 0; } } @keyframes pdmPop { 50% { transform: translateY(-46px) rotate(-4deg); } } @keyframes pdmTour { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -191,6 +217,7 @@ body.vertical { background: #0b0616; }
     <img src="/d/logo-motipop-b5c8a3f956.svg" alt="Motipop">
     <div><strong>Joue avec moi sur <em>motipop.fr</em></strong><small id="sous">Jeux de mots gratuits, seul ou entre amis</small></div>
   </footer>
+  <section class="pdm" id="pdm" aria-live="polite" hidden><img src="/d/pop-victoire-d9b3c764d3.webp" alt=""><h2 id="pdmT"></h2><p id="pdmS"></p><ol id="pdmL"></ol><p class="pdm-pied" id="pdmP"></p></section>
   <div class="aide" id="aide" hidden>
     <h1>Overlay Motipop pour les lives</h1>
     <p>Twitch : <code>motipop.fr/live?chaine=tonpseudo</code></p>
@@ -199,6 +226,6 @@ body.vertical { background: #0b0616; }
   </div>
 </div>
   <script src="/d/magnetico-354c985e91.js"></script>
-  <script src="/d/live-4dc8aecf83.js"></script>
+  <script src="/d/live-8a87ad53b9.js"></script>
 </body>
 </html>
