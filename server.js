@@ -1054,14 +1054,14 @@ const MJ = (() => {
   }
   const MAXPTS = w => (w.length - 1) * 2 + 12;
   const sortDay = (a, b) => b.pts - a.pts || b.ok - a.ok || a.n - b.n || (a.ms ?? 9e9) - (b.ms ?? 9e9);
-  async function dayList(day) {
+  async function dayList(day, moi) {
     const m = await load(day), w = wordOf(day); let found = 0, played = 0, nG = 0; const list = [];
     for (const [id, st] of m) {
       const t = st.t || []; if (!t.length) continue; played++; if (st.ok) found++;
       // 25/11 : les invités apparaissent aussi au classement du jour (« Invité 1 »…), mais ne gagnent pas les 5 jetons
       const guest = id.startsWith("g:") || isGuest(id);   // 29/12 : les fiches INVITE#### s'affichent comme les autres invités
       const sc = score(st, w), last = st.ts && st.ts.length ? st.ts[st.ts.length - 1] : undefined;
-      list.push({ name: id, guest: guest ? 1 : undefined, pts: sc.pts, ok: st.ok ? 1 : 0, n: t.length, ms: st.ok ? st.ms : last, g: sc.g, y: sc.y, done: st.ok || t.length >= 6 ? 1 : 0 });
+      list.push({ name: id, moi: moi && id === moi ? 1 : undefined, guest: guest ? 1 : undefined, pts: sc.pts, ok: st.ok ? 1 : 0, n: t.length, ms: st.ok ? st.ms : last, g: sc.g, y: sc.y, done: st.ok || t.length >= 6 ? 1 : 0 });
     }
     list.sort(sortDay); list.forEach(x => { if (x.guest) x.name = "Invité " + (++nG); });   // numérotés dans l'ordre du classement, sans rien révéler de l'invité
     return { found, played, list, w };
@@ -1099,10 +1099,11 @@ const MJ = (() => {
     totCache = { at: Date.now(), v: all }; return all;
   }
   async function board(day, me) {
-    const d = await dayList(day); const all = await totalList(); const total = all.slice(0, 50); const mn = me && me.startsWith("g:") ? gTag(me) : me, mine = mn ? all.find(x => x.name === mn) : null;
+    const d = await dayList(day, me); const all = await totalList(); const total = all.slice(0, 50); const mn = me && me.startsWith("g:") ? gTag(me) : me, mine = mn ? all.find(x => x.name === mn) : null;
     let prize = null; const yd = parisDay(new Date(Date.now() - 864e5));
     try { const r = REDIS ? await redis(["GET", "mj:prize:" + yd]) : MJ_PRIZE.get(yd); if (r) prize = Object.assign({ day: yd }, typeof r === "string" ? JSON.parse(r) : r); } catch {}
-    return { found: d.found, played: d.played, len: d.w.length, max: MAXPTS(d.w), today: d.list.filter(x => !HORS_CLASSEMENT.has(x.name)).slice(0, 15), total, players: all.length, meTotal: mine && mine.rank > 50 ? mine : undefined, prize };
+    return { found: d.found, played: d.played, len: d.w.length, max: MAXPTS(d.w), today: d.list.filter(x => !HORS_CLASSEMENT.has(x.name)).slice(0, 500), total,   // 29/12 (Juvenal) : tout le classement du jour
+       players: all.length, meTotal: mine && mine.rank > 50 ? mine : undefined, prize };
   }
   // 26/11 : série du direct (Twitch) : 10 mots par jour, pris HORS de la liste des mots du jour (le direct ne dévoile jamais un futur mot du jour)
   const daily = new Set(words); let livePool = Object.keys(allDefs).filter(w => w.length >= 6 && w.length <= 7 && !daily.has(w) && mjNice(w, allDefs[w])).sort();

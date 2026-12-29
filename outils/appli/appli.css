@@ -4242,3 +4242,15 @@ body:has(#v-jeu:not([hidden])) #fond i { display: none; }
 .inv-garde { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: rgba(255, 210, 63, .14); border: 1px solid rgba(255, 210, 63, .5); line-height: 1.4; }
 .inv-garde[hidden] { display: none; }
 .inv-garde b { color: var(--jaune, #ffd23f); }
+
+/* 29/12 : classement complet du Mot du jour, dans un menu déroulant */
+#fin .marches .moi { box-shadow: 0 0 0 3px var(--jaune, #ffd23f); }
+#topL > .moi, #topL section > .moi { box-shadow: inset 0 0 0 3px var(--jaune, #ffd23f); }
+.tj summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 12px; margin-top: 4px; border-radius: 14px; border: 2px solid var(--jaune, #ffd23f); color: var(--jaune, #ffd23f); font-weight: 900; text-align: center; }
+.tj summary::-webkit-details-marker { display: none; }
+.tj summary svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.tj[open] summary svg { transform: rotate(180deg); }
+.tj .tj-f, .tj[open] .tj-o { display: none; } .tj[open] .tj-f { display: inline; }
+.tj section { display: flex; flex-direction: column; gap: 5px; max-height: 44vh; overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; padding: 4px; }
+.tj section > div { flex: none; }
+#topL .tj section { max-height: none; overflow: visible; padding: 0; }   /* cette liste défile déjà */
