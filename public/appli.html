@@ -9,7 +9,7 @@
 <title>Motipop — jeux de mots en solo ou entre amis</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-af199b0863.css">
+<link rel="stylesheet" href="/d/appli-e5b64ed70e.css">
 </head>
 <body>
 <!-- 12/12 : écran de démarrage — l'icône tombe et rebondit, le logo apparaît, une barre de chargement ; il s'efface quand l'appli est prête -->
@@ -270,7 +270,8 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
 </div></div>
 <div class="voile" id="fenTop" hidden><div class="fen" role="dialog" aria-labelledby="ftT">
   <div class="top-tete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div><h2 id="ftT">Classement du jour</h2><p class="muet" id="topS"></p><div class="top-barre"><i id="topB"></i></div>
-  <div class="top-l" id="topL"></div>
+  <p class="rj-r" id="topR">Le moins d'essais gagne, puis le plus rapide.</p>
+  <div class="rjl" id="topL"></div>
   <div class="actions"><button class="btn jaune" type="button" onclick="this.closest('.voile').hidden=true">Fermer</button></div>
 </div></div>
 <div class="voile" id="fenRenom" hidden><div class="fen" role="dialog" aria-labelledby="frT">
@@ -320,18 +321,19 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
   <div class="f2-score"><svg class="f2-lau" viewBox="0 0 40 80" aria-hidden="true"><path d="M30 77C12 62 8 32 24 3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><g fill="currentColor"><ellipse cx="22" cy="66" rx="7.5" ry="3.4" transform="rotate(-35 22 66)"/><ellipse cx="14" cy="54" rx="7.5" ry="3.4" transform="rotate(-55 14 54)"/><ellipse cx="10" cy="41" rx="7.5" ry="3.4" transform="rotate(-70 10 41)"/><ellipse cx="10" cy="28" rx="7.5" ry="3.4" transform="rotate(-85 10 28)"/><ellipse cx="14" cy="15" rx="7.5" ry="3.4" transform="rotate(-100 14 15)"/><ellipse cx="20" cy="5" rx="7.5" ry="3.4" transform="rotate(-115 20 5)"/><ellipse cx="32" cy="62" rx="6.5" ry="3" transform="rotate(35 32 62)"/><ellipse cx="24" cy="50" rx="6.5" ry="3" transform="rotate(15 24 50)"/><ellipse cx="20" cy="37" rx="6.5" ry="3" transform="rotate(0 20 37)"/><ellipse cx="20" cy="24" rx="6.5" ry="3" transform="rotate(-15 20 24)"/><ellipse cx="24" cy="11" rx="6.5" ry="3" transform="rotate(-30 24 11)"/></g></svg><div class="f2-bou"><small>Ton score</small><div class="gros" id="finS"></div></div><svg class="f2-lau dr" viewBox="0 0 40 80" aria-hidden="true"><path d="M30 77C12 62 8 32 24 3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><g fill="currentColor"><ellipse cx="22" cy="66" rx="7.5" ry="3.4" transform="rotate(-35 22 66)"/><ellipse cx="14" cy="54" rx="7.5" ry="3.4" transform="rotate(-55 14 54)"/><ellipse cx="10" cy="41" rx="7.5" ry="3.4" transform="rotate(-70 10 41)"/><ellipse cx="10" cy="28" rx="7.5" ry="3.4" transform="rotate(-85 10 28)"/><ellipse cx="14" cy="15" rx="7.5" ry="3.4" transform="rotate(-100 14 15)"/><ellipse cx="20" cy="5" rx="7.5" ry="3.4" transform="rotate(-115 20 5)"/><ellipse cx="32" cy="62" rx="6.5" ry="3" transform="rotate(35 32 62)"/><ellipse cx="24" cy="50" rx="6.5" ry="3" transform="rotate(15 24 50)"/><ellipse cx="20" cy="37" rx="6.5" ry="3" transform="rotate(0 20 37)"/><ellipse cx="20" cy="24" rx="6.5" ry="3" transform="rotate(-15 20 24)"/><ellipse cx="24" cy="11" rx="6.5" ry="3" transform="rotate(-30 24 11)"/></g></svg></div>
   <p id="finN" class="f2-n"></p>
   <div class="marches" id="finM"></div>
+  <div class="rjl" id="finCl"></div>
   <div class="actions">
+    <button class="btn f2-inscr" id="finInscr" type="button" hidden>S'inscrire</button>
     <button class="btn jaune f2-rejouer" id="finRejouer" type="button">Rejouer</button>
-    <button class="btn f2-libre" id="finLibre" type="button" hidden>Mot libre</button>
     <button class="btn f2-accueil" id="finAccueil" type="button">Accueil</button>
   </div>
 </div></div>
 <script src="/d/skins.js"></script>
 <script>window.APPLI_D = {"mgmots": "/d/magnetico-354c985e91.js", "fl": {"facile": "/d/gl-facile-t-3ee9adfd6d.js", "moyen": "/d/gl-moyen-t-f8ea3b17ae.js", "difficile": "/d/gl-difficile-t-1164262c15.js"}};</script>
 <script src="/d/sons-appli-936b08d3be.js"></script>
-<script src="/d/rt-707fe25bb5.js"></script>
+<script src="/d/rt-a0f9ac7c8a.js"></script>
 <script src="/d/partie-4ad5134edd.js"></script>
-<script src="/d/appli-7e9a3edc91.js"></script>
+<script src="/d/appli-79b68bfe65.js"></script>
 <script src="/d/fx-5dddec5160.js"></script>
 <script src="/d/bt-manifeste-bed2a18243.js"></script>
 <script src="/d/meles-gen-b1b38f0bf7.js"></script>

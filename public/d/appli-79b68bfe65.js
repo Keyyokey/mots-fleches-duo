@@ -465,7 +465,7 @@
       if (o.score > avant) { LS.set(k, String(o.score)); if (avant > 0) { neuf = true; rec = '<div class="fin-rec neuf">Nouveau record' + N + '! <small>Avant : ' + pts(avant) + "</small></div>"; } }
       else rec = '<div class="fin-rec">Ton record : ' + pts(avant) + (avant > o.score ? " · <b>plus que " + pts(avant - o.score) + "</b> pour le battre" : "") + "</div>"; }   // 19/12 (ChatGPT) : un objectif clair pour la prochaine partie
     $("#finT").textContent = o.titre; $("#finS").textContent = o.score != null ? pts(o.score) : ""; $("#finN").innerHTML = o.texte || ""; $("#finM").innerHTML = rec + (o.detail || "");
-    $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv, bot: !!o.bot }); if (o.bon || neuf) { confettis(neuf && !o.bon ? 50 : 80); SONS.victoire(); } else SONS.perdu();
+    $("#finCl").innerHTML = ""; $("#finAccueil").hidden = false; finInscr(false, 0); $("#finRejouer").textContent = "Rejouer"; FIN_REJOUER = () => ouvreNatif(id, { niv: o.niv, bot: !!o.bot }); if (o.bon || neuf) { confettis(neuf && !o.bon ? 50 : 80); SONS.victoire(); } else SONS.perdu();
     ouvreFen("#fin");
   }
   let FIN_REJOUER = null;
@@ -851,7 +851,8 @@
       $("#pPin").oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
       $("#pGo").onclick = async () => {
         const name = $("#pNom").value, pin = $("#pPin").value; $("#pErr").textContent = "";
-        try { const r = await (async () => { const sav = ME; ME = null; try { const g = JSON.parse(LS.get("mp-inv-anc") || "null") || {}; return await api(mode, { name, pin, guest: g.name, gtoken: g.token }); } finally { ME = sav; } })(); ME = { name: r.name, token: r.token }; LS.set("fl-me", JSON.stringify(ME)); LS.del("mp-inv-anc"); carnets(); await chargeMoi(); chargeProfil(); { const k = r.repris; bulle("Bienvenue " + r.name + N + "!" + (k && k.parties ? " " + (k.parties > 1 ? "Tes " + k.parties + " parties" : "Ta partie") + (k.pts ? " et " + (k.pts > 1 ? "tes " + k.pts + " points sont" : "ton point sont") : k.parties > 1 ? " sont" : " est") + " dans ton compte." : ""), k && k.parties ? 5000 : 0); } chargeAccueil(); RT.maj(); const rj = LS.get("mp-rejoindre"); if (rj) { LS.set("mp-rejoindre", ""); montre("salon"); salonRejoindreLien(rj); } }
+        try { const r = await (async () => { const sav = ME; ME = null; try { const g = JSON.parse(LS.get("mp-inv-anc") || "null") || {}; return await api(mode, { name, pin, guest: g.name, gtoken: g.token }); } finally { ME = sav; } })(); ME = { name: r.name, token: r.token }; LS.set("fl-me", JSON.stringify(ME)); LS.del("mp-inv-anc"); carnets(); await chargeMoi(); chargeProfil(); { const k = r.repris; bulle("Bienvenue " + r.name + N + "!" + (k && k.parties ? " " + (k.parties > 1 ? "Tes " + k.parties + " parties" : "Ta partie") + (k.pts ? " et " + (k.pts > 1 ? "tes " + k.pts + " points sont" : "ton point sont") : k.parties > 1 ? " sont" : " est") + " dans ton compte." : ""), k && k.parties ? 5000 : 0); } chargeAccueil(); RT.maj(); if (SS.get("mp-suite")) { SS.set("mp-suite", ""); montre("accueil"); }   // inscrit après un défi : retour aux défis du jour
+          const rj = LS.get("mp-rejoindre"); if (rj) { LS.set("mp-rejoindre", ""); montre("salon"); salonRejoindreLien(rj); } }
         catch (e) { $("#pErr").textContent = e.message; }
       };
     }
@@ -979,13 +980,14 @@
     window.__suivi && window.__suivi("fini");   // 26/12 : partie terminée comptée par lien de suivi, même sans pseudo
     actif = false; clearTimeout(poll); echelle(); SS.set("mp-jeu-encours", "");
     const n = E.longueurs.length, ok = E.marches.filter(m => m.ok).length;
-    let titre, pop, sous = "", bonusCourse = 0; $("#finLibre").hidden = true;
+    let titre, pop, sous = "", bonusCourse = 0; $("#finCl").innerHTML = ""; $("#finAccueil").hidden = false; finInscr(false, E.pts);
     if (mode === "md") {
       $("#finPop").src = E.ok ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp"; $("#finT").textContent = E.ok ? "Bravo" + N + "!" : "Pas cette fois";
       $("#finS").textContent = pts(E.pts || 0); $("#finN").innerHTML = (E.ok ? "Trouvé en " + E.essais.length + " essai" + (E.essais.length > 1 ? "s" : "") : "Le mot était <b>" + esc(E.mot || "") + "</b>") + (E.def ? "<br><i>" + esc(E.def) + "</i>" : "") + "<br>Nouveau mot demain" + N + "!";
-      const b = (E.board && (E.board.today || E.board.list)) || []; $("#finM").innerHTML = b.length ? '<p class="muet" style="margin:8px 0 2px">Classement du jour · ' + E.board.found + " / " + E.board.played + " ont trouvé</p>" + tousJ(b, 5, (x, k) => '<div class="' + (x.ok ? "ok" : "ko") + (x.moi ? " moi" : "") + '"><span>' + (k + 1) + "</span><b>" + esc(nomJ(x)) + "</b><span>" + pts(x.pts) + "</span></div>") : "";
+      const b = (E.board && (E.board.today || E.board.list)) || []; $("#finM").innerHTML = ""; $("#finCl").innerHTML = b.length ? '<div class="rj-t"><b>Classement du jour</b><span>' + E.board.found + "/" + E.board.played + (E.board.found > 1 ? " ont" : " a") + ' trouvé</span></div><p class="rj-r">Le moins d\'essais gagne, puis le plus rapide.</p>' + tousJ(b, 5) : "";
       LS.set("mp-md-jour", jourParis());
-      { const d = DEFIS.find(d => d.cle && !defiFait(d)); $("#finRejouer").textContent = d ? "Défi suivant : " + d.nom : "Nouveau jeu : Mot libre"; FIN_REJOUER = d ? d.go : jouerSolo; $("#finLibre").hidden = !d; }
+      // 29/12 (Juvenal) : deux boutons pour un invité (S'inscrire, Défi suivant), un seul pour un inscrit ; la croix ferme
+      { const d = DEFIS.find(d => d.cle && !defiFait(d)); $("#finRejouer").textContent = d ? "Défi suivant : " + d.nom : "Nouveau jeu : Mot libre"; FIN_REJOUER = d ? d.go : jouerSolo; $("#finAccueil").hidden = true; finInscr(true, E.pts); }
       ouvreFen("#fin"); return;
     }
     if (mode === "course" && COURSE) {
@@ -1003,7 +1005,9 @@
     ouvreFen("#fin");
   }
   $("#finRejouer").onclick = () => { fermeFens(); if (FIN_REJOUER) FIN_REJOUER(); };
-  $("#finLibre").onclick = () => { fermeFens(); jouerSolo(); };
+  // bouton « S'inscrire » des invités : en premier après un défi du jour (d), sinon sous « Rejouer » ; ses points le suivent
+  function finInscr(d, n) { const b = $("#finInscr"); b.hidden = !!ME; b.classList.toggle("jaune", !!d); b.classList.toggle("apres", !d); $("#finRejouer").classList.toggle("jaune", !(d && !ME)); b.innerHTML = "S'inscrire<small>" + (n >= 1 ? "et garder mes " + pts(n) : "et garder mes parties") + "</small>"; b.dataset.d = d ? "1" : ""; $("#fin .fen").classList.toggle("fin-jour", !!d); $("#fin .fen").scrollTop = 0; }
+  $("#finInscr").onclick = e => { fermeFens(); SS.set("mp-suite", e.currentTarget.dataset.d); montre("profil"); };
   $("#finAccueil").onclick = () => { fermeFens(); montre("accueil"); };
   $("#mlRetour").onclick = () => { if (enPartie()) return demandeQuitter(); montre("accueil"); };
   $("#clavier").addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (b) touche(b.dataset.k); });
@@ -1045,11 +1049,14 @@
   })();
   // 30/11 : classement du jour dans la page du Mot du jour (bouton qui saute au-dessus de la grille)
   // 29/12 (Juvenal : « voir tout le classement ») : les premiers, ta ligne si tu es plus bas, puis la suite dans un menu déroulant
-  const nomJ = x => x.moi && x.guest ? "Toi (invité)" : x.guest ? "Invité" : x.name;
-  function tousJ(L, n, ligne) {
-    if (L.length <= n + 1) return L.map(ligne).join(""); const i = L.findIndex(x => x.moi);
-    return L.slice(0, n).map(ligne).join("") + (i >= n ? ligne(L[i], i) : "") +
-      '<details class="tj"><summary><span class="tj-o">Tout le classement (' + L.length + ")</span><span class=\"tj-f\">Réduire le classement</span><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 9l6 6 6-6\"/></svg></summary><section tabindex=\"0\" aria-label=\"Suite du classement\">" + L.slice(n).map((x, k) => ligne(x, k + n)).join("") + "</section></details>";
+  // 29/12 (soir, Juvenal : « il est pas bon ») : chaque ligne montre ce qui décide de la place (essais, puis temps) ; les invités sont numérotés
+  const duree = ms => { if (ms == null) return ""; const s = Math.max(1, Math.round(ms / 1000)), z = n => String(n).padStart(2, "0"); return s < 60 ? s + N + "s" : s < 3600 ? Math.floor(s / 60) + N + "min" + N + z(s % 60) : Math.floor(s / 3600) + N + "h" + N + z(Math.floor(s % 3600 / 60)); };
+  const INCONNU = '<span class="av inv"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7z"/></svg></span>';
+  const ligneJ = (x, k, bas) => '<div class="rj' + (x.ok ? k < 3 ? " r" + (k + 1) : "" : " non") + (x.moi ? " moi" : "") + (bas ? " bas" : "") + '"><i class="rg">' + (k + 1) + "</i>" + (x.guest ? INCONNU : vignette(x.skin, x.name, false, 36)) + "<b><span>" + esc(x.moi && x.guest ? "Toi" : x.name) + (x.moi && !x.guest ? ' <u>Toi</u>' : "") + "</span><small>" + pts(x.pts) + "</small></b><em>" + (x.ok ? x.n + N + "essai" + (x.n > 1 ? "s" : "") + "<small>" + duree(x.ms) + "</small>" : x.done ? "Raté" : "En cours<small>" + x.n + N + "essai" + (x.n > 1 ? "s" : "") + "</small>") + "</em></div>";
+  function tousJ(L, n) {
+    if (L.length <= n + 1) return L.map((x, k) => ligneJ(x, k)).join(""); const i = L.findIndex(x => x.moi);
+    return L.slice(0, n).map((x, k) => ligneJ(x, k)).join("") + (i >= n ? ligneJ(L[i], i, true) : "") +
+      '<details class="tj"><summary><span class="tj-o">Tout le classement (' + L.length + ')</span><span class="tj-f">Réduire le classement</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><section aria-label="Suite du classement">' + L.slice(n).map((x, k) => ligneJ(x, k + n)).join("") + "</section></details>";
   }
   const lTop = b => { const n = b && b.found || 0; $("#mdTopN").textContent = n ? " · " + n + " ont trouvé" : ""; };
   $("#mdTop").onclick = async () => {
@@ -1057,8 +1064,8 @@
     const L = (b && (b.today || b.list)) || []; lTop(b);
     $("#topS").textContent = b && b.played ? b.found + " joueur" + (b.found > 1 ? "s" : "") + " sur " + b.played + (b.found > 1 ? " ont" : " a") + " trouvé le mot" : "Personne n'a encore joué aujourd'hui.";
     const pc = b && b.played ? Math.round(100 * b.found / b.played) : 0; $("#topB").style.width = pc + "%"; $("#topB").parentNode.hidden = !(b && b.played);
-    $("#topL").innerHTML = L.length ? tousJ(L, 5, (x, k) => { const nm = nomJ(x); return '<div class="' + (x.ok ? "ok" : "ko") + (x.moi ? " moi" : "") + (k < 3 ? " r" + (k + 1) : "") + '"><i class="rg">' + (k + 1) + '</i><span class="av">' + esc(nm.charAt(0)) + "</span><b>" + esc(nm) + "<small>" + (x.ok ? "trouvé en " + x.n + " essai" + (x.n > 1 ? "s" : "") : "pas encore trouvé") + "</small></b><em>" + pts(x.pts) + "</em></div>"; }) : '<p class="muet">Sois le premier au classement' + N + "!</p>";
-    ouvreFen("#fenTop");
+    $("#topL").innerHTML = L.length ? tousJ(L, 5) : '<p class="muet">Sois le premier au classement' + N + "!</p>"; $("#topR").hidden = !L.length;
+    ouvreFen("#fenTop"); $("#fenTop .fen").scrollTop = 0;
   };
   function versMd(r) { lTop(r.board); return { L: r.len, premiere: r.first, essais: r.tries || [], fini: !!r.done, ok: !!r.ok, mot: r.word, def: r.def, pts: r.pts || 0, longueurs: [r.len], etape: 0, marches: [], board: r.board }; }
   async function jouerMd() {

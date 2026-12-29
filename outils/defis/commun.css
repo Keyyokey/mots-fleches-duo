@@ -28,3 +28,5 @@ h1{font-size:32px;line-height:1.05;font-weight:900;margin:0}h2{font-size:22px;fo
 #tPts{display:flex;justify-content:center;gap:10px}#tPts i{width:11px;height:11px;border-radius:50%;background:var(--clair)}#tPts .on{background:var(--jaune)}
 @media (max-height:700px){#tSvg{max-width:210px}#fPop{width:84px!important}#et svg{width:40px!important}#fin>div{gap:10px!important;padding:16px!important}}
 #fCopie{background:#1c0c31;border-radius:14px;padding:12px;overflow-wrap:anywhere;font-size:15px;user-select:all;-webkit-user-select:all}
+/* 29/12 : fin d'un défi du jour, deux boutons au plus ; le reste en petits liens */
+#fin .deux{background:var(--clair)}.cote[hidden]{display:none}#fin.jour #fLiens{display:flex;justify-content:center;gap:26px}#fin.jour #fLiens button{background:none;box-shadow:none;padding:6px 4px;min-height:44px;width:auto;text-decoration:underline;text-underline-offset:4px;font-size:15px}

@@ -85,7 +85,7 @@
   // 05/12 : médailles (bronze = Facile, argent = Normal, or = Difficile, après 5 parties réussies) — ligne de fin de partie et pastilles
   const MEDN = { bronze: "de bronze", argent: "d'argent", or: "d'or" }, NIVX = { facile: "Facile", normal: "Normal", difficile: "Difficile" };
   // points d'une partie : au classement avec un pseudo, gardés pour plus tard en invité
-  const finPts = r => r.gain > 0 ? "<br><b>+" + nb(r.gain) + N + "pts</b> " + (r.invite ? "gardés. Crée ton pseudo pour entrer au classement." : "au classement") : r.plafond ? "<br>Plafond du jour atteint pour ce jeu." : "";
+  const finPts = r => r.gain > 0 ? "<br><b>+" + nb(r.gain) + N + "pts</b> " + (r.invite ? "gardés" : "au classement") : r.plafond ? "<br>Plafond du jour atteint pour ce jeu." : "";
   function finMed(r) {
     if (!r || !r.med) return ""; const m = r.med, mult = r.mult && r.mult !== 1 ? '<span class="fin-mult">' + (NIVX[r.niv] || "") + " : points ×" + String(r.mult).replace(".", ",") + "</span>" : "";
     const t = m.nouvelle ? "Médaille " + MEDN[m.type] + " gagnée" + N + "!" : m.n >= m.obj ? "Médaille " + MEDN[m.type] + " déjà gagnée" : "Médaille " + MEDN[m.type] + " : " + m.n + "/" + m.obj + " parties réussies";

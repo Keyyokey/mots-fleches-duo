@@ -1102,7 +1102,8 @@ const MJ = (() => {
     const d = await dayList(day, me); const all = await totalList(); const total = all.slice(0, 50); const mn = me && me.startsWith("g:") ? gTag(me) : me, mine = mn ? all.find(x => x.name === mn) : null;
     let prize = null; const yd = parisDay(new Date(Date.now() - 864e5));
     try { const r = REDIS ? await redis(["GET", "mj:prize:" + yd]) : MJ_PRIZE.get(yd); if (r) prize = Object.assign({ day: yd }, typeof r === "string" ? JSON.parse(r) : r); } catch {}
-    return { found: d.found, played: d.played, len: d.w.length, max: MAXPTS(d.w), today: d.list.filter(x => !HORS_CLASSEMENT.has(x.name)).slice(0, 500), total,   // 29/12 (Juvenal) : tout le classement du jour
+    const today = d.list.filter(x => !HORS_CLASSEMENT.has(x.name)).slice(0, 500), noms = today.filter(x => !x.guest).map(x => x.name), sk = noms.length ? await skinsOf(noms) : {}; today.forEach(x => { if (!x.guest && sk[x.name]) x.skin = sk[x.name]; });
+    return { found: d.found, played: d.played, len: d.w.length, max: MAXPTS(d.w), today, total,   // 29/12 (Juvenal) : tout le classement du jour
        players: all.length, meTotal: mine && mine.rank > 50 ? mine : undefined, prize };
   }
   // 26/11 : série du direct (Twitch) : 10 mots par jour, pris HORS de la liste des mots du jour (le direct ne dévoile jamais un futur mot du jour)
