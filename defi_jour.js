@@ -44,11 +44,11 @@ function defi(jeu, { redis, REDIS, SECRET, parisDay, normPseudo, PSEUDO_RE, getP
   const fait = p => { const o = p && p[jeu.champ]; return !!(o && o.j && o.j[jeu.numDe(parisDay())]); };   // le défi du jour est-il déjà réussi ? (rappel du soir)
   return Object.assign(async function api(b, out, ip) {
     const kc = jeu.red + ":" + ip; if (locked(kc)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kc, 120, 60e3);
-    const name = normPseudo(b.name), auj = jeu.numDe(parisDay()); let p = null;
-    if (PSEUDO_RE.test(name) && b.token && !isGuest(name)) { try { const q = await getPlayer(name); if (tokOk(q, b.token)) p = q; } catch {} }
-    if (b.op === "etat") return out(200, { n: auj, ...(await classement(auj, p ? name : null)) });
+    const name = normPseudo(b.name), auj = jeu.numDe(parisDay()), inv = isGuest(name); let p = null;   // inv : fiche d'invité, gardée mais hors classement
+    if (PSEUDO_RE.test(name) && b.token) { try { const q = await getPlayer(name); if (tokOk(q, b.token)) p = q; } catch {} }
+    if (b.op === "etat") return out(200, { n: auj, ...(await classement(auj, p && !inv ? name : null)) });
     if (b.op === "sync") {
-      if (!p) return out(200, { invite: 1 });
+      if (!p || inv) return out(200, { invite: 1 });
       const lp = reunit(p[jeu.champ], b); if (JSON.stringify(lp) !== JSON.stringify(p[jeu.champ])) { p[jeu.champ] = lp; savePlayer(name); }
       return out(200, { e: lp.e, c: lp.c, j: lp.j });
     }
@@ -62,14 +62,17 @@ function defi(jeu, { redis, REDIS, SECRET, parisDay, normPseudo, PSEUDO_RE, getP
       statAdd(jeu.nom + ":finie"); if (!p) return out(200, { gain: 0, c: r.c, invite: 1, ...(duJour ? { jour: await classement(auj, null) } : {}) });
       const { c, et } = r, lp = propre(p[jeu.champ]); let pts = 0, paye = 3;
       if (m[1] === "n") { paye = +lp.pe[n - 1]; if (et > paye) { pts = PN[et] - PN[paye]; lp.pe = lp.pe.slice(0, n - 1) + et + lp.pe.slice(n); } const t = lp.c.split(","); t[n - 1] = +t[n - 1] ? Math.min(t[n - 1], c) : c; lp.c = t.join(","); if (et > +lp.e[n - 1]) lp.e = lp.e.slice(0, n - 1) + et + lp.e.slice(n); }
-      else { lp.j[n] = mieux(lp.j[n], [c, et]); if (duJour) { paye = lp.pj[0] === n ? lp.pj[1] : 0; if (et > paye) { pts = PJ[et] - PJ[paye]; lp.pj = [n, et]; } await classe(n, name, r, sec); } }
+      else { lp.j[n] = mieux(lp.j[n], [c, et]); if (duJour) { paye = lp.pj[0] === n ? lp.pj[1] : 0; if (et > paye) { pts = PJ[et] - PJ[paye]; lp.pj = [n, et]; } if (!inv) await classe(n, name, r, sec); else if (!(p.dcl && p.dcl[jeu.nom] && p.dcl[jeu.nom][0] === n)) (p.dcl = p.dcl || {})[jeu.nom] = [n, r.c, r.a, Math.round(sec)]; } }
       if (!paye) pts += r.plus || 0;   // petits points en plus : à la première réussite seulement
       p[jeu.champ] = lp; p.act = p.act && typeof p.act === "object" ? p.act : {}; const jour = parisDay(), k = p.act[jeu.nom] && p.act[jeu.nom].d === jour ? p.act[jeu.nom] : { d: jour, p: 0, n: 0 };
       const add = Math.max(0, Math.min(pts, CAP - k.p)); k.p += add; k.n++; p.act[jeu.nom] = k;
       let gain = 0; if (add) gain = await addPoints(name, p, jeu.nom, add, { sc: c }); else journal(p, { g: jeu.nom, pts: 0, sc: c }); savePlayer(name);
-      return out(200, { gain: Math.round(gain * 10) / 10, c, et, plafond: k.p >= CAP, ...(duJour ? { jour: await classement(auj, name) } : {}) });
+      return out(200, { gain: Math.round(gain * 10) / 10, c, et, plafond: k.p >= CAP, ...(inv ? { invite: 1 } : {}), ...(duJour ? { jour: await classement(auj, inv ? null : name) } : {}) });
     }
     return out(400, { error: "op" });
-  }, { fait });
+  }, { fait,
+    // l'invité devient un compte : on garde le meilleur des deux, et une étoile déjà payée ne l'est pas deux fois
+    reprend(p, g) { if (!g[jeu.champ]) return; const a = propre(p[jeu.champ]), b = propre(g[jeu.champ]), r = reunit(a, b); r.pe = [...a.pe].map((v, i) => v > b.pe[i] ? v : b.pe[i]).join(""); r.pj = a.pj[0] === b.pj[0] ? [a.pj[0], Math.max(a.pj[1], b.pj[1])] : a.pj[0] > b.pj[0] ? a.pj : b.pj; p[jeu.champ] = r; },
+    async classeInvite(g, name) { const d = g.dcl && g.dcl[jeu.nom]; if (d && d[0] === jeu.numDe(parisDay())) await classe(d[0], name, { c: d[1], a: d[2] }, d[3]); } });
 }
 module.exports = { defi, calendrier };

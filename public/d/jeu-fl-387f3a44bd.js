@@ -114,7 +114,7 @@
   async function fin() {
     P.fini = true; C.LS.set("mp-fl-partie", ""); const nm = F.mots.length;
     let txt = "Grille complète" + C.N + "! " + nm + " mots";
-    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "fleches", gid: P.gid, score: Math.min(40, Math.round(P.score / 6)) }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "fleches", gid: P.gid, score: Math.min(40, Math.round(P.score / 6)) }); txt += RT.finPts(r); txt += "<br>" + RT.finMed(r); } } catch (e) {}
     C.confettis(80); setTimeout(() => C.fin({ titre: "Bravo" + C.N + "!", score: P.score, texte: txt, bon: true, niv: P.niv }), 700);
   }
   // ---------- 06/12 : contre l'ordinateur
@@ -146,7 +146,7 @@
   async function finBot() {
     P.fini = true; clearTimeout(P.botT); C.LS.set("mp-fl-partie", ""); const gagne = P.mes > P.adv, egal = P.mes === P.adv; if (gagne) P.score += 10; C.score(P.score);
     let txt = (gagne ? "Tu as battu l'ordinateur" + C.N + "!" : egal ? "Égalité" + C.N + "!" : "L'ordinateur gagne cette fois.") + "<br>Toi " + P.mes + " mot" + (P.mes > 1 ? "s" : "") + " · Ordinateur " + P.adv + (gagne ? "<br>+10 de victoire" : "");
-    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "fleches", gid: P.gid, score: Math.min(40, Math.round(P.score / 6)) }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "fleches", gid: P.gid, score: Math.min(40, Math.round(P.score / 6)) }); txt += RT.finPts(r); txt += "<br>" + RT.finMed(r); } } catch (e) {}
     if (gagne) C.confettis(80); setTimeout(() => C && C.fin({ titre: gagne ? "Victoire" + C.N + "!" : egal ? "Égalité" : "Perdu", score: P.score, texte: txt, bon: gagne, niv: P.niv, bot: true }), 700);
   }
   function offre(niv) {   // Facile : quelques lettres offertes au départ
@@ -176,7 +176,7 @@
         const niv = opts.niv || "normal", lvl = NIVL[niv], L = grillesDe(lvl); let deja = {}; try { deja = JSON.parse(ctx.LS.get("mp-fl-joues") || "{}"); } catch (e) {}
         let d = L[0]; for (let t = 0; t < 60; t++) { d = L[Math.floor(Math.random() * L.length)]; if (!deja[d.id]) break; } deja[d.id] = 1; ctx.LS.set("mp-fl-joues", JSON.stringify(deja));
         P = { bot: true, niv, lvl, id: d.id, rempli: {}, trouves: [], mes: 0, adv: 0, score: 0, gid: null };
-        if (ctx.moi()) ctx.api("act", { op: "start", jeu: "fleches", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
+        ctx.api("act", { op: "start", jeu: "fleches", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
         D = d; F = window.FLECHES.lit(D); if (niv === "facile") offre(niv);
         ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[niv] || "") + " · contre l'ordinateur"); ctx.score(0); ecran(); bandeBot();
         const k0 = F.mots[0] && F.mots[0].cases.find(k => !P.rempli[k]); if (k0) { sens = F.mots[0].sens; sel = k0; peint(); }
@@ -188,7 +188,7 @@
         const niv = opts.niv || "normal", lvl = NIVL[niv], L = grillesDe(lvl); let deja = {}; try { deja = JSON.parse(ctx.LS.get("mp-fl-joues") || "{}"); } catch (e) {}
         let d = L[0]; for (let t = 0; t < 60; t++) { d = L[Math.floor(Math.random() * L.length)]; if (!deja[d.id]) break; } deja[d.id] = 1; ctx.LS.set("mp-fl-joues", JSON.stringify(deja));
         P = { niv, lvl, id: d.id, rempli: {}, score: 0, gid: null };
-        if (ctx.moi()) ctx.api("act", { op: "start", jeu: "fleches", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
+        ctx.api("act", { op: "start", jeu: "fleches", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
       }
       D = grillesDe(P.lvl).find(x => x.id === P.id); F = window.FLECHES.lit(D);
       if (!g) offre(P.niv);

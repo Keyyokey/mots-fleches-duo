@@ -11,6 +11,7 @@
   const pts = n => (Math.round(n * 10) / 10).toLocaleString("fr-FR") + N + "pt" + (Math.abs(n) >= 2 ? "s" : "");
   const LS = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} }, del: k => { try { localStorage.removeItem(k) } catch (e) {} } };
   let ME = null; try { ME = JSON.parse(LS.get("fl-me") || "null"); } catch (e) {} if (ME && !(ME.name && ME.token)) ME = null;
+  if (ME && ME.guest) { LS.set("mp-inv-anc", JSON.stringify(ME)); LS.del("fl-me"); ME = null; }   // ancienne fiche d'invité (novembre) : reprise à l'inscription
   // salon : /CODE (5 caractères) ; les jeux s'ouvrent alors dans le salon
   const LIVE = (() => { try { return parent !== window && !!parent.MOTLIVE; } catch (e) { return false; } })();   // 27/12 : appli ouverte dans la page du live
   let SALON = new URLSearchParams(location.search).get("salon") || LS.get("mp-appli-salon") || "";
@@ -839,17 +840,18 @@
       $("#pSortir").onclick = () => { ME = null; LS.del("fl-me"); moiSkin = ""; MES_SALONS = null; peintMoi(); chargeProfil(); bulle("Déconnecté."); };
     } else {
       c.classList.remove("macarte"); $("#maFiche").innerHTML = ""; $("#mesCour").hidden = true;
-      c.innerHTML = '<div class="onglets" id="pOng"><button type="button" class="on" data-m="create">Nouveau pseudo</button><button type="button" data-m="login">J\'ai déjà un pseudo</button></div>' +
+      c.innerHTML = '<div class="onglets" id="pOng"><button type="button" class="on" data-m="create">Nouveau pseudo</button><button type="button" data-m="login">J\'ai déjà un pseudo</button></div><p id="pInv" class="inv-garde" hidden></p>' +
         '<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><label class="champt">Pseudo (2 à 7 lettres ou chiffres)<input id="pNom" maxlength="7" autocomplete="username" autocapitalize="characters"></label>' +
         '<label class="champt">Code secret (4 chiffres)<input id="pPin" maxlength="4" inputmode="numeric" autocomplete="current-password" type="password"></label>' +
         '<p class="muet" id="pErr" role="alert"></p><button class="btn jaune" id="pGo" type="button">Créer mon pseudo</button></div>';
+      api("invite").then(k => { const e = $("#pInv"); if (!e || !k.parties) return; e.innerHTML = "Tu joues en invité : <b>" + k.parties + " partie" + (k.parties > 1 ? "s" : "") + "</b>" + (k.pts ? " et <b>" + k.pts + " point" + (k.pts > 1 ? "s" : "") + "</b>" : "") + ". Tout passe dans ton compte."; e.hidden = false; }).catch(() => {});
       let mode = "create";
       $$("#pOng button").forEach(b => b.onclick = () => { mode = b.dataset.m; $$("#pOng button").forEach(x => x.classList.toggle("on", x === b)); $("#pGo").textContent = mode === "create" ? "Créer mon pseudo" : "Me connecter"; });
       $("#pNom").oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9@#_]/g, ""); };
       $("#pPin").oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
       $("#pGo").onclick = async () => {
         const name = $("#pNom").value, pin = $("#pPin").value; $("#pErr").textContent = "";
-        try { const r = await (async () => { const sav = ME; ME = null; try { return await api(mode, { name, pin }); } finally { ME = sav; } })(); ME = { name: r.name, token: r.token }; LS.set("fl-me", JSON.stringify(ME)); await chargeMoi(); chargeProfil(); bulle("Bienvenue " + r.name + N + "!"); RT.maj(); const rj = LS.get("mp-rejoindre"); if (rj) { LS.set("mp-rejoindre", ""); montre("salon"); salonRejoindreLien(rj); } }
+        try { const r = await (async () => { const sav = ME; ME = null; try { const g = JSON.parse(LS.get("mp-inv-anc") || "null") || {}; return await api(mode, { name, pin, guest: g.name, gtoken: g.token }); } finally { ME = sav; } })(); ME = { name: r.name, token: r.token }; LS.set("fl-me", JSON.stringify(ME)); LS.del("mp-inv-anc"); carnets(); await chargeMoi(); chargeProfil(); { const k = r.repris; bulle("Bienvenue " + r.name + N + "!" + (k && k.parties ? " " + (k.parties > 1 ? "Tes " + k.parties + " parties" : "Ta partie") + (k.pts ? " et " + (k.pts > 1 ? "tes " + k.pts + " points sont" : "ton point sont") : k.parties > 1 ? " sont" : " est") + " dans ton compte." : ""), k && k.parties ? 5000 : 0); } chargeAccueil(); RT.maj(); const rj = LS.get("mp-rejoindre"); if (rj) { LS.set("mp-rejoindre", ""); montre("salon"); salonRejoindreLien(rj); } }
         catch (e) { $("#pErr").textContent = e.message; }
       };
     }
@@ -965,8 +967,10 @@
     if (mode === "course") { if (qui) bandeauQui(qui); else bulle("Bravo" + N + "! " + mot + " · +" + RT.nb(gain) + N + "pts. Marche suivante" + N + "!"); return marche(); }
     const ici = E; return void setTimeout(() => { if (E === ici && !$("#v-ml").hidden) bravo(mot, gain, gagne); }, 750);   // 28/12 : on voit d'abord le mot danser
   }
+  // défis du jour réussis avant l'inscription : le carnet de l'appareil devient celui du pseudo (sinon l'accueil les affiche « à faire »)
+  function carnets() { for (const d of DEFIS) { if (!d.cle) continue; try { const k = "mp-" + d.cle + "-faits", inv = JSON.parse(LS.get(k) || "{}"), moi = JSON.parse(LS.get(k + ":" + ME.name) || "{}"); if (!Object.keys(inv).length) continue; for (const i in inv) moi[i] = moi[i] ? { c: Math.min(moi[i].c, inv[i].c), e: Math.max(moi[i].e, inv[i].e) } : inv[i]; LS.set(k + ":" + ME.name, JSON.stringify(moi)); } catch (e) {} } }
   function bravo(mot, gain, gagne) {
-    const z = $("#entre"); z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Tu as trouvé <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + (gagne ? " au classement" : "") + '</div><button class="btn jaune" id="suite" type="button">Marche suivante' + N + ": " + E.L + " lettres</button>";
+    const z = $("#entre"); z.innerHTML = '<div class="ttl">Bravo' + N + '!</div><div>Tu as trouvé <b>' + esc(mot) + '</b></div><div class="gain">+' + pts(gain) + (gagne && ME ? " au classement" : "") + '</div><button class="btn jaune" id="suite" type="button">Marche suivante' + N + ": " + E.L + " lettres</button>";
     z.hidden = false; $("#suite").onclick = () => { z.hidden = true; marche(); }; $("#suite").focus();
   }
   function rate(mot) { if (E.live) { const ici = E; SONS.perdu(); echelle(); $("#msg").innerHTML = "Le mot était <b>" + esc(mot) + "</b>"; return void setTimeout(() => { if (E !== ici || $("#v-ml").hidden) return; E.fini ? jouerSolo() : marche(); }, 3200); }

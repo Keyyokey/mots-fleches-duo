@@ -84,13 +84,15 @@
   }
   // 05/12 : médailles (bronze = Facile, argent = Normal, or = Difficile, après 5 parties réussies) — ligne de fin de partie et pastilles
   const MEDN = { bronze: "de bronze", argent: "d'argent", or: "d'or" }, NIVX = { facile: "Facile", normal: "Normal", difficile: "Difficile" };
+  // points d'une partie : au classement avec un pseudo, gardés pour plus tard en invité
+  const finPts = r => r.gain > 0 ? "<br><b>+" + nb(r.gain) + N + "pts</b> " + (r.invite ? "gardés. Crée ton pseudo pour entrer au classement." : "au classement") : r.plafond ? "<br>Plafond du jour atteint pour ce jeu." : "";
   function finMed(r) {
     if (!r || !r.med) return ""; const m = r.med, mult = r.mult && r.mult !== 1 ? '<span class="fin-mult">' + (NIVX[r.niv] || "") + " : points ×" + String(r.mult).replace(".", ",") + "</span>" : "";
     const t = m.nouvelle ? "Médaille " + MEDN[m.type] + " gagnée" + N + "!" : m.n >= m.obj ? "Médaille " + MEDN[m.type] + " déjà gagnée" : "Médaille " + MEDN[m.type] + " : " + m.n + "/" + m.obj + " parties réussies";
     return mult + '<span class="fin-med ' + m.type + (m.nouvelle ? " neuve" : "") + '">' + icone("medaille") + t + "</span>";
   }
   const pastillesMed = m => !m || !(m[0] + m[1] + m[2]) ? "" : ["or", "argent", "bronze"].map((t, i) => m[i] ? '<span class="mdl ' + t + '" title="' + m[i] + " médaille" + (m[i] > 1 ? "s" : "") + " " + MEDN[t] + '">' + icone("medaille") + m[i] + "</span>" : "").join("");
-  const RT = window.RT = { niveaux, finMed, pastillesMed, nb, icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
+  const RT = window.RT = { niveaux, finMed, finPts, pastillesMed, nb, icone, peintIcones, api, JEUX, MAXJ, NIVN, OU, av, esc, dernier: null, salon: () => { const s = LS.get("mp-appli-salon") || ""; return /^[A-Za-z0-9]{5}$/.test(s) ? s.toUpperCase() : ""; }, setSalon: c => { LS.set("mp-appli-salon", c || ""); tic(true); } };
 
   // ---------- styles des fenêtres (mêmes couleurs que l'appli, fonctionnent aussi dans les jeux d'action) ----------
   const css = document.createElement("style");

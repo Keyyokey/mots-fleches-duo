@@ -127,7 +127,7 @@
   async function lance(niv, opts) {
     NIV = niv; $("#finT").textContent = "Partie terminée"; $("#niv").textContent = (CFG.niveaux.find(x => x[0] === niv) || [, ""])[1]; ferme(); enCours = true; fige = false; GID = null; retiens({ niv });
     if (!arme) { arme = true; try { history.pushState({ partie: 1 }, ""); } catch (e) {} }
-    if (ME) api("act", { op: "start", jeu: CFG.cle, niv }).then(r => { GID = r.gid; }).catch(() => {});
+    api("act", { op: "start", jeu: CFG.cle, niv }).then(r => { GID = r.gid; }).catch(() => {});
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {}
     CFG.demarre(niv, opts || {});
   }
@@ -140,11 +140,10 @@
     $("#finRec").classList.toggle("neuf", nouveau && sc > 0);
     $("#finRec").innerHTML = nouveau && sc > 0 ? (window.RT ? RT.icone("trophee") + " " : "") + "Nouveau record" + N + "!" : "Ton record : " + Math.max(rec, sc);
     $("#finPop").src = sc > 0 ? "/d/pop-victoire-d9b3c764d3.webp" : "/d/pop-perdu-b4dd8a59b8.webp";
-    $("#finPts").textContent = ME ? "Calcul des points…" : "Crée ton pseudo pour gagner des points.";
+    $("#finPts").textContent = "Calcul des points…";
     if (sc > 0 && window.FX) FX.spectacle(nouveau ? 7 : 4);
     window.__suivi && window.__suivi("fini");   // 26/12 : partie terminée comptée par lien de suivi, même sans pseudo
     ouvre("fin"); if (nouveau && sc > 0) SON.victoire(); else SON.fin();   // 14/12 (Juvenal) : plus aucun buzzer de fin de partie
-    if (!ME) return;
     // la partie doit avoir été ouverte au serveur ; on attend un instant si la réponse de départ n'est pas encore arrivée
     for (let i = 0; i < 20 && !GID; i++) await new Promise(r => setTimeout(r, 150));
     if (!GID) { $("#finPts").textContent = "Points non comptés (pas de connexion)."; return; }
@@ -152,7 +151,7 @@
       const r = await api("act", { op: "fin", jeu: CFG.cle, gid: GID, score: sc });
       { let m = $("#finMed"); if (!m) { m = document.createElement("p"); m.id = "finMed"; m.className = "act-med"; $("#finPts").after(m); } m.innerHTML = window.RT ? RT.finMed(r) : ""; if (r.med && r.med.nouvelle) SON.victoire(); }
       $("#finPts").classList.toggle("gain", r.gain > 0);
-      $("#finPts").textContent = r.gain > 0 ? "+" + (window.RT ? RT.nb(r.gain) : r.gain) + N + "pts au classement" + N + "!" + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Maximum du jour atteint : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
+      $("#finPts").textContent = r.gain > 0 ? "+" + (window.RT ? RT.nb(r.gain) : r.gain) + N + (r.invite ? "pts gardés. Crée ton pseudo pour entrer au classement." : "pts au classement" + N + "!") + (r.plafond ? " (plafond du jour atteint)" : "") : r.plafond ? "Maximum du jour atteint : reviens demain" + N + "!" : sc > 0 ? "Partie trop courte pour compter." : "Pas de points cette fois.";
     } catch (e) { $("#finPts").textContent = e.message; }
   }
   window.ACT = { multi: () => MULTI, init, fin, vies, score, SON, vibre, LS, N, api, lance, ouvre, ferme, moi: () => ME, en: () => enCours, fige: () => fige, pause: demandeQuitter, niveau: () => NIV, quitte: () => { enCours = false; } };

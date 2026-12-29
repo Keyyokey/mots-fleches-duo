@@ -16,9 +16,11 @@ body='''
 <p>Les grilles, définitions et questions sont rédigées pour Motipop ou proviennent de sources libres, notamment Wikidata et Wikimedia Commons (images, licences libres indiquées par leurs auteurs) et OpenQuizzDB (licence CC BY-SA). Les drapeaux proviennent de la bibliothèque flag-icons. Le nom, le logo et les illustrations de Motipop ne peuvent pas être réutilisés sans accord.</p></section>
 
 <section class="card" id="confidentialite"><h2>🔒 Confidentialité et données personnelles</h2>
-<p>Motipop collecte le moins de données possible. Il n'y a <b>ni publicité, ni cookie, ni outil de suivi publicitaire</b>.</p>
+<p>Motipop collecte le moins de données possible. Il n'y a <b>ni publicité, ni outil de suivi publicitaire</b>, seulement quelques cookies techniques du site.</p>
 <h3>Ce qui est enregistré, et pourquoi</h3>
 <ul><li><b>Si tu crées un pseudo</b> : ton pseudo, ton code secret (jamais en clair : seule une empreinte chiffrée est gardée), une empreinte des appareils connectés, tes points, ton historique de parties, tes jetons, ton skin et tes salons. <i>But</i> : faire fonctionner ton compte, le classement et le jeu à plusieurs.</li>
+<li><b>Si tu joues sans pseudo</b> : tes points et tes parties sont gardés sous un numéro d'invité, retrouvé grâce à un cookie du site. <i>But</i> : les faire passer dans ton compte si tu en crées un. Ils sont effacés 6 mois après ta dernière partie.</li>
+<li><b>Cookies techniques</b> : ce numéro d'invité, et trois repères qui comptent les visites du jour, sans t'identifier.</li>
 <li><b>Ton adresse IP</b>, utilisée sur le moment pour limiter les abus (trop d'essais de code, trop de connexions). Elle n'est pas enregistrée dans la base ; l'hébergeur peut la garder quelques jours dans ses journaux techniques.</li>
 <li><b>Dans ton navigateur</b> (stockage local, pas des cookies) : ta session, tes réglages (thème, icônes, tutoriels vus) et la partie en cours. Tu peux les effacer à tout moment depuis ton navigateur.</li></ul>
 <h3>Base légale</h3>

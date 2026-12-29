@@ -294,7 +294,7 @@
     let txt = P.trouves + " mot" + (P.trouves > 1 ? "s" : "") + " trouvé" + (P.trouves > 1 ? "s" : "") + " sur " + P.mots.length;
     if (P.etoiles) txt += "<br>" + "★".repeat(Math.min(10, P.etoiles)) + " " + P.etoiles + " mot" + (P.etoiles > 1 ? "s" : "") + " parfait" + (P.etoiles > 1 ? "s" : "");
     const parfaite = P.trouves === P.mots.length && P.sansFaute === P.mots.length;
-    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "magnetico", gid: P.gid, score: P.trouves * 3 }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "magnetico", gid: P.gid, score: P.trouves * 3 }); txt += RT.finPts(r); txt += "<br>" + RT.finMed(r); } } catch (e) {}
     let det = '<div class="mg-bilan">' + P.bilan.map(b => '<span class="' + (b.ok ? "ok" : "") + '">' + C.esc(b.mot) + "</span>").join("") + "</div>";
     if (P.defi) {
       const grille = P.bilan.map(b => b.ok ? (b.part === 3 ? "p" : "v") : "o").join("");
@@ -377,9 +377,9 @@
       else if (opts.defi) {   // défi du jour : Normal, 26 s par mot, mêmes mots pour tous
         TEMPS = TPS.normal; RND = graine("mgdj:" + opts.defi); P = { niv: "normal", defi: opts.defi, mots: tirage("normal", true), i: 0, score: 0, trouves: 0, bilan: [], gid: null, dgid: null }; RND = Math.random;
         ctx.api("mgdj", { op: "start" }).then(r => { if (r.deja) { ctx.bulle("Défi déjà joué : partie d'entraînement."); return; } P.dgid = r.dgid; garde(); }).catch(() => {});
-        if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv: "normal" }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
+        ctx.api("act", { op: "start", jeu: "magnetico", niv: "normal" }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
       }
-      else { const niv = opts.niv || "normal"; TEMPS = (TPS[niv] || 30) * (window.MP_CF && MP_CF("temps") ? 1.25 : 1); P = { tBase: TPS[niv] || 30, niv, mots: tirage(niv), i: 0, score: 0, trouves: 0, bilan: [], gid: null }; if (ctx.moi()) ctx.api("act", { op: "start", jeu: "magnetico", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {}); }
+      else { const niv = opts.niv || "normal"; TEMPS = (TPS[niv] || 30) * (window.MP_CF && MP_CF("temps") ? 1.25 : 1); P = { tBase: TPS[niv] || 30, niv, mots: tirage(niv), i: 0, score: 0, trouves: 0, bilan: [], gid: null }; ctx.api("act", { op: "start", jeu: "magnetico", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {}); }
       ctx.sous(P.defi ? "Défi du jour" : { facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); majHaut(); garde();
       setTimeout(() => P.i >= P.mots.length ? fin() : prepare(P.mots[P.i]), 80);
     },

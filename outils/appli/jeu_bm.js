@@ -250,7 +250,7 @@
   async function fin() {
     phase = "fini"; P.fini = true; const gagne = P.vies[0] > 0; if (gagne) P.score += 20; C.score(P.score);
     let txt = (gagne ? "Tu as eu le dernier mot" + C.N + "!" : "L'ordinateur a gagné cette fois.") + "<br>" + P.mots + " mot" + (P.mots > 1 ? "s" : "") + " trouvé" + (P.mots > 1 ? "s" : "") + (gagne ? " · +20 de victoire" : "");
-    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "bombe", gid: P.gid, score: P.score }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "bombe", gid: P.gid, score: P.score }); txt += RT.finPts(r); txt += "<br>" + RT.finMed(r); } } catch (e) {}
     const best = (P.mesMots || []).slice().sort((a, b) => b.length - a.length)[0] || "";   // 19/12 : seulement TES mots (avant, ceux de l'ordinateur comptaient aussi)
     // 19/12 (pistes de ChatGPT) : objectif de longueur pour la prochaine partie — « Ton plus long mot : 9 lettres. Arriveras-tu à 10 ? »
     if (best) { const k = "mp-bm-long", av = Number((() => { try { return localStorage.getItem(k); } catch (e) { return 0; } })()) || 0;
@@ -305,7 +305,7 @@
         return;
       }
       const niv = opts.niv || "normal"; P = { niv, vies: [VIES, VIES], score: 0, mots: 0, utilises: [], syls: [], gid: null, tour: 0, echanges: 0, joues: [], alpha: ["", ""] };
-      if (ctx.moi()) ctx.api("act", { op: "start", jeu: "bombe", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
+      ctx.api("act", { op: "start", jeu: "bombe", niv }).then(r => { P.gid = r.gid; }).catch(() => {});
       ctx.sous(({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[niv] || "") + " · contre l'ordinateur"); peintVies(); peintSaisie();
       cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
       const qui = Math.random() < 0.5 ? 0 : 1; $("#bmMsg").innerHTML = qui === 0 ? "C'est toi qui commences" + C.N + "!" : "L'ordinateur commence.";

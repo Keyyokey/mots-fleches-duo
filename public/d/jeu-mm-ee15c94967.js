@@ -93,7 +93,7 @@
   async function fin() {
     P.fini = true; C.LS.set("mp-mm-partie", ""); const sec = Math.round((Date.now() - P.t0) / 1000);
     let txt = "Tous les mots trouvés en " + Math.floor(sec / 60) + " min " + String(sec % 60).padStart(2, "0") + " s";
-    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "meles", gid: P.gid, score: G.words.length + (sec < 180 ? 5 : 0) }); if (r.gain > 0) txt += "<br><b>+" + RT.nb(r.gain) + C.N + "pts</b> au classement"; else if (r.plafond) txt += "<br>Plafond du jour atteint pour ce jeu."; txt += "<br>" + RT.finMed(r); } } catch (e) {}
+    try { if (P.gid) { const r = await C.api("act", { op: "fin", jeu: "meles", gid: P.gid, score: G.words.length + (sec < 180 ? 5 : 0) }); txt += RT.finPts(r); txt += "<br>" + RT.finMed(r); } } catch (e) {}
     setTimeout(() => C.fin({ titre: "Grille terminée" + C.N + "!", score: null, texte: txt, bon: true, niv: P.niv }), 600);
   }
 
@@ -121,7 +121,7 @@
         const niv = opts.niv || "normal", lvl = NIVL[niv] || "moyen"; let deja = {}; try { deja = JSON.parse(ctx.LS.get("mp-mm-joues") || "{}"); } catch (e) {}
         let n = 1; for (let t = 0; t < 50; t++) { n = 1 + Math.floor(Math.random() * M.NMELES); if (!deja[lvl + n]) break; } deja[lvl + n] = 1; ctx.LS.set("mp-mm-joues", JSON.stringify(deja));
         P = { niv, lvl, n, trouves: [], score: 0, t0: Date.now(), gid: null };
-        if (ctx.moi()) ctx.api("act", { op: "start", jeu: "meles", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
+        ctx.api("act", { op: "start", jeu: "meles", niv }).then(r => { P.gid = r.gid; garde(); }).catch(() => {});
       }
       G = M.grille(P.n, P.lvl); ctx.sous({ facile: "Facile", normal: "Normal", difficile: "Difficile" }[P.niv] || ""); ecran(); C.score(P.trouves.length); chrono(); garde();
       P.ecoule = 0; P.tick = setInterval(() => { if (P && !P.fini && !P.enPause) { P.ecoule = Date.now() - P.t0; garde(); } }, 5000);   // 12/12 : le temps de pause ne compte pas

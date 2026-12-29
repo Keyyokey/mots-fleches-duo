@@ -4237,3 +4237,8 @@ body:has(#v-jeu:not([hidden])) #fond i { display: none; }
 #lvBan[hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) { .lv-qui b { animation: lvQui 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); } }
 @keyframes lvQui { from { transform: scale(0.4); opacity: 0; } }
+
+/* 29/12 : un invité voit ce qu'il garde en créant son pseudo */
+.inv-garde { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: rgba(255, 210, 63, .14); border: 1px solid rgba(255, 210, 63, .5); line-height: 1.4; }
+.inv-garde[hidden] { display: none; }
+.inv-garde b { color: var(--jaune, #ffd23f); }

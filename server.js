@@ -340,6 +340,7 @@ async function handle(ws, m) {
 // 26/11 : comptes invités « INVITE1450 » (créés tout seuls pour jouer à plusieurs sans s'inscrire ; jamais réattribués)
 const GUEST_RE = /^INVITE\d{4,5}$/;
 const isGuest = n => GUEST_RE.test(String(n || ""));
+const INV_S = 180 * 86400;   // un invité est oublié 6 mois après sa dernière partie
 const PSEUDO_RE = /^(?:[A-Z0-9@#_]{2,7}|INVITE\d{4,5})$/;
 const PLAYERS_FILE = path.join(DATA_DIR, "players.json");
 const players = new Map();           // pseudo -> { h, salt, toks:[sha256], salons:{CODE:ts}, c }
@@ -363,7 +364,7 @@ async function getPlayerStrict(name) {
 let plTimer = null;
 function savePlayer(name) {
   const p = players.get(name);
-  if (REDIS && p) redis(["SET", "pl:" + name, JSON.stringify(p)]).catch(e => console.error("Écriture Redis (pseudo) :", e.message));
+  if (REDIS && p) redis(["SET", "pl:" + name, JSON.stringify(p), ...(p.guest ? ["EX", String(INV_S)] : [])]).catch(e => console.error("Écriture Redis (pseudo) :", e.message));
   clearTimeout(plTimer); plTimer = setTimeout(() => { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(PLAYERS_FILE, JSON.stringify(Object.fromEntries(players))); } catch {} }, 1500);
 }
 const fails = new Map();             // pseudo ou ip -> { n, until }
@@ -1058,9 +1059,9 @@ const MJ = (() => {
     for (const [id, st] of m) {
       const t = st.t || []; if (!t.length) continue; played++; if (st.ok) found++;
       // 25/11 : les invités apparaissent aussi au classement du jour (« Invité 1 »…), mais ne gagnent pas les 5 jetons
-      const guest = id.startsWith("g:");
+      const guest = id.startsWith("g:") || isGuest(id);   // 29/12 : les fiches INVITE#### s'affichent comme les autres invités
       const sc = score(st, w), last = st.ts && st.ts.length ? st.ts[st.ts.length - 1] : undefined;
-      list.push({ name: id, guest: guest ? 1 : undefined, inv: isGuest(id) ? 1 : undefined, pts: sc.pts, ok: st.ok ? 1 : 0, n: t.length, ms: st.ok ? st.ms : last, g: sc.g, y: sc.y, done: st.ok || t.length >= 6 ? 1 : 0 });
+      list.push({ name: id, guest: guest ? 1 : undefined, pts: sc.pts, ok: st.ok ? 1 : 0, n: t.length, ms: st.ok ? st.ms : last, g: sc.g, y: sc.y, done: st.ok || t.length >= 6 ? 1 : 0 });
     }
     list.sort(sortDay); list.forEach(x => { if (x.guest) x.name = "Invité " + (++nG); });   // numérotés dans l'ordre du classement, sans rien révéler de l'invité
     return { found, played, list, w };
@@ -1187,12 +1188,12 @@ async function mlpApi(b, out, ip) {
   }
   if (b.op === "vue") {   // 05/12 : reprise après une actualisation — l'appli renvoie son jeton, on redonne l'état sans essai
     const s = ML.open(b.tok); if (!s || !Array.isArray(s.w)) return out(400, { error: "jeton", msg: "Parcours introuvable : relance une partie." });
-    if (s.u && s.u !== (who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
+    if (s.u && !suite(s.u, who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
     return out(200, { tok: b.tok, ...mlpView(s) });
   }
   if (b.op === "aide" || b.op === "passe") {   // mode live seulement : une lettre offerte (jamais la dernière qui manque), ou mot suivant
     const s = ML.open(b.tok); if (!s || !Array.isArray(s.w) || !s.v) return out(400, { error: "jeton", msg: "Parcours introuvable : relance une partie." });
-    if (s.u && s.u !== (who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
+    if (s.u && !suite(s.u, who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
     if (s.fin || s.out) return out(200, { tok: b.tok, ...mlpView(s) });
     const w = s.w[s.e]; if (b.op === "passe") { mlpRate(s, w); return out(200, { tok: ML.seal(s), rate: w, ...mlpView(s) }); }
     const vu = new Set([0, ...(s.a || [])]); s.t.forEach(g => [...g].forEach((l, i) => { if (l === w[i]) vu.add(i); }));
@@ -1201,7 +1202,7 @@ async function mlpApi(b, out, ip) {
   }
   if (b.op === "essai") {
     const s = ML.open(b.tok); if (!s || !Array.isArray(s.w)) return out(400, { error: "jeton", msg: "Parcours introuvable : relance une partie." });
-    if (s.u && s.u !== (who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
+    if (s.u && !suite(s.u, who || "")) return out(403, { error: "joueur", msg: "Ce parcours appartient à un autre joueur." });
     if (s.fin || s.out) return out(200, { tok: b.tok, ...mlpView(s) });
     const r = mlpEssai(s, b.g); if (r.refus) return out(200, { refus: r.refus });
     let gained = 0; if (r.trouve) { s.pts = (s.pts || 0) + r.gain; if (who) gained = await mlAward(who, pl, s.id + ":" + (s.e - 1), r.gain); }
@@ -1211,7 +1212,7 @@ async function mlpApi(b, out, ip) {
   }
   // ---- course à deux (compte obligatoire : les deux joueurs sont nommés au classement)
   if (!/^c/.test(String(b.op || ""))) return out(400, { error: "op" });
-  if (!who) return out(401, { error: "compte", msg: "Choisis d'abord ton pseudo pour faire une course." });
+  if (!who || isGuest(who)) return out(401, { error: "compte", msg: "Choisis d'abord ton pseudo pour faire une course." });
   courseSweep();
   if (b.op === "cnew" || b.op === "cquick") {
     if (b.op === "cquick") { const now = Date.now(); for (const c of COURSES.values()) if (c.pub && !c.go && c.order.length === 1 && c.order[0] !== who && now - c.at < 180e3) { c.p[who] = mlpPlayer(c.w); c.order.push(who); c.go = now + 3500; courseLive(c, b); statAdd("appli:course"); return out(200, courseView(c, who)); } }
@@ -1374,14 +1375,15 @@ async function actApi(b, out) {
   const jeu = String(b.jeu || ""), cfg = ACT_JEUX[jeu]; if (!cfg) return out(400, { error: "jeu" });
   const name = normPseudo(b.name); let p = null;
   if (PSEUDO_RE.test(name) && b.token) { try { const q = await getPlayer(name); if (tokOk(q, b.token)) p = q; } catch {} }
-  if (!p || isGuest(name)) return out(200, { invite: 1 });
+  const inv = !p || isGuest(name) ? { invite: 1 } : {};   // sans pseudo : la partie est gardée sur la fiche de l'invité, hors classement
   if (b.op === "start") {
-    const gid = crypto.randomBytes(9).toString("base64url"), niv = NIV_MULT[b.niv] ? b.niv : "normal"; ACTS.set(gid, { name, jeu, niv, t0: Date.now() });
+    const gid = crypto.randomBytes(9).toString("base64url"), niv = NIV_MULT[b.niv] ? b.niv : "normal"; ACTS.set(gid, { name: p ? name : null, jeu, niv, t0: Date.now() });
     if (ACTS.size > 5000) for (const [k, v] of ACTS) if (Date.now() - v.t0 > 1800e3) ACTS.delete(k);
     statAdd(jeu + ":ouverte-solo"); return out(200, { gid });
   }
   if (b.op === "fin") {
-    const s = ACTS.get(String(b.gid || "")); if (!s || s.name !== name || s.jeu !== jeu) return out(200, { gain: 0, refus: "partie inconnue" });
+    if (!p) return out(200, { gain: 0, ...inv });
+    const s = ACTS.get(String(b.gid || "")); if (!s || !suite(s.name, name) || s.jeu !== jeu) return out(200, { gain: 0, refus: "partie inconnue" });
     ACTS.delete(String(b.gid)); const dur = (Date.now() - s.t0) / 1000;
     let sc = Math.max(0, Math.min(Math.round(Number(b.score) || 0), Math.round(dur * cfg.parSec) + 5));
     if (dur < 8) sc = 0;
@@ -1393,7 +1395,7 @@ async function actApi(b, out) {
       med = { type: MED_NIV[niv], n: Math.min(mj[niv], MED_OBJ), obj: MED_OBJ, nouvelle: mj[niv] === MED_OBJ }; }
     else { const c = Number(((p.med || {})[jeu] || {})[niv]) || 0; med = { type: MED_NIV[niv], n: Math.min(c, MED_OBJ), obj: MED_OBJ, nouvelle: false, rate: true }; }
     let gain = 0; if (add) gain = await addPoints(name, p, jeu, add, { sc }); else journal(p, { g: jeu, pts: 0, sc }); statAdd(jeu + ":finie"); if (med && med.nouvelle) statAdd("medaille:" + med.type); savePlayer(name);
-    return out(200, { gain: Math.round(gain * 10) / 10, plafond: j.p >= ACT_CAP, jour: j.p, cap: ACT_CAP, niv, mult, med });
+    return out(200, { gain: Math.round(gain * 10) / 10, plafond: j.p >= ACT_CAP, jour: j.p, cap: ACT_CAP, niv, mult, med, ...inv });
   }
   return out(400, { error: "op" });
 }
@@ -1419,9 +1421,8 @@ async function casApi(b, out, ip) {
   const kc = "cas:" + ip; if (locked(kc)) return out(429, { error: "trop", msg: "Réessaie dans un instant." }); fail(kc, 120, 60e3);
   const name = normPseudo(b.name); let p = null;
   if (PSEUDO_RE.test(name) && b.token) { try { const q = await getPlayer(name); if (tokOk(q, b.token)) p = q; } catch {} }
-  if (isGuest(name)) p = null;
   if (b.op === "sync") {
-    if (!p) return out(200, { invite: 1 });
+    if (!p || isGuest(name)) return out(200, { invite: 1 });
     const cas = casReunit(p.cas, b); if (JSON.stringify(cas) !== JSON.stringify(p.cas)) { p.cas = cas; savePlayer(name); }
     return out(200, { cas });
   }
@@ -1432,7 +1433,7 @@ async function casApi(b, out, ip) {
     statAdd("cascade:ouverte-solo"); statAdd("cas:" + n + ":joue"); return out(200, { gid });
   }
   if (b.op === "fin") {
-    const g = ACTS.get(String(b.gid || "")); if (!g || g.jeu !== "cascade" || g.n !== n || g.name !== (p ? name : null)) return out(200, { gain: 0, refus: "partie inconnue" });
+    const g = ACTS.get(String(b.gid || "")); if (!g || g.jeu !== "cascade" || g.n !== n || !suite(g.name, p ? name : null)) return out(200, { gain: 0, refus: "partie inconnue" });
     ACTS.delete(String(b.gid)); const long = Date.now() - g.t0 >= 8000, et = n ? casInt(b.et, 3) : 0, score = casInt(b.score, 9999999);
     statAdd("cascade:finie"); if (n) statAdd("cas:" + n + (et ? ":reussi" : ":rate"));
     if (!p) return out(200, { gain: 0, invite: 1 });
@@ -1448,7 +1449,7 @@ async function casApi(b, out, ip) {
     p.cas = cas; const day = DAYKEY(); p.act = p.act && typeof p.act === "object" ? p.act : {}; const j = p.act.cascade && p.act.cascade.d === day ? p.act.cascade : { d: day, p: 0, n: 0 };
     const add = Math.max(0, Math.min(pts, ACT_CAP - j.p)); j.p += add; j.n++; p.act.cascade = j;
     let gain = 0; if (add) gain = await addPoints(name, p, "cascade", add, { sc: score }); else journal(p, { g: "cascade", pts: 0, sc: score }); savePlayer(name);
-    return out(200, { gain: Math.round(gain * 10) / 10, plafond: j.p >= ACT_CAP, jour: j.p, cap: ACT_CAP });
+    return out(200, { gain: Math.round(gain * 10) / 10, plafond: j.p >= ACT_CAP, jour: j.p, cap: ACT_CAP, ...(isGuest(name) ? { invite: 1 } : {}) });
   }
   return out(400, { error: "op" });
 }
@@ -1510,12 +1511,13 @@ async function enApi(b, out, ip) {
   const yday = parisDay(new Date(Date.now() - 86400e3)), ye = enOf(yday);
   let id = null, name = normPseudo(b.name), pl = null;
   if (PSEUDO_RE.test(name) && b.token) { try { const p = await getPlayer(name); if (tokOk(p, b.token)) { id = name; pl = p; } } catch {} }
-  if (!id) { const g = String(b.guest || ""); if (/^[a-z0-9]{12,24}$/.test(g)) id = "g:" + g; }
+  const gid = /^[a-z0-9]{12,24}$/.test(String(b.guest || "")) ? "g:" + b.guest : ""; if (!id && gid) id = gid;
   let mine = id ? await enGet(day, id) : null;
+  if (pl && gid) for (const d of [day, yday]) { if (await enGet(d, id)) continue; const v = await enGet(d, gid); if (!v) continue; if (await enPut(d, id, v, true) && d === day) mine = v; if (REDIS) redis(["HDEL", "en:" + d, gid]).catch(() => {}); else EN_MEM.get(d).delete(gid); }   // répondu avant d'avoir un pseudo
   if (b.op === "answer" && id && !mine) {
     const a = String(b.a || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40);
     if (!a) return out(400, { error: "vide", msg: "Écris ta réponse." });
-    if (id.startsWith("g:") && ip && !mjGuestOk("en" + day, ip, id)) return out(429, { error: "trop", msg: "Trop de réponses invitées depuis cet appareil aujourd'hui : crée ton pseudo." });
+    if ((id.startsWith("g:") || isGuest(id)) && ip && !mjGuestOk("en" + day, ip, id)) return out(429, { error: "trop", msg: "Trop de réponses invitées depuis cet appareil aujourd'hui : crée ton pseudo." });
     const v = { a, ok: enOk(a, e) };
     if (await enPut(day, id, v, true)) { mine = v; statAdd("enigme:reponse"); if (REDIS && v.ok) { redis(["INCR", "en:" + day + ":ok"]).catch(() => {}); redis(["EXPIRE", "en:" + day + ":ok", String(40 * 86400)]).catch(() => {}); } }
     else mine = await enGet(day, id);
@@ -1526,7 +1528,7 @@ async function enApi(b, out, ip) {
     if (ym && ym.ok && pl && !ym.c) { ym.c = 1; await enPut(yday, id, ym, false); addPoints(id, pl, "enigme", 5); savePlayer(id); gain = 5; }
     y = { n: ye.n, q: ye.q, s: ye.s, total: c.total, ok: c.ok, mine: ym ? { a: ym.a, ok: !!ym.ok } : null, gain }; }
   const c = await enCount(day);
-  return out(200, { n: e.n, q: e.q, mine: mine ? { a: mine.a } : null, total: c.total, hier: y, ranked: !!pl });
+  return out(200, { n: e.n, q: e.q, mine: mine ? { a: mine.a } : null, total: c.total, hier: y, ranked: !!pl && !isGuest(id) });
 }
 async function mjApi(b, out, ip) {
   if (b.op === "share") { statAdd("motdujour:partage"); return out(200, { ok: true }); }
@@ -1545,9 +1547,10 @@ async function mjApi(b, out, ip) {
   // qui joue : un pseudo connecté (classé) ou un invité (identifiant tiré au hasard par son navigateur)
   let id = null, name = normPseudo(b.name), pl = null;
   if (PSEUDO_RE.test(name) && b.token) { try { const p = await getPlayer(name); if (tokOk(p, b.token)) { id = name; pl = p; } } catch {} }
-  if (!id) { const g = String(b.guest || ""); if (/^[a-z0-9]{12,24}$/.test(g)) id = "g:" + g; }
-  const m = await MJ.load(day); const st = id ? m.get(id) : null;
-  if (id && id.startsWith("g:") && !st && (b.op === "start" || b.op === "essai") && ip && !mjGuestOk(day, ip, id)) return out(429, { error: "trop", msg: "Trop de parties invitées depuis cet appareil aujourd'hui : crée ton pseudo pour jouer." });
+  const gid = /^[a-z0-9]{12,24}$/.test(String(b.guest || "")) ? "g:" + b.guest : ""; if (!id && gid) id = gid;
+  const m = await MJ.load(day); let st = id ? m.get(id) : null;
+  if (pl && !(st && (st.t || []).length) && gid && m.has(gid)) st = await adopteMj(day, w, m, gid, id, pl);   // commencé sans fiche ni pseudo : la grille suit le joueur
+  if (id && (id.startsWith("g:") || isGuest(id)) && !st && (b.op === "start" || b.op === "essai") && ip && !mjGuestOk(day, ip, id)) return out(429, { error: "trop", msg: "Trop de parties invitées depuis cet appareil aujourd'hui : crée ton pseudo pour jouer." });
   // le chrono démarre à la 1re lettre tapée (pas à l'ouverture de la page)
   if (b.op === "start") { if (!id) return out(400, { error: "joueur" }); if (!st) { const s = { t: [], ts: [], at: Date.now() }; m.set(id, s); MJ.persist(day, id, s); statAdd("motdujour:ouverte-solo"); } return out(200, { ok: 1 }); }
   if (b.op === "essai") {
@@ -1566,14 +1569,14 @@ async function mjApi(b, out, ip) {
     if (pl) {
       const delta = sc.pts - before;
       if (s.t.length === 1) { pl.mj = pl.mj || { days: 0, found: 0, pts: 0, nF: 0, msF: 0, gN: 0, gMs: 0 }; pl.mj.days++; }
-      if (delta > 0) { addPoints(id, pl, "motdujour", delta); pl.mj.pts = (pl.mj.pts || 0) + delta; if (REDIS) redis(["ZINCRBY", "mj:pts", String(delta), id]).catch(() => {}); else MJ_TOTAL.set(id, (MJ_TOTAL.get(id) || 0) + delta); MJ.resetTot(); }
+      await mjPoints(id, pl, delta);
       if (s.ok || s.t.length >= 6) mjClose(pl, s, sc, day);
       savePlayer(id);
     }
-    return out(200, { ...MJ.view(day, s, w), pts: sc.pts, gained: sc.pts - before, board: await MJ.board(day, id), mine: pl ? mjMine(pl) : undefined });
+    return out(200, { ...MJ.view(day, s, w), pts: sc.pts, gained: sc.pts - before, board: await MJ.board(day, id), mine: pl && !isGuest(id) ? mjMine(pl) : undefined });
   }
   // op « etat » : ma grille du jour + les chiffres du jour + les classements
-  return out(200, { ...MJ.view(day, st, w), pts: st && st.t && st.t.length ? MJ.score(st, w).pts : 0, board: await MJ.board(day, id), ranked: !!pl, mine: pl ? mjMine(pl) : undefined });
+  return out(200, { ...MJ.view(day, st, w), pts: st && st.t && st.t.length ? MJ.score(st, w).pts : 0, board: await MJ.board(day, id), ranked: !!pl && !isGuest(id), mine: pl && !isGuest(id) ? mjMine(pl) : undefined });
 }
 const mjMine = p => { const a = p.mj || {}; return { days: a.days || 0, found: a.found || 0, pts: a.pts || 0, avgN: a.found ? +(a.nF / a.found).toFixed(1) : null, avgMs: a.found ? Math.round(a.msF / a.found) : null, avgG: a.gN ? Math.round(a.gMs / a.gN) : null, wins: p.mjWins || 0, ser: (() => { const z = p.ser || {}, d = parisDay(); return { n: z.last === d || z.last === mjPrev(d) ? z.n || 0 : 0, today: z.last === d, gift: z.gift === d }; })() }; };
 // minuit (Paris) : le 1er du classement du jour qui se termine gagne 5 jetons (une seule fois, même si le serveur redémarre)
@@ -1581,7 +1584,7 @@ async function mjPrize() {
   const yd = parisDay(new Date(Date.now() - 864e5));
   try {
     if (REDIS ? await redis(["EXISTS", "mj:prize:" + yd]) : MJ_PRIZE.has(yd)) return;
-    const d = await MJ.dayList(yd); const top = d.list.find(x => !x.guest && !x.inv); if (!top || top.pts <= 0) return;
+    const d = await MJ.dayList(yd); const top = d.list.find(x => !x.guest); if (!top || top.pts <= 0) return;
     const rec = JSON.stringify({ name: top.name, pts: top.pts, coins: 5 });
     if (REDIS) { const ok = await redis(["SET", "mj:prize:" + yd, rec, "NX", "EX", String(90 * 86400)]); if (!ok) return; } else MJ_PRIZE.set(yd, rec);
     const p = await getPlayer(top.name); if (!p) return;
@@ -1614,53 +1617,123 @@ setTimeout(mjBackfill, 15e3);
 // Un visiteur sans compte reçoit « INVITE » + 4 chiffres (5 quand il n'en reste plus) pour jouer à plusieurs tout de suite.
 // À l'inscription (ou à la connexion) sur le même appareil, tout ce que l'invité a fait passe dans le compte, puis la fiche
 // de l'invité est archivée : { guest, merged } ; elle reste réservée, donc ce numéro n'est jamais redonné à un autre visiteur.
+async function creeInvite(ip) {
+  const k = "gip:" + ip; if (locked(k)) return null; fail(k, 40, 3600e3);
+  for (let i = 0; i < 60; i++) {
+    const n = "INVITE" + (i < 40 ? 1000 + crypto.randomInt(9000) : 10000 + crypto.randomInt(90000));
+    if (players.has(n)) continue;
+    const np = { guest: 1, toks: [], salons: {}, acc: {}, migS: 1, c: Date.now() }; const token = newToken(np);
+    if (REDIS && (await redis(["SET", "pl:" + n, JSON.stringify(np), "NX", "EX", String(INV_S)])) !== "OK") continue;
+    if (players.has(n)) continue;
+    players.set(n, np); savePlayer(n); return { name: n, token };
+  }
+  return null;
+}
 async function guestApi(ip, out) {
-  const k = "gip:" + ip, lk = locked(k);
-  if (lk) return out(429, { error: "trop", msg: "Trop d'essais. Réessaie dans " + lk + " min." });
-  fail(k, 40, 3600e3);
-  try {
-    for (let i = 0; i < 60; i++) {
-      const n = "INVITE" + (i < 40 ? 1000 + crypto.randomInt(9000) : 10000 + crypto.randomInt(90000));
-      if (players.has(n)) continue;
-      const np = { guest: 1, toks: [], salons: {}, acc: {}, migS: 1, c: Date.now() }; const token = newToken(np);
-      if (REDIS && (await redis(["SET", "pl:" + n, JSON.stringify(np), "NX"])) !== "OK") continue;
-      if (players.has(n)) continue;
-      players.set(n, np); savePlayer(n); return out(200, { name: n, token, guest: 1 });
-    }
-  } catch (e) { console.error("Compte invité :", e.message); }
+  const lk = locked("gip:" + ip); if (lk) return out(429, { error: "trop", msg: "Trop d'essais. Réessaie dans " + lk + " min." });
+  try { const g = await creeInvite(ip); if (g) return out(200, { ...g, guest: 1 }); } catch (e) { console.error("Compte invité :", e.message); }
   return out(503, { error: "indispo", msg: "Impossible de te donner un nom d'invité pour le moment. Réessaie." });
 }
+// 29/12 (Juvenal : « différencier les invités dès le départ ») : à sa première vraie partie, un visiteur sans pseudo reçoit une fiche
+// INVITE####, reconnue par un cookie du site (mp_inv, 6 mois, illisible par les pages). Ses points, son historique, ses médailles et ses
+// défis y sont gardés, hors classement, puis passent dans le compte à l'inscription ou à la connexion (mergeGuest).
+// Un joueur connecté envoie son pseudo et son jeton : le cookie n'est alors pas regardé.
+const INV_JEU = { mj: ["essai"], en: ["answer"], mlp: ["essai"], act: ["fin"], cascade: ["fin"], liberepop: ["fin"], laronde: ["fin"], billepop: ["fin"] };
+const invCookie = (req, res, v) => res.setHeader("Set-Cookie", [].concat(res.getHeader("Set-Cookie") || [], "mp_inv=" + v + "; Max-Age=" + (v ? INV_S : 0) + "; Path=/; HttpOnly; SameSite=Lax" + (req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "")));
+async function invDe(req) {
+  let v = ""; try { v = cookieOf(req, "mp_inv"); } catch (e) {} const m = /^(INVITE\d{4,5})\.([\w-]{20,60})$/.exec(v); if (!m) return null;
+  const p = await getPlayerStrict(m[1]); return p && p.guest && !p.merged && tokOk(p, m[2]) ? { name: m[1], token: m[2], p } : null;
+}
+async function poseInvite(req, res, b, route, ip) {
+  if (!INV_JEU[route] || b.token) return;
+  try {
+    let g = await invDe(req);   // aucun cookie reçu = navigateur qui les bloque : on joue comme avant, sinon chaque essai ouvrirait une nouvelle fiche
+    if (!g && INV_JEU[route].includes(b.op) && req.headers.cookie && !BOT_RE.test(req.headers["user-agent"] || "")) g = await creeInvite(ip);
+    if (!g) return; if (INV_JEU[route].includes(b.op)) invCookie(req, res, g.name + "." + g.token);   // 6 mois de plus à chaque partie
+    b.name = g.name; b.token = g.token;
+  } catch (e) { console.error("Invité :", e.message); }   // stockage en panne : la partie se joue quand même, sans être gardée
+}
+// une partie commencée en invité (ou sans rien) se termine normalement si le joueur vient de créer son pseudo
+const suite = (avant, name) => avant === name || (!avant && !!name) || (isGuest(avant) && (players.get(avant) || {}).merged === name);
+// Mot du jour commencé avec l'ancien numéro d'appareil (g:…) : il devient celui du joueur, avec ses points
+async function adopteMj(day, w, m, gid, id, pl) {
+  const st = m.get(gid); if (!st) return null; MJ.rename(gid, id, [day]); if (!m.has(id)) { m.set(id, st); m.delete(gid); } MJ.persist(day, id, st); if (REDIS) redis(["HDEL", "mj:" + day, gid]).catch(() => {});
+  if (st.t.length) { const sc = MJ.score(st, w); pl.mj = pl.mj || { days: 0, found: 0, pts: 0, nF: 0, msF: 0, gN: 0, gMs: 0 }; pl.mj.days++; await mjPoints(id, pl, sc.pts); if (st.ok || st.t.length >= 6) mjClose(pl, st, sc, day); savePlayer(id); }
+  return st;
+}
+const mjCumul = (id, v) => { if (REDIS) redis(["ZINCRBY", "mj:pts", String(v), id]).catch(() => {}); else MJ_TOTAL.set(id, (MJ_TOTAL.get(id) || 0) + v); };
+async function mjPoints(id, pl, v) { if (!(v > 0)) return; await addPoints(id, pl, "motdujour", v); pl.mj.pts = (pl.mj.pts || 0) + v; if (!isGuest(id)) mjCumul(id, v); MJ.resetTot(); }
 // reprise d'un compte invité : fresh = compte qui vient d'être créé (on reprend tout), sinon on ajoute ce qui peut s'ajouter
 async function mergeGuest(name, p, gName, gTok, fresh) {
   gName = normPseudo(gName); if (!isGuest(gName) || isGuest(name) || !gTok) return null;
   let g; try { g = await getPlayerStrict(gName); } catch (e) { return null; }
   if (!g || !g.guest || g.merged || !tokOk(g, gTok)) return null;
-  const KEEP = new Set(["h", "salt", "toks", "c", "guest", "merged", "migS", "salons", "acc", "skin"]);
-  if (fresh) { for (const [k, v] of Object.entries(g)) if (!KEEP.has(k)) p[k] = JSON.parse(JSON.stringify(v)); }
+  g.merged = name;   // tout de suite : deux demandes en même temps ne le reprennent pas deux fois
+  const KEEP = new Set(["h", "salt", "toks", "c", "guest", "merged", "migS", "salons", "acc", "skin", "dcl"]), copie = v => JSON.parse(JSON.stringify(v));
+  const objet = (o, k) => o[k] = o[k] && typeof o[k] === "object" ? o[k] : {}, somme = (t, x) => { for (const [k, v] of Object.entries(x || {})) if (Array.isArray(v)) { const u = t[k] = t[k] || v.map(() => 0); v.forEach((n, i) => { u[i] = r2((u[i] || 0) + (Number(n) || 0)); }); } else if (v && typeof v === "object") somme(objet(t, k), v); else if (typeof v === "number") t[k] = r2((Number(t[k]) || 0) + v); };
+  // Mot du jour et énigme : la grille de l'invité devient celle du compte ; si le compte avait déjà joué ce jour-là, la sienne reste et celle de l'invité disparaît
+  const doubles = []; try { doubles.push(...await suitInvite(gName, name)); } catch (e) { console.error("Reprise d'un invité (Mot du jour) :", e.message); }
+  const jours = Object.keys({ ...((g.pts || {}).d || {}), ...((g.pts || {}).r || {}) }), bruts = {};   // points du jeu repris, jour par jour
+  for (const d of jours) for (const [k, v] of Object.entries(jourPts(g, d) || {})) {
+    const deja = Number((jourPts(p, d) || {})[k]) || 0, x = fresh ? v : k === "motdujour" ? (doubles.some(z => z.day === d.replace(/-/g, "")) ? 0 : v) : Math.max(0, Math.min(v, ACT_CAP - deja));   // jamais plus que le maximum du jour, invité et compte réunis
+    if (x > 0) (bruts[d] = bruts[d] || {})[k] = r2(x);
+  }
+  if (fresh) { for (const [k, v] of Object.entries(g)) if (!KEEP.has(k)) p[k] = copie(v); }
   else {
-    // points : on ajoute les points bruts de l'invité au compte (même courbe que pour une partie)
-    if (g.pts && g.pts.tot > 0) { p.pts = p.pts || { tot: 0, g: {}, d: {}, v: 2 }; migratePts(p); const before = p.pts.tot;
-      p.pts.tot = scoreAdd(before, g.pts.brut || rawOf(g.pts.tot)); p.pts.brut = Math.round((p.pts.brut || 0) + (g.pts.brut || 0)); p.pts.ever = 1;
-      for (const [k, v] of Object.entries(g.pts.g || {})) p.pts.g[k] = r2((p.pts.g[k] || 0) + v);
-      for (const [d, o] of Object.entries(g.pts.d || {})) { const t = p.pts.d[d] = p.pts.d[d] || {}; for (const [k, v] of Object.entries(o)) t[k] = r2((t[k] || 0) + v); }
-      if (g.pts.r) { p.pts.r = p.pts.r || {}; for (const [d, o] of Object.entries(g.pts.r)) { const t = p.pts.r[d] = p.pts.r[d] || {}; for (const [k, v] of Object.entries(o)) t[k] = r2((t[k] || 0) + v); } }
+    const tot = Object.values(bruts).reduce((t, o) => t + Object.values(o).reduce((a, v) => a + v, 0), 0);
+    if (tot > 0) { p.pts = p.pts || { tot: 0, g: {}, d: {}, v: 2 }; migratePts(p); const avant = p.pts.tot, plus = r2(scoreAdd(avant, tot) - avant);   // même courbe que pour une partie
+      p.pts.tot = r2(avant + plus); p.pts.brut = Math.round((p.pts.brut || 0) + tot); p.pts.ever = 1; objet(p.pts, "g"); objet(p.pts, "d"); objet(p.pts, "r");
+      for (const [d, o] of Object.entries(bruts)) for (const [k, v] of Object.entries(o)) { const t = plus * v / tot; p.pts.g[k] = r2((p.pts.g[k] || 0) + t); const j = objet(p.pts.d, d); j[k] = r2((j[k] || 0) + t); const b = objet(p.pts.r, d); b[k] = r2((b[k] || 0) + v); }
       balSnap(p); }
     for (const [game, h] of Object.entries(g.hist || {})) { p.hist = p.hist || {}; const t = p.hist[game] = p.hist[game] || {};
       for (const [c, e] of Object.entries(h)) { const x = t[c] = t[c] || {}; if (e.s && (!x.s || e.s < x.s)) x.s = e.s; if (e.d && (!x.d || e.d < x.d)) x.d = e.d; } }
     for (const [game, d] of Object.entries(g.solo || {})) { p.solo = p.solo || {}; if (!p.solo[game]) p.solo[game] = d; }
     if (typeof g.coins === "number" && g.coins > 70) { ensureWallet(p); p.coins += g.coins - 70; }   // seulement ce que l'invité a gagné en plus des 70 de départ
+    // dernières parties, bilan par jeu, adversaires, médailles, Mot libre, compteurs du jour
+    if (Array.isArray(g.jx)) p.jx = g.jx.concat(Array.isArray(p.jx) ? p.jx : []).sort((x, y) => y.t - x.t).slice(0, 30);
+    for (const k of ["bil", "adv", "med", "ml"]) if (g[k]) somme(objet(p, k), g[k]);
+    if (Array.isArray(g.mlj)) p.mlj = g.mlj.concat(p.mlj || []).slice(0, 12);
+    const jour = (a, b) => !a || (b && b.d > a.d) ? copie(b) : !b || b.d < a.d ? a : { ...a, p: Math.min(ACT_CAP, a.p + b.p), n: a.n + b.n, ...(a.best || b.best ? { best: Math.max(a.best || 0, b.best || 0) } : {}) };
+    for (const [k, v] of Object.entries(g.act || {})) { objet(p, "act"); p.act[k] = jour(p.act[k], v); } if (g.mlday) p.mlday = jour(p.mlday, g.mlday);
+    if (g.mj) { p.mj = p.mj || { days: 0, found: 0, pts: 0, nF: 0, msF: 0, gN: 0, gMs: 0 }; somme(p.mj, g.mj);
+      for (const { day, st } of doubles) { const w = MJ.wordOf(day), sc = MJ.score(st, w), o = { mj: null }; mjClose(o, st, sc); somme(p.mj, { days: -1, pts: -sc.pts, ...(st.ok || st.t.length >= 6 ? Object.fromEntries(Object.entries(o.mj).filter(e => e[1]).map(([k, v]) => [k, -v])) : {}) }); } }
+    if (g.ser && g.ser.last) p.ser = uneSerie(p.ser, g.ser);
+    if (g.cas) p.cas = casReunit(p.cas, g.cas);
+    for (const D of [LP, LR, BP]) D.reprend(p, g);
   }
-  // 03/12 : les points de l'invité comptent aussi dans les classements du jour, de la semaine et par jeu (avant : seulement le général)
-  if (g.pts && (g.pts.d || g.pts.r) && !HORS_CLASSEMENT.has(name)) { const lim = new Date(Date.now() + 3600e3 - 21 * 864e5).toISOString().slice(0, 10);
-    for (const day of Object.keys({ ...(g.pts.d || {}), ...(g.pts.r || {}) })) { if (day < lim) continue; const wk = weekOf(day), o = jourPts(g, day);
-      for (const [game, v] of Object.entries(o || {})) if (v > 0) { perInc("w:" + wk, name, v); perInc("d:" + day, name, v); perInc("w:" + wk + ":g:" + game, name, v); } } }
+  // 03/12 : les points de l'invité comptent aussi dans les classements du jour, de la semaine, du mois et par jeu (avant : seulement le général)
+  if (!HORS_CLASSEMENT.has(name)) { const lim = new Date(Date.now() + 3600e3 - 21 * 864e5).toISOString().slice(0, 10), mois = DAYKEY().slice(0, 7); let mj = 0;
+    for (const [day, o] of Object.entries(bruts)) { const wk = weekOf(day);
+      for (const [game, v] of Object.entries(o)) { if (game === "motdujour") mj += v; if (day >= lim) { perInc("w:" + wk, name, v); perInc("d:" + day, name, v); perInc("w:" + wk + ":g:" + game, name, v); } if (day.startsWith(mois)) perInc("m:" + mois, name, v); } }
+    if (mj > 0) mjCumul(name, mj); p.seen = Date.now(); }
+  for (const D of [LP, LR, BP]) { try { await D.classeInvite(g, name); } catch (e) {} }   // défi du jour réussi en invité : il entre au classement du jour
+  LEC.clear();
   // salons et tables : la place de l'invité passe au compte
   for (const id of Object.keys(g.acc || {})) { try { const a = await getAcc(id); if (!a || !a.members[gName]) continue;
     if (!a.members[name]) a.members[name] = a.members[gName]; delete a.members[gName]; if (a.owner === gName) a.owner = name;
     if (!a.temp) { p.acc = p.acc || {}; p.acc[id] = p.acc[id] || Date.now(); } saveAcc(a); } catch (e) {} }
   if (p.pts && p.pts.tot >= 0) { rankMem.set(name, p.pts.tot); if (REDIS) redis(["ZADD", "rank", String(p.pts.tot), name]).catch(() => {}); }
   players.set(gName, { guest: 1, merged: name, c: g.c, m: Date.now() }); savePlayer(gName);   // archivé, jamais redonné
-  return gName;
+  statAdd("compte:invite-repris"); return { nom: gName, ...bilanInvite(g) };
+}
+const bilanInvite = g => ({ parties: Object.values(g.bil || {}).reduce((t, x) => t + (Number(x[0]) || 0), 0), pts: Math.round((g.pts && g.pts.tot) || 0) });
+// Mot du jour et énigme des 40 derniers jours : passe les grilles de l'invité au compte ; renvoie les jours joués deux fois
+async function suitInvite(old, nv) {
+  const doubles = [], days = []; for (let i = 0; i < 40; i++) days.push(parisDay(new Date(Date.now() - i * 864e5)));
+  const g = players.get(old) || {}, joues = new Set(Object.keys((g.pts && g.pts.r) || {}).map(d => d.replace(/-/g, "")));
+  for (const day of days.filter((d, i) => i < 2 || joues.has(d))) {
+    const m = await MJ.load(day), st = m.get(old); if (!st) continue;
+    const a = m.get(nv); if (a && (a.t || []).length) { m.delete(old); if ((st.t || []).length) doubles.push({ day, st }); } else { MJ.rename(old, nv, [day]); if (!m.has(nv)) { m.set(nv, st); m.delete(old); } MJ.persist(day, nv, st); }
+    if (REDIS) redis(["HDEL", "mj:" + day, old]).catch(() => {});
+  }
+  for (const day of days.slice(0, 2)) { const v = await enGet(day, old); if (!v) continue; if (!(await enGet(day, nv))) await enPut(day, nv, v, true);
+    if (REDIS) redis(["HDEL", "en:" + day, old]).catch(() => {}); else if (EN_MEM.get(day)) EN_MEM.get(day).delete(old); }
+  MJ.resetTot(); return doubles;
+}
+// deux séries de jours d'affilée (compte et invité) : réunies si elles se touchent ou se recouvrent, sinon la plus récente
+function uneSerie(a, b) {
+  if (!a || !a.last) return { ...b }; const J = d => Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)) / 864e5; if (J(b.last) > J(a.last)) [a, b] = [b, a];
+  const fa = J(a.last), da = fa - a.n + 1, fb = J(b.last), db = fb - b.n + 1; return { ...b, ...a, n: fb >= da - 1 ? fa - Math.min(da, db) + 1 : a.n, ...(a.gift || b.gift ? { gift: [a.gift || "", b.gift || ""].sort()[1] } : {}) };
 }
 // 03/12 : changement de pseudo (onglet Profil) — une fois tous les 30 jours, pseudo libre (les pseudos sont en majuscules : la casse ne compte pas).
 // Le compte est recopié sous le nouveau nom (réservation atomique NX), puis tout ce qui est rangé par pseudo suit : salons, classements
@@ -1719,6 +1792,9 @@ async function api(req, res, route) {
   let b; try { b = JSON.parse(body || "{}"); } catch { return out(400, { error: "json" }); }
   if (!b || typeof b !== "object" || Array.isArray(b)) return out(400, { error: "json" });   // 05/12 : null, nombre, texte → 400
   const ip = clientIp(req);
+  await poseInvite(req, res, b, route, ip);
+  if (route === "create" || route === "login") { try { const g = await invDe(req); if (g) { b.guest = g.name; b.gtoken = g.token; } } catch (e) {} }
+  if (route === "invite") { const kq = "inv:" + ip; if (locked(kq)) return out(200, {}); fail(kq, 60, 60e3); let g = null; try { g = await invDe(req); } catch (e) {} return out(200, g ? bilanInvite(g.p) : {}); }   // ce que l'invité garderait en créant son pseudo
   const name = normPseudo(b.name);
   // 06/12 (contrôle de solidité) : les lectures de classement coûtent des commandes Redis (quota gratuit Upstash : 500 000 / mois).
   // Frein par adresse (150 lectures / min) et réponses gardées 15 s ; au-delà de 25 calculs / s pour tout le site, on sert la
@@ -1790,8 +1866,8 @@ async function api(req, res, route) {
       if (players.has(name)) return taken();
       players.set(name, np);
       const mg = await mergeGuest(name, np, b.guest, b.gtoken, true);   // le compte invité de cet appareil est repris dans le nouveau compte
-      savePlayer(name);
-      return out(200, { name, token, salons: [], merged: mg || undefined });
+      savePlayer(name); if (mg) invCookie(req, res, "");
+      return out(200, { name, token, salons: [], merged: mg ? mg.nom : undefined, repris: mg ? { parties: mg.parties, pts: mg.pts } : undefined });
     } catch (e) { console.error("Création de compte :", e.message); return out(503, { error: "indispo", msg: "Le compte n'a pas pu être enregistré (stockage indisponible). Rien n'a été créé : réessaie plus tard." }); }
     finally { creating.delete(name); done(); }
   }
@@ -1803,9 +1879,9 @@ async function api(req, res, route) {
     const ok = !!p && !p.guest && !!p.h && h.length === p.h.length && crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.h));
     if (!ok) { fail("pl:" + name, 5, 15 * 60e3); fail("ip:" + ip, 30, 15 * 60e3); return out(401, { error: "ident", msg: "Identifiants incorrects." }); }
     fails.delete("pl:" + name); const token = newToken(p);
-    const mg = await mergeGuest(name, p, b.guest, b.gtoken, false); savePlayer(name);
+    const mg = await mergeGuest(name, p, b.guest, b.gtoken, false); savePlayer(name); if (mg) invCookie(req, res, "");
     let list = null; try { list = await salonList(name, p); } catch {}
-    return out(200, { name, token, salons: list, merged: mg || undefined });
+    return out(200, { name, token, salons: list, merged: mg ? mg.nom : undefined, repris: mg ? { parties: mg.parties, pts: mg.pts } : undefined });
   }
   // 27/11 : suppression du compte (exigence Google Play) — demandée dans l'appli (Ma page) ou sur /supprimer-compte, confirmée par le code secret
   if (route === "delme") {
@@ -2295,7 +2371,7 @@ async function adminRoute(req, res, url) {
       const back = Math.max(1, Math.min(30, +url.searchParams.get("jours") || 1)), yd = parisDay(new Date(Date.now() - back * 864e5));
       let d = null; try { d = await MJ.dayList(yd); } catch {}
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" });
-      return res.end(championHtml(yd, d ? d.list.filter(x => x.pts > 0 && !x.guest && !x.inv).slice(0, 3) : [], d ? d.played : 0, d ? d.w : "", url.searchParams.get("key"), back)); }
+      return res.end(championHtml(yd, d ? d.list.filter(x => x.pts > 0 && !x.guest).slice(0, 3) : [], d ? d.played : 0, d ? d.w : "", url.searchParams.get("key"), back)); }
     if (!REDIS) return J(503, { error: "Pas de stockage Redis sur ce serveur" });
     try {
       if (url.pathname === "/admin/sauvegardes" && req.method === "GET") return J(200, { sauvegardes: await listBackups(), aide: "Télécharger : /admin/telecharger?key=…&date=AAAAMMJJ · Sauvegarde immédiate : POST /admin/sauvegarder · Restaurer : POST /admin/restaurer?date=AAAAMMJJ&confirmer=RESTAURER" });
@@ -2380,7 +2456,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj|panne|cascade|liberepop|laronde|billepop)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|invite|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj|panne|cascade|liberepop|laronde|billepop)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // 06/12 : vrai visiteur = un navigateur qui exécute la page (les robots sans JavaScript ne passent pas ici), une fois par jour
   if (url.pathname === "/api/version") { let v = ""; try { v = (fs.readFileSync(path.join(__dirname, "public", "appli.html"), "utf8").match(/\/d\/appli-([0-9a-f]+)\.js/) || [])[1] || ""; } catch (e) {}

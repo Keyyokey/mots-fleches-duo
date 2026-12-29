@@ -807,13 +807,13 @@ async function synchro() {
 function ouvrePartie(partie) { if (window.CASCADE_FICHIERS) partie.gid = serveur({ op: "start", n: partie.lv.num }).then(r => r.gid).catch(() => null); }
 async function comptePartie(partie, et) {
   const p = $("finPts"); p.hidden = !window.CASCADE_FICHIERS; p.classList.remove("gain"); if (p.hidden) return;
-  if (MOI) p.textContent = "Calcul des points…"; else p.innerHTML = '<a href="/appli#profil">Crée ton pseudo</a> pour garder ta progression et gagner des points.';
+  p.textContent = "Calcul des points…"; const invite = () => p.innerHTML = '<a href="/appli#profil">Crée ton pseudo</a> pour garder ta progression et gagner des points.';
   const gid = await partie.gid; let t = "Points non comptés (pas de connexion).", gain = false;
   if (gid) try {
     const r = await serveur({ op: "fin", gid, n: partie.lv.num, et, score: partie.score, mot: partie.mc && partie.mc.trouve ? 1 : 0 });
-    gain = r.gain > 0; t = r.refus ? "Points non comptés." : gain ? "+" + r.gain.toLocaleString("fr-FR") + (r.gain >= 2 ? " points" : " point") + " au classement !" + (r.plafond ? " (maximum du jour atteint)" : "") : r.plafond ? "Maximum du jour atteint !" : "Pas de points cette fois.";
+    gain = r.gain > 0; if (r.invite && S === partie) { if (gain) { p.innerHTML = "+" + r.gain.toLocaleString("fr-FR") + (r.gain >= 2 ? " points gardés" : " point gardé") + '. <a href="/appli#profil">Crée ton pseudo</a> pour entrer au classement.'; p.classList.add("gain"); } else invite(); return; } t = r.refus ? "Points non comptés." : gain ? "+" + r.gain.toLocaleString("fr-FR") + (r.gain >= 2 ? " points" : " point") + " au classement !" + (r.plafond ? " (maximum du jour atteint)" : "") : r.plafond ? "Maximum du jour atteint !" : "Pas de points cette fois.";
   } catch (e) {}
-  if (MOI && S === partie) { p.textContent = t; p.classList.toggle("gain", gain); }
+  if (S === partie) { p.textContent = t; p.classList.toggle("gain", gain); }
   synchro();
 }
 // ---------- carte des niveaux ----------
