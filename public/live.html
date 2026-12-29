@@ -133,6 +133,13 @@ body.vertical { background: #0b0616; }
 .vertical.sanschat .bandeau { top: 84px; }
 .vertical.sanschat .cadre { top: 202px; height: 1700px; }
 .vertical.sanschat.sansbandeau .cadre { top: 84px; height: 1818px; }
+/* 30/12 (accord de Juvenal, axe n° 2 du Pareto) : la consigne, toujours visible, pour ceux qui arrivent : 72 sur 100 n'écrivent rien */
+.cons { position: absolute; left: 16px; right: 16px; top: 200px; height: 96px; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 0 24px; border-radius: 26px; background: var(--act); color: var(--actI); font-size: 52px; font-weight: 1000; white-space: nowrap; }
+.cons[hidden] { display: none; }
+.cons svg { flex: none; width: 60px; height: 60px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cons span { display: flex; align-items: center; gap: 18px; } .cons b { display: grid; place-items: center; min-width: 74px; height: 74px; padding: 0 18px; border-radius: 18px; background: var(--actI); color: #fff; font-weight: 1000; }
+.cons span.neuf { animation: arrive .45s cubic-bezier(.2, .9, .3, 1.3); }
+.vertical.aveccons .cadre { top: 308px; height: 1594px; } .vertical.aveccons.sansbandeau .cons { top: 84px; } .vertical.aveccons.sansbandeau .cadre { top: 192px; height: 1710px; }
 /* 26/12 : la ligne du chat, sous le bandeau */
 .ligne { position: absolute; left: 16px; right: 16px; top: 200px; height: 104px; display: flex; align-items: center; gap: 18px; padding: 0 20px 0 12px; border-radius: 26px; background: rgba(36, 17, 61, .94); border: 3px solid var(--bord); white-space: nowrap; }
 .ligne .app { flex: none; padding: 12px 24px; border-radius: 18px; background: var(--act); color: var(--actI); font-size: 34px; font-weight: 1000; }
@@ -213,6 +220,7 @@ body.vertical { background: #0b0616; }
   </aside>
   <div class="ligne" id="ligne" hidden><span class="app" id="lApp"></span><span class="dit" id="lNeuf"><b id="lQui"></b><strong id="lMot"></strong></span><span class="choix-l" id="lChoix" hidden></span><span class="tete" id="lTete" hidden><strong id="lTm"></strong><em id="lTn"></em></span><i class="etat" id="etat3" title="Connexion au chat"></i></div>
   <div class="podium" id="podium" hidden><span class="obj"><i id="objB"></i><span id="objT"></span><b id="objN"></b></span><span class="pod" id="pod"></span></div>
+  <div class="cons" id="cons" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg><span id="consT"></span></div>
   <footer class="bandeau" id="bandeau" hidden>
     <img src="/d/logo-motipop-b5c8a3f956.svg" alt="Motipop">
     <div><strong>Joue avec moi sur <em>motipop.fr</em></strong><small id="sous">Jeux de mots gratuits, seul ou entre amis</small></div>
@@ -226,6 +234,6 @@ body.vertical { background: #0b0616; }
   </div>
 </div>
   <script src="/d/magnetico-354c985e91.js"></script>
-  <script src="/d/live-14652450b6.js"></script>
+  <script src="/d/live-ebf9962570.js"></script>
 </body>
 </html>

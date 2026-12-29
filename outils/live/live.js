@@ -51,6 +51,8 @@
   if (CHAT) $(AIDE ? "prop" : "jeu").hidden = $("top").hidden = false; else document.body.classList.add("sanschat");
   if (MINI) { document.body.classList.add("mini"); $("ligne").hidden = false; if (Q.get("podium") === "1") $("podium").hidden = false; else document.body.classList.add("sanspodium"); }
   $("bandeau").hidden = false;
+  // 30/12 : la consigne au-dessus du jeu (« Écris un mot de 5 lettres en B »), pour ceux qui arrivent ; &consigne=0 la retire
+  const CONS = VERT && MUET && Q.get("jeu") !== "0" && Q.get("consigne") !== "0"; if (CONS) { document.body.classList.add("aveccons"); $("cons").hidden = false; }
   // 24/12 : &code=… → le code d'accès du salon (6 signes) à côté de son nom : il faut les deux pour entrer
   const CODE = (Q.get("code") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   if (SALON) { const s = $("sous"), gras = t => { const b = document.createElement("b"); b.textContent = t; return b; }; s.replaceChildren(...(CODE ? ["Salon ", gras(SALON), " · Code ", gras(CODE)] : ["Rejoins mon salon : ", gras(SALON)])); if (CODE) $("bandeau").classList.add("code"); }
@@ -234,21 +236,21 @@
     if (vu(q("#v-ml"))) {   // Mot libre (et Mot du jour)
       const R = [...d.querySelectorAll("#grille .rang")], L = R.length ? R[0].children.length : 0, faits = R.filter(x => /\bs[012]\b/.test((x.children[0] || {}).className || "")), cur = q("#enCours");
       const essais = faits.map(x => ({ m: norm(x.textContent), ok: [...x.children].every(c => c.classList.contains("s2")) })), prem = cur ? txt(cur.children[0]) : essais.length ? essais[0].m[0] : "", fx = cur ? [...cur.children].map(c => c.classList.contains("fixe") ? txt(c) : "") : [];
-      return { id: "Mot libre", cle: "ml" + txt(q("#num")) + L + prem, pil: prem && L ? L + " lettres en " + prem : "", essais,
+      return { id: "Mot libre", con: vu(q("#fin")) ? null : vu(q("#entre")) ? "suite" : prem && L ? [L, prem] : null, cle: "ml" + txt(q("#num")) + L + prem, pil: prem && L ? L + " lettres en " + prem : "", essais,
         ok: m => m.length === L && m[0] === prem && fx.every((l, i) => !l || l === m[i]) && !essais.some(e => e.m === m),
         joue: seul(async m => { const c = () => d.querySelector("#enCours"); if (!c()) return; efface(L); for (let i = 0; i < L; i++) { if (!c()) return; const n = c().querySelectorAll(".tape").length; if (n >= L) break; tape(m[n]); await dort(65); }
           if (!c() || norm(c().textContent) !== m) return; const nb = essais.length; tape("Enter"); setTimeout(() => { if (JEU.essais && JEU.essais.length === nb) { for (const [k, v] of P) if (v.m === m) P.delete(k); peintProps(); } }, 2500); }) };
     }
     if (vu(q("#bmArene"))) {   // Bombe à mots : les mots restent proposés pendant le tour de l'adversaire
       const y = norm(txt(q("#bmSyl"))), jo = [...d.querySelectorAll("#bmJoues span")].filter(e => e.classList.contains("moi") || e.classList.contains("adv")).map(e => ({ m: norm(e.textContent), ok: e.classList.contains("moi") }));
-      return { id: "Bombe à mots", cle: "bm" + y, pil: y ? "Un mot avec " + y : "", bombe: jo, ok: m => !!y && m.includes(y) && !jo.some(e => e.m === m),
+      return { id: "Bombe à mots", con: y ? { avec: y } : null, cle: "bm" + y, pil: y ? "Un mot avec " + y : "", bombe: jo, ok: m => !!y && m.includes(y) && !jo.some(e => e.m === m),
         joue: seul(async m => { const ici = () => { const a = d.querySelector("#bmArene"); return !!a && a.classList.contains("tour-moi") && norm(txt(d.querySelector("#bmSyl"))) === y; }; if (!ici()) return; efface(20); if (await ecritMot(m.slice(0, 20), ici)) tape("Enter"); }) };
     }
     if (/^\/la-ronde/.test(w.location.pathname) && vu(q("#jeu"))) {
       const c = coursRonde(w), roue = [...d.querySelectorAll("#lettres .lt")].map(txt).join("");
       if (c && c.g && [...c.g.l].sort().join("") === [...roue].sort().join("")) {
         const reste = c.g.m.map(x => x[0]).filter(m => !c.hist.includes(m)), bonus = (c.g.b || "").split(" ").filter(m => m && !(c.bonus || []).includes(m));
-        return { id: "La Ronde", cle: "lr" + c.id + roue.split("").sort().join(""), pil: reste.length > 1 ? "Encore " + reste.length + " mots" : "Le dernier mot !", ronde: c, ok: m => suite(m, roue) && !c.hist.includes(m),
+        return { id: "La Ronde", con: "roue", cle: "lr" + c.id + roue.split("").sort().join(""), pil: reste.length > 1 ? "Encore " + reste.length + " mots" : "Le dernier mot !", ronde: c, ok: m => suite(m, roue) && !c.hist.includes(m),
           trouve: (m, l, n) => { if (AUTO && (reste.includes(m) || bonus.includes(m)) && !FILE_R.some(x => x.m === m)) FILE_R.push({ m, l, n, b: !reste.includes(m), t: Date.now() }); } };
       }
       return { id: "La Ronde", cle: "lr" };
@@ -256,8 +258,15 @@
     const v = [...d.querySelectorAll(".vue")].find(vu), h = [...d.querySelectorAll("h1,h2")].find(vu); return { id: (w.location.pathname.slice(1) + " " + (v ? v.id.slice(2) : "") + " " + (v && v.id === "v-accueil" ? "" : txt(h))).trim().slice(0, 40), cle: "x" + w.location.pathname + (v ? v.id : "") };
   }
   function coursRonde(w) { try { for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); if (/ronde.*cours$/.test(k)) return JSON.parse(w.localStorage.getItem(k)); } } catch (e) {} return null; }
+  // con : [nombre de lettres, première lettre], { avec: syllabe }, "roue", "suite" (mot trouvé, le suivant arrive), ou rien (menus, autres jeux)
+  let consAv = "";
+  function consigne(c) {
+    if (!CONS) return; const l = Array.isArray(c) ? ["Écris un mot de", [c[0] + " lettres"], "en", [c[1]]] : c && c.avec ? ["Écris un mot avec", [c.avec]] : c === "roue" ? ["Écris un mot avec ces lettres"] : c === "suite" ? ["Le mot suivant arrive"] : ["Ce jeu s'appelle", ["Motipop"]], sig = JSON.stringify(l); if (sig === consAv) return; consAv = sig;
+    const z = $("consT"); z.replaceChildren(...l.map(x => { const e = document.createElement(Array.isArray(x) ? "b" : "i"); e.style.fontStyle = "normal"; e.textContent = Array.isArray(x) ? x[0] : x; return e; })); z.classList.remove("neuf"); void z.offsetWidth; z.classList.add("neuf");
+  }
   function suitJeu() {
     let n; try { n = lisJeu(); } catch (e) { n = { id: "", cle: "" }; }
+    consigne(n.con);
     const change = n.cle !== JEU.cle; if (change) { if (!DEMO || JEU.cle) P.clear(); DER = null; FILE_R = []; VUS = null; }
     if (!Q.get("zoom") && (n.id === "Bombe à mots") !== (JEU.id === "Bombe à mots")) $("cadre").style.setProperty("--z", n.id === "Bombe à mots" ? 1.76 : 1.95);   // la Bombe a besoin d'un peu plus de hauteur
     const pil = n.pil !== JEU.pil; JEU = n;
