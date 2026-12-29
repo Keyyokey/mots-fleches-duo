@@ -5,12 +5,14 @@ window.LIVE_BILAN = function (a) {
   const nom = j => { j = String(j || ""); return JEUX.find(x => j.includes(x)) || (/^bille-pop/.test(j) ? "Bille Pop" : /^libere-pop/.test(j) ? "Libère Pop" : /^cascade/.test(j) ? "Cascade" : "Accueil et menus"); };
   const M = {}, de = t => M[t] || (M[t] = { t, com: 0, spec: 0, like: 0, arr: 0, abo: 0, part: 0, cad: 0, j: "" });
   for (const t in a.m || {}) { const o = de(+t), s = a.m[t]; o.j = nom(s.j); for (const k of ["spec", "like", "arr", "abo", "part", "cad"]) o[k] = s[k] || 0; }
-  const gens = new Set(); for (const [t, j, qui] of a.l || []) { if (!qui) continue; const o = de(Math.floor(t / 60e3)); o.com++; o.j = nom(j); gens.add(qui); }
+  const gens = new Map(); for (const [t, j, qui] of a.l || []) { if (!qui) continue; const o = de(Math.floor(t / 60e3)); o.com++; o.j = nom(j); gens.set(qui, (gens.get(qui) || 0) + 1); }
+  // 30/12 : loi de Pareto, le plus petit groupe de personnes qui écrit 80 % des messages
+  const parts = [...gens.values()].sort((x, y) => y - x), tout = parts.reduce((s, n) => s + n, 0); let noyau = 0; for (let s = 0; noyau < parts.length && s < .8 * tout; noyau++) s += parts[noyau];
   const utiles = Object.values(M).filter(o => o.com || o.spec || o.like || o.arr).map(o => o.t), T = []; if (!utiles.length) return null;
   let der = null; for (let t = Math.min(...utiles), f = Math.max(...utiles); t <= f; t++) { const o = M[t] || { t, com: 0, spec: 0, like: 0, arr: 0, abo: 0, part: 0, cad: 0, j: "" }; o.j = o.j || (der ? der.j : ""); if (!o.spec && der) o.spec = der.spec; T.push(o); der = o; }
   const som = k => T.reduce((s, o) => s + o[k], 0), jeux = {};
   for (const o of T) { const g = jeux[o.j] = jeux[o.j] || { min: 0, com: 0, arr: 0, like: 0, abo: 0 }; g.min++; for (const k of ["com", "arr", "like", "abo"]) g[k] += o[k]; }
-  return { t0: T[0].t * 60e3, fin: T[T.length - 1].t * 60e3, min: T.length, com: som("com"), gens: gens.size, like: som("like"), arr: som("arr"), abo: som("abo"), part: som("part"), cad: som("cad"), pic: Math.max(...T.map(o => o.spec)), jeux, T };
+  return { t0: T[0].t * 60e3, fin: T[T.length - 1].t * 60e3, min: T.length, com: som("com"), gens: gens.size, noyau, fideles: parts.filter(n => n >= 5).length, hab: a.hab == null ? null : a.hab, like: som("like"), arr: som("arr"), abo: som("abo"), part: som("part"), cad: som("cad"), pic: Math.max(...T.map(o => o.spec)), jeux, T };
 };
 // 12/12 (Juvenal : « un setup pour faire des lives de Motipop sur Twitch ») — overlay pour OBS : « Le mot du chat ».
 // Le chat Twitch est lu en lecture seule (connexion anonyme, aucune clé ni compte nécessaire). Une définition s'affiche,
@@ -304,8 +306,14 @@ window.LIVE_BILAN = function (a) {
   function garde(a) { const b = window.LIVE_BILAN && LIVE_BILAN(a); if (!b || b.min < 3) return; delete b.T; const l = lit("mp-live-bilans", []).filter(x => Math.abs(x.t0 - b.t0) > 10 * 60e3); l.push(b); l.sort((x, y) => x.t0 - y.t0); ecrit("mp-live-bilans", l.slice(-40)); }
   let RELIE = false, RELIETW = false; setInterval(() => { if (!JO) return; ecrit("mp-live-lien", { t: Date.now(), ok: RELIE, tw: RELIETW, jeu: JEU.id }); if (RELIE) compteEv("vu", 1, true); }, 5000); setInterval(() => { if (JO) garde(JO); }, 60e3);
   function note1(login, t) {
-    if (!JO || JO.l.length >= 8000) return; if (!NUM.has(login)) NUM.set(login, login === CHAINE ? 0 : ++JO.nv);
+    if (!JO || JO.l.length >= 8000) return; if (!NUM.has(login)) { NUM.set(login, login === CHAINE ? 0 : ++JO.nv); if (login !== CHAINE) habitue(login); }
     JO.l.push([Date.now(), JEU.id, NUM.get(login), t.replace(/@\S+/g, "@…").slice(0, 160), ...(login.startsWith("tw:") ? ["Twitch"] : [])]); sale = true;
+  }
+  // 30/12 (Juvenal : loi de Pareto) : combien de spectateurs qui écrivent étaient déjà venus à un live d'avant ? Une empreinte du pseudo (pas le pseudo), dans ce navigateur
+  let VENUS = null; const KV = "mp-live-venus";
+  function habitue(login) {
+    VENUS = VENUS || lit(KV, {}); let h = 2166136261; for (const c of "motipop:" + login) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; const k = h.toString(36), v = VENUS[k];
+    if (v && v[1] === JO.t0) return; if (v) JO.hab = (JO.hab || 0) + 1; VENUS[k] = [v ? v[0] + 1 : 1, JO.t0]; const K = Object.keys(VENUS); if (K.length > 6000) K.sort((a, b) => VENUS[a][1] - VENUS[b][1]).slice(0, 1000).forEach(x => delete VENUS[x]); ecrit(KV, VENUS);
   }
   function compteEv(k, n, max) { if (!JO) return; const t = Math.floor(Date.now() / 60e3), m = JO.m[t] = JO.m[t] || { j: JEU.id }; m[k] = max ? Math.max(m[k] || 0, n) : (m[k] || 0) + n; sale = true; }
   function telecharge(a) {

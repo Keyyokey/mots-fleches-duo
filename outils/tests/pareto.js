@@ -1,0 +1,27 @@
+// 30/12 : loi de Pareto dans le suivi du live (noyau, étapes, axe à travailler, conseil) et dans les statistiques du site
+const { chromium } = require(process.env.PW), { WebSocketServer } = require("ws"), U = process.env.URL_SITE || "http://localhost:3999", KEY = process.env.ADMIN_KEY || "test1234567890abcdef";
+let ko = 0; const ok = (c, m) => { console.log((c ? "✅ " : "❌ ") + m); if (!c) ko++; }, Z = s => new Promise(r => setTimeout(r, s * 1000));
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM }), c = await b.newContext({ viewport: { width: 900, height: 1000 } }), p = await c.newPage(); p.on("pageerror", e => { console.log("ERR", e.message); ko++; });
+  await p.goto(U + "/live-suivi"); await Z(.5);
+  // live inventé : 10 personnes sur 50 écrivent 40 messages chacune, les 40 autres un seul ; arrivées en baisse ; lien : live en cours ou fini
+  const pose = (arr, abo, fini) => p.evaluate(([arr, abo, fini]) => { const n = Date.now(), m = Math.floor(n / 60e3), M = {}, l = []; for (let i = 0; i < 40; i++) M[m - 40 + i] = { j: "Mot libre", spec: 40, like: 5, arr: arr[Math.floor(i / 10)], abo: i < abo ? 1 : 0, vu: 1 }; for (let q = 1; q <= 50; q++) for (let k = 0; k < (q <= 10 ? 40 : 1); k++) l.push([(m - 40 + k) * 60e3 + q, "Mot libre", q, "MOT"]); localStorage.setItem("mp-live-journal", JSON.stringify({ t0: n - 40 * 60e3, maj: n, nv: 50, hab: 7, l, m: M, ...(fini ? { fait: 1 } : {}) })); localStorage.setItem("mp-live-lien", JSON.stringify({ t: n + 15e3, ok: !fini, jeu: "Mot libre" })); }, [arr, abo, fini]);
+  await pose([20, 12, 6, 2], 12); await Z(2.6); const G = await p.textContent("#parG"), E = await p.locator("#parE .duo").allTextContents(); console.log("  ", G, E, await p.textContent("#parA"));
+  ok(/^9 personnes sur 50 \(18 %\) écrivent 80 %/.test(G) && /7 étaient déjà venues/.test(G), "le noyau et les habitués"); ok(/^Écrivent au moins un mot12,5/.test(E[0]) && /^S'abonnent3/.test(E[2]), "les étapes sur 100 arrivées");
+  ok(/faire écrire les nouveaux/.test(await p.textContent("#parA")) && await p.locator("#parE .or").count() === 1, "peu de gens écrivent : c'est l'axe"); ok(/TikTok te montre moins : 2 arrivées par minute, 20/.test(await p.textContent("#avis")), "conseil quand les arrivées tombent"); await p.screenshot({ path: "/tmp/pa1.png", fullPage: true });
+  await pose([3, 3, 3, 3], 0, true); await Z(2.6); ok(/faire s'abonner/.test(await p.textContent("#parA")), "personne ne s'abonne : c'est l'axe"); ok(!/montre moins/.test(await p.textContent("#avis")), "pas de conseil sans baisse");
+  await p.setViewportSize({ width: 390, height: 800 }); await Z(.4); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "rien ne dépasse à 390 px");
+  // habitués : la même personne à deux lives compte une fois, l'empreinte ne contient pas le pseudo
+  const wss = new WebSocketServer({ port: 21299 }), dit = (id, t) => { for (const w of wss.clients) w.send(JSON.stringify({ event: "chat", data: { uniqueId: id, nickname: id, comment: t } })); }, q = await c.newPage(); q.on("pageerror", e => { console.log("ERR", e.message); ko++; });
+  await p.evaluate(() => localStorage.removeItem("mp-live-journal")); const va = async () => { await q.goto(U + "/live?tiktok=essai&jeu=0&chat=muet&ws=ws://localhost:21299/"); await Z(3); }, lit = k => q.evaluate(k => JSON.parse(localStorage.getItem(k)), k);
+  await va(); dit("lina.mots", "a"); dit("tom", "b"); await Z(4.6); ok(!(await lit("mp-live-journal")).hab && Object.keys(await lit("mp-live-venus")).length === 2, "premier live : personne n'est déjà venu"); await q.goto("about:blank"); await Z(.3);
+  await p.evaluate(() => { const j = JSON.parse(localStorage.getItem("mp-live-journal")); j.maj -= 3 * 36e5; j.fait = 1; localStorage.setItem("mp-live-journal", JSON.stringify(j)); }); await va(); dit("lina.mots", "a"); dit("lina.mots", "c"); dit("eva", "b"); await Z(4.6);
+  ok((await lit("mp-live-journal")).hab === 1, "deuxième live : une habituée"); ok(!/lina|tom/.test(JSON.stringify(await lit("mp-live-venus"))), "aucun pseudo gardé dans ce fichier"); wss.close();
+  // site : jeux lancés, robots et propriétaire à part
+  const post = (r, o) => fetch(U + "/api/p/" + r, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "10.9.8." + Math.floor(Math.random() * 200), "user-agent": "Mozilla/5.0 Chrome/130" }, body: JSON.stringify(o) }).then(r => r.json()).catch(() => ({}));
+  const st = await c.newPage(); await st.goto(U + "/admin/stats?key=" + KEY); ok(/Pas encore assez/.test(await st.textContent("body")), "sans assez de chiffres, la page le dit");
+  for (let i = 0; i < 30; i++) await post("mlp", { op: "new" }); for (const [j, n] of [["vraifaux", 8], ["bombe", 3], ["tranche", 1]]) for (let i = 0; i < n; i++) await post("act", { op: "start", jeu: j });
+  await st.goto(U + "/admin/stats?key=" + KEY); const B = await st.locator(".box").nth(0).textContent(), pa = await st.locator(".box").nth(0).locator(".pa").allTextContents(); console.log("  ", B.slice(0, 60), pa);
+  ok(/^2 jeux sur 4 font 80 %/.test(B) && await st.locator(".box").nth(0).locator(".pa.v").count() === 2 && /^Mot libre/.test(pa[0]), "les jeux qui font 80 % en premier"); await st.setViewportSize({ width: 390, height: 900 }); ok(await st.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "la page tient sur un téléphone"); await st.screenshot({ path: "/tmp/pa2.png" });
+  await b.close(); process.exit(ko ? 1 : 0);
+})();

@@ -290,8 +290,14 @@
   function garde(a) { const b = window.LIVE_BILAN && LIVE_BILAN(a); if (!b || b.min < 3) return; delete b.T; const l = lit("mp-live-bilans", []).filter(x => Math.abs(x.t0 - b.t0) > 10 * 60e3); l.push(b); l.sort((x, y) => x.t0 - y.t0); ecrit("mp-live-bilans", l.slice(-40)); }
   let RELIE = false, RELIETW = false; setInterval(() => { if (!JO) return; ecrit("mp-live-lien", { t: Date.now(), ok: RELIE, tw: RELIETW, jeu: JEU.id }); if (RELIE) compteEv("vu", 1, true); }, 5000); setInterval(() => { if (JO) garde(JO); }, 60e3);
   function note1(login, t) {
-    if (!JO || JO.l.length >= 8000) return; if (!NUM.has(login)) NUM.set(login, login === CHAINE ? 0 : ++JO.nv);
+    if (!JO || JO.l.length >= 8000) return; if (!NUM.has(login)) { NUM.set(login, login === CHAINE ? 0 : ++JO.nv); if (login !== CHAINE) habitue(login); }
     JO.l.push([Date.now(), JEU.id, NUM.get(login), t.replace(/@\S+/g, "@…").slice(0, 160), ...(login.startsWith("tw:") ? ["Twitch"] : [])]); sale = true;
+  }
+  // 30/12 (Juvenal : loi de Pareto) : combien de spectateurs qui écrivent étaient déjà venus à un live d'avant ? Une empreinte du pseudo (pas le pseudo), dans ce navigateur
+  let VENUS = null; const KV = "mp-live-venus";
+  function habitue(login) {
+    VENUS = VENUS || lit(KV, {}); let h = 2166136261; for (const c of "motipop:" + login) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; const k = h.toString(36), v = VENUS[k];
+    if (v && v[1] === JO.t0) return; if (v) JO.hab = (JO.hab || 0) + 1; VENUS[k] = [v ? v[0] + 1 : 1, JO.t0]; const K = Object.keys(VENUS); if (K.length > 6000) K.sort((a, b) => VENUS[a][1] - VENUS[b][1]).slice(0, 1000).forEach(x => delete VENUS[x]); ecrit(KV, VENUS);
   }
   function compteEv(k, n, max) { if (!JO) return; const t = Math.floor(Date.now() / 60e3), m = JO.m[t] = JO.m[t] || { j: JEU.id }; m[k] = max ? Math.max(m[k] || 0, n) : (m[k] || 0) + n; sale = true; }
   function telecharge(a) {
