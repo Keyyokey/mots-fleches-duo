@@ -97,7 +97,7 @@
   function avatar(el, nom, skin) { const src = skinImg(skin); el.innerHTML = src ? '<img src="' + src + '" alt="">' : esc((nom || "?").slice(0, 1)); }
 
   // ---------- navigation ----------
-  const VUES = ["accueil", "salon", "classement", "profil", "regles", "ml", "jeu"], PLEIN = ["ml", "jeu"];
+  const VUES = ["accueil", "salon", "classement", "profil", "reglages", "regles", "ml", "jeu"], PLEIN = ["ml", "jeu"];
   let VUE = "accueil";
   // 29/11 (Juvenal) : le geste « retour » du téléphone ne doit jamais ramener à un ancien jeu. Entrer dans un jeu pose UNE marque
   // dans l'historique ; le retour la consomme et ouvre la fenêtre « Partie en cours » (reprendre, pause, annuler, accueil).
@@ -110,17 +110,17 @@
     if (sortie) quitteJeu();
     if (PLEIN.includes(v) && !(history.state && history.state.jeu)) history.pushState({ jeu: 1 }, "", location.href);
     VUE = v; VUES.forEach(x => { $("#v-" + x).hidden = x !== v; });
-    $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+    $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === (v === "reglages" || v === "regles" ? "profil" : v)));
     $("#nav").hidden = PLEIN.includes(v); $(".barre-h").hidden = PLEIN.includes(v); document.body.classList.toggle("plein", PLEIN.includes(v));
     if (!PLEIN.includes(v)) { if (history.state && history.state.jeu) history.replaceState(null, "", "#" + v); else if (push !== false && location.hash !== "#" + v) history.pushState(null, "", "#" + v); }
     scrollTo(0, 0); if (window.RT && !PLEIN.includes(v)) RT.ou(v); if (window.plusJeux) plusJeux(v === "accueil");
-    if (v === "accueil") chargeAccueil(); if (v === "classement") chargeClassement(); if (v === "profil") chargeProfil(); if (v === "salon") chargeSalon();
+    if (v === "accueil") chargeAccueil(); if (v === "classement") chargeClassement(); if (v === "profil") chargeProfil(); if (v === "reglages") chargeReglages(); if (v === "salon") chargeSalon();
 
     if (!PLEIN.includes(v)) verifVer();
   }
   $$("#nav button").forEach(b => b.onclick = () => montre(b.dataset.v));
   $("#moi").onclick = () => montre("profil");
-  $("#vaRegles").onclick = () => montre("regles");
+  $("#vaRegles").onclick = () => montre("regles"); $("#rglRet").onclick = () => montre("profil");
   // 27/12 : les règles en grille d'icônes ; toucher un jeu ouvre sa règle seule
   const REGLES = $$("#rgT .regle");
   function ouvreRegle(i) { const r = REGLES[i]; if (!r) return; ouvreFen("#fenRegle"); $("#rgC").innerHTML = '<span class="rg-ic" style="' + r.getAttribute("style") + '">' + RT.icone(r.dataset.i) + '</span><h2 id="rgN">' + r.querySelector("h3").textContent + "</h2>" + r.querySelector("ul").outerHTML; }
@@ -489,22 +489,6 @@
   // une médaille-pièce : pièce d'or crénelée, couronne au centre, ruban dans la couleur de la période
   const medCour = (k, n, cls) => '<span class="cmed k-' + k + (n ? "" : " zero") + (cls ? " " + cls : "") + '"><span class="cm-ruban" aria-hidden="true"></span><span class="cm-piece"><span class="cm-in">' + RT.icone("couronne") + '</span></span><span class="cm-l">' + COUR_L[k] + "</span>" + (n > 1 ? '<span class="cm-n">×' + n + "</span>" : "") + "</span>";
   function peintPtProfil() { const e = $("#ptProfil"); if (e) e.hidden = !(COUR && COUR.neuf > 0); }
-  function courHTML(c, moi, neufs) {
-    const tot = (c.d || 0) + (c.w || 0) + (c.m || 0), t = c.titre;
-    let h = '<div class="cr-h"><b>' + (moi ? "Mes couronnes" : "Ses couronnes") + '</b>' + (tot ? '<span class="sl-n">' + tot + "</span>" : "") + "</div>" +
-      '<div class="cr-meds">' + ["d", "w", "m"].map(k => medCour(k, c[k] || 0, neufs && neufs.has(k) ? "neuf" : "")).join("") + "</div>";
-    if (c.h && c.h.length) h += '<ul class="cr-hist">' + c.h.slice(0, moi ? 5 : 3).map((e, i) => '<li class="' + (moi && i < (neufs ? neufs.n : 0) ? "neuf" : "") + '"><i class="k-' + e.k + '"></i><span><b>' + titreDe(e.k, t) + "</b><small>" + esc(perTxt(e.k, e.per)) + " · " + pts(e.pts) + "</small></span></li>").join("") + "</ul>";
-    else h += '<p class="muet cr-vide">' + (moi ? "Finis 1er du jour, de la semaine ou du mois pour en gagner une." : "Pas encore de couronne.") + "</p>";
-    if (moi) h += '<div class="cr-titre"><span>On t\'appelle</span><div class="onglets"><button type="button" data-t="roi" class="' + (t !== "reine" ? "on" : "") + '">Roi</button><button type="button" data-t="reine" class="' + (t === "reine" ? "on" : "") + '">Reine</button></div></div>';
-    return h;
-  }
-  function peintMesCour() {
-    const box = $("#mesCour"); if (!box) return; if (!ME || !COUR) { box.hidden = true; return; }
-    const n = COUR.neuf || 0, neufs = new Set((COUR.h || []).slice(0, n).map(e => e.k)); neufs.n = n;
-    box.hidden = false; box.innerHTML = courHTML(COUR, true, neufs);
-    $$("#mesCour [data-t]").forEach(b => b.onclick = async () => { try { const r = await api("cour", { op: "titre", titre: b.dataset.t }); COUR = { ...r.cour, neuf: 0 }; peintMesCour(); } catch (e) { bulle(e.message); } });
-    if (n) api("cour", { op: "vu" }).then(() => { COUR.neuf = 0; peintPtProfil(); }).catch(() => {});
-  }
   // à l'ouverture de l'appli : une nouvelle couronne se fête (une seule fois)
   function fete() {
     if (!COUR || !COUR.neuf || !COUR.h || !COUR.h[0]) return; const e = COUR.h[0]; if (LS.get("mp-cour-fete") === String(e.t)) return; LS.set("mp-cour-fete", String(e.t));
@@ -725,23 +709,57 @@
     const ec = Math.round((jr(j) - jr(d)) / 864e5); return ec === 0 ? "Aujourd'hui, " + h : ec === 1 ? "Hier, " + h : "Le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }); };
   const RES = { g: ["Gagné", "g"], p: ["Perdu", "p"], e: ["Égalité", "e"] };
   // 27/12 (Juvenal : « plus des graphiques avec boutons qu'un tableau à rallonge ») : anneau de niveau, puis un graphique à la fois (Semaine, Jeux, Duels) ; on touche une barre pour le détail
-  let ONG_FICHE = "s";
+  let ONG_FICHE = "t";
   const nb1 = n => Math.round(n).toLocaleString("fr-FR"), plur = (n, m) => n + N + m + (n > 1 ? "s" : "");
   const anneau = (v, max, r, ep, cl, dedans) => { const c = 2 * Math.PI * r, t = 2 * r + ep, x = Math.max(0, Math.min(1, max ? v / max : 1)); return '<span class="gx-an ' + cl + '"><svg viewBox="0 0 ' + t + " " + t + '" aria-hidden="true"><circle class="f" cx="' + t / 2 + '" cy="' + t / 2 + '" r="' + r + '" stroke-width="' + ep + '"/>' + (x ? '<circle class="v" cx="' + t / 2 + '" cy="' + t / 2 + '" r="' + r + '" stroke-width="' + ep + '" stroke-dasharray="' + (c * x).toFixed(1) + " " + c.toFixed(1) + '"/>' : "") + "</svg><i>" + dedans + "</i></span>"; };
   const vdBarre = (v, d, e) => '<span class="gx-vd" aria-hidden="true">' + (v ? '<i class="v" style="flex:' + v + '"></i>' : "") + (e ? '<i class="e" style="flex:' + e + '"></i>' : "") + (d ? '<i class="d" style="flex:' + d + '"></i>' : "") + "</span>";
   const vide = t => '<p class="vide fi-vide">' + t + "</p>";
+  const NIVS = [["facile", "bronze", "Bronze", "de bronze", "Facile"], ["normal", "argent", "Argent", "d'argent", "Normal"], ["difficile", "or", "Or", "d'or", "Difficile"]];
+  const MED_JEUX = Object.entries(CLE_MED).map(([id, k]) => ({ k, j: JEUX.find(x => x.id === id) })).filter(x => x.j);
+  const medDe = (f, k, n) => Math.min(5, (((f.med && f.med.jeux) || {})[k] || {})[n] || 0), medTot = (f, n) => MED_JEUX.filter(x => medDe(f, x.k, n) >= 5).length;
+  // 29/12 (Juvenal : « améliore encore la page profil ») : le personnage dans son anneau de niveau, trois chiffres, puis quatre onglets
+  function teteHTML(f, moi) {
+    const nv = f.niveau || { nom: "", min: 0, seuil: 0 }, src = skinImg(f.skin), av = '<span class="av">' + (src ? '<img src="' + src + '" alt="">' : esc(f.name.slice(0, 1))) + "</span>", an = anneau(f.pts - nv.min, nv.seuil ? nv.seuil - nv.min : 0, 62, 9, "niv", av);
+    return (moi ? '<button class="pf-reg" id="vaRegl" type="button">' + RT.icone("reglage") + "Réglages</button>" : "") + (moi ? '<button class="pf-av" id="pAv" type="button" aria-label="Changer de personnage">' + an + '<span class="pf-ch">Changer</span></button>' : '<div class="pf-av">' + an + "</div>") +
+      '<h2 class="pf-nom">' + esc(f.name) + '</h2><p class="pf-niv"><b>' + RT.icone("etoile") + esc(nv.nom) + "</b>" + (nv.suivant ? "<span>encore " + pts(Math.max(1, Math.round(nv.seuil - f.pts))) + " pour " + esc(nv.suivant) + "</span>" : "<span>niveau maximum</span>") + "</p>" +
+      '<div class="pf-chif"><span>' + RT.icone("trophee") + "<b>" + (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") : "–") + "</b>place</span><span>" + RT.icone("eclair") + "<b>" + nb1(f.pts) + "</b>point" + (f.pts >= 2 ? "s" : "") + "</span><span" + (f.serie ? ' class="feu"' : "") + ">" + RT.icone("flamme") + "<b>" + f.serie + "</b>jour" + (f.serie > 1 ? "s" : "") + " de suite</span></div>";
+  }
   function ficheHTML(f, moi) {
-    const nv = f.niveau || { nom: "", min: 0, seuil: 0 }, ong = [["s", "Semaine"], ["j", "Jeux"], ["d", "Duels"]];
-    return '<section class="carte fi-b gx-tete">' + anneau(f.pts - nv.min, nv.seuil ? nv.seuil - nv.min : 0, 38, 10, "niv", RT.icone("etoile")) +
-      '<div class="gx-niv"><b>' + esc(nv.nom) + "</b><span>" + (nv.suivant ? "encore " + pts(Math.max(0, nv.seuil - f.pts)) + " pour " + esc(nv.suivant) : "Niveau maximum") + '</span></div><div class="gx-chif"><span><b>' + nb1(f.parties) + "</b>partie" + (f.parties > 1 ? "s" : "") + "</span><span><b>" + nb1(f.victoires) + "</b>victoire" + (f.victoires > 1 ? "s" : "") + "</span><span><b>" + f.serie + N + "j</b>de suite</span></div></section>" +
-      '<section class="carte fi-b gx"><div class="onglets gx-ong" role="tablist">' + ong.map(([k, t]) => '<button type="button" role="tab" data-o="' + k + '">' + t + "</button>").join("") + '</div><div class="gx-c"></div></section>';
+    const ong = [["t", "Trophées"], ["s", "Semaine"], ["j", "Jeux"], ["d", "Duels"]];
+    return '<section class="carte fi-b gx"><div class="onglets gx-ong" role="tablist">' + ong.map(([k, t]) => '<button type="button" role="tab" data-o="' + k + '">' + t + "</button>").join("") + '</div><div class="gx-c"></div></section>';
+  }
+  // le but le plus proche, un seul à la fois, avec les vrais chiffres du joueur : série en danger, médaille à une partie, défis du jour, niveau
+  function objectif(f) {
+    const libre = () => ouvreJeu(JEUX.find(x => x.id === "ml")), auj = (f.sem || [])[6] || { p: 0, g: [] }, mdOk = LS.get("mp-md-jour") === jourParis() || auj.g.some(x => x[0] === "motdujour"), reste = DEFIS.filter(d => d.cle ? !defiFait(d) : !mdOk), go = reste.length ? reste[0].go : libre, nv = f.niveau || {};
+    const md = MED_JEUX.flatMap(x => NIVS.map(n => ({ x, n, k: medDe(f, x.k, n[0]) }))).filter(m => m.k > 0 && m.k < 5).sort((a, b) => b.k - a.k)[0], medal = md && { ic: "medaille", cl: md.n[1], v: md.k, max: 5, t: "Médaille " + md.n[3] + " à " + plur(5 - md.k, "partie"), s: md.x.j.nom + ", en " + md.n[4], go: () => ouvreJeu(md.x.j) };
+    const niveau = nv.suivant && { ic: "etoile", v: f.pts - nv.min, max: nv.seuil - nv.min, t: "Plus que " + pts(Math.max(1, Math.round(nv.seuil - f.pts))), s: "pour devenir " + nv.suivant, go };
+    if (!f.parties && !f.pts) return { ic: "md", v: 0, max: 1, t: "Joue ton premier mot", s: "et gagne tes premiers points", go };
+    if (f.serie && !auj.p) return { ic: "flamme", v: f.serie % 7 || 7, max: 7, t: "Garde ta série de " + plur(f.serie, "jour"), s: "Joue une partie avant minuit", go };
+    if (md && md.k === 4) return medal; if (niveau && nv.seuil - f.pts <= 40) return niveau;
+    if (reste.length) return { ic: "cible", v: DEFIS.length - reste.length, max: DEFIS.length, t: reste.length === DEFIS.length ? DEFIS.length + " défis t'attendent" : "Encore " + plur(reste.length, "défi") + " aujourd'hui", s: "Prochain : " + reste[0].nom, go };
+    return medal || niveau || { ic: "trophee", v: 1, max: 1, t: "Reste au sommet", s: "Joue encore une partie", go };
   }
   const GRAPH = {
+    // la vitrine : trois couronnes, trois médailles ; toucher un trophée dit comment le gagner, et ouvre le jeu
+    t(f, c, moi) {
+      const cr = f.cour || {}, n = moi && COUR && COUR.neuf || 0, neufs = new Set((cr.h || []).slice(0, n).map(e => e.k)), G = MED_JEUX.length;
+      const tot = (cr.d || 0) + (cr.w || 0) + (cr.m || 0), mt = NIVS.reduce((t, x) => t + medTot(f, x[0]), 0);
+      c.innerHTML = '<p class="gx-t"><b>' + tot + "</b> couronne" + (tot > 1 ? "s" : "") + ' <b class="sep">' + mt + "</b> médaille" + (mt > 1 ? "s" : "") + '</p><div class="gx-vit">' + ["d", "w", "m"].map(k => '<button type="button" data-k="' + k + '" aria-label="' + titreDe(k, cr.titre) + " : " + (cr[k] || 0) + '">' + medCour(k, cr[k] || 0, neufs.has(k) ? "neuf" : "") + "</button>").join("") +
+        NIVS.map(x => { const v = medTot(f, x[0]); return '<button type="button" data-k="' + x[0] + '" aria-label="Médaille ' + x[3] + " : " + v + " sur " + G + '"><span class="cmed md-' + x[1] + (v ? "" : " zero") + '"><span class="cm-ruban" aria-hidden="true"></span><span class="cm-piece"><span class="cm-in">' + RT.icone("medaille") + '</span></span><span class="cm-l">' + x[2] + '</span><span class="cm-n">' + v + "/" + G + "</span></span></button>"; }).join("") + '</div><div class="gx-d vit"></div>';
+      const bs = [...c.querySelectorAll(".gx-vit button")], va = b => { bs.forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); }); const k = b.dataset.k, d = c.querySelector(".gx-d"), x = NIVS.find(z => z[0] === k);
+        if (!x) { const l = (cr.h || []).filter(e => e.k === k).slice(0, 3); d.innerHTML = '<p class="gx-t"><b>' + titreDe(k, cr.titre) + "</b>" + (k === "d" && moi ? "<span>" + finJour() + "</span>" : "") + "</p>" + (l.length ? '<ul class="gx-dat">' + l.map(e => "<li><span>" + esc(perTxt(k, e.per)) + "</span><b>" + pts(e.pts) + "</b></li>").join("") + "</ul>" : "<p>" + (cr[k] ? plur(cr[k], "couronne") + " gagnée" + (cr[k] > 1 ? "s" : "") + "." : moi ? "Finis 1er " + { d: "du jour", w: "de la semaine", m: "du mois" }[k] + " pour la gagner." : "Pas encore gagnée.") + "</p>"); return; }
+        d.innerHTML = '<p class="gx-t"><b>Médaille ' + x[3] + "</b><span>" + medTot(f, k) + "/" + G + "</span></p><p>5 parties réussies en " + x[4] + '.</p><div class="gx-mj">' + MED_JEUX.map((m, i) => { const v = medDe(f, m.k, k), t = moi ? "button" : "span"; return "<" + t + (moi ? ' type="button"' : "") + ' data-i="' + i + '" class="' + (v >= 5 ? "fait" : "") + '" aria-label="' + esc(m.j.nom) + " : " + v + ' sur 5">' + anneau(v, 5, 21, 5, x[1], RT.icone(m.j.id)) + "<small>" + esc(m.j.nom) + "</small><b>" + (v >= 5 ? RT.icone("juste") : v + "/5") + "</b></" + t + ">"; }).join("") + "</div>";
+        if (moi) d.querySelectorAll("[data-i]").forEach(b => { b.onclick = () => ouvreJeu(MED_JEUX[+b.dataset.i].j); }); };
+      bs.forEach(b => { b.onclick = () => va(b); });
+      const pres = NIVS.map(x => [x[0], Math.max(0, ...MED_JEUX.map(m => { const v = medDe(f, m.k, x[0]); return v < 5 ? v : 0; }))]).sort((a, b) => b[1] - a[1])[0];
+      va(bs.find(b => b.dataset.k === (neufs.size ? [...neufs][0] : pres[1] ? pres[0] : cr.d || !mt ? "d" : "facile")));
+    },
     // points des 7 derniers jours ; un jour touché montre les jeux qui les ont rapportés ; puis les dernières parties
     s(f, c, moi) {
       const l = f.sem || [], max = Math.max(1, ...l.map(x => x.p)), tot = l.reduce((t, x) => t + x.p, 0), jr = x => new Date(x.j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long" }), jx = f.jx.slice(0, 12);
+      if (!tot && !jx.length) { c.innerHTML = vide(moi ? "Ta première partie remplira ce graphique." : "Aucune partie récente."); return; }
       c.innerHTML = '<p class="gx-t"><b>' + pts(tot) + '</b> en 7 jours</p><div class="gx-col sem">' + l.map((x, i) => '<button type="button" data-i="' + i + '" aria-label="' + jr(x) + " : " + pts(x.p) + '"><em>' + (x.p ? nb1(x.p) : "") + '</em><span class="gx-b"><i style="height:' + (x.p ? Math.max(5, 100 * x.p / max) : 0) + '%"></i></span><small>' + (i === l.length - 1 ? "Auj." : jr(x).slice(0, 3)) + "</small></button>").join("") + '</div><div class="gx-d"></div>' +
-        (jx.length ? '<h3 class="sous">Dernières parties</h3><div class="gx-der">' + jx.map((e, i) => '<button type="button" class="' + (e.res || "s") + '" data-k="' + i + '" aria-label="' + esc(e.nom) + ", " + (e.res ? RES[e.res][0] : "seul") + '">' + JEU_IC[e.g] + "</button>").join("") + '</div><div class="gx-e"></div>' : tot ? "" : vide(moi ? "Joue une partie pour remplir ton graphique" + N + "!" : "Aucune partie récente."));
+        (jx.length ? '<h3 class="sous">Dernières parties</h3><div class="gx-der">' + jx.map((e, i) => '<button type="button" class="' + (e.res || "s") + '" data-k="' + i + '" aria-label="' + esc(e.nom) + ", " + (e.res ? RES[e.res][0] : "seul") + '">' + JEU_IC[e.g] + "</button>").join("") + '</div><div class="gx-e"></div>' : "");
       const jour = i => { choisi(c, ".gx-col button", i); const x = l[i]; if (!x) return; c.querySelector(".gx-d").innerHTML = "<b>" + jr(x) + "</b>" + (x.g.length ? x.g.slice(0, 4).map(([g, p]) => '<span class="gx-ch">' + JEU_IC[g] + nb1(p) + "</span>").join("") : "<span>0 point</span>"); };
       const der = i => { choisi(c, ".gx-der button", i); const e = jx[i]; if (!e) return; c.querySelector(".gx-e").innerHTML = "<b>" + esc(e.nom) + "</b><span>" + (e.res ? RES[e.res][0] + (e.vs ? " contre " + e.vs.map(esc).join(", ") : "") : "Seul") + (e.pts > 0 ? " · +" + pts(e.pts) : "") + "</span><span>" + quand(e.t0 || e.t) + "</span>"; };
       c.querySelectorAll(".gx-col button").forEach((b, i) => b.onclick = () => jour(i)); c.querySelectorAll(".gx-der button").forEach((b, i) => b.onclick = () => der(i));
@@ -749,16 +767,15 @@
     },
     // points par jeu ; le jeu touché montre ses parties, ses victoires et ses trois médailles
     j(f, c, moi) {
-      const l = f.jeux; if (!l.length) { c.innerHTML = vide(moi ? "Joue une partie pour remplir ton graphique" + N + "!" : "Aucune partie."); return; }
-      const max = Math.max(1, ...l.map(x => x.pts)), md = (f.med && f.med.jeux) || {}, MD = ["bombe", "tranche", "vraifaux", "serpent", "magnetico", "meles", "fleches"];
-      c.innerHTML = '<div class="gx-col jeux">' + l.map((x, i) => '<button type="button" data-i="' + i + '" aria-label="' + esc(x.nom) + " : " + pts(x.pts) + '"' + (i > 5 ? " hidden" : "") + '><span class="gx-b"><i style="height:' + (x.pts ? Math.max(5, 100 * x.pts / max) : 0) + '%"></i></span><span class="gx-ic">' + JEU_IC[x.g] + "</span></button>").join("") + "</div>" + (l.length > 6 ? '<button type="button" class="lien gx-plus">Voir les ' + l.length + " jeux</button>" : "") + '<div class="gx-d dj"></div>';
-      const jeu = i => { choisi(c, ".gx-col button", i); const x = l[i], m = md[x.g] || {}; c.querySelector(".gx-d").innerHTML = '<p class="gx-t"><b>' + esc(x.nom) + "</b><span>" + pts(x.pts) + "</span></p><p>" + (x.n ? plur(x.n, "partie") : "") + (x.v || x.d || x.e ? " · " + plur(x.v, "gagnée") + ", " + plur(x.d, "perdue") : "") + "</p>" + (x.v || x.d || x.e ? vdBarre(x.v, x.d, x.e) : "") +
-        (MD.includes(x.g) ? '<div class="gx-med">' + [["facile", "bronze", "Facile"], ["normal", "argent", "Normal"], ["difficile", "or", "Difficile"]].map(([n, t, nom]) => { const k = Math.min(5, m[n] || 0); return "<span>" + anneau(k, 5, 19, 6, t + (k >= 5 ? " fait" : ""), RT.icone("medaille")) + "<small>" + nom + "<br>" + k + "/5</small></span>"; }).join("") + "</div>" : ""); };
+      const l = f.jeux; if (!l.length) { c.innerHTML = vide(moi ? "Tes jeux s'afficheront ici." : "Aucune partie."); return; }
+      const max = Math.max(1, ...l.map(x => x.pts));
+      c.innerHTML = '<p class="gx-t"><b>' + plur(f.parties, "partie") + "</b>" + (f.favNom ? " · surtout " + esc(f.favNom) : "") + '</p><div class="gx-col jeux">' + l.map((x, i) => '<button type="button" data-i="' + i + '" aria-label="' + esc(x.nom) + " : " + pts(x.pts) + '"' + (i > 11 ? " hidden" : "") + '><span class="gx-b"><i style="height:' + (x.pts ? Math.max(5, 100 * x.pts / max) : 0) + '%"></i></span><span class="gx-ic">' + JEU_IC[x.g] + "</span></button>").join("") + "</div>" + (l.length > 12 ? '<button type="button" class="lien gx-plus">Voir les ' + l.length + " jeux</button>" : "") + '<div class="gx-d dj"></div>';
+      const jeu = i => { choisi(c, ".gx-col button", i); const x = l[i], jr = JEUX.find(z => z.id === JEU_ID[x.g]); c.querySelector(".gx-d").innerHTML = '<p class="gx-t"><b>' + esc(x.nom) + "</b><span>" + pts(x.pts) + "</span></p><p>" + (x.n ? plur(x.n, "partie") : "") + (x.v || x.d || x.e ? " · " + plur(x.v, "gagnée") + ", " + plur(x.d, "perdue") : "") + "</p>" + (x.v || x.d || x.e ? vdBarre(x.v, x.d, x.e) : "") + (moi && jr ? '<button type="button" class="btn petit gx-jou">Jouer</button>' : ""); const bj = c.querySelector(".gx-jou"); if (bj) bj.onclick = () => ouvreJeu(jr); };
       c.querySelectorAll(".gx-col button").forEach((b, i) => b.onclick = () => jeu(i)); const pl = c.querySelector(".gx-plus"); if (pl) pl.onclick = () => { c.querySelectorAll(".gx-col button").forEach(b => b.hidden = false); pl.remove(); }; jeu(0);
     },
     // victoires, défaites et égalités, puis une barre par adversaire (toucher ouvre sa fiche)
     d(f, c, moi) {
-      const e = f.jeux.reduce((t, x) => t + x.e, 0), t = f.victoires + f.defaites + e; if (!t && !f.adv.length) { c.innerHTML = vide(moi ? "Défie quelqu'un" + N + "!" : "Pas encore de duel."); return; }
+      const e = f.jeux.reduce((t, x) => t + x.e, 0), t = f.victoires + f.defaites + e; if (!t && !f.adv.length) { c.innerHTML = vide(moi ? "Défie quelqu'un, tes victoires s'afficheront ici." : "Pas encore de duel."); return; }
       const pc = t ? Math.round(100 * f.victoires / t) : 0;
       c.innerHTML = (t ? '<div class="gx-duel">' + anneau(f.victoires, t, 44, 14, "duel" + (f.defaites || e ? "" : " plein"), "<b>" + pc + N + "%</b>") + '<ul><li class="v"><b>' + f.victoires + "</b>gagné" + (f.victoires > 1 ? "s" : "") + '</li><li class="d"><b>' + f.defaites + "</b>perdu" + (f.defaites > 1 ? "s" : "") + "</li>" + (e ? '<li class="e"><b>' + e + "</b>égalité" + (e > 1 ? "s" : "") + "</li>" : "") + "</ul></div>" : "") +
         f.adv.map(a => '<button type="button" class="gx-adv" data-n="' + esc(a.name) + '">' + vignette(a.skin, a.name, false, 40) + "<span><b>" + esc(a.name) + "</b>" + (a.n ? vdBarre(a.v, a.d, Math.max(0, a.n - a.v - a.d)) : "") + '</span><em aria-label="' + plur(a.v, "victoire") + ", " + plur(a.d, "défaite") + '">' + a.v + " – " + a.d + "</em></button>").join("");
@@ -769,7 +786,7 @@
   function branche(el, f, moi) {
     const c = el.querySelector(".gx-c"), bs = el.querySelectorAll(".gx-ong button"); if (!c) return;
     const va = k => { if (moi) ONG_FICHE = k; bs.forEach(b => { b.classList.toggle("on", b.dataset.o === k); b.setAttribute("aria-selected", b.dataset.o === k ? "true" : "false"); }); GRAPH[k](f, c, moi); };
-    bs.forEach(b => b.onclick = () => va(b.dataset.o)); va(moi ? ONG_FICHE : "s");
+    bs.forEach(b => b.onclick = () => va(b.dataset.o)); va(moi ? ONG_FICHE : "t");
   }
   function ficheAmi(n) {   // 27/12 : demander en ami, défier ou retirer, depuis la fiche d'un joueur
     const b = $("#ffAmi"); if (!b) return; if (!ME || /^INVITE\d/.test(n)) { b.hidden = !!ME; b.innerHTML = '<button class="btn jaune" type="button">Créer mon pseudo pour jouer avec ' + esc(n) + "</button>"; b.firstChild.onclick = () => { fermeFens(); montre("profil"); }; return; }
@@ -782,26 +799,37 @@
     if (ME && nom === ME.name) { montre("profil"); return; }
     $("#ffCorps").innerHTML = '<p class="vide">Chargement…</p>'; ouvreFen("#fenFiche");
     try { const f = await api("fiche", { qui: nom });
-      $("#ffCorps").innerHTML = '<div class="mc-h fi-h">' + vignette(f.skin, f.name, f.actif, 64) + '<div class="mc-l"><b>' + esc(f.name) + "</b><span>" + (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place" : "Pas encore classé") + (f.favNom ? " · " + esc(f.favNom) : "") + '</span></div><span class="mc-p">' + pts(f.pts) + "</span></div>" + (f.cour && (f.cour.d + f.cour.w + f.cour.m) ? '<section class="carte cour-moi">' + courHTML(f.cour, false) + "</section>" : "") + '<div class="ligne-btn" id="ffAmi"></div>' + ficheHTML(f, false);
+      $("#ffCorps").innerHTML = '<section class="pf-tete autre">' + teteHTML(f, false) + '</section><div class="ligne-btn" id="ffAmi"></div>' + ficheHTML(f, false);
       branche($("#ffCorps"), f, false); ficheAmi(f.name); }
     catch (e) { $("#ffCorps").innerHTML = '<p class="vide">' + esc(e.message || "Fiche indisponible.") + "</p>"; }
   }
   async function chargeFiche() {
     const box = $("#maFiche"); if (!ME) { box.innerHTML = ""; return; }
-    try { const f = await api("fiche", { qui: ME.name }); box.innerHTML = '<h2 class="titre-s">Mes statistiques</h2>' + ficheHTML(f, true); branche(box, f, true);
-      const pl = $("#pPlace"); if (pl) pl.textContent = (f.rang ? f.rang + (f.rang === 1 ? "re" : "e") + " place · " : "") + pts(f.pts); }
-    catch (e) { box.innerHTML = '<h2 class="titre-s">Mes statistiques</h2><p class="vide">Joue pour remplir ta fiche' + N + "!</p>"; }
+    const peint = (f, plein) => { const o = plein && objectif(f);
+      box.innerHTML = '<section class="carte pf-tete" id="pfTete">' + teteHTML(f, true) + "</section>" + (o ? '<section class="carte pf-obj">' + anneau(o.v, o.max, 24, 6, o.cl || "but", RT.icone(o.ic)) + '<div class="t"><b>' + esc(o.t) + "</b><span>" + esc(o.s) + '</span></div><button class="btn jaune petit" id="pfJoue" type="button">Jouer</button></section>' + ficheHTML(f, true) : "");
+      $("#vaRegl").onclick = () => montre("reglages"); $("#pAv").onclick = ouvreSkins; if (!o) return; $("#pfJoue").onclick = o.go;
+      if (COUR && COUR.neuf) ONG_FICHE = "t"; branche(box, f, true);
+      if (COUR && COUR.neuf) api("cour", { op: "vu" }).then(() => { COUR.neuf = 0; peintPtProfil(); }).catch(() => {}); };
+    if (!$("#pfTete") || box.querySelector(".pf-nom").textContent !== ME.name) peint({ name: ME.name, skin: moiSkin, pts: 0, serie: 0 }, false);   // tout de suite : le pseudo et le personnage ; les chiffres arrivent ensuite
+    const nom = ME.name; try { const f = await api("fiche", { qui: nom }); if (ME && ME.name === nom) { FICHE = f; peint(f, true); } }
+    catch (e) { if (ME && ME.name === nom) peint({ name: nom, skin: moiSkin, pts: 0, serie: 0, parties: 0, victoires: 0, defaites: 0, niveau: { nom: "Apprenti", min: 0, suivant: "Joueur", seuil: 100 }, jeux: [], adv: [], jx: [], sem: [], cour: COUR || {} }, true); }
   }
-  function peintSkinBox() {
-    const o = (SK.LIST || []).find(x => x.id === moiSkin); $("#skinNom").textContent = o ? o.skinNom : "Choisis ton personnage";
-    $("#skinAp").innerHTML = o ? '<img src="/d/skins/' + esc(o.file) + '" alt="">' : RT.icone("plus");
+  let FICHE = null;
+  // choix du personnage : une fenêtre, rangée par famille
+  function ouvreSkins() {
+    const l = SK.LIST || [], fam = [...new Set(l.map(o => o.serieNom))];
+    $("#skins").innerHTML = fam.map(n => '<h3 class="sous">' + esc(n) + '</h3><div class="skins">' + l.filter(o => o.serieNom === n).map(o => '<button type="button" data-id="' + esc(o.id) + '" class="' + (o.id === moiSkin ? "on" : "") + '"><img loading="lazy" src="/d/skins/' + esc(o.file) + '" alt="">' + esc(o.skinNom) + "</button>").join("") + "</div>").join("");
+    ouvreFen("#fenSkin"); $("#fenSkin .fen").scrollTop = 0; { const o = $("#skins .on"); if (o) o.scrollIntoView({ block: "center" }); }
+    $$("#skins button").forEach(b => b.onclick = async () => {
+      try { await api("skin", { skin: b.dataset.id }); moiSkin = b.dataset.id; peintMoi(); if (FICHE) FICHE.skin = moiSkin; fermeFens(); const a = $("#pAv .av"); if (a) avatar(a, ME.name, moiSkin); bulle("Nouveau personnage" + N + "!"); } catch (e) { bulle(e.message); }
+    });
   }
   // 29/11 : suppression du compte dans l'appli (exigée par Google Play pour une appli avec comptes) — même route que la page /supprimer-compte
   $("#vaSuppr").onclick = () => { $("#fdPin").value = ""; $("#fdErr").textContent = ""; ouvreFen("#fenSuppr"); setTimeout(() => $("#fdPin").focus(), 50); };
   $("#fdGo").onclick = async () => {
     const pin = $("#fdPin").value.trim(); if (!/^\d{4}$/.test(pin)) { $("#fdErr").textContent = "Tape ton code secret à 4 chiffres."; return; }
     const b = $("#fdGo"); b.disabled = true;
-    try { const r = await api("delme", { pin }); ME = null; LS.del("fl-me"); moiSkin = ""; MES_SALONS = null; fermeFens(); peintMoi(); chargeProfil(); chargeAccueil(); bulle(r.msg || "Compte supprimé.", 4500); }
+    try { const r = await api("delme", { pin }); ME = null; LS.del("fl-me"); moiSkin = ""; MES_SALONS = null; FICHE = null; fermeFens(); peintMoi(); montre("profil"); chargeAccueil(); bulle(r.msg || "Compte supprimé.", 4500); }
     catch (e) { $("#fdErr").textContent = e.status === 401 ? "Code secret incorrect." : e.message; }
     finally { b.disabled = false; }
   };
@@ -822,31 +850,38 @@
     try {
       const r = await api("rename", { nouveau: nv });
       ME = { name: r.name, token: r.token }; LS.set("fl-me", JSON.stringify(ME)); RENOM = r.renom || 0; MES_SALONS = null;
-      fermeFens(); await chargeMoi(); chargeProfil(); RT.maj(); bulle(r.msg || "Pseudo changé.", 3500);
+      fermeFens(); await chargeMoi(); if (VUE === "reglages") chargeReglages(); else chargeProfil(); RT.maj(); bulle(r.msg || "Pseudo changé.", 3500);
     } catch (e) {
       if (e.status === 429 && e.data && e.data.next) RENOM = e.data.next;
       $("#frErr").textContent = e.message || "Le changement n'a pas pu se faire.";
       if (e.status === 429) { $("#frNom").disabled = true; return; }
     } finally { if (!(RENOM > Date.now())) g.disabled = false; }
   };
+  // réglages : le compte, puis les interrupteurs
+  function chargeReglages() {
+    regSoir(); const c = $("#rglCpt"); c.hidden = !ME; $("#vaSuppr").hidden = !ME; if (!ME) { c.innerHTML = ""; return; }
+    const t = (COUR && COUR.titre) || "roi";
+    c.innerHTML = '<div class="rgl-l"><span class="t"><b id="rglNom">' + esc(ME.name) + '</b><span>Ton pseudo</span></span><button class="btn petit" id="pRenom" type="button">Changer</button></div>' +
+      '<div class="rgl-l"><span class="t"><b>On t\'appelle</b><span>Quand tu finis 1er</span></span><div class="onglets"><button type="button" data-t="roi" class="' + (t !== "reine" ? "on" : "") + '">Roi</button><button type="button" data-t="reine" class="' + (t === "reine" ? "on" : "") + '">Reine</button></div></div>' +
+      '<button class="lien" id="pSortir" type="button">Se déconnecter</button>';
+    $("#pRenom").onclick = ouvreRenom;
+    $$("#rglCpt [data-t]").forEach(b => b.onclick = async () => { try { const r = await api("cour", { op: "titre", titre: b.dataset.t }); COUR = { ...r.cour, neuf: 0 }; chargeReglages(); } catch (e) { bulle(e.message); } });
+    $("#pSortir").onclick = () => { ME = null; LS.del("fl-me"); moiSkin = ""; FICHE = null; MES_SALONS = null; peintMoi(); montre("profil"); bulle("Déconnecté."); };
+  }
   function chargeProfil() {
-    regSoir();
-    const c = $("#compte"); $("#vaSuppr").hidden = !ME;
-    if (ME) {
-      c.classList.add("macarte");
-      c.innerHTML = '<div class="mc-h"><span class="av gros" id="pAv"></span><div class="mc-l"><b>' + esc(ME.name) + '</b><span id="pPlace">Ton pseudo est enregistré sur cet appareil.</span></div></div><div class="ligne-btn"><button class="btn petit" id="pRenom" type="button">Changer de pseudo</button></div><button class="lien" id="pSortir" type="button">Se déconnecter</button>';
-      avatar($("#pAv"), ME.name, moiSkin); chargeFiche(); peintMesCour();
-      $("#pRenom").onclick = ouvreRenom;
-      $("#pSortir").onclick = () => { ME = null; LS.del("fl-me"); moiSkin = ""; MES_SALONS = null; peintMoi(); chargeProfil(); bulle("Déconnecté."); };
-    } else {
-      c.classList.remove("macarte"); $("#maFiche").innerHTML = ""; $("#mesCour").hidden = true;
-      c.innerHTML = '<div class="onglets" id="pOng"><button type="button" class="on" data-m="create">Nouveau pseudo</button><button type="button" data-m="login">J\'ai déjà un pseudo</button></div><p id="pInv" class="inv-garde" hidden></p>' +
-        '<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px"><label class="champt">Pseudo (2 à 7 lettres ou chiffres)<input id="pNom" maxlength="7" autocomplete="username" autocapitalize="characters"></label>' +
+    const c = $("#compte"); c.hidden = !!ME;
+    if (ME) { c.innerHTML = ""; chargeFiche(); }
+    else {
+      $("#maFiche").innerHTML = "";
+      c.innerHTML = '<button class="pf-reg" id="vaRegl" type="button">' + RT.icone("reglage") + 'Réglages</button><img class="pf-pop" src="/d/pop-bonjour-c9931f8ee8.webp" alt="" width="116" height="116"><h2 class="pf-nom">Crée ton pseudo</h2><p class="pf-sous">Garde tes points, tes trophées et ta place.</p><p id="pInv" class="inv-garde" hidden></p>' +
+        '<div class="onglets" id="pOng"><button type="button" class="on" data-m="create">Nouveau</button><button type="button" data-m="login">J\'en ai déjà un</button></div>' +
+        '<div class="pf-form"><label class="champt">Pseudo (2 à 7 lettres ou chiffres)<input id="pNom" maxlength="7" autocomplete="username" autocapitalize="characters"></label>' +
         '<label class="champt">Code secret (4 chiffres)<input id="pPin" maxlength="4" inputmode="numeric" autocomplete="current-password" type="password"></label>' +
         '<p class="muet" id="pErr" role="alert"></p><button class="btn jaune" id="pGo" type="button">Créer mon pseudo</button></div>';
+      $("#vaRegl").onclick = () => montre("reglages");
       api("invite").then(k => { const e = $("#pInv"); if (!e || !k.parties) return; e.innerHTML = "Tu joues en invité : <b>" + k.parties + " partie" + (k.parties > 1 ? "s" : "") + "</b>" + (k.pts ? " et <b>" + k.pts + " point" + (k.pts > 1 ? "s" : "") + "</b>" : "") + ". Tout passe dans ton compte."; e.hidden = false; }).catch(() => {});
       let mode = "create";
-      $$("#pOng button").forEach(b => b.onclick = () => { mode = b.dataset.m; $$("#pOng button").forEach(x => x.classList.toggle("on", x === b)); $("#pGo").textContent = mode === "create" ? "Créer mon pseudo" : "Me connecter"; });
+      $$("#pOng button").forEach(b => b.onclick = () => { mode = b.dataset.m; $$("#pOng button").forEach(x => x.classList.toggle("on", x === b)); $("#pGo").textContent = mode === "create" ? "Créer mon pseudo" : "Me connecter"; $("#compte .pf-nom").textContent = mode === "create" ? "Crée ton pseudo" : "Content de te revoir"; $("#pErr").textContent = ""; });
       $("#pNom").oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9@#_]/g, ""); };
       $("#pPin").oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
       $("#pGo").onclick = async () => {
@@ -856,13 +891,6 @@
         catch (e) { $("#pErr").textContent = e.message; }
       };
     }
-    const sk = $("#skins");
-    peintSkinBox();
-    sk.innerHTML = (SK.LIST || []).map(o => '<button type="button" data-id="' + esc(o.id) + '" class="' + (o.id === moiSkin ? "on" : "") + '"><img loading="lazy" src="/d/skins/' + esc(o.file) + '" alt="">' + esc(o.skinNom) + "</button>").join("");
-    $$("#skins button").forEach(b => b.onclick = async () => {
-      if (!ME) { bulle("Choisis d'abord ton pseudo."); return; }
-      try { await api("skin", { skin: b.dataset.id }); moiSkin = b.dataset.id; peintMoi(); peintSkinBox(); $("#skinsBox").open = false; $$("#skins button").forEach(x => x.classList.toggle("on", x === b)); const a = $("#pAv"); if (a) avatar(a, ME.name, moiSkin); bulle("Skin choisi."); } catch (e) { bulle(e.message); }
-    });
   }
 
   // ---------- fenêtres ----------
@@ -1156,10 +1184,8 @@
     try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) { l.hidden = true; return; } const e = sub.endpoint; sw.checked = (await api("push", { op: "soir", endpoint: e })).oui; l.hidden = false;
       sw.onchange = async () => { const oui = sw.checked; try { await api("push", { op: "soir", endpoint: e, oui }); bulle(oui ? "Rappel à 18 h 30 activé." : "Plus de rappel le soir."); } catch (x) { sw.checked = !oui; bulle(x.message); } }; } catch (e) {}
   }
-  { const ic = $("#confortAp"); if (ic && RT.icone) ic.innerHTML = RT.icone("reglage");
-    const resume = () => { const on = ["lettres", "calme", "temps", "lent"].filter(MP_CF), nom = { lettres: "grandes lettres", calme: "mouvements réduits", temps: "plus de temps", lent: "bulles tranquilles" };
-      const s = $("#confortS"); if (s) s.textContent = on.length ? on.map(k => nom[k]).join(", ").replace(/^./, c => c.toUpperCase()) : "Lettres, mouvements, temps"; };
-    $$("#confortBox input[data-cf]").forEach(i => { i.checked = MP_CF(i.dataset.cf); i.onchange = () => { LS.set("mp-cf-" + i.dataset.cf, i.checked ? "1" : "0"); cfClasses(); resume(); }; }); resume(); }
+  {
+    $$("#confortBox input[data-cf]").forEach(i => { i.checked = MP_CF(i.dataset.cf); i.onchange = () => { LS.set("mp-cf-" + i.dataset.cf, i.checked ? "1" : "0"); cfClasses(); }; }); }
   // 19/12 : interrupteur « Sons des jeux » du Profil (tous les jeux, appli et pages d'action)
   { const sw = $("#sonSw"); if (sw) { sw.checked = !coupe(); sw.onchange = () => { LS.set("mp-son-choix", "1");
       if (sw.checked) { LS.del("fl-sound"); LS.set("mp-act-muet", "0"); try { SONS.ok(); } catch (e) {} bulle("Sons activés."); } else { LS.set("fl-sound", "off"); LS.set("mp-act-muet", "1"); bulle("Sons coupés."); } }; } }

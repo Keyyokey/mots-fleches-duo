@@ -17,13 +17,14 @@ const post = async (route, body) => { const r = await fetch(U + '/api/p/' + rout
   // ----- pseudo -----
   const pa = await mk({ name: A, token: a.token });
   await pa.goto(U + '/appli#profil'); await sleep(1500);
+  await pa.click('#vaRegl'); await sleep(400);
   await pa.click('#pRenom'); await sleep(300);
   ok(await pa.isVisible('#fenRenom'), 'fenêtre « Changer de pseudo » ouverte');
   await pa.fill('#frNom', B.toLowerCase()); await pa.click('#frGo'); await sleep(600);
   const e1 = await pa.textContent('#frErr'); ok(/déjà pris/.test(e1), 'pseudo pris refusé (casse ignorée) : ' + e1);
   await pa.fill('#frNom', N); await pa.click('#frGo'); await sleep(1200);
   ok(await pa.isHidden('#fenRenom'), 'fenêtre refermée après le changement (' + await pa.textContent('#frErr') + ')');
-  ok(/RN/.test(await pa.textContent('#compte')), 'nouveau pseudo affiché dans le profil');
+  ok(/RN/.test(await pa.textContent('#rglCpt')), 'nouveau pseudo affiché dans le profil');
   ok(JSON.parse(await pa.evaluate(() => localStorage.getItem('fl-me'))).name === N, 'nouveau pseudo gardé sur l\'appareil');
   await pa.click('#pRenom'); await sleep(300);
   const info = await pa.textContent('#frInfo');

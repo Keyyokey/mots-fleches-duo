@@ -25,7 +25,7 @@ const api = async (r, b) => (await fetch(U + '/api/p/' + r, { method: 'POST', he
   await p.goto(U + '/mentions-legales'); await p.evaluate(c => localStorage.setItem('fl-me', JSON.stringify({ name: c.name, token: c.token })), C);
   await p.goto(U + '/appli'); await p.waitForTimeout(2000);
   await p.click('#nav [data-v=profil]'); await p.waitForTimeout(600);
-  chk(await p.isVisible('#vaSuppr'), 'Profil : lien « Supprimer mon compte »');
+  await p.click('#vaRegl'); await p.waitForTimeout(400); chk(await p.isVisible('#vaSuppr'), 'Réglages : lien « Supprimer mon compte »');
   await p.click('#vaSuppr'); await p.waitForTimeout(200);
   await p.fill('#fdPin', '9753'); await p.click('#fdGo'); await p.waitForTimeout(1500);
   const me = await p.evaluate(() => localStorage.getItem('fl-me')); const lc = await api('login', { name: C.name, pin: '9753' });

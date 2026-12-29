@@ -9,7 +9,7 @@
 <title>Motipop — jeux de mots en solo ou entre amis</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/d/appli-e5b64ed70e.css">
+<link rel="stylesheet" href="/d/appli-6661f0e883.css">
 </head>
 <body>
 <!-- 12/12 : écran de démarrage — l'icône tombe et rebondit, le logo apparaît, une barre de chargement ; il s'efface quand l'appli est prête -->
@@ -76,26 +76,29 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
 
   <!-- ===== Profil ===== -->
   <main class="vue" id="v-profil" hidden>
-    <section class="carte" id="compte"></section>
-    <section class="carte cour-moi" id="mesCour" hidden></section>
-    <div id="maFiche"></div>
-    <details class="carte deroule" id="skinsBox">
-      <summary><span class="dr-ap" id="skinAp"></span><span class="dr-t"><b>Mon skin</b><span id="skinNom">Choisis ton personnage</span></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <div class="skins" id="skins"></div>
-    </details>
-    <a class="carte notif-reg inst-lien" id="instLien" href="/app" hidden><span class="t"><b>Installer Motipop</b><span>Sur ton écran d'accueil</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
-    <label class="carte notif-reg" id="notifReg" hidden><span class="t"><b>Notification du Mot du jour</b><span>Chaque matin à 8 h</span></span><input type="checkbox" id="notifSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
-    <label class="carte notif-reg" id="soirReg" hidden><span class="t"><b>Rappel du soir</b><span>À 18 h 30, s'il te reste un défi du jour</span></span><input type="checkbox" id="soirSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
-    <details class="carte deroule" id="confortBox"><summary><span class="dr-ap" id="confortAp" aria-hidden="true"></span><span class="dr-t"><b>Confort de jeu</b><span id="confortS">Lettres, mouvements, temps</span></span><svg class="dr-ch" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <label class="notif-reg cf-l"><span class="t"><b>Grandes lettres</b><span>Textes et touches</span></span><input type="checkbox" data-cf="lettres" role="switch"><i class="sw" aria-hidden="true"></i></label>
-      <label class="notif-reg cf-l"><span class="t"><b>Mouvements réduits</b><span>Moins d'animations</span></span><input type="checkbox" data-cf="calme" role="switch"><i class="sw" aria-hidden="true"></i></label>
-      <label class="notif-reg cf-l"><span class="t"><b>Plus de temps</b><span>+25 %, seul</span></span><input type="checkbox" data-cf="temps" role="switch"><i class="sw" aria-hidden="true"></i></label>
-      <label class="notif-reg cf-l"><span class="t"><b>Bulles tranquilles</b><span>Magnético, plus lent</span></span><input type="checkbox" data-cf="lent" role="switch"><i class="sw" aria-hidden="true"></i></label>
-    </details>
-    <label class="carte notif-reg" id="sonReg"><span class="t"><b>Sons des jeux</b><span>Bruitages</span></span><input type="checkbox" id="sonSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
-    <div class="ligne-btn" style="margin-top:14px"><button class="btn" id="vaRegles" type="button" data-ic="livre">Les règles des jeux</button></div>
-    <p class="muet" style="text-align:center"><a class="lien" href="/mentions-legales">Infos légales</a></p>
-    <p class="muet" style="text-align:center;margin-top:18px"><button class="lien suppr" id="vaSuppr" type="button" hidden>Supprimer mon compte</button></p>
+    <section class="carte pf-tete" id="compte" hidden></section>
+    <div class="pf" id="maFiche"></div>
+    <a class="carte notif-reg inst-lien" id="instLien" href="/app" hidden><span class="rgl-ic" data-ic="plus"></span><span class="t"><b>Installer Motipop</b><span>Sur ton écran d'accueil</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+  </main>
+
+  <!-- ===== Réglages (29/12) : sortis du profil, une page à eux ===== -->
+  <main class="vue" id="v-reglages" hidden>
+    <div class="rgl-h"><button class="rgl-ret" id="rglRet" type="button" aria-label="Retour au profil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="titre-s">Réglages</h2></div>
+    <section class="carte rgl" id="rglCpt" hidden></section>
+    <section class="carte rgl">
+    <label class="notif-reg" id="sonReg"><span class="rgl-ic" data-ic="son"></span><span class="t"><b>Sons des jeux</b><span>Bruitages</span></span><input type="checkbox" id="sonSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    <label class="notif-reg" id="notifReg" hidden><span class="rgl-ic" data-ic="cloche"></span><span class="t"><b>Notification du Mot du jour</b><span>Chaque matin à 8 h</span></span><input type="checkbox" id="notifSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    <label class="notif-reg" id="soirReg" hidden><span class="rgl-ic" data-ic="lune"></span><span class="t"><b>Rappel du soir</b><span>À 18 h 30, s'il te reste un défi du jour</span></span><input type="checkbox" id="soirSw" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    </section>
+    <h3 class="sous">Confort de jeu</h3>
+    <section class="carte rgl" id="confortBox">
+    <label class="notif-reg cf-l"><span class="t"><b>Grandes lettres</b><span>Textes et touches</span></span><input type="checkbox" data-cf="lettres" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    <label class="notif-reg cf-l"><span class="t"><b>Mouvements réduits</b><span>Moins d'animations</span></span><input type="checkbox" data-cf="calme" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    <label class="notif-reg cf-l"><span class="t"><b>Plus de temps</b><span>+25 %, seul</span></span><input type="checkbox" data-cf="temps" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    <label class="notif-reg cf-l"><span class="t"><b>Bulles tranquilles</b><span>Magnético, plus lent</span></span><input type="checkbox" data-cf="lent" role="switch"><i class="sw" aria-hidden="true"></i></label>
+    </section>
+    <button class="btn" id="vaRegles" type="button" data-ic="livre">Les règles des jeux</button>
+    <p class="rgl-bas"><a class="lien" href="/mentions-legales">Infos légales</a><button class="lien suppr" id="vaSuppr" type="button" hidden>Supprimer mon compte</button></p>
   </main>
 
   <!-- ===== Règles ===== -->
@@ -237,6 +240,11 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
   <div id="ffCorps"></div>
   <button class="lien" type="button" onclick="this.closest('.voile').hidden=true">Fermer</button>
 </div></div>
+<div class="voile" id="fenSkin" hidden><div class="fen fen-skin" role="dialog" aria-modal="true" aria-labelledby="fkT">
+  <h2 id="fkT">Choisis ton personnage</h2>
+  <div id="skins"></div>
+  <div class="actions"><button class="btn" type="button" onclick="this.closest('.voile').hidden=true">Fermer</button></div>
+</div></div>
 <div class="voile" id="fenRegle" hidden><div class="fen fen-regle" role="dialog" aria-modal="true" aria-labelledby="rgN">
   <div id="rgC"></div>
   <button class="btn jaune" type="button" onclick="this.closest('.voile').hidden=true">Compris</button>
@@ -331,9 +339,9 @@ setTimeout(window.__finDemarrage,7000)})();</script></div>
 <script src="/d/skins.js"></script>
 <script>window.APPLI_D = {"mgmots": "/d/magnetico-354c985e91.js", "fl": {"facile": "/d/gl-facile-t-3ee9adfd6d.js", "moyen": "/d/gl-moyen-t-f8ea3b17ae.js", "difficile": "/d/gl-difficile-t-1164262c15.js"}};</script>
 <script src="/d/sons-appli-936b08d3be.js"></script>
-<script src="/d/rt-a0f9ac7c8a.js"></script>
+<script src="/d/rt-8e484043b6.js"></script>
 <script src="/d/partie-4ad5134edd.js"></script>
-<script src="/d/appli-79b68bfe65.js"></script>
+<script src="/d/appli-3035e1d5c7.js"></script>
 <script src="/d/fx-5dddec5160.js"></script>
 <script src="/d/bt-manifeste-bed2a18243.js"></script>
 <script src="/d/meles-gen-b1b38f0bf7.js"></script>
