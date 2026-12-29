@@ -32,6 +32,8 @@ window.LIVE_BILAN = function (a) {
   // 19/12 : ?tiktok=pseudo → chat TikTok lu par TikFinity (API WebSocket locale, ws://localhost:21213), page verticale avec le jeu dedans
   const TIKTOK = (Q.get("tiktok") || "").toLowerCase().replace(/^@/, "").replace(/[^a-z0-9._]/g, "").slice(0, 30);
   const CHAINE = TIKTOK || (Q.get("chaine") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 25);
+  // 29/12 (Juvenal : diffuser aussi sur Twitch) : pendant un live TikTok, le chat Twitch est lu en plus ; &twitch=pseudo, ou &twitch=0 pour TikTok seul
+  const TWITCH = TIKTOK ? (Q.has("twitch") ? Q.get("twitch") : TIKTOK === "cheetah_lom" ? "keyyokey" : "").toLowerCase().replace(/^0$/, "").replace(/[^a-z0-9_]/g, "").slice(0, 25) : "";
   const VERT = !!TIKTOK || Q.get("format") === "vertical";
   if (VERT) {
     document.documentElement.classList.add("v"); document.body.classList.add("vertical");
@@ -258,15 +260,15 @@ window.LIVE_BILAN = function (a) {
   }
   // 26/12 : résumé de chaque live gardé pour le suivi (/live-suivi), et état de la liaison avec TikFinity
   function garde(a) { const b = window.LIVE_BILAN && LIVE_BILAN(a); if (!b || b.min < 3) return; delete b.T; const l = lit("mp-live-bilans", []).filter(x => Math.abs(x.t0 - b.t0) > 10 * 60e3); l.push(b); l.sort((x, y) => x.t0 - y.t0); ecrit("mp-live-bilans", l.slice(-40)); }
-  let RELIE = false; setInterval(() => { if (!JO) return; ecrit("mp-live-lien", { t: Date.now(), ok: RELIE, jeu: JEU.id }); if (RELIE) compteEv("vu", 1, true); }, 5000); setInterval(() => { if (JO) garde(JO); }, 60e3);
+  let RELIE = false, RELIETW = false; setInterval(() => { if (!JO) return; ecrit("mp-live-lien", { t: Date.now(), ok: RELIE, tw: RELIETW, jeu: JEU.id }); if (RELIE) compteEv("vu", 1, true); }, 5000); setInterval(() => { if (JO) garde(JO); }, 60e3);
   function note1(login, t) {
     if (!JO || JO.l.length >= 8000) return; if (!NUM.has(login)) NUM.set(login, login === CHAINE ? 0 : ++JO.nv);
-    JO.l.push([Date.now(), JEU.id, NUM.get(login), t.replace(/@\S+/g, "@…").slice(0, 160)]); sale = true;
+    JO.l.push([Date.now(), JEU.id, NUM.get(login), t.replace(/@\S+/g, "@…").slice(0, 160), ...(login.startsWith("tw:") ? ["Twitch"] : [])]); sale = true;
   }
   function compteEv(k, n, max) { if (!JO) return; const t = Math.floor(Date.now() / 60e3), m = JO.m[t] = JO.m[t] || { j: JEU.id }; m[k] = max ? Math.max(m[k] || 0, n) : (m[k] || 0) + n; sale = true; }
   function telecharge(a) {
-    const c = x => { let s = String(x == null ? "" : x).replace(/[\r\n]+/g, " "); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, L = [["heure", "type", "jeu", "spectateur", "message", "nombre"]], NOM = { arr: "arrivées", like: "j'aime", abo: "abonnements", part: "partages", cad: "cadeaux", spec: "spectateurs (max)" };
-    a.l.forEach(e => L.push([heure(e[0]), "commentaire", e[1], e[2] || "moi", e[3], ""])); Object.entries(a.m).forEach(([t, m]) => { for (const k in NOM) if (m[k]) L.push([heure(t * 60e3), NOM[k], m.j, "", "", m[k]]); });
+    const c = x => { let s = String(x == null ? "" : x).replace(/[\r\n]+/g, " "); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, L = [["heure", "type", "jeu", "spectateur", "message", "nombre", "chat"]], NOM = { arr: "arrivées", like: "j'aime", abo: "abonnements", part: "partages", cad: "cadeaux", spec: "spectateurs (max)" };
+    a.l.forEach(e => L.push([heure(e[0]), "commentaire", e[1], e[2] || "moi", e[3], "", e[4] || (TIKTOK ? "TikTok" : "")])); Object.entries(a.m).forEach(([t, m]) => { for (const k in NOM) if (m[k]) L.push([heure(t * 60e3), NOM[k], m.j, "", "", m[k]]); });
     const j = new Date(a.t0), p = n => String(n).padStart(2, "0"), u = URL.createObjectURL(new Blob(["\ufeff" + L.map(x => x.map(c).join(";")).join("\r\n")], { type: "text/csv" })), l = document.createElement("a");
     l.href = u; l.download = "commentaires-live-" + j.getFullYear() + "-" + p(j.getMonth() + 1) + "-" + p(j.getDate()) + "-" + p(j.getHours()) + "h" + p(j.getMinutes()) + ".csv"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000);
   }
@@ -309,27 +311,34 @@ window.LIVE_BILAN = function (a) {
   // ---------- chat Twitch : connexion anonyme en lecture seule ----------
   let delai = 2000;
   const etat = ok => { RELIE = ok; $("etat").className = $("etat2").className = $("etat3").className = "etat" + (ok ? " ok" : ""); };
-  function connecte() {
-    let ws; try { ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443"); } catch (e) { return setTimeout(connecte, delai); }
-    ws.onopen = () => { ws.send("CAP REQ :twitch.tv/tags"); ws.send("PASS SCHMOOPIIE"); ws.send("NICK justinfan" + (10000 + Math.floor(Math.random() * 80000))); ws.send("JOIN #" + CHAINE); };
-    ws.onmessage = e => {
-      for (const ligne of String(e.data).split("\r\n")) {
-        if (!ligne) continue;
-        if (ligne.startsWith("PING")) { ws.send("PONG :tmi.twitch.tv"); continue; }
-        if (/ 366 /.test(ligne)) { etat(true); delai = 2000; continue; }   // salon du chat rejoint
-        const m = ligne.match(/^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\w+ :(.*)$/); if (!m) continue;
-        const tags = {}; (m[1] || "").split(";").forEach(x => { const i = x.indexOf("="); if (i > 0) tags[x.slice(0, i)] = x.slice(i + 1); });
-        const badges = tags.badges || "", chef = /(^|,)(broadcaster|moderator)\//.test(badges) || m[2] === CHAINE;
-        message(m[2], (tags["display-name"] || "").replace(/\\s/g, " ") || m[2], m[3], chef);
-      }
-    };
-    ws.onclose = () => { etat(false); setTimeout(connecte, delai); delai = Math.min(30000, delai * 2); };
+  const locale = u => /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(u || "");
+  const TWURL = locale(Q.get("wst")) ? Q.get("wst") : "wss://irc-ws.chat.twitch.tv:443";   // &wst= : faux chat, pour les tests
+  // enPlus : lu à côté de TikTok ; il a son propre état, et ses pseudos sont marqués pour ne pas se mélanger à ceux de TikTok
+  function connecte(chaine, enPlus) {
+    let ws, att = 2000; const voit = ok => { if (enPlus) RELIETW = ok; else etat(ok); };
+    (function ouvre() {
+      const encore = () => { setTimeout(ouvre, att); att = Math.min(30000, att * 2); };
+      try { ws = new WebSocket(TWURL); } catch (e) { return encore(); }
+      const w = ws;
+      w.onopen = () => { w.send("CAP REQ :twitch.tv/tags"); w.send("PASS SCHMOOPIIE"); w.send("NICK justinfan" + (10000 + Math.floor(Math.random() * 80000))); w.send("JOIN #" + chaine); };
+      w.onmessage = e => {
+        for (const ligne of String(e.data).split("\r\n")) {
+          if (!ligne) continue;
+          if (ligne.startsWith("PING")) { w.send("PONG :tmi.twitch.tv"); continue; }
+          if (/^\S+ 366 /.test(ligne)) { voit(true); att = 2000; continue; }   // salon du chat rejoint
+          const m = ligne.match(/^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\w+ :(.*)$/); if (!m) continue;
+          const tags = {}; (m[1] || "").split(";").forEach(x => { const i = x.indexOf("="); if (i > 0) tags[x.slice(0, i)] = x.slice(i + 1); });
+          const badges = tags.badges || "", chef = /(^|,)(broadcaster|moderator)\//.test(badges) || m[2] === chaine;
+          message(m[2] === chaine ? CHAINE : enPlus ? "tw:" + m[2] : m[2], (tags["display-name"] || "").replace(/\\s/g, " ") || m[2], m[3], chef);
+        }
+      };
+      w.onclose = () => { voit(false); encore(); };
+    })();
   }
-
 
   // ---------- chat TikTok : lu par « Chat du live » (lancé par Lancer le live.bat, ?ws=ws://localhost:21214/), ou par TikFinity sans ?ws ----------
   // Format reçu : { event: "chat", data: { uniqueId, nickname, comment, isModerator, userBadges } } (même format que TikTok-Live-Connector).
-  const WSURL = /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(Q.get("ws") || "") ? Q.get("ws") : "ws://localhost:21213/";
+  const WSURL = locale(Q.get("ws")) ? Q.get("ws") : "ws://localhost:21213/";
   function connecteTikTok() {
     let ws; try { ws = new WebSocket(WSURL); } catch (e) { return setTimeout(connecteTikTok, delai); }
     ws.onopen = () => { etat(true); delai = 2000; };
@@ -404,6 +413,6 @@ window.LIVE_BILAN = function (a) {
 
   if (!DEMO) ouvreJournal();
   classement(); if (MINI) peintPodium(); if (MINI || MUET) setInterval(suitJeu, 400); if (AIDE) peintProps(); else tour();
-  if (DEMO) demo(); else if (TIKTOK) connecteTikTok(); else connecte();
+  if (DEMO) demo(); else if (TIKTOK) { connecteTikTok(); if (TWITCH) connecte(TWITCH, true); } else connecte(CHAINE);
   window.__live = { message, commande, etat: () => R, props: () => compte(), jeu: () => JEU, journal: () => JO, sauve, compteEv, points: () => SC };   // pour les tests
 })();

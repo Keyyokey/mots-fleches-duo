@@ -101,7 +101,7 @@ h3{font-size:15px;font-weight:800;margin:14px 0 4px;color:var(--doux)}#ver{font-
   let avant = "";
   function peint(force) {
     const a = lit("mp-live-journal", null), k = lit("mp-live-lien", null), ici = k && Date.now() - k.t < 20e3, relie = ici && k.ok, b = a && Date.now() - a.maj < 3 * 36e5 ? LIVE_BILAN(a) : null, bl = lit("mp-live-bilans", []);
-    $("lien").className = relie ? "ok" : ""; $("lien").lastElementChild.textContent = a && a.fait && !relie && Date.now() - a.maj < 36e5 ? "Live terminé" : relie ? "Chat relié" : ici ? "En attente du live" : "Page du live fermée";
+    $("lien").className = relie ? "ok" : ""; $("lien").lastElementChild.textContent = a && a.fait && !relie && Date.now() - a.maj < 36e5 ? "Live terminé" : relie ? (k.tw ? "TikTok et Twitch reliés" : "Chat relié") : ici ? "En attente du live" : "Page du live fermée";
     alerte(ici, relie);
     const sig = JSON.stringify([a && a.maj, a && a.l.length, bl.length, relie, ici, Math.floor(Date.now() / 5e3)]); if (sig === avant && !force) return; avant = sig;
     $("direct").hidden = !b;
