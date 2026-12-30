@@ -1,8 +1,8 @@
 // 26/12 (Juvenal : « un tracker pour la performance du live ») : résumé d'un journal de live, partagé par la page du live et /live-suivi.
 // Journal : { t0, maj, fait, l: [[heure, jeu, spectateur, texte]…], m: { minute: { j: jeu, spec, like, arr, abo, part, cad, vu } } }
 window.LIVE_BILAN = function (a) {
-  const JEUX = ["Mot libre", "Bombe à mots", "La Ronde", "Bille Pop", "Libère Pop", "Magnético", "Mots mêlés", "Mots fléchés", "Vrai ou faux", "Tranche-mots", "Cascade", "Mot du jour"];
-  const nom = j => { j = String(j || ""); return JEUX.find(x => j.includes(x)) || (/^bille-pop/.test(j) ? "Bille Pop" : /^libere-pop/.test(j) ? "Libère Pop" : /^cascade/.test(j) ? "Cascade" : "Accueil et menus"); };
+  const JEUX = ["Mot libre", "Bombe à mots", "La Ronde", "Bille Pop", "Libère Pop", "Magnético", "Mots mêlés", "Mots fléchés", "Vrai ou faux", "Tranche-mots", "Cascade", "Rébus Pop", "Mot du jour"];
+  const nom = j => { j = String(j || ""); return JEUX.find(x => j.includes(x)) || (/^bille-pop/.test(j) ? "Bille Pop" : /^libere-pop/.test(j) ? "Libère Pop" : /^cascade/.test(j) ? "Cascade" : /^rebus-pop/.test(j) ? "Rébus Pop" : "Accueil et menus"); };
   const M = {}, de = t => M[t] || (M[t] = { t, com: 0, spec: 0, like: 0, arr: 0, abo: 0, part: 0, cad: 0, j: "" });
   for (const t in a.m || {}) { const o = de(+t), s = a.m[t]; o.j = nom(s.j); for (const k of ["spec", "like", "arr", "abo", "part", "cad"]) o[k] = s[k] || 0; }
   const gens = new Map(); for (const [t, j, qui] of a.l || []) { if (!qui) continue; const o = de(Math.floor(t / 60e3)); o.com++; o.j = nom(j); gens.set(qui, (gens.get(qui) || 0) + 1); }

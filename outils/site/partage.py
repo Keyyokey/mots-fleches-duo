@@ -1,4 +1,4 @@
-# Fichiers à empreinte (mis en cache 1 an par le téléphone) : icônes, style des Mentions légales, et toute l'appli (/appli, /tranche, /vraifaux, /cascade).
+# Fichiers à empreinte (mis en cache 1 an par le téléphone) : icônes, style des Mentions légales, et toute l'appli (/appli, /tranche, /vraifaux, /cascade, /rebus-pop).
 # Sources : outils/appli/*, outils/site/theme_pages.css, outils/site/logo_motipop.svg, public/d/icons.js.
 # Usage : python3 outils/site/partage.py   (après toute modification d'une source ; met à jour public/d/*-<empreinte>.* et les pages)
 import os, re, glob, hashlib
@@ -118,6 +118,13 @@ _h = _h.replace("<!--APERCU-->", emit_bin("apercu-cascade", "jpg", os.path.join(
 emit_bin("appli-cascade", "webp", os.path.join(_CS, "capture.webp"))   # capture montrée sur la page Google /jeu-cascade
 open(os.path.join(PUB, "cascade.html"), "w", encoding="utf8").write(_h)
 print("cascade :", _csf["mots"], len(_cst), "tuiles")
+# ---------- 30/12 : Rébus Pop (/rebus-pop) — expressions à trouver dans une scène vivante ; style et code en deux fichiers à empreinte ----------
+_RB = os.path.join(os.path.dirname(_AP), "rebus"); _rb = lambda *n: "\n".join(open(os.path.join(_RB, x), encoding="utf8").read() for x in n)
+_h = _rb("rebus.html")
+for _k, _u in (("<!--STYLE-->", emit("rebus", "css", _rb("socle.css", "rebus.css"))), ("<!--JEU-->", emit("rebus", "js", _rb("socle.js", "rebus-pop.js", "rebus-enigmes.js", "rebus-scenes.js", "rebus.js"))), ("<!--APERCU-->", emit_bin("apercu-rebus-pop", "jpg", os.path.join(_RB, "apercu.jpg"))),
+               ("<!--POLICES-->", "<style>@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:200 1000;src:url(" + _unun + ") format('woff2')}</style>")):
+    assert _k in _h, "Rébus Pop : " + _k; _h = _h.replace(_k, _u)
+open(os.path.join(PUB, "rebus-pop.html"), "w", encoding="utf8").write(_h); print("Rébus Pop :", len(_h) // 1024, "Ko")
 # ---------- 24/12 : pages des défis du jour — Libère Pop (/libere-pop) et La Ronde (/la-ronde) ; style, fins et code communs dans outils/defis/ ----------
 _DJ = os.path.join(os.path.dirname(_AP), "defis")
 _dj = lambda *p: open(os.path.join(*p), encoding="utf8").read()

@@ -4033,6 +4033,20 @@ body.plein #v-ml .zone {
 @keyframes anCsEclat { 0%, 50% { opacity: 0; transform: scale(0.3); } 56% { opacity: 1; } 70%, 100% { opacity: 0; transform: scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .an-cs .ct, .an-cs .eclat { animation: none; } }
 
+/* ===== 30/12 : Rébus Pop — carte de l'accueil : deux lettres reprennent leur place, un citron vert tombe et le mot devient vert ===== */
+.an-rb { display: grid; place-items: center; }
+.an-rb .rm { position: relative; display: flex; gap: 2px; margin-top: 6px; }
+.an-rb .rm b { font: 1000 3.7rem/1 Nunito, sans-serif; color: #fff3df; text-shadow: 0 5px 0 #1f46a8; animation: anRbVert 6s ease-in-out infinite; }
+.an-rb .rm .ech { animation: anRbEch 6s cubic-bezier(0.45, 0, 0.3, 1) infinite, anRbVert 6s ease-in-out infinite; }
+.an-rb .ry { position: absolute; left: 50%; top: -19px; display: flex; gap: 2px; translate: -50% 0; }
+.an-rb .ry i { width: 25px; height: 25px; border-radius: 50%; background: radial-gradient(circle at 60% 58%, #1d0d30 0 5.5px, #fff 6px); box-shadow: inset 0 0 0 1.5px rgba(29, 13, 48, 0.3); animation: anRbCligne 4.6s infinite; }
+.an-rb .rc { position: absolute; left: 50%; top: 50%; width: 42px; height: 32px; margin: -16px 0 0 -21px; border-radius: 50%; background: #7ff089; box-shadow: inset -5px -5px 0 #35b558; opacity: 0; animation: anRbCitron 6s ease-in infinite; }
+@keyframes anRbEch { 0%, 14% { translate: calc(var(--x) * 2.35rem) 0; } 24%, 100% { translate: 0 0; } }
+@keyframes anRbVert { 0%, 46% { color: #fff3df; text-shadow: 0 5px 0 #1f46a8; } 52%, 94% { color: #7ff089; text-shadow: 0 5px 0 #16793a; } 100% { color: #fff3df; text-shadow: 0 5px 0 #1f46a8; } }
+@keyframes anRbCitron { 0%, 32% { opacity: 0; transform: translateY(-96px) rotate(-60deg); } 35% { opacity: 1; } 48% { opacity: 1; transform: translateY(0) rotate(20deg); } 53%, 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes anRbCligne { 0%, 92%, 100% { transform: none; } 96% { transform: scaleY(0.1); } }
+@media (prefers-reduced-motion: reduce) { .an-rb *, .an-rb .rc { animation: none; } .an-rb .rm b { color: #7ff089; text-shadow: 0 5px 0 #16793a; } }
+
 /* 21/12 (Juvenal) : pastille « ↓ 6 autres jeux » qui invite à faire défiler l'accueil */
 .plus-jeux { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 29; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px 11px 15px; border: 0; border-radius: 999px; background: var(--act); color: var(--actI); font: 900 1rem Nunito, sans-serif; white-space: nowrap; box-shadow: 0 5px 0 var(--actB), 0 12px 26px rgba(10, 2, 20, 0.5); cursor: pointer; animation: plusJeux 2.6s ease-in-out 1s infinite; }
 .plus-jeux[hidden] { display: none; }

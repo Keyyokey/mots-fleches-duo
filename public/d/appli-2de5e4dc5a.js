@@ -223,6 +223,8 @@
     lr: () => '<svg class="lp-an" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="61" r="58" fill="#7d4a20"/><circle cx="60" cy="58" r="58" fill="#e0ab69"/><circle cx="60" cy="59" r="49" fill="#3b1b63" stroke="#7d4a20" stroke-width="2"/><path class="lrF" d="M60 29L91 60L60 91L29 60" pathLength="3" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g class="lrT" style="animation-delay:0.0s"><circle cx="60" cy="31.5" r="14" fill="#a86a2c"/><circle cx="60" cy="29" r="14" fill="#ffdfae"/><text x="60" y="35.5" text-anchor="middle" font-size="19" font-weight="1000" fill="#3a1c10">M</text></g><g class="lrT" style="animation-delay:0.45s"><circle cx="91" cy="62.5" r="14" fill="#a86a2c"/><circle cx="91" cy="60" r="14" fill="#ffdfae"/><text x="91" y="66.5" text-anchor="middle" font-size="19" font-weight="1000" fill="#3a1c10">O</text></g><g class="lrT" style="animation-delay:0.9s"><circle cx="60" cy="93.5" r="14" fill="#a86a2c"/><circle cx="60" cy="91" r="14" fill="#ffdfae"/><text x="60" y="97.5" text-anchor="middle" font-size="19" font-weight="1000" fill="#3a1c10">T</text></g><g class="lrT" style="animation-delay:1.35s"><circle cx="29" cy="62.5" r="14" fill="#a86a2c"/><circle cx="29" cy="60" r="14" fill="#ffdfae"/><text x="29" y="66.5" text-anchor="middle" font-size="19" font-weight="1000" fill="#3a1c10">S</text></g></svg>',
     mot: () => '<i class="mt"><b>M</b><b>O</b><b>T</b></i>',
     cs: () => '<div class="an an-abs an-cs"><span class="ct co" style="--x:-48px">J</span><span class="ct vo s1" style="--x:0px">U</span><span class="ct vo s2" style="--x:48px">E</span><i class="eclat"></i></div>',
+    // 30/12 : Rébus Pop — deux lettres se remettent en ordre, un citron vert tombe et FEU devient vert (expression absente du jeu : la carte ne dévoile rien)
+    rb: () => '<div class="an an-abs an-rb"><span class="rm">' + [["F", 0], ["E", 1.42], ["U", -0.94]].map(([l, x], i) => '<b class="' + (x ? "ech" : "") + '" style="--x:' + x + '">' + l + "</b>").join("") + '<i class="ry"><i></i><i></i></i></span><i class="rc"></i></div>',
     bm: () => '<div class="an an-abs an-bm"><span class="bb"><i class="me"></i><b>TRA</b></span></div>',
     mm: () => '<div class="an an-mm"><div class="g">' + ["RANOTUB", "KMÊLÉST", "OPLIVEA"].map(r => [...r].map(l => "<i>" + l + "</i>").join("")).join("") + '<b class="pi"></b><b class="dg"></b></div></div>',
   };
@@ -230,6 +232,8 @@
     // 21/12 (Juvenal) : ordre des jeux — Mot du jour en tête, puis Mot libre, Magnético, Tranche-mots, Vrai ou faux, Cascade, Bombe à mots, Mots fléchés, Mots mêlés
     { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres", badge: "Solo · Défi", scene: SC.ml },
     { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes", badge: "Solo · Défi", scene: SC.mg },
+    // 30/12 : Rébus Pop, grande carte sous les deux premiers jeux (leur ordre ne change pas)
+    { id: "rb", nom: "Rébus Pop", c: "#3f7bf0", txt: "Trouve l'expression cachée", url: "/rebus-pop", act: true, large: true, badge: "Nouveau", scene: SC.rb },
     { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes", url: "/tranche", act: true, badge: "Action · Défi", scene: SC.tm },
     { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas" + N + "?", url: "/vraifaux", act: true, badge: "Action · Défi", scene: SC.vf },
     { id: "cs", nom: "Cascade", c: "#e84393", txt: "Des mots en cascade", url: "/cascade", act: true, badge: "Nouveau", scene: SC.cs },
@@ -377,16 +381,17 @@
 
   // ---------- fenêtre d'un jeu : reprendre, niveau (seul), défier des joueurs de son salon ----------
   const CONF = {
-    md: { txt: "6 essais, le même mot pour tous.", seul: "Jouer au Mot du jour", regle: 5 },
-    ml: { txt: "De 4 à 9 lettres, 6 essais par mot.", seul: "Jouer seul", multi: "ml", regle: 6 },
-    mg: { txt: "Attrape les syllabes dans l'ordre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie", regle: 7 },
-    fl: { txt: "Remplis la grille.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", bot: true, save: "mp-fl-partie", regle: 8 },
-    cs: { txt: "Échange deux lettres pour former des mots.", seul: "Jouer", cle: "cascade", regle: 3 },
-    bm: { txt: "Trouve un mot avec la syllabe, avant l'explosion.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], seul: "Jouer contre l'ordinateur", multi: "bm", regle: 10 },
-    mm: { txt: "Trouve les mots cachés.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie", regle: 9 },
+    md: { txt: "6 essais, le même mot pour tous.", seul: "Jouer au Mot du jour" },
+    ml: { txt: "De 4 à 9 lettres, 6 essais par mot.", seul: "Jouer seul", multi: "ml" },
+    mg: { txt: "Attrape les syllabes dans l'ordre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie" },
+    fl: { txt: "Remplis la grille.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", bot: true, save: "mp-fl-partie" },
+    cs: { txt: "Échange deux lettres pour former des mots.", seul: "Jouer", cle: "cascade" },
+    rb: { txt: "L'image cache une expression.", seul: "Jouer", cle: "rebus" },
+    bm: { txt: "Trouve un mot avec la syllabe, avant l'explosion.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], seul: "Jouer contre l'ordinateur", multi: "bm" },
+    mm: { txt: "Trouve les mots cachés.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie" },
     // jeux d'action : même fenêtre ; « Jouer seul » ouvre leur écran au niveau choisi et la partie démarre tout de suite
-    tm: { txt: "Tranche les syllabes dans l'ordre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "tm", cle: "tranche", regle: 2 },
-    vf: { txt: "Bien écrit ou pas ?", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "vf", cle: "vraifaux", regle: 4 },
+    tm: { txt: "Tranche les syllabes dans l'ordre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "tm", cle: "tranche" },
+    vf: { txt: "Bien écrit ou pas ?", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "vf", cle: "vraifaux" },
   };
   function partieGardee(cle) { try { const g = JSON.parse(LS.get(cle) || "null"); return !!(g && !g.fini); } catch (e) { return false; } }
   // 15/12 (Juvenal) : « Comment jouer ? » en 3 étapes, directement dans la fenêtre du jeu (ouverte d'office la 1re fois)
@@ -399,6 +404,7 @@
     fl: ["Touche une définition.", "Tape le mot, puis Valider.", "Remplis toute la grille" + N + "!"],
     mm: ["Les mots à trouver sont au-dessus de la grille.", "Glisse ton doigt dessus, dans tous les sens.", "Trouve-les tous, vite" + N + "!"],
     cs: ["Échange deux lettres voisines : 3 lettres ou plus, → ou ↓.", "Les mots en cascade multiplient les points.", "3e étoile : trouve aussi le mot caché."],
+    rb: ["Touche les lettres dans le bon ordre.", "Joue avec les objets de l'image.", "Trouve l'expression. Avant l'énigme : carte en or."],
     bm: ["Tape un mot qui contient la syllabe.", "Vite, avant l'explosion" + N + "!", "3 cœurs. Le dernier debout gagne.", "21 lettres différentes : +1 cœur."]
   };
   function ouvreJeu(j) {
@@ -428,7 +434,7 @@
     $("#fjRapide").hidden = !c.multi; $("#fjRapideT").textContent = "Défier un inconnu";
     $("#fjRapide").onclick = () => { fermeFens(); RT.inconnu(c.multi, niv || "normal", () => $("#fjSeul").onclick()); };   // 27/12 : tous les jeux à plusieurs
     const cj = $("#fjCj"), et = COMMENT[j.id];
-    const regles = () => { fermeFens(); montre("regles"); ouvreRegle(c.regle); };
+    const regles = () => { fermeFens(); montre("regles"); ouvreRegle(REGLES.findIndex(r => r.dataset.i === (j.id === "bm" ? "bombe" : j.id))); };   // 30/12 : par le nom du jeu ; les numéros étaient décalés d'un cran
     cj.innerHTML = et ? et.map(t => "<li>" + esc(t) + "</li>").join("") + '<li class="fj-cj-plus"><button class="lien" type="button">Toutes les règles</button></li>' : "";
     if (et) cj.querySelector(".fj-cj-plus button").onclick = regles;
     const montreCj = on => { cj.hidden = !on; $("#fjP").hidden = on && !!et; $("#fjRegles").textContent = on ? "Masquer" : "Comment jouer ?"; $("#fjRegles").setAttribute("aria-expanded", on ? "true" : "false"); };
@@ -504,7 +510,7 @@
 
   // ---------- classement : général / semaine / aujourd'hui, ta carte, rois de la semaine ----------
   let PERIODE = "d";   // 06/12 (Juvenal) : Aujourd'hui d'abord, puis Semaine, puis Général
-  const JEU_ID = { cascade: "cs", liberepop: "lp", laronde: "lr", billepop: "bp", bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
+  const JEU_ID = { rebus: "rb", cascade: "cs", liberepop: "lp", laronde: "lr", billepop: "bp", bombe: "bombe", serpent: "sp", tranche: "tm", vraifaux: "vf", motdujour: "md", motlibre: "ml", magnetico: "mg", fleches: "fl", meles: "mm", enigme: "enigme", mot: "md" };
   const JEU_IC = new Proxy({}, { get: (_, k) => RT.icone(JEU_ID[k] || "etoile") });   // icônes au trait (plus d'émojis)
   const AIDE = { m: "", g: "Tous tes points depuis le début.", w: "", d: "" };
   // 06/12 : compte à rebours des classements qui se terminent

@@ -29,6 +29,7 @@
     bp: '<circle cx="8" cy="6.5" r="3.600"/><path d="M3 21V12.500l18 8.500z"/>',
     lr: '<circle cx="12" cy="12" r="9.3"/><path d="M12 6.5l5 5.5-5 5.500-5-5.500"/>',
     lp: '<rect x="3.5" y="9" width="11" height="6.5" rx="2"/><path d="M17.5 12.2h4M19.5 9.8l2.2 2.4-2.2 2.4M4 4.5h9M4 19.5h9"/>',
+    rb: '<circle cx="7.8" cy="8" r="4"/><circle cx="16.2" cy="8" r="4"/><path d="M8.6 8.200v.1M17 8.200v.1M4 20v-4.500M9.300 20v-4.500M14.700 20v-4.500M20 20v-4.500"/>',   // 30/12 : Rébus Pop, deux yeux sur un mot
     cs: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="8" width="7.5" height="7.5" rx="2"/><path d="M7.2 14v6M4.5 17.5 7.2 20l2.7-2.5"/>',
     reglage: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',   // 19/12 : Confort de jeu (curseurs)
     groupe: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',

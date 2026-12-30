@@ -877,7 +877,7 @@ setTimeout(() => { couronner(); setInterval(couronner, 5 * 60e3); }, 20e3);
 // classements de la semaine (lundi → dimanche, heure de Paris), du jour et de chaque jeu dans la semaine ; tendance depuis le matin ;
 // série de jours joués ; jeu préféré ; joueur actif dans l'heure. Les points jour par jour (p.pts.d, 60 jours) restent la référence :
 // si un classement de période manque (redémarrage, première visite), il est reconstruit à partir d'eux.
-const JEUX_NOM = { cascade: "Cascade", liberepop: "Libère Pop", laronde: "La Ronde", billepop: "Bille Pop", bombe: "Bombe à mots", serpent: "Serpent des mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
+const JEUX_NOM = { rebus: "Rébus Pop", cascade: "Cascade", liberepop: "Libère Pop", laronde: "La Ronde", billepop: "Bille Pop", bombe: "Bombe à mots", serpent: "Serpent des mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", motdujour: "Mot du jour", motlibre: "Mot libre", magnetico: "Magnético", fleches: "Mots fléchés", meles: "Mots mêlés", rond: "Tourniquet", culture: "Culture G", sudoku: "Sudoku", poker: "Wordflush", enigme: "Énigme", mot: "Mot du jour" };
 const ROIS = ["motdujour", "motlibre", "magnetico", "fleches", "meles", "tranche", "vraifaux"];
 const weekOf = day => { const d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 // 06/12 : jours d'un mois « AAAA-MM » (classement du mois)
@@ -1456,7 +1456,7 @@ async function casApi(b, out, ip) {
   return out(400, { error: "op" });
 }
 const DEFI_DEPS = { redis, REDIS, SECRET: process.env.ML_KEY || RTOK || process.env.ADMIN_KEY || "", parisDay, normPseudo, PSEUDO_RE, getPlayer, tokOk, isGuest, savePlayer, addPoints, journal, statAdd, locked, fail, CAP: ACT_CAP };
-const LP = require("./liberepop")(DEFI_DEPS), LR = require("./laronde")(DEFI_DEPS), BP = require("./billepop")(DEFI_DEPS);   // 24/12 : Libère Pop et La Ronde, 2e et 3e défis du jour ; 26/12 : Bille Pop, le 4e
+const LP = require("./liberepop")(DEFI_DEPS), LR = require("./laronde")(DEFI_DEPS), BP = require("./billepop")(DEFI_DEPS), RB = require("./rebuspop")(DEFI_DEPS);   // 24/12 : Libère Pop et La Ronde, 2e et 3e défis du jour ; 26/12 : Bille Pop, le 4e
 async function mlApi(b, out, ip) {
   let who = null, pl = null; const name = normPseudo(b.name);
   if (PSEUDO_RE.test(name) && b.token) { try { const p = await getPlayer(name); if (tokOk(p, b.token)) { who = name; pl = p; } } catch {} }
@@ -1640,7 +1640,7 @@ async function guestApi(ip, out) {
 // INVITE####, reconnue par un cookie du site (mp_inv, 6 mois, illisible par les pages). Ses points, son historique, ses médailles et ses
 // défis y sont gardés, hors classement, puis passent dans le compte à l'inscription ou à la connexion (mergeGuest).
 // Un joueur connecté envoie son pseudo et son jeton : le cookie n'est alors pas regardé.
-const INV_JEU = { mj: ["essai"], en: ["answer"], mlp: ["essai"], act: ["fin"], cascade: ["fin"], liberepop: ["fin"], laronde: ["fin"], billepop: ["fin"] };
+const INV_JEU = { mj: ["essai"], en: ["answer"], mlp: ["essai"], act: ["fin"], cascade: ["fin"], rebus: ["fin"], liberepop: ["fin"], laronde: ["fin"], billepop: ["fin"] };
 const invCookie = (req, res, v) => res.setHeader("Set-Cookie", [].concat(res.getHeader("Set-Cookie") || [], "mp_inv=" + v + "; Max-Age=" + (v ? INV_S : 0) + "; Path=/; HttpOnly; SameSite=Lax" + (req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "")));
 async function invDe(req) {
   let v = ""; try { v = cookieOf(req, "mp_inv"); } catch (e) {} const m = /^(INVITE\d{4,5})\.([\w-]{20,60})$/.exec(v); if (!m) return null;
@@ -1700,7 +1700,7 @@ async function mergeGuest(name, p, gName, gTok, fresh) {
     if (g.mj) { p.mj = p.mj || { days: 0, found: 0, pts: 0, nF: 0, msF: 0, gN: 0, gMs: 0 }; somme(p.mj, g.mj);
       for (const { day, st } of doubles) { const w = MJ.wordOf(day), sc = MJ.score(st, w), o = { mj: null }; mjClose(o, st, sc); somme(p.mj, { days: -1, pts: -sc.pts, ...(st.ok || st.t.length >= 6 ? Object.fromEntries(Object.entries(o.mj).filter(e => e[1]).map(([k, v]) => [k, -v])) : {}) }); } }
     if (g.ser && g.ser.last) p.ser = uneSerie(p.ser, g.ser);
-    if (g.cas) p.cas = casReunit(p.cas, g.cas);
+    if (g.cas) p.cas = casReunit(p.cas, g.cas); RB.reprend(p, g);
     for (const D of [LP, LR, BP]) D.reprend(p, g);
   }
   // 03/12 : les points de l'invité comptent aussi dans les classements du jour, de la semaine, du mois et par jeu (avant : seulement le général)
@@ -1821,6 +1821,7 @@ async function api(req, res, route) {
   if (route === "mlp") return mlpApi(b, out, clientIp(req));
   if (route === "act") return actApi(b, out);
   if (route === "cascade") return casApi(b, out, ip);
+  if (route === "rebus") return RB(b, out, ip);
   if (route === "liberepop") return LP(b, out, ip);
   if (route === "laronde") return LR(b, out, ip);
   if (route === "billepop") return BP(b, out, ip);
@@ -2030,7 +2031,7 @@ const EDITEUR_HTML = envClean(process.env.EDITEUR_NOM)
   : "Motipop est édité à titre non professionnel par un particulier. Conformément à l'article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, ses coordonnées ont été communiquées à l'hébergeur.";
 const LANDING = ["mots-fleches-gratuits", "mots-fleches-faciles", "mots-meles-gratuits", "jeu-mot-du-jour", "jeux-pour-seniors", "jeux-de-mots-gratuits", "jeu-cascade", "jeu-magnetico"];   // 06/12 : pages d'arrivée Google (public/l/, faites par outils/site/pages_google.py)
 const GSC_META = '<meta name="google-site-verification" content="smwbjv3HUQ2589GDbAMchJd5eITDRQtdXE458f5e4PU">';   // 06/12 : Search Console (préfixe https://motipop.fr/) — à garder
-const SITEMAP_PATHS = ["/appli"].concat(LANDING.map(x => "/" + x), ["/mentions-legales"]);
+const SITEMAP_PATHS = ["/appli", "/rebus-pop"].concat(LANDING.map(x => "/" + x), ["/mentions-legales"]);
 // pages de l'ancien site → appli. Renvoie l'adresse où aller, ou null si la page reste servie. (enAppli ne sert plus : gardé pour l'appel)
 function versAppli(url, enAppli) {
   const p = url.pathname.replace(/\/+$/, "") || "/", m = p.match(/^\/([A-Za-z0-9]{5})(\/.*)?$/), salon = m && !/^(appli|poker|meles|legal|admin|serie)$/i.test(m[1]) ? m[1] : "";
@@ -2264,7 +2265,7 @@ function sendAudio(req, res, name) {
   res.end(req.method === "HEAD" ? undefined : buf);
 }
 // page lisible des statistiques (22/11) : mêmes chiffres que ?format=json, rendus côté serveur (aucun appel depuis la page)
-const GAME_NAMES = { cascade: "Cascade", liberepop: "Libère Pop", laronde: "La Ronde", billepop: "Bille Pop", bombe: "Bombe à mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", fleches: "Mots fléchés", rond: "Tourniquet", meles: "Mots mêlés", culture: "Culture générale", poker: "Wordflush", magnetico: "Magnético", motdujour: "Mot du jour", motlibre: "Mot libre", sudoku: "Sudoku" };
+const GAME_NAMES = { rebus: "Rébus Pop", cascade: "Cascade", liberepop: "Libère Pop", laronde: "La Ronde", billepop: "Bille Pop", bombe: "Bombe à mots", tranche: "Tranche-mots", vraifaux: "Vrai ou faux", fleches: "Mots fléchés", rond: "Tourniquet", meles: "Mots mêlés", culture: "Culture générale", poker: "Wordflush", magnetico: "Magnético", motdujour: "Mot du jour", motlibre: "Mot libre", sudoku: "Sudoku" };
 function adminStatsHtml(days, key, moi) {
   const sum = (c, re) => Object.keys(c || {}).filter(k => re.test(k)).reduce((a, k) => a + (+c[k] || 0), 0);
   const fmtDay = d => { const m = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]; return Number(d.slice(6, 8)) + " " + m[Number(d.slice(4, 6)) - 1]; };
@@ -2279,6 +2280,9 @@ function adminStatsHtml(days, key, moi) {
   const pc = (a, b) => b ? ` <span class="mut">(${Math.round(100 * a / b)} %)</span>` : "";
   // 22/12 : Cascade, niveau par niveau — où les joueurs réussissent, ratent ou abandonnent (14 jours)
   const cz = {}; rows.forEach(r => Object.keys(r.c).forEach(x => { const m = x.match(/^cas:(\d+):(joue|reussi|rate)$/); if (m) (cz[m[1]] = cz[m[1]] || { joue: 0, reussi: 0, rate: 0 })[m[2]] += +r.c[x] || 0; }));
+  // 30/12 : Rébus Pop, niveau par niveau — quelle énigme bloque, laquelle est devinée avant (14 jours)
+  const rz = {}; rows.forEach(r => Object.keys(r.c).forEach(x => { const m = x.match(/^reb:(\w+):(joue|reussi|or)$/); if (m) (rz[m[1]] = rz[m[1]] || { joue: 0, reussi: 0, or: 0 })[m[2]] += +r.c[x] || 0; }));
+  const rebRows = require("./rebuspop").IDS.filter(k => rz[k]).map(k => { const o = rz[k], q = Math.max(0, o.joue - o.reussi); return `<tr><td>${require("./rebuspop").IDS.indexOf(k) + 1}. ${escH(k)}</td><td>${o.joue}</td><td>${o.reussi}${pc(o.reussi, o.joue)}</td><td>${q}${pc(q, o.joue)}</td><td>${o.or}</td></tr>`; }).join("") || `<tr><td colspan="5" class="mut">Pas encore de partie</td></tr>`;
   const ins = {}; rows.forEach(r => Object.keys(r.c).forEach(x => { const m = x.match(/^inst:(\w+):(\w+)$/); if (m) ins[m[2] + m[1]] = (ins[m[2] + m[1]] || 0) + (+r.c[x] || 0); }));
   const instRows = [["android", "Android"], ["iphone", "iPhone"], ["ordi", "Ordinateur"]].map(([o, n]) => `<tr><td>${n}</td>${["vue", "interne", "clic", "ok", "lance"].map(e => `<td>${ins[o + e] || 0}</td>`).join("")}</tr>`).join("");
   const casRows = Object.keys(cz).filter(n => +n).sort((a, b) => a - b).map(n => { const o = cz[n], q = Math.max(0, o.joue - o.reussi - o.rate); return `<tr><td>Niveau ${n}</td><td>${o.joue}</td><td>${o.reussi}${pc(o.reussi, o.joue)}</td><td>${o.rate}</td><td>${q}${pc(q, o.joue)}</td></tr>`; }).join("") || `<tr><td colspan="5" class="mut">Pas encore de partie</td></tr>`;
@@ -2288,7 +2292,7 @@ function adminStatsHtml(days, key, moi) {
   rows.forEach((r, i) => Object.keys(r.c || {}).forEach(x => { if (!x.startsWith("ref:")) return; const n = x.slice(4); rs[n] = (rs[n] || 0) + (+r.c[x] || 0); if (i === 0) rt[n] = +r.c[x] || 0; }));
   const refs = Object.keys(rs).sort((a, b) => rs[b] - rs[a]).map(n => `<tr><td>${escH(RN[n] || n)}</td><td>${rt[n] || 0}</td><td>${rs[n]}</td></tr>`).join("") || `<tr><td colspan="3" class="mut">Pas encore de visite par un lien court (motipop.fr/tt, /fb…)</td></tr>`;
   // parcours par lien de suivi (14 jours) : arrivés → ont joué → ont fini → sont revenus
-  const CAN = { t: "TikTok", f: "Facebook", i: "Instagram", w: "WhatsApp", y: "YouTube", q: "Affiche" }, JEU = { md: "Mot du jour", fl: "Fléchés", mm: "Mêlés", rd: "Tourniquet", cg: "Culture G", mg: "Magnético", wf: "Wordflush", ac: "Accueil" };
+  const CAN = { t: "TikTok", f: "Facebook", i: "Instagram", w: "WhatsApp", y: "YouTube", q: "Affiche" }, JEU = { md: "Mot du jour", fl: "Fléchés", mm: "Mêlés", rd: "Tourniquet", cg: "Culture G", mg: "Magnético", wf: "Wordflush", rb: "Rébus Pop", ac: "Accueil" };
   const sv = {}; rows.forEach(r => Object.keys(r.c || {}).forEach(x => { const m = x.match(/^suivi:([a-z0-9-]+):(arrive|joue|fini|revient)$/); if (!m) return; (sv[m[1]] = sv[m[1]] || { arrive: 0, joue: 0, fini: 0, revient: 0 })[m[2]] += +r.c[x] || 0; }));
   const XN = { "x-facebook": "Facebook (sans lien de suivi)", "x-tiktok": "TikTok (sans lien de suivi)", "x-instagram": "Instagram (sans lien de suivi)", "x-whatsapp": "WhatsApp (sans lien)", "x-youtube": "YouTube (sans lien)", "x-recherche": "Recherche Google…", "x-direct": "Direct", "x-autre": "Autre site", "x-lien": "Autre lien", "x-affiche": "Affiche" };
   const svName = r => { const m = r.match(/^([tfiwyq])-([a-z]{2})(?:-(\d))?$/); return m ? `${CAN[m[1]]} · ${JEU[m[2]] || m[2]}${m[3] ? " · n° " + m[3] : ""}` : (XN[r] || RN[r] || r); };
@@ -2334,6 +2338,7 @@ table{width:100%;border-collapse:collapse;font-size:.98rem}th,td{text-align:left
 <h2>Ce que font les visiteurs, lien par lien (14 jours)</h2><p class="mut" style="margin:-4px 0 10px">Chaque personne est comptée une fois par jour et par étape. « A joué » : a touché le jeu. « A fini » : Mot du jour terminé, énigme répondue ou partie enregistrée. « Revenu » : est revenu un autre jour (14 jours au plus).</p><div class="box"><table><tr><th>Lien</th><th>Arrivés</th><th>A joué</th><th>A fini</th><th>Revenu</th></tr>${suiviRows}</table></div><h2>Pop qui guide · Mot du jour (14 jours)</h2><p class="mut" style="margin:-4px 0 10px">Visiteurs arrivés par un lien, au premier passage : la moitié voit Pop (« touche ici… »), l'autre non. On garde Pop s'il fait jouer plus de monde.</p><div class="box"><table><tr><th>Groupe</th><th>Visiteurs</th><th>Ont écrit un mot</th></tr>${pgRows}</table></div>
 <h2>Liens courts utilisés (14 jours)</h2><div class="box"><table><tr><th>Lien</th><th>Aujourd'hui</th><th>14 jours</th></tr>${refs}</table></div>
 <h2>Parties par jeu aujourd'hui</h2><p class="mut" style="margin:-4px 0 10px">« Page ouverte » : la page du jeu affichée par un lien direct (ex. Mot du jour depuis Facebook). Pour le Mot du jour, « Solo » = joueurs qui ont tapé au moins une lettre (avec ou sans pseudo). Le total « parties lancées » additionne les 3 colonnes.</p><div class="box"><table><tr><th>Jeu</th><th>Page ouverte</th><th>Solo</th><th>À plusieurs</th><th>Finies</th></tr>${games}</table></div>
+<h2>Rébus Pop, niveau par niveau (14 jours)</h2><div class="box"><table><tr><th>Niveau</th><th>Joué</th><th>Réussi</th><th>Quitté</th><th>En or</th></tr>${rebRows}</table></div>
 <h2>Cascade, niveau par niveau (14 jours)</h2><div class="box"><table><tr><th>Niveau</th><th>Joué</th><th>Réussi</th><th>Raté</th><th>Quitté</th></tr>${casRows}</table></div>
 <h2>Installer le jeu sur le téléphone (14 jours)</h2><p class="mut" style="margin:-4px 0 10px">Page motipop.fr/app. « Dans une appli » : ouverte depuis TikTok, Instagram… où l'installation est impossible. « 1re ouverture » : Motipop lancé depuis l'écran d'accueil, le chiffre le plus sûr.</p><div class="box"><table><tr><th>Téléphone</th><th>Page vue</th><th>Dans une appli</th><th>Bouton touché</th><th>Installé (Android)</th><th>1re ouverture</th></tr>${instRows}</table></div>
 <h2>Erreurs du jour</h2><div class="box"><ul>${errs}</ul></div>
@@ -2439,8 +2444,8 @@ function handleHttp(req, res) {
   // 24/11 : liens de suivi /<canal><jeu><n> — ex. /tmd1 = TikTok, Mot du jour, vidéo 1 → /motdujour?ref=t-md-1
   // 26/12 : la vidéo continue sur le site — /tmg1, /tbm2… ouvrent directement une partie facile du jeu montré, sans fenêtre de réglage.
   // /tt (lien de la bio TikTok) mène au jeu de la vidéo du moment : variable JEU_VIDEO sur Render (mg par défaut ; md = Mot du jour).
-  const SUITE = (jeu, ref) => ({ tm: "/tranche", vf: "/vraifaux", cs: "/cascade" }[jeu] || "/appli") + "?ref=" + ref + ({ tm: "#niv/facile", vf: "#niv/facile", cs: "" }[jeu] ?? "#suite/" + jeu);
-  { const m = (req.method === "GET" || req.method === "HEAD") && url.pathname.toLowerCase().match(/^\/([tfiwyq])(mg|fl|mm|ml|tm|vf|cs|bm)([1-9]\d?)?\/?$/);
+  const SUITE = (jeu, ref) => ({ tm: "/tranche", vf: "/vraifaux", cs: "/cascade", rb: "/rebus-pop" }[jeu] || "/appli") + "?ref=" + ref + ({ tm: "#niv/facile", vf: "#niv/facile", cs: "", rb: "" }[jeu] ?? "#suite/" + jeu);
+  { const m = (req.method === "GET" || req.method === "HEAD") && url.pathname.toLowerCase().match(/^\/([tfiwyq])(mg|fl|mm|ml|tm|vf|cs|bm|rb)([1-9]\d?)?\/?$/);
     if (m) { res.writeHead(302, { location: SUITE(m[2], m[1] + "-" + m[2] + (m[3] ? "-" + m[3] : "")), "cache-control": "no-store" }); return res.end(); } }
   if ((req.method === "GET" || req.method === "HEAD") && url.pathname === "/tt") { const j = /^(mg|fl|mm|ml|tm|vf|cs|bm)$/.test(process.env.JEU_VIDEO || "mg") ? process.env.JEU_VIDEO || "mg" : "";
     if (j) { res.writeHead(302, { location: SUITE(j, "tiktok"), "cache-control": "no-store" }); return res.end(); } }
@@ -2468,7 +2473,7 @@ function handleHttp(req, res) {
   if (url.pathname === "/healthz" && url.searchParams.get("ws") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); const now = Date.now(); return res.end(JSON.stringify({ instance: wsDiag.inst, demarrage: wsDiag.boot, connexions: wss.clients.size, refus: wsDiag.refus, erreurs: wsDiag.err, rejets: wsDiag.rej, fermetures: wsDiag.fin, lobby: LOBBY.stats(), sockets: [...wss.clients].map(w => ({ etat: w.readyState, file: w.busy || 0, enCours: w.cur ? w.cur.t + " depuis " + Math.round((now - w.cur.at) / 1000) + " s" : null, recus: (w.log || []).map(x => x.t + " (" + Math.round((now - x.at) / 1000) + " s)") })) })); }
   if (url.pathname === "/healthz" && url.searchParams.get("ip") === "1") { res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify(ipSource(req))); }   // quels en-têtes d'adresse arrivent (sans les valeurs)
   if (url.pathname === "/healthz") { const bad = REDIS && storage.ok === false; res.writeHead(bad ? 503 : 200, { "content-type": "text/plain; charset=utf-8" }); return res.end(bad ? "STOCKAGE KO depuis " + storage.since + " : " + storage.msg : "ok " + salons.size + (REDIS ? " redis" : "")); }
-  const am = url.pathname.match(/^\/api\/p\/(guest|invite|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj|panne|cascade|liberepop|laronde|billepop)$/);
+  const am = url.pathname.match(/^\/api\/p\/(guest|invite|create|login|me|pin|logout|rank|mj|ml|mlp|champ|stats|fiche|act|sal|pt|en|score|wallet|conv|salons|sjoin|screate|skick|scode|sleave|sdelete|sdecide|hist|solo|skin|delme|rename|bombe|cour|push|mgdj|panne|cascade|rebus|liberepop|laronde|billepop)$/);
   if (am) return void api(req, res, am[1]).catch(e => { console.error(e); try { res.writeHead(500); res.end("{}"); } catch {} });
   // 06/12 : vrai visiteur = un navigateur qui exécute la page (les robots sans JavaScript ne passent pas ici), une fois par jour
   if (url.pathname === "/api/version") { let v = ""; try { v = (fs.readFileSync(path.join(__dirname, "public", "appli.html"), "utf8").match(/\/d\/appli-([0-9a-f]+)\.js/) || [])[1] || ""; } catch (e) {}
@@ -2542,7 +2547,7 @@ function handleHttp(req, res) {
   // icônes Motipop : onglet (SVG) et écran d'accueil du téléphone (PNG)
   if (url.pathname === "/favicon.ico" || url.pathname === "/favicon.svg") { res.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" }); return res.end(FAVICON); }
   // 20/11 : manifeste d'application (Motipop s'installe sur l'écran d'accueil du téléphone, plein écran, sans barre du navigateur)
-  if (url.pathname === "/manifest.webmanifest") { res.writeHead(200, { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" }); return res.end(JSON.stringify({ id: "/", screenshots: [{ src: "/d/appli-accueil-929110ec26.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "L'accueil : tous les jeux et le champion du moment" }, { src: "/d/appli-motdujour-7535896bbc.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Le Mot du jour : 6 essais pour trouver le mot" }, { src: "/d/appli-fleches-a6b3bf3ede.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Les Mots fléchés, seul ou à plusieurs" }, { src: "/d/appli-magnetico-1aebc20b9b.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Magnético : attrape les syllabes dans l'ordre" }, { src: "/d/appli-meles-ff75f02086.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Les Mots mêlés : retrouve les mots cachés" }], display_override: ["standalone"], launch_handler: { client_mode: "navigate-existing" }, name: "Motipop — jeux de mots entre amis", short_name: "Motipop", description: "9 jeux de mots en solo ou entre amis : Mot du jour, Cascade, Mot libre, Magnético, Mots fléchés, Mots mêlés, Tranche-mots, Vrai ou faux, Bombe à mots.", lang: "fr", dir: "ltr", start_url: "/appli", scope: "/", display: "standalone", orientation: "portrait", background_color: "#24113d", theme_color: "#24113d", categories: ["games", "education"], icons: [{ src: "/motipop-app-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/motipop-app-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/motipop-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }], shortcuts: [{ name: "Mot du jour", url: "/appli#motdujour", icons: [{ src: "/motipop-app-192.png", sizes: "192x192" }] }, { name: "Mot libre", url: "/appli#motlibre", icons: [{ src: "/motipop-app-192.png", sizes: "192x192" }] }] })); }
+  if (url.pathname === "/manifest.webmanifest") { res.writeHead(200, { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" }); return res.end(JSON.stringify({ id: "/", screenshots: [{ src: "/d/appli-accueil-929110ec26.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "L'accueil : tous les jeux et le champion du moment" }, { src: "/d/appli-motdujour-7535896bbc.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Le Mot du jour : 6 essais pour trouver le mot" }, { src: "/d/appli-fleches-a6b3bf3ede.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Les Mots fléchés, seul ou à plusieurs" }, { src: "/d/appli-magnetico-1aebc20b9b.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Magnético : attrape les syllabes dans l'ordre" }, { src: "/d/appli-meles-ff75f02086.webp", sizes: "540x960", type: "image/webp", form_factor: "narrow", label: "Les Mots mêlés : retrouve les mots cachés" }], display_override: ["standalone"], launch_handler: { client_mode: "navigate-existing" }, name: "Motipop — jeux de mots entre amis", short_name: "Motipop", description: "10 jeux de mots en solo ou entre amis : Mot du jour, Rébus Pop, Cascade, Mot libre, Magnético, Mots fléchés, Mots mêlés, Tranche-mots, Vrai ou faux, Bombe à mots.", lang: "fr", dir: "ltr", start_url: "/appli", scope: "/", display: "standalone", orientation: "portrait", background_color: "#24113d", theme_color: "#24113d", categories: ["games", "education"], icons: [{ src: "/motipop-app-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/motipop-app-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/motipop-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }], shortcuts: [{ name: "Mot du jour", url: "/appli#motdujour", icons: [{ src: "/motipop-app-192.png", sizes: "192x192" }] }, { name: "Mot libre", url: "/appli#motlibre", icons: [{ src: "/motipop-app-192.png", sizes: "192x192" }] }] })); }
   if (/^\/motipop-(app-192|app-512|maskable-512)\.png$/.test(url.pathname)) { res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" }); return res.end(fs.readFileSync(path.join(__dirname, "public", "d", url.pathname.slice(1)))); }
   // application installée (et future appli Android) : service worker minimal = écran « hors connexion » aux couleurs de Motipop
   if (url.pathname === "/sw.js") { res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache", "service-worker-allowed": "/" }); return res.end(SW_JS); }
@@ -2554,7 +2559,7 @@ function handleHttp(req, res) {
   // 29/11 : l'appli du Play Store (design de l'appli Reddit). Une fois ouverte, l'appareil reste « en mode appli » : l'accueil du site
   // (et celui d'un salon) renvoie vers elle, pour que le bouton Accueil des jeux y ramène. /?site=1 rend le site normal.
   if (url.pathname === "/serpent") { res.writeHead(301, { Location: "/appli" }); return res.end(); }   // 05/12 : Serpent des mots supprimé
-  if (url.pathname === "/tranche" || url.pathname === "/vraifaux" || url.pathname === "/cascade" || url.pathname === "/libere-pop" || url.pathname === "/la-ronde" || url.pathname === "/bille-pop") return sendPage(req, res, path.join(__dirname, "public", url.pathname.slice(1) + ".html"));
+  if (url.pathname === "/tranche" || url.pathname === "/vraifaux" || url.pathname === "/cascade" || url.pathname === "/rebus-pop" || url.pathname === "/libere-pop" || url.pathname === "/la-ronde" || url.pathname === "/bille-pop") return sendPage(req, res, path.join(__dirname, "public", url.pathname.slice(1) + ".html"));
   // 12/12 : overlay des lives Twitch, chargé par OBS (pas compté dans les visites)
   if (url.pathname === "/live" || url.pathname === "/live-suivi") { let p; try { p = page(path.join(__dirname, "public", url.pathname.slice(1) + ".html"), true); } catch (e) { res.writeHead(500); return res.end("Page manquante"); } return sendBody(req, res, p, "text/html; charset=utf-8", "no-cache"); }
   if (url.pathname === "/appli" || url.pathname === "/appli/") { res.setHeader("Set-Cookie", "mp_appli=1; Path=/; Max-Age=31536000; SameSite=Lax"); statAdd("appli:ouverture"); return sendPage(req, res, path.join(__dirname, "public", "appli.html")); }
