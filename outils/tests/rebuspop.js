@@ -57,7 +57,7 @@ const fini = p => p.waitForSelector('.rb-fin h3', { timeout: 9000 }).then(e => e
   await p.waitForSelector('.rb-pts.gain', { timeout: 5000 }).catch(() => {}); ok(/au classement/.test(await p.textContent('.rb-pts')), 'joueur connecté : « ' + await p.textContent('.rb-pts') + ' »');
   await p.click('[data-b="album"]'); await sleep(300); await p.click('[data-b="sortir"]'); await p.waitForURL('**/appli**'); ok(true, 'retour aux jeux');
   // l'accueil
-  p = await ouvre(null, '/appli'); await p.waitForSelector('#jeux .jeu'); t = await p.evaluate(() => [...document.querySelectorAll('#jeux .jeu')].map(j => j.dataset.j).join(' ')); ok(t.startsWith('ml mg rb'), 'accueil : Mot libre, Magnético, puis Rébus Pop (' + t + ')');
+  p = await ouvre(null, '/appli'); await p.waitForSelector('#jeux .jeu'); t = await p.evaluate(() => [...document.querySelectorAll('#jeux .jeu')].map(j => j.dataset.j).join(' ')); ok(t === 'ml mg tm vf rb bm fl mm', 'accueil : Rébus Pop à la place de Cascade (' + t + ')');
   const faux = []; for (const id of t.split(' ').filter(x => x)) {   // « Toutes les règles » ouvre bien la règle du jeu choisi
     await p.evaluate(i => document.querySelector('#jeux [data-j=' + i + ']').click(), id); await sleep(350); const nom = (await p.textContent('#fjT')).trim(); await p.getByText('Toutes les règles').first().click(); await sleep(350);
     const r = (await p.textContent('#rgN')).trim(); if (r !== nom) faux.push(nom + ' → ' + r); await p.evaluate(() => { document.querySelector('#fenRegle .croix, #fenRegle [data-ferme], #fenRegle button').click(); }); await sleep(200); await p.click('#nav [data-v=accueil]'); await sleep(250); }

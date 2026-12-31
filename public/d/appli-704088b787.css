@@ -4038,6 +4038,8 @@ body.plein #v-ml .zone {
 .an-rb .rm { position: relative; display: flex; gap: 2px; margin-top: 6px; }
 .an-rb .rm b { font: 1000 3.7rem/1 Nunito, sans-serif; color: #fff3df; text-shadow: 0 5px 0 #1f46a8; animation: anRbVert 6s ease-in-out infinite; }
 .an-rb .rm .ech { animation: anRbEch 6s cubic-bezier(0.45, 0, 0.3, 1) infinite, anRbVert 6s ease-in-out infinite; }
+.jeu:not(.large) .an-rb .rm { scale: 0.86; }
+@media (max-width: 359px) { .jeu:not(.large) .an-rb .rm { scale: 0.7; } }
 .an-rb .ry { position: absolute; left: 50%; top: -19px; display: flex; gap: 2px; translate: -50% 0; }
 .an-rb .ry i { width: 25px; height: 25px; border-radius: 50%; background: radial-gradient(circle at 60% 58%, #1d0d30 0 5.5px, #fff 6px); box-shadow: inset 0 0 0 1.5px rgba(29, 13, 48, 0.3); animation: anRbCligne 4.6s infinite; }
 .an-rb .rc { position: absolute; left: 50%; top: 50%; width: 42px; height: 32px; margin: -16px 0 0 -21px; border-radius: 50%; background: #7ff089; box-shadow: inset -5px -5px 0 #35b558; opacity: 0; animation: anRbCitron 6s ease-in infinite; }

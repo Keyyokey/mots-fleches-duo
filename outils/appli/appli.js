@@ -229,17 +229,17 @@
     mm: () => '<div class="an an-mm"><div class="g">' + ["RANOTUB", "KMÊLÉST", "OPLIVEA"].map(r => [...r].map(l => "<i>" + l + "</i>").join("")).join("") + '<b class="pi"></b><b class="dg"></b></div></div>',
   };
   const JEUX = [
-    // 21/12 (Juvenal) : ordre des jeux — Mot du jour en tête, puis Mot libre, Magnético, Tranche-mots, Vrai ou faux, Cascade, Bombe à mots, Mots fléchés, Mots mêlés
+    // 21/12 (Juvenal) : ordre des jeux — Mot du jour en tête, puis Mot libre, Magnético, Tranche-mots, Vrai ou faux, Rébus Pop (31/12, à la place de Cascade), Bombe à mots, Mots fléchés, Mots mêlés
     { id: "ml", nom: "Mot libre", c: "#ff6b6b", txt: "De 4 à 9 lettres", badge: "Solo · Défi", scene: SC.ml },
     { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes", badge: "Solo · Défi", scene: SC.mg },
-    // 30/12 : Rébus Pop, grande carte sous les deux premiers jeux (leur ordre ne change pas)
-    { id: "rb", nom: "Rébus Pop", c: "#3f7bf0", txt: "Trouve l'expression cachée", url: "/rebus-pop", act: true, large: true, badge: "Nouveau", scene: SC.rb },
     { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes", url: "/tranche", act: true, badge: "Action · Défi", scene: SC.tm },
     { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas" + N + "?", url: "/vraifaux", act: true, badge: "Action · Défi", scene: SC.vf },
-    { id: "cs", nom: "Cascade", c: "#e84393", txt: "Des mots en cascade", url: "/cascade", act: true, badge: "Nouveau", scene: SC.cs },
+    { id: "rb", nom: "Rébus Pop", c: "#3f7bf0", txt: "Trouve l'expression", url: "/rebus-pop", act: true, badge: "Nouveau", scene: SC.rb },   // 31/12 (Juvenal) : à la place de Cascade
     { id: "bm", nom: "Bombe à mots", c: "#ff8a3d", txt: "Un mot avant que ça saute", badge: "", scene: SC.bm },
     { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir", badge: "Solo · Défi", scene: SC.fl },
-    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Trouve les mots cachés", badge: "Solo · Défi", scene: SC.mm }
+    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Trouve les mots cachés", badge: "Solo · Défi", scene: SC.mm },
+    // 31/12 (Juvenal) : Cascade n'a plus de carte à l'accueil. La page /cascade, les liens, les progrès et les points restent. Pour la remettre : enlever « cache ».
+    { id: "cs", nom: "Cascade", c: "#e84393", txt: "Des mots en cascade", url: "/cascade", act: true, cache: true, scene: SC.cs }
   ];
   // 24/12 (Juvenal) : « Défis du jour » à part, au-dessus des jeux : une ligne par défi, « Fait » en vert quand il est réussi.
   // Les trois lignes prennent la place de l'ancienne grande carte du Mot du jour : Mot libre reste le premier jeu, au même endroit.
@@ -253,7 +253,7 @@
   function peintDefi(id, txt, fait) { const b = $("#defis [data-j=" + id + "]"); b.querySelector("small").textContent = txt || DEFIS.find(d => d.id === id).txt; b.classList.toggle("fait", !!fait); b.querySelector(".dg").textContent = fait ? "Fait" : "Jouer"; }
   // défi réussi aujourd'hui ? { c: résultat } ou null (carnet de l'appareil ; le serveur complète pour un autre appareil)
   const defiFait = d => { try { const n = Math.round((Date.parse(jourParis()) - d.deb) / 864e5) + 1; return (JSON.parse(LS.get("mp-" + d.cle + "-faits" + (ME && !ME.guest ? ":" + ME.name : "")) || "{}"))["j" + n] || null; } catch (e) { return null; } };
-  $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + j.scene() + '</div><div class="tx"><b>'  + esc(j.nom) + "</b><span>" + esc(j.txt) + '</span><span class="cta" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>Jouer</span></div></button>').join("");
+  $("#jeux").innerHTML = JEUX.filter(j => !j.cache).map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + j.scene() + '</div><div class="tx"><b>'  + esc(j.nom) + "</b><span>" + esc(j.txt) + '</span><span class="cta" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>Jouer</span></div></button>').join("");
   // 21/12 (Juvenal) : inciter à faire défiler pour voir tous les jeux. Une pastille « ↓ 6 autres jeux » au-dessus de la barre du bas
   // (elle sautille doucement, disparaît dès qu'on fait défiler), et une fois par jour un aperçu : la page descend doucement d'une rangée
   // de jeux puis remonte, seulement si le joueur n'a encore rien touché (jamais avec « animations réduites »).
