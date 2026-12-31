@@ -1,4 +1,4 @@
-# Fichiers à empreinte (mis en cache 1 an par le téléphone) : icônes, style des Mentions légales, et toute l'appli (/appli, /tranche, /vraifaux, /cascade, /rebus-pop).
+# Fichiers à empreinte (mis en cache 1 an par le téléphone) : icônes, style des Mentions légales, et toute l'appli (/appli, /tranche, /vraifaux, /rebus-pop).
 # Sources : outils/appli/*, outils/site/theme_pages.css, outils/site/logo_motipop.svg, public/d/icons.js.
 # Usage : python3 outils/site/partage.py   (après toute modification d'une source ; met à jour public/d/*-<empreinte>.* et les pages)
 import os, re, glob, hashlib
@@ -94,30 +94,14 @@ u_live = emit("live", "js", _bil + open(os.path.join(_LV, "live.js"), encoding="
 open(os.path.join(PUB, "live.html"), "w", encoding="utf8").write(open(os.path.join(_LV, "live.html"), encoding="utf8").read().replace("{{DATA}}", u_mgmots).replace("{{JS}}", u_live).replace("{{LOGO}}", u_alogo).replace("{{POP}}", "/d/pop-victoire-d9b3c764d3.webp"))
 open(os.path.join(PUB, "live-suivi.html"), "w", encoding="utf8").write(open(os.path.join(_LV, "suivi.html"), encoding="utf8").read().replace("{{BILAN}}", _bil).replace("{{AFFICHE}}", open(os.path.join(_LV, "affiche.js"), encoding="utf8").read()).replace("{{LOGO}}", u_alogo))   # 26/12 : suivi du live, lu dans le même navigateur
 print("live :", u_live)
-# ---------- 21/12 : Cascade, le jeu pivot (/cascade) — page du jeu tel qu'il a été créé, images, décor et dictionnaire à empreinte ----------
-# Sources : outils/cascade/cascade.html (le jeu), tuiles/*.webp, decor/*.svg, mots.json (130 260 mots, formes fléchies de Lexique 383)
-_CS = os.path.join(os.path.dirname(_AP), "cascade")
+# ---------- images et polices à empreinte ----------
 def emit_bin(prefix, ext, chemin):
     raw = open(chemin, "rb").read(); h = hashlib.sha1(raw).hexdigest()[:10]
     for old in glob.glob(os.path.join(PUB, "d", prefix + "-" + "[0-9a-f]" * 10 + "." + ext)):
         if not old.endswith(h + "." + ext): os.remove(old)
     open(os.path.join(PUB, "d", prefix + "-" + h + "." + ext), "wb").write(raw)
     return "/d/" + prefix + "-" + h + "." + ext
-_cst = {os.path.splitext(os.path.basename(p))[0]: emit_bin("cascade-t-" + os.path.splitext(os.path.basename(p))[0].replace("_", "-"), "webp", p) for p in sorted(glob.glob(os.path.join(_CS, "tuiles", "*.webp")))}
-_csd = {n: emit_bin("cascade-decor-" + n, "svg", os.path.join(_CS, "decor", n + ".svg")) for n in ("jeu", "carte")}
-_csf = {"tuiles": _cst, "decor": _csd, "mots": emit_bin("cascade-mots", "json", os.path.join(_CS, "mots.json"))}
-_h = open(os.path.join(_CS, "cascade.html"), encoding="utf8").read()
-for _n, _u in _cst.items(): _h = _h.replace("url(tuiles/" + _n + ".webp)", "url(" + _u + ")")
-for _n, _u in _csd.items(): _h = _h.replace("url(decor/" + _n + ".svg)", "url(" + _u + ")")
-_h = _h.replace("<!--FICHIERS-->", "<script>window.CASCADE_FICHIERS=" + _json2.dumps(_csf, separators=(",", ":")) + ";</script>")
-_ubaloo = emit_bin("f-baloo-2", "woff2", os.path.join(_CS, "baloo-2.woff2"))   # police des chiffres et des titres de Cascade (licence SIL OFL), hébergée comme Nunito
 _unun = "/d/" + os.path.basename(sorted(glob.glob(os.path.join(PUB, "d", "f-nunito-" + "[0-9a-f]" * 10 + ".woff2")))[-1])
-_h = _h.replace("<!--POLICES-->", "<style>@font-face{font-family:'Baloo 2';font-style:normal;font-display:swap;font-weight:400 800;src:url(" + _ubaloo + ") format('woff2')}@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:200 1000;src:url(" + _unun + ") format('woff2')}</style>")
-assert "tuiles/" not in _h.replace('"tuiles/" + n', "") and "decor/" not in _h, "Cascade : un chemin d'image n'a pas été remplacé"
-_h = _h.replace("<!--APERCU-->", emit_bin("apercu-cascade", "jpg", os.path.join(_CS, "apercu.jpg")))   # 22/12 : image montrée quand on partage le lien
-emit_bin("appli-cascade", "webp", os.path.join(_CS, "capture.webp"))   # capture montrée sur la page Google /jeu-cascade
-open(os.path.join(PUB, "cascade.html"), "w", encoding="utf8").write(_h)
-print("cascade :", _csf["mots"], len(_cst), "tuiles")
 # ---------- 30/12 : Rébus Pop (/rebus-pop) — expressions à trouver dans une scène vivante ; style et code en deux fichiers à empreinte ----------
 _RB = os.path.join(os.path.dirname(_AP), "rebus"); _rb = lambda *n: "\n".join(open(os.path.join(_RB, x), encoding="utf8").read() for x in n)
 _h = _rb("rebus.html")

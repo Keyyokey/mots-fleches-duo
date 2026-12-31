@@ -222,7 +222,6 @@
     bp: () => '<svg class="lp-an" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 34L118 63L60 92L2 63z" fill="#fff1d8"/><path d="M2 63L60 92V102L2 73z" fill="#d99a52"/><path d="M118 63L60 92V102L118 73z" fill="#b8762f"/><path d="M31 48.500L89 77.500M31 77.500L89 48.500" stroke="#e8c79b" stroke-width="1.500"/><ellipse cx="75" cy="78" rx="12" ry="6.500" fill="#1a0a2b" stroke="#2ec4b6" stroke-width="3.500"/><path d="M8 34L22 27L36 34V62L22 69L8 62z" fill="#e4668f"/><path d="M8 34L22 27L36 34L22 41z" fill="#ff8fbb"/><path d="M8 34L22 41V69L8 62z" fill="#f47aa6"/><path d="M22 41L36 34L66 64L52 73L22 69z" fill="#2ec4b6"/><path d="M22 41L52 73L22 69z" fill="#1c9489"/><g class="bpB"><circle r="9" fill="#ff5a8f"/><path d="M-8.600 -2.500Q0 3 8.600 -2.500L8.600 2.500Q0 8 -8.600 2.500z" fill="#fff"/><circle cx="-3" cy="-4.500" r="2" fill="#fff" opacity=".85"/></g></svg>',
     lr: () => '<svg class="lp-an" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="61" r="58" fill="#7d4a20"/><circle cx="60" cy="58" r="58" fill="#e0ab69"/><circle cx="60" cy="59" r="49" fill="#3b1b63" stroke="#7d4a20" stroke-width="2"/><path class="lrF" d="M60 29L91 60L60 91L29 60" pathLength="3" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><g class="lrT" style="animation-delay:0.0s"><circle cx="60" cy="31.5" r="14" fill="#a86a2c"/><circle cx="60" cy="29" r="14" fill="#ffdfae"/><text x="60" y="35.5" text-anchor="middle" font-size="19" font-weight="1000" fill="#3a1c10">M</text></g><g class="lrT" style="animation-delay:0.45s"><circle cx="91" cy="62.5" r="14" fill="#a86a2c"/><circle cx="91" cy="60" r="14" fill="#ffdfae"/><text x="91" y="66.5" text-anchor="middle" font-size="19" font-weight="1000" fill="#3a1c10">O</text></g><g class="lrT" style="animation-delay:0.9s"><circle cx="60" cy="93.5" r="14" fill="#a86a2c"/><circle cx="60" cy="91" r="14" fill="#ffdfae"/><text x="60" y="97.5" text-anchor="middle" font-size="19" font-weight="1000" fill="#3a1c10">T</text></g><g class="lrT" style="animation-delay:1.35s"><circle cx="29" cy="62.5" r="14" fill="#a86a2c"/><circle cx="29" cy="60" r="14" fill="#ffdfae"/><text x="29" y="66.5" text-anchor="middle" font-size="19" font-weight="1000" fill="#3a1c10">S</text></g></svg>',
     mot: () => '<i class="mt"><b>M</b><b>O</b><b>T</b></i>',
-    cs: () => '<div class="an an-abs an-cs"><span class="ct co" style="--x:-48px">J</span><span class="ct vo s1" style="--x:0px">U</span><span class="ct vo s2" style="--x:48px">E</span><i class="eclat"></i></div>',
     // 30/12 : Rébus Pop — deux lettres se remettent en ordre, un citron vert tombe et FEU devient vert (expression absente du jeu : la carte ne dévoile rien)
     rb: () => '<div class="an an-abs an-rb"><span class="rm">' + [["F", 0], ["E", 1.42], ["U", -0.94]].map(([l, x], i) => '<b class="' + (x ? "ech" : "") + '" style="--x:' + x + '">' + l + "</b>").join("") + '<i class="ry"><i></i><i></i></i></span><i class="rc"></i></div>',
     bm: () => '<div class="an an-abs an-bm"><span class="bb"><i class="me"></i><b>TRA</b></span></div>',
@@ -234,12 +233,10 @@
     { id: "mg", nom: "Magnético", c: "#8b5cf6", txt: "Attrape les syllabes", badge: "Solo · Défi", scene: SC.mg },
     { id: "tm", nom: "Tranche-mots", c: "#ffa94d", txt: "Tranche les syllabes", url: "/tranche", act: true, badge: "Action · Défi", scene: SC.tm },
     { id: "vf", nom: "Vrai ou faux", c: "#ffd23f", txt: "Bien écrit ou pas" + N + "?", url: "/vraifaux", act: true, badge: "Action · Défi", scene: SC.vf },
-    { id: "rb", nom: "Rébus Pop", c: "#3f7bf0", txt: "Trouve l'expression", url: "/rebus-pop", act: true, badge: "Nouveau", scene: SC.rb },   // 31/12 (Juvenal) : à la place de Cascade
+    { id: "rb", nom: "Rébus Pop", c: "#3f7bf0", txt: "Trouve l'expression", url: "/rebus-pop", act: true, badge: "Nouveau", scene: SC.rb },   // 31/12 (Juvenal) : à la place de Cascade, supprimé du site
     { id: "bm", nom: "Bombe à mots", c: "#ff8a3d", txt: "Un mot avant que ça saute", badge: "", scene: SC.bm },
     { id: "fl", nom: "Mots fléchés", c: "#2ec4b6", txt: "Des grilles à remplir", badge: "Solo · Défi", scene: SC.fl },
-    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Trouve les mots cachés", badge: "Solo · Défi", scene: SC.mm },
-    // 31/12 (Juvenal) : Cascade n'a plus de carte à l'accueil. La page /cascade, les liens, les progrès et les points restent. Pour la remettre : enlever « cache ».
-    { id: "cs", nom: "Cascade", c: "#e84393", txt: "Des mots en cascade", url: "/cascade", act: true, cache: true, scene: SC.cs }
+    { id: "mm", nom: "Mots mêlés", c: "#8cc63f", txt: "Trouve les mots cachés", badge: "Solo · Défi", scene: SC.mm }
   ];
   // 24/12 (Juvenal) : « Défis du jour » à part, au-dessus des jeux : une ligne par défi, « Fait » en vert quand il est réussi.
   // Les trois lignes prennent la place de l'ancienne grande carte du Mot du jour : Mot libre reste le premier jeu, au même endroit.
@@ -253,7 +250,7 @@
   function peintDefi(id, txt, fait) { const b = $("#defis [data-j=" + id + "]"); b.querySelector("small").textContent = txt || DEFIS.find(d => d.id === id).txt; b.classList.toggle("fait", !!fait); b.querySelector(".dg").textContent = fait ? "Fait" : "Jouer"; }
   // défi réussi aujourd'hui ? { c: résultat } ou null (carnet de l'appareil ; le serveur complète pour un autre appareil)
   const defiFait = d => { try { const n = Math.round((Date.parse(jourParis()) - d.deb) / 864e5) + 1; return (JSON.parse(LS.get("mp-" + d.cle + "-faits" + (ME && !ME.guest ? ":" + ME.name : "")) || "{}"))["j" + n] || null; } catch (e) { return null; } };
-  $("#jeux").innerHTML = JEUX.filter(j => !j.cache).map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + j.scene() + '</div><div class="tx"><b>'  + esc(j.nom) + "</b><span>" + esc(j.txt) + '</span><span class="cta" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>Jouer</span></div></button>').join("");
+  $("#jeux").innerHTML = JEUX.map(j => '<button class="jeu' + (j.large ? " large" : "") + '" type="button" data-j="' + j.id + '" style="--jc:' + j.c + '"><div class="sc">' + j.scene() + '</div><div class="tx"><b>'  + esc(j.nom) + "</b><span>" + esc(j.txt) + '</span><span class="cta" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>Jouer</span></div></button>').join("");
   // 21/12 (Juvenal) : inciter à faire défiler pour voir tous les jeux. Une pastille « ↓ 6 autres jeux » au-dessus de la barre du bas
   // (elle sautille doucement, disparaît dès qu'on fait défiler), et une fois par jour un aperçu : la page descend doucement d'une rangée
   // de jeux puis remonte, seulement si le joueur n'a encore rien touché (jamais avec « animations réduites »).
@@ -385,7 +382,6 @@
     ml: { txt: "De 4 à 9 lettres, 6 essais par mot.", seul: "Jouer seul", multi: "ml" },
     mg: { txt: "Attrape les syllabes dans l'ordre.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mg", save: "mp-mg-partie" },
     fl: { txt: "Remplis la grille.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "fl", bot: true, save: "mp-fl-partie" },
-    cs: { txt: "Échange deux lettres pour former des mots.", seul: "Jouer", cle: "cascade" },
     rb: { txt: "L'image cache une expression.", seul: "Jouer", cle: "rebus" },
     bm: { txt: "Trouve un mot avec la syllabe, avant l'explosion.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], seul: "Jouer contre l'ordinateur", multi: "bm" },
     mm: { txt: "Trouve les mots cachés.", nv: [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]], multi: "mm", save: "mp-mm-partie" },
@@ -403,7 +399,6 @@
     vf: ["Le mot est-il bien écrit ?", "Réponds avant la fin de la barre.", "3 vies. 5 bonnes d'affilée : points ×2."],
     fl: ["Touche une définition.", "Tape le mot, puis Valider.", "Remplis toute la grille" + N + "!"],
     mm: ["Les mots à trouver sont au-dessus de la grille.", "Glisse ton doigt dessus, dans tous les sens.", "Trouve-les tous, vite" + N + "!"],
-    cs: ["Échange deux lettres voisines : 3 lettres ou plus, → ou ↓.", "Les mots en cascade multiplient les points.", "3e étoile : trouve aussi le mot caché."],
     rb: ["Touche les lettres dans le bon ordre.", "Joue avec les objets de l'image.", "Trouve l'expression. Avant l'énigme : carte en or."],
     bm: ["Tape un mot qui contient la syllabe.", "Vite, avant l'explosion" + N + "!", "3 cœurs. Le dernier debout gagne.", "21 lettres différentes : +1 cœur."]
   };

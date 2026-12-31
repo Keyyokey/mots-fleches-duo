@@ -4,7 +4,7 @@ const U = process.env.U || 'http://localhost:3999', SHOT = process.env.SHOT || '
 let ko = 0; const ok = (c, l) => { console.log((c ? '✅ ' : '❌ ') + l); if (!c) ko++; }, sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const br = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
-  for (const [lien, page, ref] of [['/tt', 'appli', 'tiktok'], ['/tmg1', 'appli', 't-mg-1'], ['/tbm1', 'appli', 't-bm-1'], ['/tfl1', 'appli', 't-fl-1'], ['/tmm12', 'appli', 't-mm-12'], ['/tml1', 'appli', 't-ml-1'], ['/ttm1', 'tranche', 't-tm-1'], ['/tvf1', 'vraifaux', 't-vf-1'], ['/tcs1', 'cascade', 't-cs-1']]) {
+  for (const [lien, page, ref] of [['/tt', 'appli', 'tiktok'], ['/tmg1', 'appli', 't-mg-1'], ['/tbm1', 'appli', 't-bm-1'], ['/tfl1', 'appli', 't-fl-1'], ['/tmm12', 'appli', 't-mm-12'], ['/tml1', 'appli', 't-ml-1'], ['/ttm1', 'tranche', 't-tm-1'], ['/tvf1', 'vraifaux', 't-vf-1'], ['/trb1', 'rebus-pop', 't-rb-1']]) {
     const c = await br.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), p = await c.newPage(), errs = [], reqs = [];
     p.on('pageerror', e => errs.push(e.message)); p.on('request', r => reqs.push(r.url()));
     await p.goto(U + lien); await sleep(3500);

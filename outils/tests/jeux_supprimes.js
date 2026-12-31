@@ -10,7 +10,12 @@ const res = []; const ok = (c, l) => res.push((c ? '✅ ' : '❌ ') + l);
   ok(fs.existsSync(path.join(R, 'poker_mots.txt')), 'poker_mots.txt gardé (dictionnaire du Mot du jour)');
   { const d = fs.readdirSync(path.join(R, 'public', 'd')); ok(!d.some(f => /^(pays-donnees|jeu-py|flag-)/.test(f)) && !fs.existsSync(path.join(R, 'outils', 'appli', 'jeu_py.js')) && !fs.existsSync(path.join(R, 'outils', 'donnees')), 'Pays mystère : plus aucun fichier (jeu, pays, drapeaux)'); }
   { const a = await (await fetch(U + '/appli')).text(); ok(!/Pays mystère/i.test(a) && !/data-j="py"/.test(a), "Pays mystère : plus cité dans l'appli"); }
-  { const r = await fetch(U + '/cascade'); const t = await r.text(); ok(r.status === 200 && /Cascade — Motipop/.test(t) && /CASCADE_FICHIERS/.test(t), '/cascade : la page de Cascade est servie (' + r.status + ')'); }
+  // 31/12/2026 (Juvenal) : Cascade supprimé du site (copie gardée sur son PC). Ses anciens liens mènent à l'appli.
+  for (const [u, v] of [['/cascade', '/appli'], ['/jeu-cascade', '/appli'], ['/cascade?ref=tiktok', '/appli?ref=tiktok'], ['/tcs1', '/appli?ref=t-cs-1']]) { const r = await fetch(U + u, { redirect: 'manual' }); ok(r.status === 302 && r.headers.get('location') === v, u + ' → ' + r.status + ' ' + r.headers.get('location')); }
+  { const r = await fetch(U + '/api/p/cascade', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"op":"start","n":1}' }); ok(r.status === 404, '/api/p/cascade : plus servi (' + r.status + ')'); }
+  { const l = d => fs.readdirSync(path.join(R, ...d)); ok(!l(['public', 'd']).concat(l(['public']), l(['public', 'l']), l(['outils'])).some(f => /cascade|baloo/.test(f)), 'Cascade : plus aucun fichier'); }
+  for (const u of ['/appli', '/manifest.webmanifest', '/sitemap.xml', '/jeux-de-mots-gratuits', '/mentions-legales', '/']) { const t = await (await fetch(U + u)).text(); ok(!/Cascade|\/cascade|jeu-cascade/.test(t), 'Cascade : plus cité dans ' + u); }
+  { const t = await fetch(U + '/jeu-magnetico'); ok(t.status === 200 && /<h1>/.test(await t.text()), 'page Google /jeu-magnetico toujours là'); }
   const h = await (await fetch(U + '/healthz')).text(); ok(/^ok/.test(h), 'serveur en marche (' + h.trim() + ')');
   console.log(res.join('\n')); console.log(res.filter(x => x[0] === '✅').length + ' ✅ / ' + res.filter(x => x[0] === '❌').length + ' ❌');
 })();

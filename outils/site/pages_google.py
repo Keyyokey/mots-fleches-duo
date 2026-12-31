@@ -15,7 +15,7 @@ def fichier(motif):
 
 
 NUNITO, INTER = fichier("f-nunito-*.woff2"), fichier("f-inter-*.woff2")
-IMG = {"fl": fichier("appli-fleches-*.webp"), "mm": fichier("appli-meles-*.webp"), "cs": fichier("appli-cascade-*.webp"), "mg": fichier("appli-magnetico-*.webp"), "pop": fichier("pop-bonjour-*.webp"), "pop2": fichier("pop-explique-*.webp")}
+IMG = {"fl": fichier("appli-fleches-*.webp"), "mm": fichier("appli-meles-*.webp"), "mg": fichier("appli-magnetico-*.webp"), "pop": fichier("pop-bonjour-*.webp"), "pop2": fichier("pop-explique-*.webp")}
 
 # ---------- contenu ----------
 PAGES = [
@@ -105,36 +105,19 @@ PAGES = [
     {
         "slug": "jeux-de-mots-gratuits", "jeu": "", "img": "pop", "court": "Jeux de mots",
         "title": "Jeux de mots gratuits en ligne, seul ou entre amis — Motipop",
-        "desc": "10 jeux de mots gratuits : Mot du jour, Rébus Pop, Cascade, mots fléchés, mots mêlés, Magnético, Bombe à mots et d'autres. Seul ou entre amis, sans inscription.",
+        "desc": "9 jeux de mots gratuits : Mot du jour, Rébus Pop, mots fléchés, mots mêlés, Magnético, Bombe à mots et d'autres. Seul ou entre amis, sans inscription.",
         "h1": "Jeux de mots gratuits en ligne",
-        "chapo": "Dix jeux de lettres et de vocabulaire, gratuits et en français. À jouer seul pour se détendre, ou entre amis pour se lancer des défis.",
+        "chapo": "Neuf jeux de lettres et de vocabulaire, gratuits et en français. À jouer seul pour se détendre, ou entre amis pour se lancer des défis.",
         "etapes": [("Ouvre Motipop", "Le site s'ouvre directement dans le navigateur, sans téléchargement."),
                    ("Choisis ton jeu", "Un mot à deviner, une grille à remplir, des syllabes à attraper ou une bombe à désamorcer."),
                    ("Grimpe au classement", "Tes points comptent pour le classement du jour, de la semaine et du mois.")],
         "blocs": [("Des jeux pour tous les goûts", "Des jeux calmes comme les mots fléchés et les mots mêlés, des jeux rapides comme Tranche-mots et Vrai ou faux, et des jeux à plusieurs comme la Bombe à mots."),
                   ("Entre amis, en direct", "Ouvre un salon, envoie le lien par WhatsApp, et jouez ensemble en direct, chacun sur son téléphone."),
                   ("Une couronne à gagner", "Chaque jour, chaque semaine et chaque mois, le meilleur joueur est couronné Roi ou Reine, et sa médaille reste sur son profil.")],
-        "faq": [("Combien de jeux y a-t-il ?", "Dix : Mot du jour, Rébus Pop, Cascade, Mot libre, Magnético, Tranche-mots, Vrai ou faux, mots fléchés, mots mêlés et Bombe à mots."),
+        "faq": [("Combien de jeux y a-t-il ?", "Neuf : Mot du jour, Rébus Pop, Mot libre, Magnético, Tranche-mots, Vrai ou faux, mots fléchés, mots mêlés et Bombe à mots."),
                 ("Est-ce gratuit ?", "Oui, tous les jeux sont gratuits et se jouent sans inscription."),
                 ("Peut-on jouer à plusieurs ?", "Oui, la plupart des jeux se jouent à plusieurs, en direct, dans un salon.")],
         "liste": True,
-    },
-    {   # 22/12 : le jeu pivot
-        "slug": "jeu-cascade", "jeu": "cs", "img": "cs", "court": "Cascade", "og": "apercu-cascade-*.jpg",
-        "title": "Cascade : jeu de lettres gratuit, forme des mots en chaîne — Motipop",
-        "desc": "Échange deux lettres, forme un mot et regarde les autres tomber en cascade. 100 niveaux et 100 mots cachés. Gratuit, en français, sans inscription.",
-        "h1": "Cascade, le jeu de lettres en chaîne",
-        "chapo": "Échange deux lettres voisines pour former un mot : il éclate, les lettres tombent et d'autres mots se forment. 100 niveaux, et un mot caché à trouver dans chacun.",
-        "etapes": [("Échange deux lettres", "Fais glisser une lettre vers sa voisine. L'échange compte s'il forme un mot de 3 lettres ou plus."),
-                   ("Profite de la cascade", "Le mot éclate, les lettres du dessus tombent. Si un autre mot se forme, tes points se multiplient."),
-                   ("Trouve le mot caché", "Une définition s'affiche au-dessus de la grille. Le mot trouvé entre dans ton dictionnaire et aide à gagner la 3e étoile.")],
-        "blocs": [("Un dictionnaire à remplir", "Tu commences avec un livre vide. Chaque niveau cache un mot, de la maison aux sentiments : à toi de réunir les 100."),
-                  ("Une difficulté qui monte doucement", "Les premiers niveaux se jouent sans effort. Puis arrivent les lettres gelées, les pierres, les bombes et les niveaux contre la montre, l'un après l'autre."),
-                  ("Ta progression te suit", "Avec un pseudo, gratuit, tu retrouves tes étoiles et ton dictionnaire sur ton téléphone comme sur ton ordinateur, et tu marques des points au classement.")],
-        "faq": [("Le jeu Cascade est-il gratuit ?", "Oui, les 100 niveaux sont gratuits et se jouent sans inscription. Rien n'est à vendre dans le jeu."),
-                ("Quels mots sont acceptés ?", "Plus de 130 000 mots français de 3 à 10 lettres, avec les pluriels et les verbes conjugués. Ils se lisent de gauche à droite ou de haut en bas."),
-                ("Comment ouvrir les niveaux suivants ?", "Il faut réussir le niveau précédent et avoir assez d'étoiles. Tu peux rejouer un ancien niveau pour en gagner d'autres."),
-                ("Faut-il télécharger une application ?", "Non. Cascade s'ouvre dans le navigateur du téléphone, de la tablette ou de l'ordinateur.")],
     },
     {
         "slug": "jeu-magnetico", "jeu": "mg", "img": "mg", "court": "Magnético",
@@ -154,7 +137,7 @@ PAGES = [
     },
 ]
 
-JEUX = [("md", "Mot du jour", "Un mot à deviner en 6 essais, le même pour tous."), ("cs", "Cascade", "Échange deux lettres, fais tomber les mots en cascade et remplis ton dictionnaire."), ("fl", "Mots fléchés", "Près de 2 000 grilles, du Facile au Difficile."),
+JEUX = [("md", "Mot du jour", "Un mot à deviner en 6 essais, le même pour tous."), ("rb", "Rébus Pop", "Joue avec les objets de l'image et trouve l'expression cachée."), ("fl", "Mots fléchés", "Près de 2 000 grilles, du Facile au Difficile."),
         ("mm", "Mots mêlés", "Des mots cachés dans tous les sens, par thèmes."), ("mg", "Magnético", "Attrape les syllabes dans l'ordre pour former le mot."),
         ("ml", "Mot libre", "Des mots de 4 à 9 lettres, de plus en plus longs."), ("tm", "Tranche-mots", "Tranche les syllabes au vol pour écrire le mot."),
         ("vf", "Vrai ou faux", "Bien écrit ou pas ? Réponds vite."),
@@ -168,7 +151,7 @@ def lien_jeu(p):
 
 
 def cta_txt(p):
-    return {"fl": "Jouer aux mots fléchés", "mm": "Jouer aux mots mêlés", "md": "Jouer au Mot du jour", "cs": "Jouer à Cascade", "mg": "Jouer à Magnético"}.get(p["jeu"], "Choisir un jeu")
+    return {"fl": "Jouer aux mots fléchés", "mm": "Jouer aux mots mêlés", "md": "Jouer au Mot du jour", "mg": "Jouer à Magnético"}.get(p["jeu"], "Choisir un jeu")
 
 
 CSS = """@font-face{font-family:Nunito;font-weight:200 1000;font-display:swap;src:url(%(n)s) format("woff2")}
@@ -227,7 +210,7 @@ def construit(p):
     can = SITE + "/" + p["slug"]
     img = IMG.get(p["img"], "")
     tel = p["img"] in ("fl", "mm", "cs", "mg")
-    alt = {"fl": "Une grille de mots fléchés sur Motipop", "mm": "Une grille de mots mêlés sur Motipop", "cs": "Un niveau de Cascade : une grille de lettres et un mot caché à trouver", "mg": "Une partie de Magnético : des syllabes à remettre dans l'ordre"}.get(p["img"], "Pop, la mascotte de Motipop")
+    alt = {"fl": "Une grille de mots fléchés sur Motipop", "mm": "Une grille de mots mêlés sur Motipop", "mg": "Une partie de Magnético : des syllabes à remettre dans l'ordre"}.get(p["img"], "Pop, la mascotte de Motipop")
     vis = ('<div class="vis"><img class="%s" src="%s" alt="%s" width="%d" height="%d" fetchpriority="high"></div>' % ("tel" if tel else "pop", img, e(alt), 540 if tel else 600, 960 if tel else 600)) if img else ""
     autres = [q for q in PAGES if q["slug"] != p["slug"]]
     ld = [{"@context": "https://schema.org", "@type": "WebPage", "name": p["h1"], "url": can, "inLanguage": "fr-FR", "description": p["desc"], "isPartOf": {"@type": "WebSite", "name": "Motipop", "url": SITE + "/"}},

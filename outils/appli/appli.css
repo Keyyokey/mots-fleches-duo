@@ -4020,19 +4020,6 @@ body.plein #v-ml .zone {
 /* Mouvements réduits : animations et transitions presque coupées (les jeux coupent aussi leurs effets) */
 .cf-calme *, .cf-calme *::before, .cf-calme *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 
-/* ===== 21/12 : Cascade — carte de l'accueil : deux lettres s'échangent, le mot JEU s'allume, éclate et de nouvelles lettres tombent ===== */
-.an-cs .ct { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -24px 0 0 -21px; display: grid; place-items: center; font: 1000 1.3rem Nunito, sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28); transform: translateX(var(--x)); animation: anCsBrille 3.6s ease-in-out infinite both; }
-.an-cs .co { border-radius: 12px; background: radial-gradient(circle at 35% 25%, #8fd3ff, #2f7fe0 55%, #1d4fa8); box-shadow: inset 0 -4px 0 #163f87, 0 3px 6px rgba(10, 2, 20, 0.35); }
-.an-cs .vo { border-radius: 50%; background: radial-gradient(circle at 35% 25%, #ffb3d1, #e8437e 55%, #a3174f); box-shadow: inset 0 -4px 0 #8a1242, 0 3px 6px rgba(10, 2, 20, 0.35); }
-.an-cs .s1 { animation: anCs1 3.6s ease-in-out infinite both, anCsBrille 3.6s ease-in-out infinite both; }
-.an-cs .s2 { animation: anCs2 3.6s ease-in-out infinite both, anCsBrille 3.6s ease-in-out infinite both; }
-.an-cs .eclat { position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -78px 0 0 -75px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 210, 63, 0.9) 0 18%, rgba(255, 134, 179, 0.5) 30%, transparent 62%); opacity: 0; animation: anCsEclat 3.6s ease-out infinite both; }
-@keyframes anCs1 { 0%, 22% { transform: translateX(0); } 36%, 100% { transform: translateX(48px); } }
-@keyframes anCs2 { 0%, 22% { transform: translateX(48px); } 36%, 100% { transform: translateX(0); } }
-@keyframes anCsBrille { 0%, 42% { scale: 1; translate: 0 0; opacity: 1; filter: none; } 50% { scale: 1.18; filter: brightness(1.35) drop-shadow(0 0 8px #ffd23f); } 60% { scale: 0.2; opacity: 0; translate: 0 0; } 74% { scale: 1; opacity: 0; translate: 0 -46px; } 88%, 100% { scale: 1; opacity: 1; translate: 0 0; filter: none; } }
-@keyframes anCsEclat { 0%, 50% { opacity: 0; transform: scale(0.3); } 56% { opacity: 1; } 70%, 100% { opacity: 0; transform: scale(1.5); } }
-@media (prefers-reduced-motion: reduce) { .an-cs .ct, .an-cs .eclat { animation: none; } }
-
 /* ===== 30/12 : Rébus Pop — carte de l'accueil : deux lettres reprennent leur place, un citron vert tombe et le mot devient vert ===== */
 .an-rb { display: grid; place-items: center; }
 .an-rb .rm { position: relative; display: flex; gap: 2px; margin-top: 6px; }
